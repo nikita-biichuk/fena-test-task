@@ -80,6 +80,8 @@ export type { Country } from './customer';
 export type { Currency } from './customer';
 /** Type of a customer. */
 export type { Customer } from './customer';
+/** Trims and lower cases an email the way it is stored. */
+export { normalizeEmail } from './customer';
 
 /** Product categories. */
 export { PRODUCT_CATEGORIES } from './product';
@@ -102,6 +104,8 @@ export { EMAIL_TEMPLATE_DEFINITIONS } from './email';
 export { isEmailType } from './email';
 /** Names of the variables a template text uses. */
 export { extractTemplateVariables } from './email';
+/** Replaces the variables of a template text, using the same placeholder rule as validation. */
+export { replaceTemplateVariables } from './email';
 /** Checks a template against its email type's declared variables. */
 export { validateEmailTemplate } from './email';
 /** Schema of the editable part of a template. */

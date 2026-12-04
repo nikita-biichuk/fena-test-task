@@ -2,7 +2,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppConfig } from './modules/config';
-import { Logger } from './modules/logging';
+import { PinoAppLogger } from './modules/logging';
 
 /** Largest request body the API accepts. */
 const BODY_LIMIT = '100kb';
@@ -28,7 +28,7 @@ export const WORKER_APP_OPTIONS = { bufferLogs: true, abortOnError: false } as c
  */
 export function configureApi(app: NestExpressApplication): void {
   const config = app.get(AppConfig);
-  app.useLogger(app.get(Logger));
+  app.useLogger(app.get(PinoAppLogger));
   // Behind a load balancer `req.ip` is the balancer unless its hops are trusted (rate limiting keys on it).
   app.set('trust proxy', config.trustProxy);
   app.setGlobalPrefix('api');
@@ -40,7 +40,7 @@ export function configureApi(app: NestExpressApplication): void {
 
 /** Makes the worker log through pino. */
 export function configureWorker(app: INestApplicationContext): void {
-  app.useLogger(app.get(Logger));
+  app.useLogger(app.get(PinoAppLogger));
 }
 
 /** Runs the startup of an app. A failure (for example an invalid env) prints its message and exits with code 1. */

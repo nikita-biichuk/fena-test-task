@@ -5,5 +5,3 @@ export { RedisModule } from './redis.module';
 export { REDIS_CLIENT } from './redis.constants';
 /** Turns a Redis URL into ioredis connection options. */
 export { redisConnectionOptions } from './connection';
-/** Connection settings understood by both ioredis and BullMQ. */
-export type { RedisConnectionOptions } from './connection';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AuditTargetType, EmailType } from '@fena-test-task/shared';
+import { normalizeEmail, type AuditTargetType, type EmailType } from '@fena-test-task/shared';
 import type { Database } from '../database';
 import { ValidationError } from '../errors';
 import { checkEmailVariables } from './domain/email-variables';
@@ -25,7 +25,7 @@ const emailAddress = z.email();
  * if the change that caused it commits. Plain function, so scripts can use it without Nest.
  */
 export async function enqueueEmail(db: Database, input: EnqueueEmailInput): Promise<OutboxRow> {
-  const to = input.to.trim().toLowerCase();
+  const to = normalizeEmail(input.to);
   const variables = Object.fromEntries(
     Object.entries(input.variables).map(([name, value]) => [name, String(value)]),
   );

@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { Writable } from 'node:stream';
 import { Body, Controller, Get, HttpCode, Logger, Post } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
@@ -10,6 +9,7 @@ import { z } from 'zod';
 import { problemDetailsSchema } from '@fena-test-task/shared';
 import { createApiTestApp } from '../testing/app';
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
+import { captureLogLines } from '../testing/log-capture';
 import { ConflictError, NotFoundError } from '../modules/errors';
 import { LOG_DESTINATION } from '../modules/logging';
 
@@ -82,17 +82,10 @@ class ProbeController {
 describe('HTTP behaviour of the API', () => {
   let environment: TestEnvironment;
   let app: NestExpressApplication;
-  const logLines: Record<string, unknown>[] = [];
+  const { destination, lines: logLines } = captureLogLines();
 
   beforeAll(async () => {
     environment = await createTestEnvironment({ LOG_LEVEL: 'info' });
-    const destination = new Writable({
-      write(chunk, _encoding, callback) {
-        for (const line of String(chunk).split('\n').filter(Boolean))
-          logLines.push(JSON.parse(line));
-        callback();
-      },
-    });
     app = await createApiTestApp({
       extra: { controllers: [ProbeController] },
       customize: (builder) => builder.overrideProvider(LOG_DESTINATION).useValue(destination),

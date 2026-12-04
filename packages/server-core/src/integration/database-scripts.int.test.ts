@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { Pool } from 'pg';
+import { withDatabaseName } from '../testing/test-env';
 
 const run = promisify(execFile);
 const packageDir = resolve(import.meta.dirname, '../..');
@@ -35,13 +36,12 @@ describe('database scripts', () => {
     databaseName = `cli_${randomBytes(6).toString('hex')}`;
     admin = new Pool({ connectionString: infra.postgresUrl, max: 1 });
     await admin.query(`create database ${databaseName}`);
-    const url = new URL(infra.postgresUrl);
-    url.pathname = `/${databaseName}`;
-    pool = new Pool({ connectionString: url.toString(), max: 2 });
+    const url = withDatabaseName(infra.postgresUrl, databaseName);
+    pool = new Pool({ connectionString: url, max: 2 });
     env = {
       ...process.env,
       NODE_ENV: 'test',
-      DATABASE_URL: url.toString(),
+      DATABASE_URL: url,
       REDIS_URL: infra.redisUrl,
     };
   });

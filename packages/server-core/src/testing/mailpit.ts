@@ -1,3 +1,5 @@
+import { waitFor } from './app';
+
 /** One message as returned by the Mailpit API (only the fields tests read). */
 export interface MailpitMessage {
   ID: string;
@@ -26,16 +28,12 @@ export class MailpitClient {
 
   /** Waits until at least `count` messages for the address have arrived. */
   async waitForMessages(address: string, count = 1, timeoutMs = 20_000): Promise<MailpitMessage[]> {
-    const deadline = Date.now() + timeoutMs;
-    for (;;) {
-      const messages = await this.messagesTo(address);
-      if (messages.length >= count) return messages;
-      if (Date.now() > deadline) {
-        throw new Error(
-          `Timed out waiting for ${count} message(s) to ${address}, found ${messages.length}`,
-        );
-      }
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
+    return waitFor(
+      async () => {
+        const messages = await this.messagesTo(address);
+        return messages.length >= count ? messages : undefined;
+      },
+      { timeoutMs, intervalMs: 200, what: `${count} message(s) to ${address}` },
+    );
   }
 }

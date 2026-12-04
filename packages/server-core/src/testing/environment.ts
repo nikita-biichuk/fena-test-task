@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { inject } from 'vitest';
 import { createPool } from '../modules/database';
+import { MAX_REDIS_DATABASES, testEnv, withDatabaseName } from './test-env';
 
 /** Isolated infrastructure for one test file: its own database, Redis database and env. */
 export interface TestEnvironment {
@@ -14,9 +15,6 @@ export interface TestEnvironment {
   /** Drops the database, flushes the Redis database and restores `process.env`. */
   cleanup: () => Promise<void>;
 }
-
-// 62 and 63 belong to the app bootstrap tests (see global-setup.ts).
-const MAX_REDIS_DATABASES = 62;
 
 /**
  * Gives a test file its own database (copied from the migrated template, so it starts empty),
@@ -35,7 +33,7 @@ export async function createTestEnvironment(
   const databaseName = `t_${randomBytes(6).toString('hex')}`;
   const admin = createPool(infra.postgresUrl, 1);
   await admin.query(`create database ${databaseName} template ${infra.templateDatabase}`);
-  const databaseUrl = withPath(infra.postgresUrl, `/${databaseName}`);
+  const databaseUrl = withDatabaseName(infra.postgresUrl, databaseName);
 
   // Reserve a Redis database number through a lock key in database 0, so parallel files
   // (and parallel Vitest projects) never share one.
@@ -45,15 +43,13 @@ export async function createTestEnvironment(
   const redis = new Redis(redisUrl);
   await redis.flushdb();
 
-  const env: Record<string, string> = {
-    NODE_ENV: 'test',
-    LOG_LEVEL: 'silent',
-    DATABASE_URL: databaseUrl,
-    REDIS_URL: redisUrl,
-    SMTP_HOST: infra.smtpHost,
-    SMTP_PORT: String(infra.smtpPort),
-    WEB_ORIGIN: 'http://localhost:5173',
-    WORKER_QUEUES: 'all',
+  const env = {
+    ...testEnv({
+      databaseUrl,
+      redisUrl,
+      smtpHost: infra.smtpHost,
+      smtpPort: infra.smtpPort,
+    }),
     ...overrides,
   };
   const previous = new Map(Object.keys(env).map((key) => [key, process.env[key]]));
@@ -79,12 +75,6 @@ export async function createTestEnvironment(
       await admin.end();
     },
   };
-}
-
-function withPath(url: string, pathname: string): string {
-  const parsed = new URL(url);
-  parsed.pathname = pathname;
-  return parsed.toString();
 }
 
 const lockKey = (database: number): string => `test:redis-database:${database}`;

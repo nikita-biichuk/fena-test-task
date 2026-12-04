@@ -3,6 +3,7 @@ import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainer
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { TestProject } from 'vitest/node';
 import { createDatabase, createPool, runMigrations } from '../modules/database';
+import { APP_REDIS_DATABASES, REDIS_DATABASE_COUNT, testEnv, withDatabaseName } from './test-env';
 
 /** Connection details of the containers shared by every test file of one run. */
 export interface TestInfrastructure {
@@ -54,7 +55,7 @@ async function start(): Promise<Running> {
         '--maxmemory-policy',
         'noeviction',
         '--databases',
-        '64',
+        String(REDIS_DATABASE_COUNT),
       ])
       .withWaitStrategy(Wait.forLogMessage('Ready to accept connections'))
       .start(),
@@ -104,9 +105,6 @@ async function start(): Promise<Running> {
   };
 }
 
-// Redis database numbers 62 and 63 are reserved for the app bootstrap tests.
-const APP_REDIS_DATABASES = { api: 62, worker: 63 } as const;
-
 async function createAppEnv(
   postgres: StartedPostgreSqlContainer,
   database: string,
@@ -117,18 +115,12 @@ async function createAppEnv(
   const admin = createPool(postgres.getConnectionUri(), 1);
   await admin.query(`create database ${database} template ${TEMPLATE_DATABASE}`);
   await admin.end();
-  const url = new URL(postgres.getConnectionUri());
-  url.pathname = `/${database}`;
-  return {
-    NODE_ENV: 'test',
-    LOG_LEVEL: 'silent',
-    DATABASE_URL: url.toString(),
-    REDIS_URL: redisUrl,
-    SMTP_HOST: smtpHost,
-    SMTP_PORT: String(smtpPort),
-    WEB_ORIGIN: 'http://localhost:5173',
-    WORKER_QUEUES: 'all',
-  };
+  return testEnv({
+    databaseUrl: withDatabaseName(postgres.getConnectionUri(), database),
+    redisUrl,
+    smtpHost,
+    smtpPort,
+  });
 }
 
 async function createTemplateDatabase(postgres: StartedPostgreSqlContainer): Promise<void> {
@@ -136,9 +128,7 @@ async function createTemplateDatabase(postgres: StartedPostgreSqlContainer): Pro
   await admin.query(`create database ${TEMPLATE_DATABASE}`);
   await admin.end();
 
-  const url = new URL(postgres.getConnectionUri());
-  url.pathname = `/${TEMPLATE_DATABASE}`;
-  const pool = createPool(url.toString(), 1);
+  const pool = createPool(withDatabaseName(postgres.getConnectionUri(), TEMPLATE_DATABASE), 1);
   try {
     await runMigrations(createDatabase(pool), resolve(import.meta.dirname, '../../drizzle'));
   } finally {
@@ -148,7 +138,7 @@ async function createTemplateDatabase(postgres: StartedPostgreSqlContainer): Pro
 }
 
 /** Vitest global setup: starts real Postgres, Redis and Mailpit with Testcontainers (Docker only). */
-export default async function setup(project: TestProject): Promise<() => Promise<void>> {
+export async function setup(project: TestProject): Promise<() => Promise<void>> {
   const shared = globalThis as Shared;
   shared[SHARED_KEY] ??= start();
   const running = await shared[SHARED_KEY];

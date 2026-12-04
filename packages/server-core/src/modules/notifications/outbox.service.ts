@@ -7,6 +7,7 @@ import { RequestContext } from '../logging';
 import type { OutboxStatus } from './domain/outbox-status';
 import { enqueueEmail, type EnqueueEmailInput } from './enqueue-email';
 import type { OutboxRow } from './notifications.schema';
+import { outboxTargetOf } from './outbox-target';
 import { OutboxRepository } from './outbox.repository';
 
 /** An outbox row as services and the admin see it. Never includes the rendered body. */
@@ -81,10 +82,7 @@ export class OutboxService {
       await this.audit.record({
         action: 'notification.email_retried',
         actor,
-        target:
-          row.targetType && row.targetId
-            ? { type: row.targetType as AuditTargetType, id: row.targetId }
-            : { type: 'email', id: row.id },
+        target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
       });
       return toEntry(row);
     });
@@ -99,10 +97,7 @@ function toEntry(row: OutboxRow): OutboxEntry {
     status: row.status as OutboxStatus,
     attempts: row.attempts,
     lastError: row.lastError,
-    target:
-      row.targetType && row.targetId
-        ? { type: row.targetType as AuditTargetType, id: row.targetId }
-        : null,
+    target: outboxTargetOf(row),
     createdAt: row.createdAt,
     sentAt: row.sentAt,
     failedAt: row.failedAt,

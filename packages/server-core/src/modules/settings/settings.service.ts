@@ -3,14 +3,14 @@ import {
   SETTING_DEFAULTS,
   SETTING_KEYS,
   settingSchemas,
+  type AuditMetadata,
   type SettingKey,
   type SettingValue,
   type Settings,
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
-import type { AuditMetadata } from '@fena-test-task/shared';
 import { TransactionRunner } from '../database';
-import { ValidationError } from '../errors';
+import { ValidationError, zodFieldErrors } from '../errors';
 import { SettingsRepository } from './settings.repository';
 
 /**
@@ -74,12 +74,7 @@ export class SettingsService {
   ): Promise<SettingValue<K>> {
     const parsed = settingSchemas[key].safeParse(value);
     if (!parsed.success) {
-      throw new ValidationError(
-        parsed.error.issues.map((issue) => ({
-          path: [key, ...issue.path.map(String)].join('.'),
-          message: issue.message,
-        })),
-      );
+      throw new ValidationError(zodFieldErrors(parsed.error, [key]));
     }
     const next = parsed.data as SettingValue<K>;
     await this.transactions.run(async () => {

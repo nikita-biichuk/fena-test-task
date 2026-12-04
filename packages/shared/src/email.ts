@@ -99,6 +99,15 @@ export function extractTemplateVariables(text: string): string[] {
   return [...new Set([...text.matchAll(VARIABLE_PATTERN)].map((match) => match[1] as string))];
 }
 
+/**
+ * Replaces every `{{variable}}` of a template text with `valueOf(name)`, in one pass (a value
+ * that contains `{{other}}` is not expanded again). Uses the same placeholder rule as
+ * `extractTemplateVariables`, so what validation accepts is exactly what rendering replaces.
+ */
+export function replaceTemplateVariables(text: string, valueOf: (name: string) => string): string {
+  return text.replace(VARIABLE_PATTERN, (_match, name: string) => valueOf(name));
+}
+
 /** One problem found in a template. */
 export interface TemplateIssue {
   path: 'subject' | 'bodyMarkdown';

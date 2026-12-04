@@ -25,3 +25,8 @@ export const customerSchema = z.object({
 
 /** Type of a customer. */
 export type Customer = z.infer<typeof customerSchema>;
+
+/** Emails are stored, looked up and sent to trimmed and lower case. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}

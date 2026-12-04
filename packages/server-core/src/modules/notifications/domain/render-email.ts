@@ -1,11 +1,10 @@
 import MarkdownIt from 'markdown-it';
 import sanitizeHtml from 'sanitize-html';
-import { extractTemplateVariables } from '@fena-test-task/shared';
+import { replaceTemplateVariables } from '@fena-test-task/shared';
 
 // Raw HTML in a template is never allowed, so an admin cannot inject markup or scripts.
 const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false, breaks: false });
 
-const VARIABLE_PATTERN = /\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/g;
 // Everything that ever reaches an email is sanitised again after rendering, as a second layer.
 const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
@@ -66,7 +65,7 @@ function substitute(
   escape: (v: string) => string,
 ): string {
   // One pass: a value that contains `{{other}}` is never expanded again.
-  return text.replace(VARIABLE_PATTERN, (_match, name: string) => escape(variables[name] ?? ''));
+  return replaceTemplateVariables(text, (name) => escape(variables[name] ?? ''));
 }
 
 /**
@@ -84,15 +83,6 @@ export function renderEmail(
   const source = substitute(template.bodyMarkdown, variables, escapeMarkdownValue);
   const bodyHtml = sanitizeHtml(markdown.render(source), SANITIZE_OPTIONS);
   return { subject, bodyHtml, bodyText: htmlToText(bodyHtml) };
-}
-
-/** Variable names a template uses that are not in the given list. */
-export function undeclaredVariables(template: TemplateText, declared: readonly string[]): string[] {
-  const used = [
-    ...extractTemplateVariables(template.subject),
-    ...extractTemplateVariables(template.bodyMarkdown),
-  ];
-  return [...new Set(used)].filter((name) => !declared.includes(name));
 }
 
 const ENTITIES: Record<string, string> = {

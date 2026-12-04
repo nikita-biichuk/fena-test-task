@@ -21,3 +21,5 @@ export { ConflictError } from './domain-errors';
 export { UnprocessableError } from './domain-errors';
 /** 503, a dependency is down. */
 export { DependencyUnavailableError } from './domain-errors';
+/** Maps the issues of a zod error to the field errors of a problem details body. */
+export { zodFieldErrors } from './zod-field-errors';

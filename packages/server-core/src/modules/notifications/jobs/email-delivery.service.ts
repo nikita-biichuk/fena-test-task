@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { QUEUE_NAMES, type AuditTargetType, type EmailType } from '@fena-test-task/shared';
+import { QUEUE_NAMES, type EmailType } from '@fena-test-task/shared';
 import { AuditService } from '../../audit';
 import { TransactionRunner } from '../../database';
 import { scrubEmails } from '../../logging';
@@ -7,6 +7,7 @@ import { QueuesService } from '../../queue';
 import { SettingsService } from '../../settings';
 import { renderEmail } from '../domain/render-email';
 import type { OutboxRow } from '../notifications.schema';
+import { outboxTargetOf } from '../outbox-target';
 import { OutboxRepository } from '../outbox.repository';
 import { EmailTemplatesService } from '../templates.service';
 import type { DeadLetterData } from './email-job';
@@ -14,7 +15,7 @@ import { MailTransport } from './mail-transport';
 
 const MAX_ERROR_LENGTH = 500;
 
-/** Why a send was not even tried. */
+/** Outcome of one delivery attempt. */
 export type DeliveryResult = 'sent' | 'skipped';
 
 /** Sends one outbox row. Idempotent: a row that is not `queued` is never sent. */
@@ -64,7 +65,7 @@ export class EmailDeliveryService {
       await this.audit.record({
         action: 'notification.email_sent',
         actor: { type: 'system' },
-        target: targetOf(row),
+        target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
         metadata: { attempt: row.attempts },
       });
     });
@@ -90,7 +91,7 @@ export class EmailDeliveryService {
         action: 'notification.email_failed',
         outcome: 'failure',
         actor: { type: 'system' },
-        target: targetOf(row),
+        target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
         metadata: { attempt: row.attempts, error: message },
       });
       return row;
@@ -127,10 +128,4 @@ export class EmailDeliveryService {
     if (!current?.renderedAt) throw new Error(`Outbox row ${row.id} could not be rendered`);
     return current;
   }
-}
-
-function targetOf(row: OutboxRow): { type: AuditTargetType; id: string } {
-  return row.targetType && row.targetId
-    ? { type: row.targetType as AuditTargetType, id: row.targetId }
-    : { type: 'email', id: row.id };
 }

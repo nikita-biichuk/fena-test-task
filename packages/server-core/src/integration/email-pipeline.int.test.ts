@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
-import { Writable } from 'node:stream';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QUEUE_NAMES, EMAIL_TEMPLATE_DEFINITIONS, EMAIL_TYPES } from '@fena-test-task/shared';
 import { createApiTestApp, createWorkerTestApp, waitFor } from '../testing/app';
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
+import { captureLogLines } from '../testing/log-capture';
 import { MailpitClient } from '../testing/mailpit';
 import { AuditService } from '../modules/audit';
 import { DatabaseService, TransactionRunner, createDatabase } from '../modules/database';
@@ -44,7 +44,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
   let settings: SettingsService;
   let templates: EmailTemplatesService;
   let audit: AuditService;
-  const logLines: Record<string, unknown>[] = [];
+  const { destination, lines: logLines } = captureLogLines();
   const extraApps: INestApplicationContext[] = [];
 
   const recipient = () => `to-${randomUUID()}@example.com`;
@@ -66,18 +66,6 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
   beforeAll(async () => {
     environment = await createTestEnvironment({ LOG_LEVEL: 'info' });
     mailpit = new MailpitClient(environment.mailpitUrl);
-    const destination = new Writable({
-      write(chunk, _encoding, callback) {
-        for (const line of String(chunk).split('\n').filter(Boolean)) {
-          try {
-            logLines.push(JSON.parse(line));
-          } catch {
-            // not a JSON line
-          }
-        }
-        callback();
-      },
-    });
     api = await createApiTestApp({
       customize: (builder) => builder.overrideProvider(LOG_DESTINATION).useValue(destination),
     });

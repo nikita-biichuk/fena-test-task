@@ -50,7 +50,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - UI meets WCAG AA: labelled controls, visible focus, full keyboard use, AA contrast.
 - No `any`. `verbatimModuleSyntax` stays off: type only imports of injected classes break Nest DI.
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
-- Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else (lint enforced).
+- Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else (lint enforced), except `src/testing` and `*.test.ts`, which set it on purpose.
 - One transaction spans modules through `TransactionRunner.run`; repositories query through `DatabaseService.db`, which is the open transaction. Audit rows and outbox rows are written inside it. Business code never talks to SMTP: it calls `OutboxService.enqueue`.
 - Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` module.
 

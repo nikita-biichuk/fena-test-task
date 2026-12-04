@@ -91,6 +91,3 @@ export const envSchema = z.object({
   WORKER_QUEUES: workerQueues,
   TRUST_PROXY: trustProxy,
 });
-
-/** Parsed environment, before it is shaped into `AppConfig`. */
-export type Env = z.infer<typeof envSchema>;

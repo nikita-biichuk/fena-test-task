@@ -25,12 +25,3 @@ export interface DeadLetterData {
   attempts: number;
   requestId?: string;
 }
-
-/** How long a row may sit in `queued` before the relay queues it again. */
-export const OUTBOX_STUCK_AFTER_MS = 5 * 60_000;
-
-/** How often the relay looks for pending rows. */
-export const OUTBOX_RELAY_INTERVAL_MS = 3000;
-
-/** How many pending rows one relay run moves to the queue. */
-export const OUTBOX_RELAY_BATCH_SIZE = 100;

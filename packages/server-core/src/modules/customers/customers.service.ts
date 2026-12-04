@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Country, Currency, Customer } from '@fena-test-task/shared';
+import { normalizeEmail, type Country, type Currency, type Customer } from '@fena-test-task/shared';
 import { CustomersRepository } from './customers.repository';
 import type { CustomerRow } from './customers.schema';
 
@@ -36,11 +36,6 @@ export class CustomersService {
     });
     return toCustomer(row);
   }
-}
-
-/** Emails are stored and looked up trimmed and lower case. */
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
 }
 
 function toCustomer(row: CustomerRow): Customer {

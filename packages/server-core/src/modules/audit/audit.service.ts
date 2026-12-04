@@ -11,6 +11,7 @@ import {
 } from '@fena-test-task/shared';
 import { RequestContext } from '../logging';
 import { AuditRepository } from './audit.repository';
+import type { AuditLogRow } from './audit.schema';
 
 /** Who caused an audited step. */
 export interface AuditActor {
@@ -96,7 +97,7 @@ function assertNoSecrets(value: unknown, path = 'metadata'): void {
   }
 }
 
-function toRecord(row: Awaited<ReturnType<AuditRepository['insert']>>): AuditRecord {
+function toRecord(row: AuditLogRow): AuditRecord {
   return {
     id: row.id,
     occurredAt: row.occurredAt,

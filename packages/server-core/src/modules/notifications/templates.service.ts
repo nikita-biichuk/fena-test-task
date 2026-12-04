@@ -10,7 +10,7 @@ import {
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
 import { TransactionRunner } from '../database';
-import { ValidationError } from '../errors';
+import { ValidationError, zodFieldErrors } from '../errors';
 import { renderEmail, type RenderedEmail } from './domain/render-email';
 import type { EmailTemplateRow } from './notifications.schema';
 import { TemplatesRepository } from './templates.repository';
@@ -28,7 +28,7 @@ export interface EmailTemplate {
   updatedBy: string | null;
 }
 
-/** Reads and edits email templates. The variable list of each type is fixed in `@fena/shared`. */
+/** Reads and edits email templates. The variable list of each type is fixed in `@fena-test-task/shared`. */
 @Injectable()
 export class EmailTemplatesService {
   constructor(
@@ -59,13 +59,7 @@ export class EmailTemplatesService {
   async update(type: EmailType, input: unknown, actor: AuditActor): Promise<EmailTemplate> {
     const parsed = emailTemplateSchemaFor(type).safeParse(input);
     if (!parsed.success) {
-      throw new ValidationError(
-        parsed.error.issues.map((issue) => ({
-          path: issue.path.map(String).join('.'),
-          message: issue.message,
-        })),
-        `The ${type} template is invalid.`,
-      );
+      throw new ValidationError(zodFieldErrors(parsed.error), `The ${type} template is invalid.`);
     }
     return this.save(type, parsed.data, actor, 'notification.template_updated');
   }
@@ -93,7 +87,7 @@ export class EmailTemplatesService {
     action: 'notification.template_updated' | 'notification.template_reset',
   ): Promise<EmailTemplate> {
     await this.transactions.run(async () => {
-      const existing = await this.repository.findByType(type);
+      const existing = await this.repository.findForUpdate(type);
       const before = existing ?? {
         subject: EMAIL_TEMPLATE_DEFINITIONS[type].defaultSubject,
         bodyMarkdown: EMAIL_TEMPLATE_DEFINITIONS[type].defaultBodyMarkdown,

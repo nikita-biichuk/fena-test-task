@@ -12,7 +12,7 @@ export class TemplatesRepository {
     return this.database.db.select().from(emailTemplates);
   }
 
-  async findByType(type: string): Promise<EmailTemplateRow | undefined> {
+  async findForUpdate(type: string): Promise<EmailTemplateRow | undefined> {
     const [row] = await this.database.db
       .select()
       .from(emailTemplates)

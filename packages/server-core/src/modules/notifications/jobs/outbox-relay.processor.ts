@@ -2,8 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { JobsOptions } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { QueuesService, QueueProcessor, type QueueJobHandler } from '../../queue';
-import { OUTBOX_RELAY_INTERVAL_MS } from './email-job';
-import { OutboxRelayService } from './outbox-relay.service';
+import { OUTBOX_RELAY_INTERVAL_MS, OutboxRelayService } from './outbox-relay.service';
 
 /** Runs the relay every few seconds. The repeat schedule lives in Redis and is the same for every worker. */
 @QueueProcessor(QUEUE_NAMES.outboxRelay)

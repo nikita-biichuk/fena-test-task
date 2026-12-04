@@ -4,6 +4,7 @@ import { ZodValidationException } from 'nestjs-zod';
 import type { ProblemDetails, ProblemFieldError } from '@fena-test-task/shared';
 import { RequestContext } from '../logging';
 import { DomainError, ValidationError } from './domain-errors';
+import { zodFieldErrors } from './zod-field-errors';
 
 const HTTP_CODES: Record<number, string> = {
   400: 'BAD_REQUEST',
@@ -149,12 +150,4 @@ function httpExceptionMessage(exception: HttpException): string {
   if (typeof message === 'string') return message;
   if (Array.isArray(message)) return message.join('; ');
   return exception.message;
-}
-
-function zodFieldErrors(error: unknown): ProblemFieldError[] {
-  const issues = (error as { issues?: { path: PropertyKey[]; message: string }[] }).issues ?? [];
-  return issues.map((issue) => ({
-    path: issue.path.map(String).join('.'),
-    message: issue.message,
-  }));
 }

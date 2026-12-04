@@ -1,6 +1,6 @@
 import type { Database } from '../database';
 import { products } from './catalog.schema';
-import { toRow, type ProductInput } from './catalog.service';
+import { toRow, type ProductInput } from './catalog.mapper';
 
 // Written by hand to match the brief's product structure and to cover every business rule:
 // GBP only, EUR only, out of stock with and without selling allowed, stock of 1, no category,

@@ -9,7 +9,9 @@ import {
   auditMetadataSchema,
   emailTemplateSchemaFor,
   extractTemplateVariables,
+  normalizeEmail,
   problemDetailsSchema,
+  replaceTemplateVariables,
   settingSchemas,
   validateEmailTemplate,
 } from './index';
@@ -55,6 +57,17 @@ describe('email template contract', () => {
 
   it('finds variables with or without spaces, once each', () => {
     expect(extractTemplateVariables('{{a}} {{ b }} {{a}} {{9x}} { {c} }')).toEqual(['a', 'b']);
+  });
+
+  it('normalizes an email the way it is stored', () => {
+    expect(normalizeEmail('  Ada@Example.COM ')).toBe('ada@example.com');
+  });
+
+  it('replaces the same placeholders it finds, in one pass', () => {
+    expect(replaceTemplateVariables('{{a}} {{ b }} {{9x}}', (name) => `<${name}>`)).toBe(
+      '<a> <b> {{9x}}',
+    );
+    expect(replaceTemplateVariables('{{a}}', () => '{{b}}')).toBe('{{b}}');
   });
 
   it('flags an undeclared variable and a dropped required one', () => {
