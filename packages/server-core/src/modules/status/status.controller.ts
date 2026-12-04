@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import type { AppInfo } from '@fena/shared';
+import type { AppInfo } from '@fena-test-task/shared';
 import { StatusService } from './status.service';
 
 @Controller()

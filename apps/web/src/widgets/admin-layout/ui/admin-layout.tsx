@@ -1,8 +1,9 @@
 import { NavLink, Outlet } from 'react-router';
 import { Badge } from '@/shared/ui/badge';
+import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 
-const adminLinks = [{ to: '/admin', label: 'Dashboard', end: true }];
+const adminLinks = [{ to: routePaths.admin, label: 'Dashboard', end: true }];
 
 export function AdminLayout() {
   return (
@@ -24,7 +25,7 @@ export function AdminLayout() {
             </Button>
           ))}
           <Button asChild variant="outline" size="sm" className="justify-start md:mt-6">
-            <NavLink to="/">Back to shop</NavLink>
+            <NavLink to={routePaths.storefront}>Back to shop</NavLink>
           </Button>
         </nav>
       </aside>

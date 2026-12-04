@@ -1,5 +1,5 @@
 {
-  "name": "@fena/server-core",
+  "name": "@fena-test-task/server-core",
   "private": true,
   "version": "0.0.0",
   "main": "./src/index.ts",
@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fena/shared": "workspace:*",
+    "@fena-test-task/shared": "workspace:*",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "nestjs-zod": "catalog:",
@@ -22,12 +22,10 @@
   },
   "devDependencies": {
     "@nestjs/testing": "catalog:",
-    "@swc/core": "catalog:",
     "@types/node": "catalog:",
     "@types/supertest": "catalog:",
     "supertest": "catalog:",
     "typescript": "catalog:",
-    "unplugin-swc": "catalog:",
     "vitest": "catalog:",
     "@nestjs/platform-express": "catalog:"
   }

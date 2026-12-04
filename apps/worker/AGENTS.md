@@ -2,21 +2,21 @@
 
 ## Overview
 
-The background process: a Nest application context (no HTTP) that loads `WorkerModule` from `@fena/server-core`. Runs queue consumers and scheduled jobs. Holds bootstrap code only.
+The background process: a Nest application context (no HTTP) that loads `WorkerModule` from `@fena-test-task/server-core`. Runs queue consumers and scheduled jobs. Holds bootstrap code only.
 
 ## Commands
 
 ```bash
-pnpm --filter @fena/worker dev
-pnpm --filter @fena/worker build
-pnpm --filter @fena/worker start
-pnpm --filter @fena/worker test
+pnpm --filter @fena-test-task/worker dev
+pnpm --filter @fena-test-task/worker build
+pnpm --filter @fena-test-task/worker start
+pnpm --filter @fena-test-task/worker test
 ```
 
 ## Conventions
 
 - Never opens an HTTP port.
-- Imports only `@fena/server-core` and `@fena/shared` public entries, never `apps/api` (lint enforced).
+- Imports only `@fena-test-task/server-core` and `@fena-test-task/shared` public entries, never `apps/api` (lint enforced).
 - Queues can be split across deployments with `WORKER_QUEUES` (arrives with BullMQ).
 
 ## Gotchas

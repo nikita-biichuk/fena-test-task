@@ -8,7 +8,7 @@ import { fixturesDir, repoRoot } from './paths';
 //   // lint-as: <repo relative path the code pretends to live at>
 //   // expect: pass | <rule id that must report an error>
 // The fixture is linted with the repo's real ESLint config under its pretend path, so the
-// import rules see it where a real file would be.
+// import and color rules see it where a real file would be.
 const eslintFixturesDir = join(fixturesDir, 'eslint');
 
 interface Fixture {
@@ -31,12 +31,14 @@ function loadFixtures(): Fixture[] {
     });
 }
 
+// Floor for the fixture count: a loader that silently finds nothing must not pass.
+const MIN_FIXTURES = 15;
 const eslint = new ESLint({ cwd: repoRoot });
 const fixtures = loadFixtures();
 
-describe('import rules, using the real ESLint config', () => {
-  it('finds fixtures for every rule in the spec', () => {
-    expect(fixtures.length).toBeGreaterThanOrEqual(15);
+describe('import and color rules, using the real ESLint config', () => {
+  it('loads the fixture set, with passing and failing cases', () => {
+    expect(fixtures.length).toBeGreaterThanOrEqual(MIN_FIXTURES);
     expect(fixtures.some((f) => f.expect === 'pass')).toBe(true);
     expect(fixtures.some((f) => f.expect !== 'pass')).toBe(true);
   });
@@ -48,9 +50,12 @@ describe('import rules, using the real ESLint config', () => {
     expect(result).toBeDefined();
     const errors = (result?.messages ?? []).filter((m) => m.severity === 2);
 
-    // Only the import rules are under test. Unrelated findings in a fixture are ignored.
+    // Only the import and color rules are under test. Unrelated findings in a fixture are ignored.
     const importErrors = errors.filter(
-      (m) => m.ruleId?.startsWith('boundaries/') || m.ruleId === 'no-restricted-imports',
+      (m) =>
+        m.ruleId?.startsWith('boundaries/') ||
+        m.ruleId === 'no-restricted-imports' ||
+        m.ruleId === 'no-restricted-syntax',
     );
     const fatal = errors.filter((m) => m.ruleId === null);
     expect(fatal).toEqual([]);

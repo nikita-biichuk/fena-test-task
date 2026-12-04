@@ -2,7 +2,7 @@
 
 ## Overview
 
-The React SPA: storefront, customer account and `/admin`. Built with Vite, React Router, Tailwind and shadcn/ui, organised by Feature-Sliced Design (FSD) and checked by Steiger. It may import `@fena/shared` and nothing else from the repo.
+The React SPA: storefront, customer account and `/admin`. Built with Vite, React Router, Tailwind and shadcn/ui, organised by Feature-Sliced Design (FSD) and checked by Steiger. It may import `@fena-test-task/shared` and nothing else from the repo.
 
 ## Key files
 
@@ -17,9 +17,9 @@ The React SPA: storefront, customer account and `/admin`. Built with Vite, React
 ## Commands
 
 ```bash
-pnpm --filter @fena/web dev
-pnpm --filter @fena/web test
-pnpm --filter @fena/web lint:fsd
+pnpm --filter @fena-test-task/web dev
+pnpm --filter @fena-test-task/web test
+pnpm --filter @fena-test-task/web lint:fsd
 pnpm dlx shadcn@latest add <component>   # run inside apps/web
 ```
 
@@ -28,14 +28,15 @@ pnpm dlx shadcn@latest add <component>   # run inside apps/web
 Full table in `docs/initial-decisions.md` (Frontend layout). The short version:
 
 - Layers: `app / pages / widgets / features / entities / shared`. Each slice exposes only `index.ts`.
-- Segments, same names everywhere: `ui` (components), `model` (types, state), `api` (server calls), `lib` (pure helpers), `config` (constants). Never `components`, `hooks`, `types` or `utils`.
+- Segments, same names everywhere: `ui` (components), `model` (types, state), `api` (server calls), `lib` (pure helpers), `config` (constants); the `app` layer also uses `routes` and `styles`. Never `components`, `hooks`, `types` or `utils`.
 - `shared/api` holds the one HTTP client and the `QueryClient`, and is the only place that calls `fetch`.
-- `entities/<x>/model/types.ts` re-exports the entity's zod schemas and types from `@fena/shared`.
+- `entities/<x>/model/types.ts` re-exports the entity's zod schemas and types from `@fena-test-task/shared`.
 - Reads live in `entities/<x>/api`: `<x>-keys.ts` (query key factory) and `<x>-queries.ts` (`queryOptions(...)`).
 - Writes live in `features/<action>/api/<action>-mutation.ts`, one `useMutation` per user action, invalidating the entity keys it affects. Features are named for the action (`pay-order`), not the entity.
 - Entities never import each other; compose them in a widget or feature.
 - `shared/ui` is shadcn components only, `shared/config` holds env (read once from `import.meta.env`) and route paths.
 - The `@/` alias points at `src/`.
+- Colors come only from theme tokens (`bg-primary`, `text-muted-foreground`, `border-border`). No literal colors (`text-[#4535]`) and no palette classes (`bg-blue-500`); lint enforced. Change the palette in `src/app/styles/index.css`.
 
 ## Gotchas
 
@@ -51,7 +52,9 @@ Full table in `docs/initial-decisions.md` (Frontend layout). The short version:
 - [react-router](../../.agents/skills/react-router/): `remix-run/react-router`, routing (this app uses data mode with `RouterProvider`, not framework mode)
 - [vite](../../.agents/skills/vite/): `antfu/skills`, Vite config and plugins
 
-User level skills that also apply: `shadcn`, `ui-ux-pro-max`, `web-design-guidelines`. MCP servers: TanStack docs (recommended).
+User level skills that also apply: `shadcn`, `web-design-guidelines`. MCP servers: TanStack docs (recommended).
+
+UI pages are designed with the user level `ui-ux-pro-max` and `frontend-design` skills (load both before building or reshaping a page), keeping the existing shadcn theme.
 
 ## Related specs
 

@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router';
+import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 
 export function NotFoundPage() {
@@ -10,7 +11,7 @@ export function NotFoundPage() {
         The page you are looking for does not exist or has moved.
       </p>
       <Button asChild>
-        <NavLink to="/">Back to the shop</NavLink>
+        <NavLink to={routePaths.storefront}>Back to the shop</NavLink>
       </Button>
     </div>
   );

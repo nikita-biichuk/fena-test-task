@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { fixturesDir, repoRoot } from './paths';
 
 const run = promisify(execFile);
-const steigerBin = join(repoRoot, 'apps/web/node_modules/.bin/steiger');
+const steigerBin = join(repoRoot, 'tools/lint-tests/node_modules/.bin/steiger');
 const realConfig = join(repoRoot, 'apps/web/steiger.config.ts');
 
 interface Diagnostic {

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplicationContext } from '@nestjs/common';
-import { WorkerModule } from '@fena/server-core';
+import { WorkerModule } from '@fena-test-task/server-core';
 
 type WorkerOptions = Parameters<typeof NestFactory.createApplicationContext>[1];
 

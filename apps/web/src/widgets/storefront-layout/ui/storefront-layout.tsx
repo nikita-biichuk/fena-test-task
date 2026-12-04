@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 
 export function StorefrontLayout() {
@@ -6,17 +7,17 @@ export function StorefrontLayout() {
     <div data-layout="storefront" className="flex min-h-svh flex-col">
       <header className="border-b bg-background">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
-          <NavLink to="/" className="text-xl font-semibold tracking-tight">
+          <NavLink to={routePaths.storefront} className="text-xl font-semibold tracking-tight">
             Fena<span className="text-muted-foreground"> shop</span>
           </NavLink>
           <nav aria-label="Main" className="flex items-center gap-1">
             <Button asChild variant="ghost" size="sm">
-              <NavLink to="/" end>
+              <NavLink to={routePaths.storefront} end>
                 Products
               </NavLink>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <NavLink to="/admin">Admin</NavLink>
+              <NavLink to={routePaths.admin}>Admin</NavLink>
             </Button>
           </nav>
         </div>

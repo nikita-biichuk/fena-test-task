@@ -4,7 +4,7 @@
 
 - **Language / Runtime**: TypeScript 6 (strict, `noUncheckedIndexedAccess`), Node 24 LTS
 - **Framework**: NestJS 11 modular monolith (api + worker), React 19 + Vite SPA (FSD)
-- **Key dependencies**: zod 4 + `nestjs-zod` (contracts), PostgreSQL + Drizzle, Redis + BullMQ, TanStack Query, Tailwind + shadcn/ui
+- **Key dependencies**: zod 4 + `nestjs-zod` (contracts), Tailwind + shadcn/ui; planned, not installed yet: PostgreSQL + Drizzle, Redis + BullMQ, TanStack Query
 - **Package manager**: pnpm 10 workspaces, shared versions in the `catalog:` of `pnpm-workspace.yaml`
 - **Tooling**: ESLint flat config (+ `eslint-plugin-boundaries`), Steiger (FSD), Prettier, Vitest + Supertest, husky + lint-staged + commitlint, GitHub Actions
 
@@ -32,7 +32,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 
 ## Rules
 
-- Backend modules live in `packages/server-core/src/modules/<name>/`, one bounded context each. Other modules and the apps import a module only through its `index.ts` (lint enforced). `apps/api` and `apps/worker` hold bootstrap code only.
+- Backend modules live in `packages/server-core/src/modules/<name>/`, one bounded context each. Other modules import a module only through its `index.ts`; the apps import only `@fena-test-task/server-core` (lint enforced). `apps/api` and `apps/worker` hold bootstrap code only.
 - A module never reaches into another module's repository or tables. It calls the other module's exported service and refers to its records by ID.
 - Business rules (pricing, VAT, state transitions) live in the module's `domain/` as pure TypeScript with no Nest or Drizzle imports, and are unit tested. Services orchestrate use cases; repositories only run queries.
 - Money is integer minor units, never floats. Value objects are immutable and validated when created.

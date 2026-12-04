@@ -30,12 +30,12 @@ Node 24 (see `.nvmrc`) and pnpm 10 (`corepack enable` picks the pinned version).
 | `pnpm typecheck` | Type check every workspace                                                   |
 | `pnpm format`    | Format with Prettier (`pnpm format:check` only checks)                       |
 
-Run a built backend app with `pnpm --filter @fena/api start` or `@fena/worker`.
+Run a built backend app with `pnpm --filter @fena-test-task/api start` or `@fena-test-task/worker`.
 
 ## Rules that are enforced
 
 - Modules in `packages/server-core/src/modules/*` import each other only through `index.ts`.
 - `packages/server-core` and `packages/shared` never import from `apps/`; `shared` imports nothing else.
-- Backend apps import `@fena/server-core` and `@fena/shared` through their public entry only, and never each other.
-- The web app imports `@fena/shared` only, and follows FSD layer rules.
+- Backend apps import `@fena-test-task/server-core` and `@fena-test-task/shared` through their public entry only, and never each other.
+- The web app imports `@fena-test-task/shared` only, and follows FSD layer rules.
 - Commits use conventional commit messages (commitlint). The pre-commit hook formats and lints staged files.

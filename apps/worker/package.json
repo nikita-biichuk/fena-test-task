@@ -1,5 +1,5 @@
 {
-  "name": "@fena/worker",
+  "name": "@fena-test-task/worker",
   "private": true,
   "version": "0.0.0",
   "scripts": {
@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fena/server-core": "workspace:*",
-    "@fena/shared": "workspace:*",
+    "@fena-test-task/server-core": "workspace:*",
+    "@fena-test-task/shared": "workspace:*",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "nestjs-zod": "catalog:",
@@ -20,11 +20,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@nestjs/testing": "catalog:",
-    "@swc/core": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "unplugin-swc": "catalog:",
     "vitest": "catalog:"
   }
 }

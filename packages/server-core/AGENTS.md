@@ -6,19 +6,19 @@ Every backend module lives here. `apps/api` and `apps/worker` are thin shells th
 
 ## Key files
 
-| File                         | Owns                                                                         |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| `src/index.ts`               | public entry: `ApiModule`, `WorkerModule`, `registerGracefulShutdown`        |
-| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                           |
-| `src/roots/worker.module.ts` | modules loaded by the worker, the only place that imports `jobs/` submodules |
-| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                    |
-| `src/modules/status/`        | placeholder module that shows the layout                                     |
+| File                         | Owns                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `src/index.ts`               | public entry: `ApiModule`, `WorkerModule`, `registerGracefulShutdown`            |
+| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                               |
+| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules |
+| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                        |
+| `src/modules/status/`        | placeholder module that shows the layout                                         |
 
 ## Commands
 
 ```bash
-pnpm --filter @fena/server-core test
-pnpm --filter @fena/server-core typecheck
+pnpm --filter @fena-test-task/server-core test
+pnpm --filter @fena-test-task/server-core typecheck
 ```
 
 ## Conventions
@@ -36,9 +36,9 @@ src/modules/<name>/
   jobs/                 BullMQ processors, in their own submodule
 ```
 
-- `index.ts` exports the module, its services and its types. It never exports the repository.
+- `index.ts` exports the module, plus the services and types other modules actually use. It never exports the repository.
 - A module that needs another module's data calls that module's service and stores IDs, never joins its tables in its own repository.
-- `jobs/` submodules are imported only by `roots/worker.module.ts`, so the API never registers a processor.
+- Only `roots/worker.module.ts` loads `jobs/` submodules (each module's `index.ts` re-exports its jobs module for it), so the API never registers a processor.
 - Job handlers are idempotent: delivery is at least once.
 - Domain events and names follow the business language in `docs/initial-decisions.md` (`OrderPlaced`, `RefundRequested`).
 

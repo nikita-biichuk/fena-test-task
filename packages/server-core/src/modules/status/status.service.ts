@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { APP_NAME, type AppInfo } from '@fena/shared';
+import { APP_NAME, type AppInfo } from '@fena-test-task/shared';
 
 @Injectable()
 export class StatusService {

@@ -1,4 +1,4 @@
-import { registerGracefulShutdown } from '@fena/server-core';
+import { registerGracefulShutdown } from '@fena-test-task/server-core';
 import { createApp } from './app';
 
 const PORT = Number(process.env['PORT'] ?? 3000);

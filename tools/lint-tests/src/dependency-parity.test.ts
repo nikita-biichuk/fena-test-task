@@ -24,7 +24,7 @@ describe.each(apps)('%s runtime dependencies', (app) => {
 
   it.each(providers)('declares every dependency of %s', (provider) => {
     const missing = Object.entries(readDependencies(provider))
-      .filter(([name, range]) => !name.startsWith('@fena/') && declared[name] !== range)
+      .filter(([name, range]) => !name.startsWith('@fena-test-task/') && declared[name] !== range)
       .map(([name, range]) => `${name}@${range}`);
     expect(missing).toEqual([]);
   });

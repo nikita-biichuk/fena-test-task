@@ -19,10 +19,12 @@ import { swcJsc } from './swc-options.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = process.cwd();
 const distDir = join(appDir, 'dist');
+// Wait this long after the last change to a file before recompiling it in watch mode.
+const RECOMPILE_DEBOUNCE_MS = 50;
 // Workspace packages compiled into every app, by import name.
 const workspacePackages = {
-  '@fena/server-core': 'packages/server-core',
-  '@fena/shared': 'packages/shared',
+  '@fena-test-task/server-core': 'packages/server-core',
+  '@fena-test-task/shared': 'packages/shared',
 };
 const sourceRoots = [
   join(appDir, 'src'),
@@ -97,7 +99,7 @@ function watchSources() {
       clearTimeout(timers.get(file));
       timers.set(
         file,
-        setTimeout(() => recompile(file), 50),
+        setTimeout(() => recompile(file), RECOMPILE_DEBOUNCE_MS),
       );
     });
   }
