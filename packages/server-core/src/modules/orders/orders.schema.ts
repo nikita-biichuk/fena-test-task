@@ -49,6 +49,9 @@ export const orders = pgTable(
     totalMinor: amount('total_minor'),
     paymentStatus: text('payment_status').notNull().default('pending'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    // When the payment succeeded (database clock). The refund window counts from it. Set exactly
+    // while the order is `paid` or `refunded`.
+    paidAt: timestamp('paid_at', { withTimezone: true }),
     accessTokenHash: text('access_token_hash').notNull().unique(),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
@@ -66,6 +69,10 @@ export const orders = pgTable(
     check('orders_currency_check', inList(t.currency, CURRENCIES)),
     check('orders_country_check', inList(t.deliveryCountry, COUNTRIES)),
     check('orders_status_check', inList(t.paymentStatus, ORDER_PAYMENT_STATUSES)),
+    check(
+      'orders_paid_at_check',
+      sql`(${t.paymentStatus} in ('paid', 'refunded')) = (${t.paidAt} is not null)`,
+    ),
     check('orders_vat_rate_check', sql`${t.vatRatePercent} >= 0 and ${t.vatRatePercent} <= 100`),
     check(
       'orders_coupon_check',

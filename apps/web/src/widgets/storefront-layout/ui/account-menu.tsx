@@ -4,6 +4,7 @@ import {
   LayoutDashboardIcon,
   LogOutIcon,
   PackageIcon,
+  Undo2Icon,
   UserRoundIcon,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
@@ -87,6 +88,12 @@ export function AccountMenu() {
               <NavLink to={routePaths.accountPayments}>
                 <CreditCardIcon aria-hidden="true" />
                 My payments
+              </NavLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <NavLink to={routePaths.accountRefunds}>
+                <Undo2Icon aria-hidden="true" />
+                My refunds
               </NavLink>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

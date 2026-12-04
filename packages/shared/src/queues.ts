@@ -5,6 +5,8 @@ export const QUEUE_NAMES = {
   outboxRelay: 'outbox-relay',
   orderExpiry: 'order-expiry',
   expirySweeper: 'expiry-sweeper',
+  refunds: 'refunds',
+  refundSweeper: 'refund-sweeper',
 } as const;
 
 /** Queues a worker can consume. The dead letter queue is read in the admin, never consumed. */
@@ -13,6 +15,8 @@ export const CONSUMER_QUEUES = [
   QUEUE_NAMES.outboxRelay,
   QUEUE_NAMES.orderExpiry,
   QUEUE_NAMES.expirySweeper,
+  QUEUE_NAMES.refunds,
+  QUEUE_NAMES.refundSweeper,
 ] as const;
 
 /** Name of a queue a worker can consume. */

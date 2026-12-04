@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
 import { formatMoney } from '@fena-test-task/shared';
 import { OrderStatusBadge, orderQueries, orderReference } from '@/entities/order';
+import { isOpenRefund, RefundStatusBadge, refundQueries } from '@/entities/refund';
 import { orderPath, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -12,7 +13,14 @@ import { Skeleton } from '@/shared/ui/skeleton';
 /** `/account/orders`: the logged in customer's orders, newest first, each opening its order page. */
 export function MyOrdersPage() {
   const orders = useQuery(orderQueries.list());
+  // A refund on its way shows next to its order. A failed read of the refunds only hides the badges.
+  const refunds = useQuery(refundQueries.list());
   const data = orders.data;
+  const openRefunds = new Map(
+    (refunds.data?.refunds ?? [])
+      .filter((refund) => isOpenRefund(refund.status))
+      .map((refund) => [refund.orderId, refund]),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,32 +68,36 @@ export function MyOrdersPage() {
       {data && data.orders.length > 0 ? (
         <>
           <ul className="flex flex-col gap-3">
-            {data.orders.map((order) => (
-              <li key={order.id}>
-                <NavLink
-                  to={orderPath(order.id)}
-                  className="flex items-center gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">Order {orderReference(order.id)}</span>
-                      <OrderStatusBadge status={order.status} />
+            {data.orders.map((order) => {
+              const openRefund = openRefunds.get(order.id);
+              return (
+                <li key={order.id}>
+                  <NavLink
+                    to={orderPath(order.id)}
+                    className="flex items-center gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">Order {orderReference(order.id)}</span>
+                        <OrderStatusBadge status={order.status} />
+                        {openRefund ? <RefundStatusBadge status={openRefund.status} /> : null}
+                      </div>
+                      <span className="text-sm text-muted-foreground">
+                        {formatDateTime(order.createdAt)} · {order.itemCount}{' '}
+                        {order.itemCount === 1 ? 'item' : 'items'}
+                      </span>
                     </div>
-                    <span className="text-sm text-muted-foreground">
-                      {formatDateTime(order.createdAt)} · {order.itemCount}{' '}
-                      {order.itemCount === 1 ? 'item' : 'items'}
+                    <span className="shrink-0 font-semibold tabular-nums">
+                      {formatMoney(order.totalMinor, order.currency)}
                     </span>
-                  </div>
-                  <span className="shrink-0 font-semibold tabular-nums">
-                    {formatMoney(order.totalMinor, order.currency)}
-                  </span>
-                  <ChevronRightIcon
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </NavLink>
-              </li>
-            ))}
+                    <ChevronRightIcon
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </NavLink>
+                </li>
+              );
+            })}
           </ul>
           {data.hasMore ? (
             <p className="text-sm text-muted-foreground">

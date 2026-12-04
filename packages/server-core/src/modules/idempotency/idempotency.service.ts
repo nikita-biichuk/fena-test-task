@@ -38,6 +38,14 @@ export interface IdempotentResult<T> extends IdempotentResponse<T> {
   replayed: boolean;
 }
 
+/** The response header that marks an answer stored by an earlier request with the same key. */
+export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
+
+/** The one member of the Express response a controller needs to mark a replayed answer. */
+export interface ReplayResponse {
+  setHeader(name: string, value: string): unknown;
+}
+
 /**
  * Makes an endpoint safe to retry. The key is claimed (and committed) before any work starts, so
  * a duplicate that arrives while the first is running gets 409. The work runs in one transaction

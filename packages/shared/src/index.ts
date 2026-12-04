@@ -134,6 +134,8 @@ export { LOGIN_VERIFY_PATHS } from './auth';
 export { LOGIN_LINK_ERROR_CODES } from './auth';
 /** True for a path inside this site that is safe to redirect to after login. */
 export { isSafeRedirectPath } from './auth';
+/** True for a well formed UUID. */
+export { isUuid } from './auth';
 /** Schema of a login link request. */
 export { loginLinkRequestSchema } from './auth';
 /** Schema of the login link answer. */
@@ -197,7 +199,7 @@ export type { UnavailableReason } from './catalog';
 export type { ProductListItem } from './catalog';
 /** Type of the shop product list answer. */
 export type { ProductListResponse } from './catalog';
-/** Payment statuses of an order: pending, paid, expired. */
+/** Payment statuses of an order: pending, paid, expired, refunded. */
 export { ORDER_PAYMENT_STATUSES } from './order';
 /** Most distinct products one order may hold. */
 export { MAX_ORDER_LINES } from './order';
@@ -336,3 +338,76 @@ export type { ReorderResponse } from './payment';
 export { orderReference } from './order';
 /** Minor units as plain two place decimal text, such as `129.00`. */
 export { formatMinorAmount } from './money';
+
+/** Every refund status: requested, approved, rejected, processing, refunded, refund_failed. */
+export { REFUND_STATUSES } from './refund';
+/** The refund statuses a customer sees (a failed attempt reads as processing). */
+export { CUSTOMER_REFUND_STATUSES } from './refund';
+/** The outcomes the admin simulation buttons can ask for. */
+export { REFUND_SIMULATED_OUTCOMES } from './refund';
+/** Why the mock provider can fail a refund. */
+export { REFUND_FAILURE_REASONS } from './refund';
+/** On screen names of the refund failure reasons. */
+export { REFUND_FAILURE_LABELS } from './refund';
+/** Longest rejection reason an admin may write. */
+export { REFUND_REASON_MAX_LENGTH } from './refund';
+/** Stable error codes of the refund flow. */
+export { REFUND_ERROR_CODES } from './refund';
+/** Schema of the refund request body (empty: always the full total). */
+export { requestRefundBodySchema } from './refund';
+/** Schema of the rejection body with its required reason. */
+export { rejectRefundRequestSchema } from './refund';
+/** Schema of the simulate refund body. */
+export { simulateRefundRequestSchema } from './refund';
+/** Schema of a refund as its customer sees it. */
+export { customerRefundSchema } from './refund';
+/** Schema of the refund request answer. */
+export { refundResponseSchema } from './refund';
+/** Schema of the answer for the refund of one order. */
+export { orderRefundResponseSchema } from './refund';
+/** Schema of the customer's refund requests answer. */
+export { refundListResponseSchema } from './refund';
+/** Schema of a refund in the admin queue. */
+export { adminRefundSchema } from './refund';
+/** The values of the admin queue filter: open, or one status. */
+export { ADMIN_REFUND_FILTERS } from './refund';
+/** Largest page of the admin refunds queue. */
+export { ADMIN_REFUND_MAX_PAGE_SIZE } from './refund';
+/** Schema of the admin queue query (filter and page). */
+export { adminRefundListQuerySchema } from './refund';
+/** Schema of the admin queue answer. */
+export { adminRefundListResponseSchema } from './refund';
+/** Schema of the answer of an admin action on a refund. */
+export { adminRefundResponseSchema } from './refund';
+/** One refund status. */
+export type { RefundStatus } from './refund';
+/** One refund status as a customer sees it. */
+export type { CustomerRefundStatus } from './refund';
+/** One simulated refund outcome. */
+export type { RefundSimulatedOutcome } from './refund';
+/** One reason a refund attempt failed. */
+export type { RefundFailureReason } from './refund';
+/** One error code of the refund flow. */
+export type { RefundErrorCode } from './refund';
+/** Type of the rejection body. */
+export type { RejectRefundRequest } from './refund';
+/** Type of the simulate refund body. */
+export type { SimulateRefundRequest } from './refund';
+/** Type of a refund as its customer sees it. */
+export type { CustomerRefund } from './refund';
+/** Type of the refund request answer. */
+export type { RefundResponse } from './refund';
+/** Type of the answer for the refund of one order. */
+export type { OrderRefundResponse } from './refund';
+/** Type of the customer's refund requests answer. */
+export type { RefundListResponse } from './refund';
+/** Type of a refund in the admin queue. */
+export type { AdminRefund } from './refund';
+/** One value of the admin queue filter. */
+export type { AdminRefundFilter } from './refund';
+/** Type of the admin queue query. */
+export type { AdminRefundListQuery } from './refund';
+/** Type of the admin queue answer. */
+export type { AdminRefundListResponse } from './refund';
+/** Type of the answer of an admin action on a refund. */
+export type { AdminRefundResponse } from './refund';

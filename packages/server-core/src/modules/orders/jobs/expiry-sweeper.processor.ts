@@ -1,5 +1,4 @@
 import { Logger } from '@nestjs/common';
-import type { JobsOptions } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { IdempotencyService } from '../../idempotency';
 import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../queue';
@@ -27,16 +26,14 @@ export class ExpirySweeperProcessor implements QueueJobHandler {
     if (purged > 0) this.logger.log(`Deleted ${purged} expired idempotency keys`);
   }
 
-  /** Registers the repeating job. Safe on every worker start: the scheduler ID is fixed. */
+  /** Registers the repeating job. Safe on every worker start and on the runner's refresh timer: the scheduler ID is fixed. */
   async setup(): Promise<void> {
-    const options: JobsOptions = { removeOnComplete: true, removeOnFail: 100 };
-    await this.queues
-      .get(QUEUE_NAMES.expirySweeper)
-      .upsertJobScheduler(
-        'expiry-sweeper',
-        { every: EXPIRY_SWEEPER_INTERVAL_MS },
-        { name: 'sweep', opts: options },
-      );
-    this.logger.log(`Expiry sweeper scheduled every ${EXPIRY_SWEEPER_INTERVAL_MS} ms`);
+    await this.queues.upsertRepeat(
+      QUEUE_NAMES.expirySweeper,
+      'expiry-sweeper',
+      EXPIRY_SWEEPER_INTERVAL_MS,
+      'sweep',
+    );
+    this.logger.debug(`Expiry sweeper scheduled every ${EXPIRY_SWEEPER_INTERVAL_MS} ms`);
   }
 }

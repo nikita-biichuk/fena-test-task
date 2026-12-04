@@ -9,8 +9,7 @@ import { SecurityModule } from '../security';
 import { PayOrderController, PaymentsController } from './payments.controller';
 import { PaymentsRepository } from './payments.repository';
 import { PaymentsService } from './payments.service';
-import { MockPaymentProvider } from './provider/mock-payment.provider';
-import { PaymentProvider } from './provider/payment-provider';
+import { PaymentProviderModule } from './provider/payment-provider.module';
 
 /** Simulated payments behind a `PaymentProvider`, with idempotent pay and "My payments". */
 @Module({
@@ -21,14 +20,10 @@ import { PaymentProvider } from './provider/payment-provider';
     IdempotencyModule,
     NotificationsModule,
     OrderLifecycleModule,
+    PaymentProviderModule,
     SecurityModule,
   ],
   controllers: [PayOrderController, PaymentsController],
-  providers: [
-    PaymentsRepository,
-    PaymentsService,
-    // The mock is the only provider. A real one replaces this line (and gets a webhook route).
-    { provide: PaymentProvider, useClass: MockPaymentProvider },
-  ],
+  providers: [PaymentsRepository, PaymentsService],
 })
 export class PaymentsModule {}

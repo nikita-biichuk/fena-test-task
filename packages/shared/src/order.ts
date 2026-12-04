@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { COUNTRIES, CURRENCIES } from './customer';
 import { PRODUCT_CATEGORIES } from './product';
 
-/** Payment status of an order. Spec 6 adds `refunded`. It is the one "order status" of the brief. */
-export const ORDER_PAYMENT_STATUSES = ['pending', 'paid', 'expired'] as const;
+/** Payment status of an order: `refunded` is set when a full refund completes. It is the one "order status" of the brief. */
+export const ORDER_PAYMENT_STATUSES = ['pending', 'paid', 'expired', 'refunded'] as const;
 
 /** One payment status of an order. */
 export type OrderPaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number];

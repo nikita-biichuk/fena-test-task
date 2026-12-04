@@ -28,6 +28,11 @@ export class CustomersService {
     return row ? toCustomer(row) : null;
   }
 
+  /** Finds several customers by ID in one query, for lists. Unknown IDs are left out. */
+  async findManyByIds(ids: readonly string[]): Promise<Customer[]> {
+    return (await this.repository.findByIds([...new Set(ids)])).map(toCustomer);
+  }
+
   /** Counts one more paid order for the customer. Call it in the transaction that marks the order paid. */
   recordCompletedOrder(id: string): Promise<void> {
     return this.repository.incrementCounter(id, 'completedOrdersCount');

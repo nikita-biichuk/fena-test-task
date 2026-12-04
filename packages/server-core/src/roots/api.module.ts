@@ -16,6 +16,7 @@ import { OrdersModule } from '../modules/orders';
 import { PaymentsModule } from '../modules/payments';
 import { QueueModule } from '../modules/queue';
 import { RedisModule } from '../modules/redis';
+import { RefundsModule } from '../modules/refunds';
 import { SecurityModule } from '../modules/security';
 import { SettingsModule } from '../modules/settings';
 
@@ -42,6 +43,7 @@ import { SettingsModule } from '../modules/settings';
     IdempotencyModule,
     OrdersModule,
     PaymentsModule,
+    RefundsModule,
   ],
 })
 export class ApiModule {}

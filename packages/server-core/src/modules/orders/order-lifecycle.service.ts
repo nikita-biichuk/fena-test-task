@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Order, OrderPaymentStatus } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
+import type { Principal } from '../auth';
 import { CatalogService } from '../catalog';
 import { CouponsService } from '../coupons';
 import { CustomersService } from '../customers';
@@ -21,10 +22,24 @@ export interface PayableOrder {
   totalMinor: number;
 }
 
-/** The order a payer may pay: who owns it, nothing else. Never the stored row. */
-export interface PayTarget {
+/** The order a payer or refund requester may act on: who owns it, nothing else. Never the stored row. */
+export interface OrderTarget {
   id: string;
   customerId: string;
+}
+
+/**
+ * An order locked for a refund: what the refund rules need, nothing more. `now` is the database
+ * clock, the one `paidAt` was set by.
+ */
+export interface RefundableOrder {
+  id: string;
+  customerId: string;
+  status: OrderPaymentStatus;
+  currency: Order['currency'];
+  totalMinor: number;
+  paidAt: Date | null;
+  now: Date;
 }
 
 /** An order that was just paid: the order as the customer sees it, and who owns it. */
@@ -52,9 +67,10 @@ export interface SweepResult {
 }
 
 /**
- * The state changes of an order's payment status: pending to paid, and pending to expired. Both
- * are guarded updates on `pending`, and paying holds the order row lock for the whole call, so
- * when they race exactly one wins and the loser changes nothing. Lock order for anything that
+ * The state changes of an order's payment status: pending to paid, pending to expired, and paid
+ * to refunded. The first two are guarded updates on `pending`, and paying holds the order row lock
+ * for the whole call, so when they race exactly one wins and the loser changes nothing. The
+ * refund is a guarded update on `paid` under the same row lock. Lock order for anything that
  * touches an existing order: the order row first, then products in ascending ID order, then the
  * coupon redemption, then the customer.
  */
@@ -74,8 +90,14 @@ export class OrderLifecycleService {
   ) {}
 
   /** The order a viewer may pay (its owner, or the holder of its token), else 404. Answers who owns it, not the row. */
-  async findPayTarget(orderId: string, viewer: OrderViewer): Promise<PayTarget> {
+  async findPayTarget(orderId: string, viewer: OrderViewer): Promise<OrderTarget> {
     const { order } = await this.access.findViewable(orderId, viewer);
+    return { id: order.id, customerId: order.customerId };
+  }
+
+  /** The order a customer may ask a refund for (its owner only: a private link is not enough), else 404. */
+  async findRefundTarget(orderId: string, principal: Principal | undefined): Promise<OrderTarget> {
+    const { order } = await this.access.findViewable(orderId, { principal, token: undefined });
     return { id: order.id, customerId: order.customerId };
   }
 
@@ -100,7 +122,8 @@ export class OrderLifecycleService {
     const order = await this.repository.lockById(orderId);
     if (!order) throw new NotFoundError('Order not found.');
     const status = order.paymentStatus as OrderPaymentStatus;
-    if (status === 'paid') throw new OrderAlreadyPaidError();
+    // A refunded order was paid, so it is "already paid" as far as paying again goes.
+    if (status === 'paid' || status === 'refunded') throw new OrderAlreadyPaidError();
     if (status === 'expired') throw new OrderExpiredError();
     if (await this.applyExpiry(orderId, 'payment')) return { kind: 'expired' };
     return {
@@ -112,6 +135,52 @@ export class OrderLifecycleService {
         totalMinor: order.totalMinor,
       },
     };
+  }
+
+  /**
+   * Locks the order row until the surrounding transaction ends and returns what the refund rules
+   * need, whatever its status. Every refund flow that changes the order takes this lock first
+   * (the order row, then the refund row, then products in ascending ID order). 404 if it is gone.
+   */
+  async lockForRefund(orderId: string): Promise<RefundableOrder> {
+    if (!this.database.inTransaction) {
+      throw new Error('An order can only be locked for a refund inside a transaction.');
+    }
+    const order = await this.repository.lockById(orderId);
+    if (!order) throw new NotFoundError('Order not found.');
+    return {
+      id: order.id,
+      customerId: order.customerId,
+      status: order.paymentStatus as OrderPaymentStatus,
+      currency: order.currency as Order['currency'],
+      totalMinor: order.totalMinor,
+      paidAt: order.paidAt,
+      now: await this.repository.databaseNow(),
+    };
+  }
+
+  /**
+   * Marks the locked, paid order `refunded` and puts its stock back, in the caller's transaction,
+   * and audits it. Everything else about the order stays as it was: the coupon redemption stays
+   * `consumed`, and the customer's counters do not change (a refund is not an abandoned order).
+   * Idempotent through the guard: a second call finds the order no longer paid and throws, so the
+   * caller's transaction rolls back and nothing is added back twice.
+   */
+  async markRefunded(orderId: string, actor: AuditActor): Promise<void> {
+    const row = await this.repository.markRefunded(orderId);
+    // The caller holds the row lock and the refund row proves the order is paid, so this cannot
+    // happen. If it does, roll the refund back rather than add stock back twice.
+    if (!row) throw new ConflictError('The order is no longer paid.');
+    const lines = await this.repository.findLines(orderId);
+    await this.catalog.releaseStock(
+      lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
+    );
+    await this.audit.record({
+      action: 'order.refunded',
+      actor,
+      target: { type: 'order', id: orderId },
+      metadata: { amountMinor: row.totalMinor, currency: row.currency },
+    });
   }
 
   /**

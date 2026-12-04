@@ -1,7 +1,7 @@
 # 0006. Full refunds with admin approval
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 

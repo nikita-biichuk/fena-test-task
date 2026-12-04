@@ -97,6 +97,10 @@ export const ORDER_TIMELINE_KINDS = [
   'paid',
   'expired',
   'confirmation_email_sent',
+  'refund_requested',
+  'refund_approved',
+  'refund_rejected',
+  'refunded',
 ] as const;
 
 /** One kind of timeline entry. */

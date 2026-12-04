@@ -1,4 +1,4 @@
-import { CheckCircle2Icon, ClockIcon, XCircleIcon } from 'lucide-react';
+import { CheckCircle2Icon, ClockIcon, Undo2Icon, XCircleIcon } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { ORDER_STATUS_LABELS } from '../config/labels';
 import type { OrderPaymentStatus } from '../model/types';
@@ -14,6 +14,14 @@ export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
     return (
       <Badge>
         <CheckCircle2Icon aria-hidden="true" />
+        {label}
+      </Badge>
+    );
+  }
+  if (status === 'refunded') {
+    return (
+      <Badge variant="outline">
+        <Undo2Icon aria-hidden="true" />
         {label}
       </Badge>
     );

@@ -3,7 +3,9 @@ import {
   CircleDotIcon,
   MailCheckIcon,
   PackagePlusIcon,
+  ThumbsUpIcon,
   TimerOffIcon,
+  Undo2Icon,
   XCircleIcon,
 } from 'lucide-react';
 import { formatDateTime } from '@/shared/lib/format-date';
@@ -30,6 +32,14 @@ function EntryIcon({ entry }: { entry: OrderTimelineEntry }) {
       return <TimerOffIcon className={`${className} text-destructive`} aria-hidden="true" />;
     case 'confirmation_email_sent':
       return <MailCheckIcon className={className} aria-hidden="true" />;
+    case 'refund_requested':
+      return <Undo2Icon className={className} aria-hidden="true" />;
+    case 'refund_approved':
+      return <ThumbsUpIcon className={className} aria-hidden="true" />;
+    case 'refund_rejected':
+      return <XCircleIcon className={`${className} text-destructive`} aria-hidden="true" />;
+    case 'refunded':
+      return <CheckCircle2Icon className={className} aria-hidden="true" />;
   }
 }
 

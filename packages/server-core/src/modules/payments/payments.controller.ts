@@ -27,15 +27,14 @@ import {
   OptionalSessionGuard,
   type Principal,
 } from '../auth';
-import { IdempotencyService } from '../idempotency';
+import {
+  IDEMPOTENT_REPLAYED_HEADER,
+  IdempotencyService,
+  type ReplayResponse,
+} from '../idempotency';
 import { PaymentsService } from './payments.service';
 
 class PayOrderDto extends createZodDto(payOrderRequestSchema) {}
-
-/** The members of the Express response the pay route sets. */
-interface PayResponse {
-  setHeader(name: string, value: string): unknown;
-}
 
 /** Pay an order. Under `/api/orders/:id/pay`, next to the order routes. */
 @Controller('orders')
@@ -61,7 +60,7 @@ export class PayOrderController {
     @Headers(ORDER_TOKEN_HEADER) token: string | undefined,
     @OptionalPrincipal() principal: Principal | undefined,
     @Req() request: OriginRequest,
-    @Res({ passthrough: true }) response: PayResponse,
+    @Res({ passthrough: true }) response: ReplayResponse,
   ): Promise<PayOrderResponse> {
     const idempotencyKey = this.idempotency.parseKey(keyHeader);
     const result = await this.payments.pay(id, body, {
@@ -69,7 +68,7 @@ export class PayOrderController {
       idempotencyKey,
       origin: originOf(request),
     });
-    if (result.replayed) response.setHeader('Idempotent-Replayed', 'true');
+    if (result.replayed) response.setHeader(IDEMPOTENT_REPLAYED_HEADER, 'true');
     return result.body;
   }
 }
