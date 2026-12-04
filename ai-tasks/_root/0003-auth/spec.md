@@ -1,7 +1,7 @@
 # 0003. Magic link auth for customers and admins
 
 **Date**: 2026-12-04
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
