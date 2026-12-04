@@ -9,6 +9,12 @@ export { CustomerGuard } from './auth.guards';
 /** Guard for admin endpoints: 401 without a session, 403 with a customer session. */
 export { AdminGuard } from './auth.guards';
 
+/** Guard that never refuses: it sets the principal when a session exists, for guest friendly endpoints. */
+export { OptionalSessionGuard } from './auth.guards';
+
+/** Parameter decorator: the principal `OptionalSessionGuard` found, or `undefined`. */
+export { OptionalPrincipal } from './auth.guards';
+
 /** Parameter decorator: who the guard let in, as a `Principal`. */
 export { CurrentPrincipal } from './auth.guards';
 

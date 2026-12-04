@@ -1,4 +1,10 @@
-import { ChevronDownIcon, LogOutIcon, UserRoundIcon, LayoutDashboardIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  LayoutDashboardIcon,
+  LogOutIcon,
+  PackageIcon,
+  UserRoundIcon,
+} from 'lucide-react';
 import { NavLink } from 'react-router';
 import { initialsOf, useSessionUser } from '@/entities/session';
 import { LogOutFailure, useLogOut } from '@/features/log-out';
@@ -69,12 +75,20 @@ export function AccountMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {user.kind === 'customer' ? (
-          <DropdownMenuItem asChild>
-            <NavLink to={routePaths.accountInfo}>
-              <UserRoundIcon aria-hidden="true" />
-              Account info
-            </NavLink>
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem asChild>
+              <NavLink to={routePaths.accountOrders}>
+                <PackageIcon aria-hidden="true" />
+                My orders
+              </NavLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <NavLink to={routePaths.accountInfo}>
+                <UserRoundIcon aria-hidden="true" />
+                Account info
+              </NavLink>
+            </DropdownMenuItem>
+          </>
         ) : (
           <DropdownMenuItem asChild>
             <NavLink to={routePaths.admin}>

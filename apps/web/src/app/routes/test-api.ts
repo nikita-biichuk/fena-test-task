@@ -15,6 +15,7 @@ export interface RecordedRequest {
   method: string;
   path: string;
   body: unknown;
+  headers: Record<string, string>;
 }
 
 type Handler = FakeResponse | ((request: RecordedRequest) => FakeResponse);
@@ -44,6 +45,12 @@ export function mockApi(
         method: init?.method ?? 'GET',
         path: input.replace(/^\/api/, ''),
         body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        headers: Object.fromEntries(
+          Object.entries((init?.headers ?? {}) as Record<string, string>).map(([name, value]) => [
+            name.toLowerCase(),
+            value,
+          ]),
+        ),
       };
       requests.push(request);
       const handler = routes[`${request.method} ${request.path}`];

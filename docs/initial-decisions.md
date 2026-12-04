@@ -138,7 +138,7 @@ Delivery is at least once, so every handler is idempotent.
 - **Idempotency**: pay and refund endpoints take an `Idempotency-Key`; the stored response is returned on repeat.
 - **One successful payment per order**, enforced by a partial unique index.
 - **Refunds**: full refunds only, within `refundWindowDays` of payment (30 by default).
-- Exact status enum names are finalised in spec 4 and 5.
+- Order status is one field, `payment_status`: `pending | paid | expired` (spec 4), spec 6 adds `refunded`. Spec 4 also settled the quote fingerprint, the private order link and the coupon expiry column (`coupons.expires_at`).
 
 ## Coupons (extended data model)
 

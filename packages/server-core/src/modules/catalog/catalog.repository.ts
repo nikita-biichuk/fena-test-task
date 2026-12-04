@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { products, type ProductRow } from './catalog.schema';
 
@@ -15,6 +15,43 @@ export class CatalogRepository {
   async findById(id: string): Promise<ProductRow | undefined> {
     const [row] = await this.database.db.select().from(products).where(eq(products.id, id));
     return row;
+  }
+
+  async findByIds(ids: string[]): Promise<ProductRow[]> {
+    if (ids.length === 0) return [];
+    return this.database.db.select().from(products).where(inArray(products.id, ids));
+  }
+
+  /**
+   * Locks the rows (`FOR UPDATE`) in ascending ID order and returns them in that order. Every
+   * transaction that locks several products must do it this way, so two carts cannot deadlock.
+   */
+  async lockByIds(ids: string[]): Promise<ProductRow[]> {
+    if (ids.length === 0) return [];
+    return this.database.db
+      .select()
+      .from(products)
+      .where(inArray(products.id, ids))
+      .orderBy(asc(products.id))
+      .for('update');
+  }
+
+  /**
+   * Takes `quantity` units out of stock. Guarded, so stock cannot drop below zero unless selling
+   * out of stock is allowed. Returns false when the guard refused.
+   */
+  async reserveStock(id: string, quantity: number): Promise<boolean> {
+    const rows = await this.database.db
+      .update(products)
+      .set({ inStock: sql`${products.inStock} - ${quantity}`, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(products.id, id),
+          or(eq(products.allowSellingWhenOutOfStock, true), gte(products.inStock, quantity)),
+        ),
+      )
+      .returning({ id: products.id });
+    return rows.length > 0;
   }
 
   async upsertByName(values: typeof products.$inferInsert): Promise<ProductRow> {

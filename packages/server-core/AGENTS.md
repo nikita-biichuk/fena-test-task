@@ -6,18 +6,18 @@ Every backend module lives here. `apps/api` and `apps/worker` are thin shells th
 
 ## Key files
 
-| File                         | Owns                                                                                                                                |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`               | public entry: root modules, `configureApi`, `runMain`, `AppConfig`, shutdown                                                        |
-| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                                                                                  |
-| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules                                                    |
-| `src/bootstrap.ts`           | `configureApi` (prefix, Helmet, CORS, body limit, logger), `runMain` (exit 1)                                                       |
-| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                                                                           |
-| `src/modules/`               | config, logging, database, redis, errors, security, health, queue, audit, settings, notifications, customers, catalog, admins, auth |
-| `drizzle/`                   | generated SQL migrations (committed) and `drizzle.config.ts` beside it                                                              |
-| `src/cli/`                   | `db:migrate`, `db:seed`, `db:reset`, `email:test`, run with `tsx`, Nest free                                                        |
-| `src/testing/`               | Testcontainers global setup, per file test environment, app and Mailpit helpers                                                     |
-| `src/integration/`           | tests that span modules (HTTP, transactions, email pipeline, scripts)                                                               |
+| File                         | Owns                                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`               | public entry: root modules, `configureApi`, `runMain`, `AppConfig`, shutdown                                                                         |
+| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                                                                                                   |
+| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules                                                                     |
+| `src/bootstrap.ts`           | `configureApi` (prefix, Helmet, CORS, body limit, logger), `runMain` (exit 1)                                                                        |
+| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                                                                                            |
+| `src/modules/`               | config, logging, database, redis, errors, security, health, queue, audit, settings, notifications, customers, catalog, admins, auth, coupons, orders |
+| `drizzle/`                   | generated SQL migrations (committed) and `drizzle.config.ts` beside it                                                                               |
+| `src/cli/`                   | `db:migrate`, `db:seed`, `db:reset`, `email:test`, run with `tsx`, Nest free                                                                         |
+| `src/testing/`               | Testcontainers global setup, per file test environment, app and Mailpit helpers                                                                      |
+| `src/integration/`           | tests that span modules (HTTP, transactions, email pipeline, scripts)                                                                                |
 
 ## Commands
 
@@ -55,6 +55,11 @@ src/modules/<name>/
 - Logs: use the Nest `Logger`; the request ID reaches every line, audit row and job automatically. Never log emails, tokens or cookies.
 - Auth: another module protects its routes by importing `AuthModule` and using `@UseGuards(CustomerGuard)` or `@UseGuards(AdminGuard)` with `@CurrentPrincipal()` (an admin on a customer route is 403, a customer on an admin route is 403, no session is 401). Read a customer's record through `assertOwnedBy(record, principal)`, which answers 404 for another customer's. Login tokens and session IDs are stored as SHA-256 hashes only; `email_outbox` rows drop the link of a `secret` template variable once sent. `AUTH_LOG_MAGIC_LINKS=true` also logs login links (local only).
 - Rate limits that depend on a value in the body (an email) use `RateLimiter.consume` from the security module (Redis, fixed window, 429 with `Retry-After`); plain per route limits use `@Throttle`.
+- Orders (spec 4): all money is computed in `modules/orders/domain/pricing.ts` (integer minor units, discount before VAT, each line rounded half up, totals are sums of lines); the VAT and rounding helpers live in `@fena-test-task/shared` (`money.ts`). Stored order and line amounts are snapshots and are never recalculated. `OrdersService.place` runs in one transaction and takes locks in a fixed order: products in ascending ID order (`CatalogService.lockForOrder`), then the coupon row (`CouponsService.use` with `lock: true`), then writes the order. Any later flow that touches stock or a redemption (expiry, refund) must lock in that same order. Read settings before opening the transaction (a settings reload needs its own pool connection).
+- `catalog` keeps its HTTP list in `CatalogHttpModule` (loaded by `ApiModule` only), so `CatalogModule` itself needs no Redis or auth and tests can load it alone.
+- A route open to guests and customers uses `OptionalSessionGuard` with `@OptionalPrincipal()` (never refuses). A guest reads an order with its private token (`X-Order-Token` header, only the SHA-256 hash is stored on `orders.access_token_hash`); a wrong token or another customer's order is 404.
+- Guest checkout email checks (lookup, guest quote, guest order) are rate limited per IP in `orders/domain/checkout-limits.ts`; an unknown email always costs the strict 10 a minute budget.
+- Seeds that need another module's IDs take them as arguments (the coupon seed gets customer IDs from `findCustomerIdsByEmail`, wired in `src/cli/seeds.ts`); `customers` must be seeded before `coupons`.
 - Domain events and names follow the business language in `docs/initial-decisions.md` (`OrderPlaced`, `RefundRequested`).
 
 ## Gotchas
@@ -78,5 +83,6 @@ MCP servers: Redis (recommended), Postgres (recommended).
 - `ai-tasks/_root/0001-scaffold/spec.md`
 - `ai-tasks/_root/0002-infrastructure/spec.md`
 - `ai-tasks/_root/0003-auth/spec.md`
+- `ai-tasks/_root/0004-catalog-and-ordering/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

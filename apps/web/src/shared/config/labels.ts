@@ -11,3 +11,9 @@ export const CURRENCY_LABELS: Record<Currency, string> = {
   GBP: 'Pound sterling (GBP, £)',
   EUR: 'Euro (EUR, €)',
 };
+
+/** Short names for the header: the currency with its symbol. */
+export const CURRENCY_SYMBOLS: Record<Currency, string> = {
+  GBP: '£',
+  EUR: '€',
+};

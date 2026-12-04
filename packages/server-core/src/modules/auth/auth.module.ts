@@ -5,7 +5,7 @@ import { CustomersModule } from '../customers';
 import { NotificationsModule } from '../notifications';
 import { SecurityModule } from '../security';
 import { AuthController } from './auth.controller';
-import { AdminGuard, CustomerGuard } from './auth.guards';
+import { AdminGuard, CustomerGuard, OptionalSessionGuard } from './auth.guards';
 import { AuthRepository } from './auth.repository';
 import { AuthService } from './auth.service';
 import { SessionService } from './session.service';
@@ -14,8 +14,15 @@ import { SessionService } from './session.service';
 @Module({
   imports: [AdminsModule, AuditModule, CustomersModule, NotificationsModule, SecurityModule],
   controllers: [AuthController],
-  providers: [AuthRepository, SessionService, AuthService, CustomerGuard, AdminGuard],
+  providers: [
+    AuthRepository,
+    SessionService,
+    AuthService,
+    CustomerGuard,
+    AdminGuard,
+    OptionalSessionGuard,
+  ],
   // A module that guards its routes imports AuthModule and uses the guards with @UseGuards.
-  exports: [SessionService, CustomerGuard, AdminGuard],
+  exports: [SessionService, CustomerGuard, AdminGuard, OptionalSessionGuard],
 })
 export class AuthModule {}

@@ -8,6 +8,8 @@ interface RequestOptions<T> {
   /** Validates the response body. Reads of known contracts always pass the schema from `@fena-test-task/shared`. */
   parse?: (data: unknown) => T;
   signal?: AbortSignal;
+  /** Extra request headers, such as the private order token. */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -25,6 +27,7 @@ export async function apiRequest<T = void>(
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json, application/problem+json',
+        ...options.headers,
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
@@ -58,6 +61,7 @@ async function toApiError(response: Response): Promise<ApiError> {
       problem.data.detail,
       problem.data,
       retryAfterSeconds,
+      body as Record<string, unknown>,
     );
   }
   return new ApiError(

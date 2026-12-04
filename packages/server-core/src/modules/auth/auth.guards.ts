@@ -90,3 +90,36 @@ export const CurrentPrincipal = createParamDecorator(
     return principal;
   },
 );
+
+/**
+ * Never refuses a request. Looks for a session and, when there is one, makes the principal
+ * available to `@OptionalPrincipal()`. For endpoints that serve guests and logged in customers
+ * (the product list, a private order link). Slides the session like the other guards do.
+ */
+@Injectable()
+export class OptionalSessionGuard implements CanActivate {
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly config: AppConfig,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType() !== 'http') return true;
+    const http = context.switchToHttp();
+    const request = http.getRequest<AuthenticatedRequest>();
+    const rawId = readCookie(request.headers.cookie, SESSION_COOKIE_NAME);
+    const session = await this.sessions.find(rawId);
+    if (!session) return true;
+    if (session.refreshed && rawId) {
+      setSessionCookie(http.getResponse<CookieResponse>(), this.config, rawId);
+    }
+    request.principal = session.principal;
+    return true;
+  }
+}
+
+/** Parameter decorator: the principal `OptionalSessionGuard` found, or `undefined` for a guest. */
+export const OptionalPrincipal = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): Principal | undefined =>
+    context.switchToHttp().getRequest<AuthenticatedRequest>().principal,
+);

@@ -20,20 +20,20 @@ Node 24 (see `.nvmrc`) and pnpm 10 (`corepack enable` picks the pinned version).
 
 ## Commands
 
-| Command                | What it does                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `pnpm install`         | Install everything and set up the git hooks                                        |
-| `docker compose up -d` | Start Postgres, Redis and Mailpit (inbox on http://localhost:8025)                 |
-| `pnpm db:migrate`      | Apply the SQL migrations (copy `.env.example` to `.env` first)                     |
-| `pnpm db:seed`         | Seed the admin, customers, products, settings and email templates (safe to repeat) |
-| `pnpm db:reset`        | Drop everything, migrate and seed again                                            |
-| `pnpm email:test`      | Queue a test email; the worker sends it and it appears in Mailpit                  |
-| `pnpm dev`             | Start api (port 3000), worker and web (port 5173); backend restarts on edits       |
-| `pnpm build`           | Build api, worker and web                                                          |
-| `pnpm test`            | Run every Vitest project                                                           |
-| `pnpm lint`            | ESLint (with import boundaries) and Steiger (FSD)                                  |
-| `pnpm typecheck`       | Type check every workspace                                                         |
-| `pnpm format`          | Format with Prettier (`pnpm format:check` only checks)                             |
+| Command                | What it does                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm install`         | Install everything and set up the git hooks                                                 |
+| `docker compose up -d` | Start Postgres, Redis and Mailpit (inbox on http://localhost:8025)                          |
+| `pnpm db:migrate`      | Apply the SQL migrations (copy `.env.example` to `.env` first)                              |
+| `pnpm db:seed`         | Seed the admin, customers, coupons, products, settings and email templates (safe to repeat) |
+| `pnpm db:reset`        | Drop everything, migrate and seed again                                                     |
+| `pnpm email:test`      | Queue a test email; the worker sends it and it appears in Mailpit                           |
+| `pnpm dev`             | Start api (port 3000), worker and web (port 5173); backend restarts on edits                |
+| `pnpm build`           | Build api, worker and web                                                                   |
+| `pnpm test`            | Run every Vitest project                                                                    |
+| `pnpm lint`            | ESLint (with import boundaries) and Steiger (FSD)                                           |
+| `pnpm typecheck`       | Type check every workspace                                                                  |
+| `pnpm format`          | Format with Prettier (`pnpm format:check` only checks)                                      |
 
 Run a built backend app with `pnpm --filter @fena-test-task/api start` or `@fena-test-task/worker`.
 

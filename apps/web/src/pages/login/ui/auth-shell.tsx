@@ -64,7 +64,7 @@ export function AuthShell({ kind, children }: AuthShellProps) {
           </ul>
         </div>
         <p className="relative hidden max-w-xs text-sm opacity-70 lg:block">
-          Prices exclude VAT. Furniture and electronics, shipped to the UK and Ireland.
+          Prices include VAT. Furniture and electronics, shipped to the UK and Ireland.
         </p>
       </aside>
       <main className="flex flex-col justify-center px-6 py-10 sm:px-10">

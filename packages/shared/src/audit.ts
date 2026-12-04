@@ -54,6 +54,8 @@ export const AUDIT_ACTION_CATEGORY = {
   'auth.login_succeeded': 'auth',
   'auth.login_failed': 'auth',
   'auth.logout': 'auth',
+  'order.created': 'order',
+  'customer.lookup_failed': 'customer',
   'system.setting_updated': 'system',
   'notification.email_sent': 'notification',
   'notification.email_failed': 'notification',

@@ -2,14 +2,16 @@ import { Module } from '@nestjs/common';
 import { AdminsModule } from '../modules/admins';
 import { AuditModule } from '../modules/audit';
 import { AuthModule } from '../modules/auth';
-import { CatalogModule } from '../modules/catalog';
+import { CatalogHttpModule, CatalogModule } from '../modules/catalog';
 import { ConfigModule } from '../modules/config';
+import { CouponsModule } from '../modules/coupons';
 import { CustomersModule } from '../modules/customers';
 import { DatabaseModule } from '../modules/database';
 import { ErrorsModule } from '../modules/errors';
 import { HealthModule } from '../modules/health';
 import { LoggingModule } from '../modules/logging';
 import { NotificationsModule } from '../modules/notifications';
+import { OrdersModule } from '../modules/orders';
 import { RedisModule } from '../modules/redis';
 import { SecurityModule } from '../modules/security';
 import { SettingsModule } from '../modules/settings';
@@ -31,6 +33,9 @@ import { SettingsModule } from '../modules/settings';
     AdminsModule,
     AuthModule,
     CatalogModule,
+    CatalogHttpModule,
+    CouponsModule,
+    OrdersModule,
   ],
 })
 export class ApiModule {}

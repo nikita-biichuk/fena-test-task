@@ -24,7 +24,7 @@ describe('public pages', () => {
   it('shows the storefront layout at / with a login link for a visitor', async () => {
     mockApi();
     renderAt('/');
-    expect(await heading(1, /priced in your currency/i)).toBeInTheDocument();
+    expect(await heading(1, /delivered to the UK and Ireland/i)).toBeInTheDocument();
     expect(document.querySelector('[data-layout="storefront"]')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: 'Admin login' })).toHaveAttribute(
