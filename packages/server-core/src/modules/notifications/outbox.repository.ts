@@ -88,11 +88,16 @@ export class OutboxRepository {
 
   /** Puts rows stuck in `queued` for longer than `olderThanMs` back to `pending`. Returns how many. */
   async requeueStuck(olderThanMs: number): Promise<number> {
-    const cutoff = new Date(Date.now() - olderThanMs);
+    // The cutoff is the database clock, the one `queued_at` was written with.
     const rows = await this.database.db
       .update(emailOutbox)
       .set({ status: 'pending', queuedAt: null, updatedAt: sql`now()` })
-      .where(and(eq(emailOutbox.status, 'queued'), lt(emailOutbox.queuedAt, cutoff)))
+      .where(
+        and(
+          eq(emailOutbox.status, 'queued'),
+          lt(emailOutbox.queuedAt, sql`now() - make_interval(secs => ${olderThanMs / 1000})`),
+        ),
+      )
       .returning({ id: emailOutbox.id });
     return rows.length;
   }

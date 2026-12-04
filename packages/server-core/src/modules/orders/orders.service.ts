@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   priceIn,
+  type Customer,
   type Order,
   type OrderItemInput,
   type OrderListResponse,
@@ -19,6 +20,7 @@ import { CouponsService, type UsableCoupon } from '../coupons';
 import { CustomersService } from '../customers';
 import { TransactionRunner } from '../database';
 import { ValidationError } from '../errors';
+import { IdempotencyService, type IdempotentResult } from '../idempotency';
 import { SettingsService } from '../settings';
 import { generateAccessToken, hashAccessToken } from './domain/access-token';
 import { firstLineQuantityIssue } from './domain/line-quantity';
@@ -38,7 +40,21 @@ import { toOrder, toOrderSummary } from './orders.mapper';
 import { OrdersRepository } from './orders.repository';
 import { ShopperService, type QuoteShopper } from './shopper.service';
 
-/** How many orders "My orders" returns at most. */
+/** The idempotency endpoint name of order placement. */
+export const PLACE_ORDER_ENDPOINT = 'orders.place';
+
+/** What a stored placement keeps: the order only. The private token is never stored in clear. */
+interface StoredPlacement {
+  order: Order;
+}
+
+/** What one placement needs from the request besides the body. */
+export interface PlaceOrderContext {
+  idempotencyKey: string;
+  origin: RequestOrigin;
+}
+
+/** How many orders one page of "My orders" holds. */
 export const ORDER_LIST_LIMIT = 50;
 
 /** A priced cart together with the locked products it was priced from. */
@@ -66,6 +82,7 @@ export class OrdersService {
     private readonly transactions: TransactionRunner,
     private readonly access: OrderAccessService,
     private readonly expiryScheduler: OrderExpiryScheduler,
+    private readonly idempotency: IdempotencyService,
   ) {}
 
   /** Prices a cart for who is shopping, without holding stock or a coupon. */
@@ -88,13 +105,18 @@ export class OrdersService {
    * Places a pending order in one transaction. Locks the products in ascending ID order (and the
    * coupon after them), prices the cart again from what is stored, refuses when the fresh quote
    * is not the one the customer confirmed, reserves stock and the coupon redemption, and writes
-   * the order with every amount as a snapshot.
+   * the order with every amount as a snapshot. Needs an idempotency key, scoped to the customer:
+   * the key is claimed first and committed, the placement runs under it, and a repeat of the key
+   * answers the same order (409 while the first request is running, 422 for another body), so a
+   * retry after a lost answer never creates a second order. Only the order is stored; a replay
+   * issues a new private token (the answer that carried the first one was lost, or is superseded).
    */
   async place(
     principal: Principal | undefined,
     request: PlaceOrderRequest,
-    origin: RequestOrigin,
-  ): Promise<PlaceOrderResponse> {
+    context: PlaceOrderContext,
+  ): Promise<IdempotentResult<PlaceOrderResponse>> {
+    const { origin } = context;
     const customer = await this.shoppers.customerForOrder(
       principal,
       request.email,
@@ -105,11 +127,62 @@ export class OrdersService {
       country: customer.deliveryCountry,
       currency: customer.orderCurrency,
       customer,
+      guest: !principal,
     };
     // Read before the transaction opens: a settings reload needs a pool connection of its own.
     const settings = await this.settings.getAll();
     const accessToken = generateAccessToken();
 
+    const result = await this.idempotency.execute<StoredPlacement>(
+      {
+        endpoint: PLACE_ORDER_ENDPOINT,
+        resourceId: customer.id,
+        key: context.idempotencyKey,
+        body: request,
+      },
+      async () => ({
+        status: 201,
+        body: await this.placeInTransaction(
+          principal,
+          request,
+          customer,
+          shopper,
+          settings,
+          accessToken,
+          origin,
+        ),
+      }),
+    );
+
+    if (result.replayed) {
+      const replayToken = generateAccessToken();
+      await this.repository.replaceAccessTokenHash(
+        result.body.order.id,
+        hashAccessToken(replayToken),
+      );
+      const order = await this.access.readOrder(result.body.order.id);
+      return { ...result, body: { order, accessToken: replayToken } };
+    }
+    // After the commit: the job must never run before the order is visible. A failure here is
+    // logged and the sweeper covers it, so an order is never lost to Redis being down.
+    const { order } = result.body;
+    await this.expiryScheduler.schedule(
+      { id: order.id, expiresAt: new Date(order.expiresAt) },
+      new Date(order.serverTime),
+    );
+    return { ...result, body: { order, accessToken } };
+  }
+
+  /** The placement transaction, run under the idempotency claim. Joins its transaction. */
+  private async placeInTransaction(
+    principal: Principal | undefined,
+    request: PlaceOrderRequest,
+    customer: Customer,
+    shopper: QuoteShopper,
+    settings: Settings,
+    accessToken: string,
+    origin: RequestOrigin,
+  ): Promise<StoredPlacement> {
     const { order, lines } = await this.transactions.run(async () => {
       const { quote, products, coupon } = await this.prepare(
         shopper,
@@ -200,12 +273,7 @@ export class OrdersService {
       return { order, lines };
     });
 
-    const databaseNow = await this.repository.databaseNow();
-    // After the commit: the job must never run before the order is visible. A failure here is
-    // logged and the sweeper covers it, so an order is never lost to Redis being down.
-    await this.expiryScheduler.schedule(order, databaseNow);
-
-    return { order: toOrder(order, lines, databaseNow), accessToken };
+    return { order: toOrder(order, lines, await this.repository.databaseNow()) };
   }
 
   /**
@@ -217,9 +285,13 @@ export class OrdersService {
     return toOrder(order, await this.repository.findLines(order.id), serverTime);
   }
 
-  /** The customer's latest orders, newest first. */
-  async listMine(principal: Principal): Promise<OrderListResponse> {
-    const rows = await this.repository.listForCustomer(principal.id, ORDER_LIST_LIMIT + 1);
+  /** One page (50) of the customer's orders, newest first. */
+  async listMine(principal: Principal, page = 1): Promise<OrderListResponse> {
+    const rows = await this.repository.listForCustomer(
+      principal.id,
+      ORDER_LIST_LIMIT + 1,
+      (page - 1) * ORDER_LIST_LIMIT,
+    );
     return {
       orders: rows.slice(0, ORDER_LIST_LIMIT).map(toOrderSummary),
       hasMore: rows.length > ORDER_LIST_LIMIT,
@@ -267,6 +339,7 @@ export class OrdersService {
             code: couponCode,
             lineCategories: priced.map(({ product }) => product.category as ProductCategory | null),
             lock,
+            guest: shopper.guest,
           })
         : null;
 

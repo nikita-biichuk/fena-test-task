@@ -790,7 +790,8 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       expect(assigned.coupon.assignedCount).toBe(1);
       await quote(holder, product.id, created.code).expect(200);
       const refused = await quote(stranger, product.id, created.code).expect(422);
-      expect(problem(refused).code).toBe('COUPON_NOT_ASSIGNED');
+      // The quote names the customer by email only (a guest), who cannot tell "not assigned" from "unknown".
+      expect(problem(refused).code).toBe('COUPON_UNKNOWN');
 
       const rows = await audits('coupon', created.id);
       expect(rows.map((row) => row.action)).toEqual(['coupon.created', 'coupon.assigned']);

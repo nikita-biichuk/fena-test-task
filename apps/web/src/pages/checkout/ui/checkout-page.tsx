@@ -68,10 +68,16 @@ export function CheckoutPage() {
     enabled: ready && cart.lines.length > 0,
   });
 
-  // A coupon that stops working after it was applied (used up meanwhile) is dropped, with the reason.
-  if (couponCode && isCouponError(quote.error)) {
-    setCouponError(checkoutErrorMessage(quote.error));
-    setCouponCode(null);
+  // A coupon that stops working after it was applied (used up meanwhile) is dropped, with the
+  // reason. Each new quote error is looked at once (React's "adjust state when a value changes"
+  // pattern), so a persisting error can never set state again and loop.
+  const [seenQuoteError, setSeenQuoteError] = useState<unknown>(null);
+  if (quote.error !== seenQuoteError) {
+    setSeenQuoteError(quote.error);
+    if (couponCode && isCouponError(quote.error)) {
+      setCouponError(checkoutErrorMessage(quote.error));
+      setCouponCode(null);
+    }
   }
 
   if (cart.lines.length === 0 && !place.isSuccess) {

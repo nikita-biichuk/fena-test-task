@@ -538,6 +538,36 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
     ).toBeInTheDocument();
   });
 
+  it('sends an Idempotency-Key and keeps it when the network dropped, so a retry cannot create a second order', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    let calls = 0;
+    const requests = mockApi({
+      routes: guestRoutes({
+        'POST /orders': () => {
+          calls += 1;
+          if (calls === 1) return { networkError: true };
+          return { status: 201, body: { order: orderOf(), accessToken: 'tok_abc-DEF' } };
+        },
+        [`GET /orders/${ORDER_ID}`]: ok(orderOf()),
+      }),
+    });
+    const router = renderAt('/checkout');
+    await enterEmail();
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+    expect(await screen.findByText(/could not reach the server/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`));
+    const keys = requests
+      .filter((r) => r.method === 'POST' && r.path === '/orders')
+      .map((r) => r.headers['idempotency-key']);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[0]).toBe(keys[1]);
+  });
+
   it('shows the fresh quote and asks for confirmation again when the price changed (409)', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
     const fresh = quoteFor(2, { totalMinor: 33333, fingerprint: 'd'.repeat(64) });
@@ -823,6 +853,29 @@ describe('My orders (AC-12)', () => {
       'href',
       '/orders/aaaaaaaa-0000-4000-8000-000000000001',
     );
+  });
+
+  it('walks to older orders and back with Show older and Show newer', async () => {
+    const requests = mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /orders': ok(list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], true)),
+        'GET /orders?page=2': ok(
+          list([row('bbbbbbbb-0000-4000-8000-000000000002', 'expired', 1999)]),
+        ),
+      },
+    });
+    renderAt('/account/orders');
+
+    expect(await screen.findByText('Order AAAAAAAA')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show newer orders' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show older orders' }));
+    expect(await screen.findByText('Order BBBBBBBB')).toBeInTheDocument();
+    expect(requests.some((r) => r.path === '/orders?page=2')).toBe(true);
+    // The last page: no older button, a way back.
+    expect(screen.queryByRole('button', { name: 'Show older orders' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show newer orders' }));
+    expect(await screen.findByText('Order AAAAAAAA')).toBeInTheDocument();
   });
 
   it('shows an empty state and offers My orders in the account menu', async () => {

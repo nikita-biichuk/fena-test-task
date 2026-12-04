@@ -20,6 +20,8 @@ export interface QuoteShopper {
   currency: Currency;
   /** `null` for a price preview with no account behind it. */
   customer: Customer | null;
+  /** No customer session: the shopper only named a customer's email (or sent a country). */
+  guest: boolean;
 }
 
 const LIMIT_MESSAGE = 'Too many checkout requests. Try again in a minute.';
@@ -78,6 +80,7 @@ export class ShopperService {
         country: customer.deliveryCountry,
         currency: customer.orderCurrency,
         customer,
+        guest: !customerPrincipal,
       };
     }
     if (!input.country) {
@@ -85,7 +88,12 @@ export class ShopperService {
         { path: 'country', message: 'Choose a country, or enter the email of your account.' },
       ]);
     }
-    return { country: input.country, currency: CURRENCY_BY_COUNTRY[input.country], customer: null };
+    return {
+      country: input.country,
+      currency: CURRENCY_BY_COUNTRY[input.country],
+      customer: null,
+      guest: true,
+    };
   }
 
   private async loggedInCustomer(principal: Principal): Promise<Customer> {

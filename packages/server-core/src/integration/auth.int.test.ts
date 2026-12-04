@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { problemDetailsSchema } from '@fena-test-task/shared';
 import { createApiTestApp, createWorkerTestApp, waitFor } from '../testing/app';
+import { browserRequest } from '../testing/http';
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
 import { captureLogLines } from '../testing/log-capture';
 import { MailpitClient } from '../testing/mailpit';
@@ -68,7 +69,7 @@ describe('auth: magic links, sessions and guards', () => {
   const issuedTokens: string[] = [];
   let ipCounter = 0;
 
-  const http = () => request(api.getHttpServer());
+  const http = () => browserRequest(api.getHttpServer());
   // TRUST_PROXY=true below, so a test picks its own client IP and the per IP limit stays out of the way.
   const freshIp = () => `10.1.${Math.floor(++ipCounter / 250)}.${(ipCounter % 250) + 1}`;
   const query = async (sql: string, params: unknown[] = []) =>

@@ -535,6 +535,28 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       ]);
     });
 
+    it('judges the stuck timeout by the database clock, not the clock of the process', async () => {
+      const entry = await transactions.run(() =>
+        outbox.enqueue({ type: 'test', to: recipient(), variables: { name: 'Ada' } }),
+      );
+      await database.pool.query(
+        `update email_outbox set status = 'queued', queued_at = now() where id = $1`,
+        [entry.id],
+      );
+      // A worker whose clock runs an hour ahead must not requeue a row that was queued just now.
+      const real = Date.now;
+      Date.now = () => real() + 3_600_000;
+      try {
+        expect((await relay.run(60_000)).requeued).toBe(0);
+      } finally {
+        Date.now = real;
+      }
+      expect(await statusOf(entry.id)).toBe('queued');
+      await database.pool.query(`update email_outbox set status = 'sent' where id = $1`, [
+        entry.id,
+      ]);
+    });
+
     it('does not lose a job added while no email consumer runs: the next worker sends it', async () => {
       const startWorker = (queues: string) => {
         process.env['WORKER_QUEUES'] = queues;

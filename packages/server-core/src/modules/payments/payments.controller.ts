@@ -7,6 +7,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -14,6 +15,7 @@ import {
 import { createZodDto } from 'nestjs-zod';
 import {
   IDEMPOTENCY_KEY_HEADER,
+  customerListQuerySchema,
   ORDER_TOKEN_HEADER,
   payOrderRequestSchema,
   type PayOrderResponse,
@@ -34,6 +36,7 @@ import {
 } from '../idempotency';
 import { PaymentsService } from './payments.service';
 
+class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 class PayOrderDto extends createZodDto(payOrderRequestSchema) {}
 
 /** Pay an order. Under `/api/orders/:id/pay`, next to the order routes. */
@@ -78,11 +81,14 @@ export class PayOrderController {
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
-  /** The logged in customer's payment attempts, newest first. */
+  /** One page (50, `?page=`) of the logged in customer's payment attempts, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')
-  list(@CurrentPrincipal() principal: Principal): Promise<PaymentListResponse> {
-    return this.payments.listMine(principal);
+  list(
+    @CurrentPrincipal() principal: Principal,
+    @Query() query: CustomerListQueryDto,
+  ): Promise<PaymentListResponse> {
+    return this.payments.listMine(principal, query.page);
   }
 }

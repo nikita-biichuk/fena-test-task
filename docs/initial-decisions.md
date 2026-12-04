@@ -1,6 +1,6 @@
 # Initial decisions
 
-**Status: initial.** Decisions agreed during planning on 2026-12-04, before any code was written. Every spec reads this file. When a decision changes during implementation, update it here and note the change in the spec that caused it.
+**Status: planning snapshot.** Decisions agreed during planning on 2026-12-04, before any code was written. Decisions that changed during the build are recorded in each spec's `reviews/decisions.md` under `ai-tasks/_root/`, which win over this file where they differ.
 
 ## Stack
 

@@ -179,6 +179,32 @@ describe('every admin endpoint needs an admin session (AC-12), and Bull Board to
       );
     });
 
+    it('is read only: an admin cannot clean, empty or retry anything from it (405)', async () => {
+      const queues = '/api/admin/queues/api/queues';
+      for (const path of [
+        `${queues}/email/clean/completed`,
+        `${queues}/email/empty`,
+        `${queues}/email/retry/failed`,
+      ]) {
+        await shop
+          .http()
+          .put(path)
+          .set('Cookie', adminCookie)
+          .set('X-Forwarded-For', shop.freshIp())
+          .expect(405);
+      }
+      // The data stays readable, and every queue says it is read only.
+      const data = await shop
+        .http()
+        .get(queues)
+        .set('Cookie', adminCookie)
+        .set('X-Forwarded-For', shop.freshIp())
+        .expect(200);
+      const flags = (data.body.queues as { readOnlyMode: boolean }[]).map((q) => q.readOnlyMode);
+      expect(flags.length).toBeGreaterThan(0);
+      expect(flags.every(Boolean)).toBe(true);
+    });
+
     it('serves its static files to an admin only', async () => {
       const page = await shop
         .http()

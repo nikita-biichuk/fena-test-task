@@ -68,9 +68,10 @@ export class PaymentsService {
 
   /**
    * Pays an order (or records a failed attempt). Order of events: the viewer must own the order or
-   * hold its token (else 404); at most 10 requests per order per minute; then the idempotency key
-   * is claimed before any work, and the pay transaction runs under it. A repeat of the same key
-   * returns the stored response and creates no attempt. An order past its deadline is expired
+   * hold its token (else 404); then the idempotency key is claimed before any work, and the work
+   * runs under it: at most 10 new requests per order per minute (a repeat of a key costs none),
+   * then the pay transaction. A repeat of the same key returns the stored response and creates no
+   * attempt. An order past its deadline is expired
    * inside the pay transaction (database clock) and answers 409 `ORDER_EXPIRED`, never a payment.
    */
   async pay(
@@ -79,11 +80,6 @@ export class PaymentsService {
     context: PayRequestContext,
   ): Promise<IdempotentResult<PayOrderResponse>> {
     const order = await this.lifecycle.findPayTarget(orderId, context.viewer);
-
-    await this.limiter.consume(
-      [{ name: 'pay-order', subject: order.id, ...PAY_LIMIT }],
-      'Too many payment attempts for this order. Try again in a minute.',
-    );
 
     // A customer paying their own order is that customer. Whoever pays with the private link is a guest.
     const principal = context.viewer.principal;
@@ -100,6 +96,11 @@ export class PaymentsService {
         body: request,
       },
       async () => {
+        // Inside the work, so a replay of a stored answer or a duplicate in flight costs no token.
+        await this.limiter.consume(
+          [{ name: 'pay-order', subject: order.id, ...PAY_LIMIT }],
+          'Too many payment attempts for this order. Try again in a minute.',
+        );
         const body = await this.payInTransaction(order.id, request, payer, context.origin);
         // The expiry has to commit, so it is a stored 409 here and becomes the error just below.
         return 'expired' in body ? { status: 409, body } : { status: 200, body };
@@ -194,10 +195,14 @@ export class PaymentsService {
     return { outcome: 'succeeded', reason: null, order: paid.order };
   }
 
-  /** The logged in customer's payment attempts, newest first. */
-  async listMine(principal: Principal): Promise<PaymentListResponse> {
+  /** One page (50) of the logged in customer's payment attempts, newest first. */
+  async listMine(principal: Principal, page = 1): Promise<PaymentListResponse> {
     if (principal.kind !== 'customer') throw new NotFoundError('Not found.');
-    const rows = await this.repository.listForCustomer(principal.id, PAYMENT_LIST_LIMIT + 1);
+    const rows = await this.repository.listForCustomer(
+      principal.id,
+      PAYMENT_LIST_LIMIT + 1,
+      (page - 1) * PAYMENT_LIST_LIMIT,
+    );
     return {
       payments: rows.slice(0, PAYMENT_LIST_LIMIT).map(toPaymentAttempt),
       hasMore: rows.length > PAYMENT_LIST_LIMIT,

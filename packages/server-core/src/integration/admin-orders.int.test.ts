@@ -156,7 +156,13 @@ describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
     it('searches by order ID, by the order number (first 8 characters) and by the email on the order', async () => {
       const target = made[3]!;
       expect(ids(await orderList({ search: target.id }))).toEqual([target.id]);
+      // The full ID (an equality on the primary key) and the order number (a range of it) ignore case.
+      expect(ids(await orderList({ search: target.id.toUpperCase() }))).toEqual([target.id]);
       expect(ids(await orderList({ search: orderReference(target.id) }))).toEqual([target.id]);
+      expect(ids(await orderList({ search: orderReference(target.id).toLowerCase() }))).toEqual([
+        target.id,
+      ]);
+      expect((await orderList({ search: randomUUID() })).total).toBe(0);
       expect(ids(await orderList({ search: target.id.slice(0, 13).toUpperCase() }))).toContain(
         target.id,
       );

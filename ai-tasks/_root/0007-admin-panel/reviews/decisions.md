@@ -46,7 +46,7 @@ Alternative: assign by customer ID picked from a list.
 Why: emails are what an admin has at hand, and the admin module already resolves them through `CustomersService`.
 By: develop
 
-### D-9 Bull Board is a controller behind the admin guard
+### D-9 Bull Board is a controller behind the admin guard (read only since D-14)
 Chosen: `@bull-board/api` and `@bull-board/express` 9.14.0 (pinned in the pnpm catalog and in the api, the worker and server-core, because of the dependency parity rule). `QueuesBoardController` at `/api/admin/queues` uses `@UseGuards(AdminGuard)` and then hands the request, with its URL made relative, to Bull Board's Express app. A visitor gets 401 and a customer 403 for the page, its API and its static files, and the errors use the normal problem details. The board reads the same queues as `QueuesService`. The admin sidebar and the dashboard link to it in a new tab. Checked in a real browser: the page loads under Helmet's default policy.
 Alternative: `@bull-board/nestjs`, or a middleware that rebuilds the guard.
 Why: the controller reuses the guard and the error filter as they are.
@@ -75,6 +75,18 @@ Chosen: migration `0007_admin_list_indexes` adds `orders (created_at, id)`, `ord
 Alternative: accept sequential scans at seed scale; list every holder.
 Why: the spec's reason for server side paging is that lists stay fast as data grows, and an unbounded holder list defeats it.
 By: develop
+
+### D-14 Bull Board is read only
+Chosen: Every queue is added with `readOnlyMode: true`: the board shows jobs, data, failures and counts, and retry, promote, remove, clean, empty and pause answer 405. This amends D-9. Queue changes go through the audited admin actions (Retry on a failed email, Simulate on a refund).
+Alternative: Keeping the write buttons as a deliberate operator exception.
+Why: Spec 7 requires every admin write to be audited with before and after values, and Bull Board's writes cannot be (a cleaned `email-dlq` would lose the failure trace silently).
+By: develop (whole app review fix)
+
+### D-15 The admin order search uses the primary key for a full ID or the order number
+Chosen: A search that is a full UUID is an equality on `orders.id`; one of 8 hex characters (the order number) is a range of it (`id` between `<n>-0000-...` and `<n>-ffff-...`). Both skip the email match, since neither can be part of an address in practice. Any other text still matches the start of the ID or part of the email with `ILIKE`.
+Alternative: A generated column with an index, or an expression index on `id::text`.
+Why: Pasting an order number is the most common lookup, and the `::text ilike` cast scanned every row. No new migration is needed.
+By: develop (whole app review fix)
 
 ## ASSUMED (chosen in place of asking; each can be reversed)
 

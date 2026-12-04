@@ -24,13 +24,14 @@ export class PaymentsRepository {
   }
 
   /** The customer's attempts, newest first. */
-  listForCustomer(customerId: string, limit: number): Promise<PaymentAttemptRow[]> {
+  listForCustomer(customerId: string, limit: number, offset: number): Promise<PaymentAttemptRow[]> {
     return this.database.db
       .select()
       .from(paymentAttempts)
       .where(eq(paymentAttempts.customerId, customerId))
       .orderBy(desc(paymentAttempts.createdAt), desc(paymentAttempts.id))
-      .limit(limit);
+      .limit(limit)
+      .offset(offset);
   }
 
   /** One page of attempts for the admin page: filters by outcome, currency, day and order, a sort. Ties break on the ID. */

@@ -99,3 +99,9 @@ Chosen: a request that lost its idempotency lease answers 409 `REQUEST_IN_PROGRE
 Alternative: leave these as they were.
 Why: each is a small, clearly right fix with no new behavior beyond the stable error code.
 By: develop, review r1
+
+### D-18 The pay rate limit is charged inside the idempotent work
+Chosen: `PaymentsService.pay` checks access (404), claims the idempotency key, and only then consumes one of the 10 tokens per order per minute inside the work. A replay of a stored response or a duplicate in flight (409) costs no token; a refused request (429) frees its key. The My payments list pages by `page` (spec 4 D-22).
+Alternative: Looking the key up first and skipping the limit for a replay.
+Why: A flaky network retries with the same key; the retries cost the server nothing, so they must not use up the budget that exists to stop a flood of new attempts.
+By: develop (whole app review fix)

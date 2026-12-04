@@ -118,7 +118,7 @@ export type OrderRefundResponse = z.infer<typeof orderRefundResponseSchema>;
 /** Answer of the customer's refund requests, newest first. */
 export const refundListResponseSchema = z.object({
   refunds: z.array(customerRefundSchema),
-  /** True when older requests exist beyond the latest ones listed. */
+  /** True when older requests exist beyond this page (ask for the next `page`). */
   hasMore: z.boolean(),
 });
 

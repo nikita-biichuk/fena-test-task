@@ -11,6 +11,7 @@ export interface AdminRefundParams {
 export const refundKeys = {
   all: ['refunds'] as const,
   list: () => [...refundKeys.all, 'list'] as const,
+  listPage: (page: number) => [...refundKeys.list(), page] as const,
   order: (orderId: string) => [...refundKeys.all, 'order', orderId] as const,
   admin: (params: AdminRefundParams) => [...refundKeys.all, 'admin', params] as const,
 };

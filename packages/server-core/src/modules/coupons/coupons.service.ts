@@ -32,6 +32,11 @@ export interface CouponUseRequest {
   lineCategories: readonly (ProductCategory | null)[];
   /** Lock the coupon row until the transaction ends. Placing an order does, a quote does not. */
   lock: boolean;
+  /**
+   * The caller is a guest who only named the customer's email: "not assigned" is then answered
+   * as "unknown", so an email cannot be used to find out which codes a customer holds.
+   */
+  guest?: boolean;
 }
 
 const REFUSAL_MESSAGES: Record<CouponErrorCode, string> = {
@@ -221,10 +226,17 @@ export class CouponsService {
   /**
    * Checks that this customer may use this coupon on this cart and returns it, or throws
    * `CouponRejectedError` with the specific reason. With `lock` the coupon row is locked, so the
-   * redemption count read here stays true until the caller's transaction ends.
+   * redemption count read here stays true until the caller's transaction ends. Only a coupon with
+   * `maxRedemptions` is locked: with no limit there is no count to protect.
    */
   async use(request: CouponUseRequest): Promise<UsableCoupon> {
-    const found = await this.repository.findByCode(normalizeCouponCode(request.code), request.lock);
+    const code = normalizeCouponCode(request.code);
+    let found = await this.repository.findByCode(code, false);
+    // Only a coupon with a redemption limit has a count to protect. An unlimited one is read
+    // without a lock, so a code sent to everyone does not queue every checkout on one row.
+    if (found && request.lock && found.maxRedemptions !== null) {
+      found = await this.repository.findByCode(code, true);
+    }
     const refusal = couponRefusal({
       coupon: found
         ? {
@@ -239,7 +251,10 @@ export class CouponsService {
       lineCategories: request.lineCategories,
       activeRedemptions: found ? await this.repository.countActiveRedemptions(found.id) : 0,
     });
-    if (refusal || !found) throw new CouponRejectedError(refusal ?? 'COUPON_UNKNOWN');
+    if (refusal || !found) {
+      const hidden = request.guest && refusal === 'COUPON_NOT_ASSIGNED';
+      throw new CouponRejectedError(hidden ? 'COUPON_UNKNOWN' : (refusal ?? 'COUPON_UNKNOWN'));
+    }
     return {
       id: found.id,
       code: found.code,

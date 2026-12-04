@@ -740,6 +740,23 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       await shop.payWithToken(other.placed, 'failure').expect(200);
     });
 
+    it('does not charge the limit for a replay of a stored answer', async () => {
+      const { placed, id } = await placeScenario();
+      const key = randomUUID();
+      await shop.payWithToken(placed, 'failure', key).expect(200);
+      // Twelve retries of the same key are replays: they cost no token.
+      for (let request = 0; request < 12; request += 1) {
+        const replay = await shop.payWithToken(placed, 'failure', key).expect(200);
+        expect(replay.headers['idempotent-replayed']).toBe('true');
+      }
+      // 1 of 10 tokens is spent, so nine more new requests are allowed and the tenth new one is refused.
+      for (let request = 0; request < 9; request += 1) {
+        await shop.payWithToken(placed, 'failure').expect(200);
+      }
+      await shop.payWithToken(placed, 'failure').expect(429);
+      expect(await attempts(id)).toHaveLength(10);
+    });
+
     it('does not count requests of someone who may not pay the order', async () => {
       const { placed, id } = await placeScenario();
       for (let request = 0; request < 12; request += 1) {
@@ -782,6 +799,26 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       });
       expect(body.payments[1]?.reason).not.toBeNull();
       expect(JSON.stringify(body)).not.toContain(stranger.id);
+    });
+
+    it('pages 50 at a time: page 2 holds the older attempts', async () => {
+      const scenario = await placeScenario();
+      await shop.query(
+        `insert into payment_attempts (order_id, customer_id, amount_minor, currency, outcome, failure_reason, provider, created_at)
+         select $1, $2, 100, 'GBP', 'failed', 'card_declined', 'mock', now() - make_interval(secs => n)
+           from generate_series(1, 52) n`,
+        [scenario.id, scenario.customer.id],
+      );
+      const cookie = await shop.sessionCookie('customer', scenario.customer.id);
+      const get = (query: string) => shop.http().get(`/api/payments${query}`).set('Cookie', cookie);
+      const first = paymentListResponseSchema.parse((await get('').expect(200)).body);
+      expect(first.payments).toHaveLength(50);
+      expect(first.hasMore).toBe(true);
+      const second = paymentListResponseSchema.parse((await get('?page=2').expect(200)).body);
+      expect(second.payments).toHaveLength(2);
+      expect(second.hasMore).toBe(false);
+      expect(new Set([...first.payments, ...second.payments].map((a) => a.id)).size).toBe(52);
+      await get('?page=0').expect(400);
     });
 
     it('needs a customer session: 401 for a visitor, 403 for an admin', async () => {

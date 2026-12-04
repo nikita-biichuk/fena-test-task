@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ChevronRightIcon, TriangleAlertIcon, Undo2Icon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
@@ -8,6 +9,7 @@ import { orderPath, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { OlderNewer } from '@/shared/ui/older-newer';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 /** One line under a refund request: what happened, or the reason it was rejected. */
@@ -34,7 +36,8 @@ function refundDetail(refund: CustomerRefund): string {
  * the customer sees such a refund as still processing.
  */
 export function MyRefundsPage() {
-  const refunds = useQuery(refundQueries.list());
+  const [page, setPage] = useState(1);
+  const refunds = useQuery(refundQueries.list(page));
   const data = refunds.data;
 
   return (
@@ -114,11 +117,7 @@ export function MyRefundsPage() {
               </li>
             ))}
           </ul>
-          {data.hasMore ? (
-            <p className="text-sm text-muted-foreground">
-              Showing your {data.refunds.length} latest requests.
-            </p>
-          ) : null}
+          <OlderNewer page={page} hasMore={data.hasMore} onPage={setPage} noun="requests" />
         </>
       ) : null}
     </div>

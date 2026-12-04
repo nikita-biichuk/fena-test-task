@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { problemDetailsSchema } from '@fena-test-task/shared';
 import { createApiTestApp } from '../testing/app';
+import { browserRequest } from '../testing/http';
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
 import { captureLogLines } from '../testing/log-capture';
 import { ConflictError, NotFoundError } from '../modules/errors';
@@ -97,7 +98,7 @@ describe('HTTP behaviour of the API', () => {
     await environment.cleanup();
   });
 
-  const http = () => request(app.getHttpServer());
+  const http = () => browserRequest(app.getHttpServer());
 
   describe('request ids (AC-3)', () => {
     it('adds a generated x-request-id to every response, success or failure', async () => {
@@ -255,6 +256,39 @@ describe('HTTP behaviour of the API', () => {
       } finally {
         await proxied.close();
       }
+    });
+
+    describe('a state changing request with a session cookie and no Origin', () => {
+      const withCookie = () =>
+        request(app.getHttpServer()).post('/api/probe/echo').set('Cookie', 'fena_session=abc');
+
+      it('is refused when nothing shows it comes from our app', async () => {
+        const refused = await withCookie().send({}).expect(403);
+        expect(refused.body).toMatchObject({ code: 'ORIGIN_NOT_ALLOWED' });
+        await withCookie().set('Sec-Fetch-Site', 'cross-site').send({}).expect(403);
+        await withCookie().set('Sec-Fetch-Site', 'same-site').send({}).expect(403);
+        await withCookie().set('Referer', 'https://evil.test/page').send({}).expect(403);
+        await withCookie().set('Referer', 'not a url').send({}).expect(403);
+      });
+
+      it('passes with Sec-Fetch-Site same-origin or none, or a Referer of an allowed origin', async () => {
+        await withCookie().set('Sec-Fetch-Site', 'same-origin').send({}).expect(201);
+        await withCookie().set('Sec-Fetch-Site', 'none').send({}).expect(201);
+        await withCookie().set('Referer', 'http://localhost:5173/checkout').send({}).expect(201);
+      });
+
+      it('leaves a request with no session cookie alone, and a read with one', async () => {
+        await request(app.getHttpServer()).post('/api/probe/echo').send({}).expect(201);
+        await request(app.getHttpServer())
+          .post('/api/probe/echo')
+          .set('Cookie', 'theme=dark')
+          .send({})
+          .expect(201);
+        await request(app.getHttpServer())
+          .get('/api/probe/log')
+          .set('Cookie', 'fena_session=abc')
+          .expect(200);
+      });
     });
 
     it('refuses a state changing request from another origin, and allows ours and non browsers', async () => {

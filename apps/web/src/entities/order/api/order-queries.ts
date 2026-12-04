@@ -86,11 +86,15 @@ export const orderQueries = {
       },
     }),
 
-  /** The logged in customer's orders, newest first. */
-  list: () =>
+  /** One page (50) of the logged in customer's orders, newest first. */
+  list: (page = 1) =>
     queryOptions({
-      queryKey: orderKeys.list(),
+      queryKey: orderKeys.listPage(page),
       queryFn: ({ signal }) =>
-        apiRequest('/orders', { signal, parse: (data) => orderListResponseSchema.parse(data) }),
+        apiRequest(page > 1 ? `/orders?page=${page}` : '/orders', {
+          signal,
+          parse: (data) => orderListResponseSchema.parse(data),
+        }),
+      placeholderData: keepPreviousData,
     }),
 };

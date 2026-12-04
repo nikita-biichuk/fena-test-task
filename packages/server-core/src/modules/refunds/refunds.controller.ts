@@ -16,6 +16,7 @@ import { createZodDto } from 'nestjs-zod';
 import {
   IDEMPOTENCY_KEY_HEADER,
   adminRefundListQuerySchema,
+  customerListQuerySchema,
   isUuid,
   rejectRefundRequestSchema,
   requestRefundBodySchema,
@@ -39,6 +40,7 @@ import { RefundsService } from './refunds.service';
 class RequestRefundDto extends createZodDto(requestRefundBodySchema) {}
 class RejectRefundDto extends createZodDto(rejectRefundRequestSchema) {}
 class SimulateRefundDto extends createZodDto(simulateRefundRequestSchema) {}
+class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 class AdminRefundListQueryDto extends createZodDto(adminRefundListQuerySchema) {}
 
 /** A refund ID from the URL: anything that is not a UUID is simply not found. */
@@ -98,12 +100,15 @@ export class OrderRefundController {
 export class CustomerRefundsController {
   constructor(private readonly refunds: RefundsService) {}
 
-  /** The logged in customer's refund requests, newest first. */
+  /** One page (50, `?page=`) of the logged in customer's refund requests, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')
-  list(@CurrentPrincipal() principal: Principal): Promise<RefundListResponse> {
-    return this.refunds.listMine(principal);
+  list(
+    @CurrentPrincipal() principal: Principal,
+    @Query() query: CustomerListQueryDto,
+  ): Promise<RefundListResponse> {
+    return this.refunds.listMine(principal, query.page);
   }
 }
 

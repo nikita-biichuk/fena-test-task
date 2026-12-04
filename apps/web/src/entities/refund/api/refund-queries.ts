@@ -16,12 +16,16 @@ const QUEUE_PROCESSING_REFETCH_MS = 3000;
 
 /** Reads of the refund entity. */
 export const refundQueries = {
-  /** The logged in customer's refund requests, newest first. */
-  list: () =>
+  /** One page (50) of the logged in customer's refund requests, newest first. */
+  list: (page = 1) =>
     queryOptions({
-      queryKey: refundKeys.list(),
+      queryKey: refundKeys.listPage(page),
       queryFn: ({ signal }) =>
-        apiRequest('/refunds', { signal, parse: (data) => refundListResponseSchema.parse(data) }),
+        apiRequest(page > 1 ? `/refunds?page=${page}` : '/refunds', {
+          signal,
+          parse: (data) => refundListResponseSchema.parse(data),
+        }),
+      placeholderData: keepPreviousData,
     }),
 
   /** The refund of one of the customer's own orders, or `refund: null` when there is none. */

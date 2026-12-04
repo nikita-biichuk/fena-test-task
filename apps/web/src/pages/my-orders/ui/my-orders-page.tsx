@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ChevronRightIcon, PackageIcon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
@@ -8,11 +9,13 @@ import { orderPath, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { OlderNewer } from '@/shared/ui/older-newer';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 /** `/account/orders`: the logged in customer's orders, newest first, each opening its order page. */
 export function MyOrdersPage() {
-  const orders = useQuery(orderQueries.list());
+  const [page, setPage] = useState(1);
+  const orders = useQuery(orderQueries.list(page));
   // A refund on its way shows next to its order. A failed read of the refunds only hides the badges.
   const refunds = useQuery(refundQueries.list());
   const data = orders.data;
@@ -99,11 +102,7 @@ export function MyOrdersPage() {
               );
             })}
           </ul>
-          {data.hasMore ? (
-            <p className="text-sm text-muted-foreground">
-              Showing your {data.orders.length} latest orders.
-            </p>
-          ) : null}
+          <OlderNewer page={page} hasMore={data.hasMore} onPage={setPage} noun="orders" />
         </>
       ) : null}
     </div>

@@ -3,6 +3,8 @@
 export { IdempotencyModule } from './idempotency.module';
 /** Makes an endpoint safe to retry: claims keys, replays responses, refuses reuse. */
 export { IdempotencyService } from './idempotency.service';
+/** Fingerprint of a request body, as stored with its key. */
+export { requestHash } from './domain/request-hash';
 /** The answer of `execute`, with a flag for a stored response. */
 export type { IdempotentResult } from './idempotency.service';
 /** The response header that marks a replayed answer. */

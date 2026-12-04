@@ -46,6 +46,9 @@ export const pageInfoShape = {
 /** Who an admin screen shows for a customer: the ID, the name and the email. */
 export const adminPersonSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });
 
+/** Type of the person an admin screen shows for a customer. */
+export type AdminPerson = z.infer<typeof adminPersonSchema>;
+
 /** A calendar day such as `2026-12-04`. Days are read in UTC. */
 const day = z.iso.date();
 

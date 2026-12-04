@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
+import { browserRequest } from './http';
 import {
   IDEMPOTENCY_KEY_HEADER,
   ORDER_TOKEN_HEADER,
@@ -32,7 +32,7 @@ export function createShopHarness(api: NestExpressApplication) {
   const catalog = api.get(CatalogService);
   let ipCounter = 0;
 
-  const http = () => request(api.getHttpServer());
+  const http = () => browserRequest(api.getHttpServer());
   const freshIp = () => `10.7.${Math.floor(++ipCounter / 250)}.${(ipCounter % 250) + 1}`;
   const query = async (sql: string, params: unknown[] = []) =>
     (await database.pool.query(sql, params)).rows;
@@ -104,6 +104,7 @@ export function createShopHarness(api: NestExpressApplication) {
     );
     return http()
       .post('/api/orders')
+      .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
       .set('X-Forwarded-For', freshIp())
       .send({ ...body, fingerprint: quote.fingerprint });
   };

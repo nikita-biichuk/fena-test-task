@@ -101,6 +101,16 @@ export class OrderLifecycleService {
     return { id: order.id, customerId: order.customerId };
   }
 
+  /**
+   * The email the order was placed with (a snapshot, never the customer's current address): where
+   * every email about this order goes, the confirmation and the refund emails alike. 404 if gone.
+   */
+  async findEmail(orderId: string): Promise<string> {
+    const found = await this.repository.findById(orderId);
+    if (!found) throw new NotFoundError('Order not found.');
+    return found.order.customerEmail;
+  }
+
   /** The order as the customer sees it, read inside the caller's transaction. No access check: call it for an order already authorized. */
   readOrder(orderId: string): Promise<Order> {
     return this.access.readOrder(orderId);

@@ -1,15 +1,19 @@
-import { queryOptions } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api';
 import { paymentListResponseSchema } from '../model/types';
 import { paymentKeys } from './payment-keys';
 
 /** Reads of the payment entity. */
 export const paymentQueries = {
-  /** The logged in customer's payment attempts, newest first. */
-  list: () =>
+  /** One page (50) of the logged in customer's payment attempts, newest first. */
+  list: (page = 1) =>
     queryOptions({
-      queryKey: paymentKeys.list(),
+      queryKey: paymentKeys.listPage(page),
       queryFn: ({ signal }) =>
-        apiRequest('/payments', { signal, parse: (data) => paymentListResponseSchema.parse(data) }),
+        apiRequest(page > 1 ? `/payments?page=${page}` : '/payments', {
+          signal,
+          parse: (data) => paymentListResponseSchema.parse(data),
+        }),
+      placeholderData: keepPreviousData,
     }),
 };

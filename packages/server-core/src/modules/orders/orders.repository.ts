@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gt, inArray, lte, or, sql } from 'drizzle-orm';
-import type { AdminOrderListQuery, Currency, OrderPaymentStatus } from '@fena-test-task/shared';
+import { and, asc, count, desc, eq, gt, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
+import {
+  isUuid,
+  type AdminOrderListQuery,
+  type Currency,
+  type OrderPaymentStatus,
+} from '@fena-test-task/shared';
 import {
   containsPattern,
   dayRange,
@@ -9,6 +14,27 @@ import {
   withinLastDays,
 } from '../database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
+
+/**
+ * What an admin search text matches. A full order ID is an equality on the primary key, and the 8
+ * character order number is a range of it (the first 8 hex digits of a UUID are its first bytes),
+ * so the most common lookups use the index; neither can be part of an email in practice. Any
+ * other text matches the start of the ID or part of the email on the order, by `ILIKE`.
+ */
+function searchMatch(search: string): SQL | undefined {
+  if (isUuid(search)) return eq(orders.id, search.toLowerCase());
+  if (/^[0-9a-f]{8}$/i.test(search)) {
+    const head = search.toLowerCase();
+    return and(
+      gte(orders.id, `${head}-0000-0000-0000-000000000000`),
+      lte(orders.id, `${head}-ffff-ffff-ffff-ffffffffffff`),
+    );
+  }
+  return or(
+    sql`${orders.id}::text ilike ${startsWithPattern(search)}`,
+    sql`${orders.customerEmail} ilike ${containsPattern(search)}`,
+  );
+}
 
 /** An order row with the database clock at the time it was read, for the countdown. */
 export interface OrderWithClock {
@@ -90,8 +116,8 @@ export class OrdersRepository {
       .orderBy(asc(orderLines.position));
   }
 
-  /** The customer's newest orders first. */
-  listForCustomer(customerId: string, limit: number): Promise<OrderSummaryRow[]> {
+  /** One page of the customer's orders, newest first. */
+  listForCustomer(customerId: string, limit: number, offset: number): Promise<OrderSummaryRow[]> {
     return this.database.db
       .select({
         id: orders.id,
@@ -106,7 +132,8 @@ export class OrdersRepository {
       .from(orders)
       .where(eq(orders.customerId, customerId))
       .orderBy(desc(orders.createdAt), desc(orders.id))
-      .limit(limit);
+      .limit(limit)
+      .offset(offset);
   }
 
   /** The database clock, the one `expires_at` is set and judged by. */
@@ -127,6 +154,11 @@ export class OrdersRepository {
       .where(eq(orders.id, id))
       .for('update');
     return row;
+  }
+
+  /** Replaces the hash of the private link token, for a replayed placement (the first token was never stored in clear). */
+  async replaceAccessTokenHash(id: string, accessTokenHash: string): Promise<void> {
+    await this.database.db.update(orders).set({ accessTokenHash }).where(eq(orders.id, id));
   }
 
   /** `pending` to `paid`. A guarded update, so it changes nothing unless the order is still pending. */
@@ -206,17 +238,13 @@ export class OrdersRepository {
     query: AdminOrderListQuery,
   ): Promise<{ rows: AdminOrderRow[]; total: number }> {
     // A search is an order ID (or its first characters, such as the 8 character order number) or part of the email on the order.
+    // A full ID and the 8 character order number use the primary key index (`searchMatch`).
     const search = query.search;
     const where = and(
       query.status ? eq(orders.paymentStatus, query.status) : undefined,
       query.currency ? eq(orders.currency, query.currency) : undefined,
       ...dayRange(orders.createdAt, query.from, query.to),
-      search
-        ? or(
-            sql`${orders.id}::text ilike ${startsWithPattern(search)}`,
-            sql`${orders.customerEmail} ilike ${containsPattern(search)}`,
-          )
-        : undefined,
+      search ? searchMatch(search) : undefined,
     );
     const column = {
       createdAt: orders.createdAt,

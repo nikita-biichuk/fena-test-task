@@ -200,10 +200,21 @@ export const orderSummarySchema = z.object({
 /** Type of one row of "My orders". */
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
+/**
+ * Query of the customer's own lists (My orders, My payments, My refund requests): the page, 50
+ * rows each, newest first. No `page` is the first.
+ */
+export const customerListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+});
+
+/** Type of the customer's own list query. */
+export type CustomerListQuery = z.infer<typeof customerListQuerySchema>;
+
 /** Answer of the "My orders" list, newest first. */
 export const orderListResponseSchema = z.object({
   orders: z.array(orderSummarySchema),
-  /** True when older orders exist beyond the latest ones listed. */
+  /** True when older orders exist beyond this page (ask for the next `page`). */
   hasMore: z.boolean(),
   serverTime: z.iso.datetime(),
 });

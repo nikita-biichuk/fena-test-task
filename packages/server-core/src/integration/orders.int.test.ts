@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  IDEMPOTENCY_KEY_HEADER,
   ORDER_TOKEN_HEADER,
   orderSchema,
   placeOrderResponseSchema,
@@ -12,12 +13,14 @@ import {
   quoteSchema,
 } from '@fena-test-task/shared';
 import { createApiTestApp } from '../testing/app';
+import { browserRequest } from '../testing/http';
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
 import { seedAdmins } from '../modules/admins';
 import { SESSION_COOKIE_NAME } from '../modules/auth';
 import { CatalogService, seedProducts, type ProductInput } from '../modules/catalog';
 import { COUPON_SEED_CUSTOMER_EMAILS, seedCoupons } from '../modules/coupons';
 import { CustomersService, findCustomerIdsByEmail, seedCustomers } from '../modules/customers';
+import { requestHash } from '../modules/idempotency';
 import { DatabaseService, createDatabase } from '../modules/database';
 import { seedSettings, SettingsService } from '../modules/settings';
 
@@ -38,7 +41,7 @@ describe('catalog and ordering', () => {
   let settings: SettingsService;
   let ipCounter = 0;
 
-  const http = () => request(api.getHttpServer());
+  const http = () => browserRequest(api.getHttpServer());
   // TRUST_PROXY=true below, so every request picks its own client IP and no limit gets in the way.
   const freshIp = () => `10.2.${Math.floor(++ipCounter / 250)}.${(ipCounter % 250) + 1}`;
   const query = async (sql: string, params: unknown[] = []) =>
@@ -121,6 +124,7 @@ describe('catalog and ordering', () => {
     const quote = quoteSchema.parse((await quoteAs(customer, items, couponCode).expect(200)).body);
     return http()
       .post('/api/orders')
+      .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
       .set('X-Forwarded-For', freshIp())
       .send({
         email: customer.email,
@@ -448,16 +452,33 @@ describe('catalog and ordering', () => {
         );
       });
 
-      it('not assigned to this customer', async () => {
+      it('not assigned to this customer: a guest who named the email gets the answer for an unknown code, the logged in customer the real reason', async () => {
         const customer = await newCustomer();
         const product = await newProduct();
+        const items = [{ productId: product.id, quantity: 1 }];
         const code = await newCoupon({ for: [await newCustomer()] });
-        await reject(
-          customer,
-          code,
-          [{ productId: product.id, quantity: 1 }],
-          'COUPON_NOT_ASSIGNED',
-        );
+        await reject(customer, code, items, 'COUPON_UNKNOWN');
+        const guestMessage = problem(await quoteAs(customer, items, code).expect(422)).detail;
+        const unknownMessage = problem(
+          await quoteAs(customer, items, 'NOSUCHCODE').expect(422),
+        ).detail;
+        expect(guestMessage).toBe(unknownMessage);
+
+        const session = await http()
+          .post('/api/orders/quote')
+          .set('Cookie', await sessionCookie('customer', customer.id))
+          .send({ items, couponCode: code })
+          .expect(422);
+        expect(problem(session).code).toBe('COUPON_NOT_ASSIGNED');
+
+        // Placing an order answers the same way as quoting does.
+        const place = await http()
+          .post('/api/orders')
+          .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
+          .set('X-Forwarded-For', freshIp())
+          .send({ email: customer.email, items, fingerprint: 'x'.repeat(64), couponCode: code })
+          .expect(422);
+        expect(problem(place).code).toBe('COUPON_UNKNOWN');
       });
 
       it('expired', async () => {
@@ -497,7 +518,7 @@ describe('catalog and ordering', () => {
         const product = await newProduct({ category: 'furniture' });
         const items = [{ productId: product.id, quantity: 1 }];
         await reject(gbCustomer, 'OLD25', items, 'COUPON_EXPIRED');
-        await reject(gbCustomer, 'ELECTRO15', items, 'COUPON_NOT_ASSIGNED');
+        await reject(gbCustomer, 'ELECTRO15', items, 'COUPON_UNKNOWN');
         await quoteAs(gbCustomer, items, 'FURNITURE20').expect(200);
         await quoteAs(gbCustomer, items, 'WELCOME10').expect(200);
       });
@@ -688,6 +709,7 @@ describe('catalog and ordering', () => {
       const quote = quoteSchema.parse((await quoteAs(customer, items).expect(200)).body);
       const response = await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('X-Forwarded-For', freshIp())
         .send({
           email: customer.email,
@@ -712,6 +734,7 @@ describe('catalog and ordering', () => {
       );
       const response = await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('Cookie', cookie)
         .send({ items, fingerprint: quote.fingerprint })
         .expect(201);
@@ -738,6 +761,7 @@ describe('catalog and ordering', () => {
       );
       const response = await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('Cookie', cookie)
         .send({ items, fingerprint: quote.fingerprint, email: 'someone.else@example.com' })
         .expect(201);
@@ -752,19 +776,29 @@ describe('catalog and ordering', () => {
       const product = await newProduct();
       const items = [{ productId: product.id, quantity: 1 }];
       const fingerprint = 'a'.repeat(64);
-      await http().post('/api/orders').send({ items, fingerprint }).expect(400);
       await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
+        .send({ items, fingerprint })
+        .expect(400);
+      await http()
+        .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('X-Forwarded-For', freshIp())
         .send({ email: `nobody-${randomUUID()}@example.com`, items, fingerprint })
         .expect(404);
       const [admin] = await query('select id from admins limit 1');
       await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('Cookie', await sessionCookie('admin', admin.id))
         .send({ items, fingerprint })
         .expect(403);
-      await http().post('/api/orders').send({ items }).expect(400);
+      await http()
+        .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
+        .send({ items })
+        .expect(400);
     });
 
     it('returns 409 with the fresh quote when the price changed, and creates nothing', async () => {
@@ -776,6 +810,7 @@ describe('catalog and ordering', () => {
       await query('update products set price_gbp_minor = 11000 where id = $1', [product.id]);
       const response = await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('X-Forwarded-For', freshIp())
         .send({ email: customer.email, items, fingerprint: confirmed.fingerprint })
         .expect(409);
@@ -791,6 +826,7 @@ describe('catalog and ordering', () => {
       // Confirming the fresh quote works.
       await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('X-Forwarded-For', freshIp())
         .send({ email: customer.email, items, fingerprint: fresh.fingerprint })
         .expect(201);
@@ -810,6 +846,7 @@ describe('catalog and ordering', () => {
       expect(withoutCoupon.fingerprint).not.toBe(withCoupon.fingerprint);
       const response = await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('X-Forwarded-For', freshIp())
         .send({ email: customer.email, items, fingerprint: withCoupon.fingerprint })
         .expect(409);
@@ -820,9 +857,14 @@ describe('catalog and ordering', () => {
       const customer = await newCustomer();
       const product = await newProduct();
       const items = [{ productId: product.id, quantity: 1 }];
-      await http().post('/api/orders').send({ email: customer.email, items }).expect(400);
       await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
+        .send({ email: customer.email, items })
+        .expect(400);
+      await http()
+        .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .send({ email: customer.email, items, fingerprint: 'short' })
         .expect(400);
     });
@@ -833,6 +875,7 @@ describe('catalog and ordering', () => {
       const gbOnly = await newProduct({ priceList: { gbpMinor: 5000 } });
       const response = await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('X-Forwarded-For', freshIp())
         .send({
           email: customer.email,
@@ -858,6 +901,7 @@ describe('catalog and ordering', () => {
       const code = await newCoupon({ max: 1, for: [customer] });
       const response = await http()
         .post('/api/orders')
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
         .set('X-Forwarded-For', freshIp())
         .send({
           email: customer.email,
@@ -906,6 +950,7 @@ describe('catalog and ordering', () => {
       try {
         await http()
           .post('/api/orders')
+          .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
           .set('X-Forwarded-For', freshIp())
           .send({
             email: customer.email,
@@ -935,6 +980,154 @@ describe('catalog and ordering', () => {
     });
   });
 
+  describe('idempotent placement', () => {
+    const post = (customer: Customer, body: object, key?: string) =>
+      http()
+        .post('/api/orders')
+        .set('X-Forwarded-For', freshIp())
+        .set(IDEMPOTENCY_KEY_HEADER, key ?? randomUUID())
+        .send({ email: customer.email, ...body });
+
+    const ordersOf = (customer: Customer) =>
+      count('select count(*) n from orders where customer_id = $1', [customer.id]);
+
+    /** A quote for one unit of a fresh product, ready to place. */
+    const cart = async (customer: Customer, inStock = 10) => {
+      const product = await newProduct({ inStock });
+      const items = [{ productId: product.id, quantity: 1 }];
+      const quote = quoteSchema.parse((await quoteAs(customer, items).expect(200)).body);
+      return { product, items, fingerprint: quote.fingerprint };
+    };
+
+    it('needs a valid key: 400 without one, 400 for a malformed one', async () => {
+      const customer = await newCustomer();
+      const { items, fingerprint } = await cart(customer);
+      const response = await http()
+        .post('/api/orders')
+        .set('X-Forwarded-For', freshIp())
+        .send({ email: customer.email, items, fingerprint })
+        .expect(400);
+      expect(problem(response).code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+      const invalid = await post(customer, { items, fingerprint }, 'short').expect(400);
+      expect(problem(invalid).code).toBe('IDEMPOTENCY_KEY_INVALID');
+      expect(await ordersOf(customer)).toBe(0);
+    });
+
+    it('a retry with the same key answers the same order, creates no second one and holds the stock once', async () => {
+      const customer = await newCustomer();
+      const { product, items, fingerprint } = await cart(customer);
+      const key = randomUUID();
+      const first = await post(customer, { items, fingerprint }, key).expect(201);
+      expect(first.headers['idempotent-replayed']).toBeUndefined();
+      const retry = await post(customer, { items, fingerprint }, key).expect(201);
+      expect(retry.headers['idempotent-replayed']).toBe('true');
+      expect(retry.body.order.id).toBe(first.body.order.id);
+      expect(await ordersOf(customer)).toBe(1);
+      expect(await stockOf(product.id)).toBe(9);
+      expect(
+        await count(
+          `select count(*) n from audit_logs where action = 'order.created' and target_id = $1`,
+          [first.body.order.id],
+        ),
+      ).toBe(1);
+    });
+
+    it('the replay gets a working private token and the stored order never holds one in clear', async () => {
+      const customer = await newCustomer();
+      const { items, fingerprint } = await cart(customer);
+      const key = randomUUID();
+      const first = placeOrderResponseSchema.parse(
+        (await post(customer, { items, fingerprint }, key).expect(201)).body,
+      );
+      const retry = placeOrderResponseSchema.parse(
+        (await post(customer, { items, fingerprint }, key).expect(201)).body,
+      );
+      expect(retry.accessToken).not.toBe(first.accessToken);
+      await http()
+        .get(`/api/orders/${retry.order.id}`)
+        .set(ORDER_TOKEN_HEADER, retry.accessToken)
+        .expect(200);
+      await http()
+        .get(`/api/orders/${retry.order.id}`)
+        .set(ORDER_TOKEN_HEADER, first.accessToken)
+        .expect(404);
+      const stored = await query(
+        'select response_body::text b from idempotency_keys where key = $1',
+        [key],
+      );
+      expect(stored[0].b).not.toContain(first.accessToken);
+      expect(stored[0].b).not.toContain(retry.accessToken);
+    });
+
+    it('the same key with another cart is refused with 422', async () => {
+      const customer = await newCustomer();
+      const first = await cart(customer);
+      const second = await cart(customer);
+      const key = randomUUID();
+      await post(customer, { items: first.items, fingerprint: first.fingerprint }, key).expect(201);
+      const reused = await post(
+        customer,
+        { items: second.items, fingerprint: second.fingerprint },
+        key,
+      ).expect(422);
+      expect(problem(reused).code).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(await ordersOf(customer)).toBe(1);
+    });
+
+    it('two parallel requests with one key create one order, the other answers 409 or the replay', async () => {
+      const customer = await newCustomer();
+      const { product, items, fingerprint } = await cart(customer);
+      const key = randomUUID();
+      const responses = await Promise.all([
+        post(customer, { items, fingerprint }, key),
+        post(customer, { items, fingerprint }, key),
+      ]);
+      const statuses = responses.map((response) => response.status).sort();
+      expect(statuses[0]).toBe(201);
+      expect([201, 409]).toContain(statuses[1]);
+      expect(await ordersOf(customer)).toBe(1);
+      expect(await stockOf(product.id)).toBe(9);
+    });
+
+    it('a refused placement frees the key: the same key can be used again after the cart is fixed', async () => {
+      const customer = await newCustomer();
+      const { items } = await cart(customer);
+      const key = randomUUID();
+      await post(customer, { items, fingerprint: 'f'.repeat(64) }, key).expect(409);
+      // A refusal rolled back, so it stored nothing: the key was freed and a repeat runs again.
+      await post(customer, { items, fingerprint: 'f'.repeat(64) }, key).expect(409);
+      expect(await ordersOf(customer)).toBe(0);
+      expect(await count('select count(*) n from idempotency_keys where key = $1', [key])).toBe(0);
+    });
+
+    it('re-runs a placement that never finished once its lease is over', async () => {
+      const customer = await newCustomer();
+      const { items, fingerprint } = await cart(customer);
+      const key = randomUUID();
+      // A first request that died after its claim: in progress, lease already over.
+      const body = { email: customer.email, items, fingerprint };
+      await query(
+        `insert into idempotency_keys (endpoint, resource_id, key, request_hash, status, lease_token, locked_until, expires_at)
+         values ('orders.place', $1, $2, $3, 'in_progress', gen_random_uuid(), now() - interval '1 minute', now() + interval '1 day')`,
+        [customer.id, key, requestHash(body)],
+      );
+      await post(customer, { items, fingerprint }, key).expect(201);
+      expect(await ordersOf(customer)).toBe(1);
+    });
+
+    it('the same key from two customers is two separate placements', async () => {
+      const first = await newCustomer();
+      const second = await newCustomer();
+      const key = randomUUID();
+      const a = await cart(first);
+      const b = await cart(second);
+      await post(first, { items: a.items, fingerprint: a.fingerprint }, key).expect(201);
+      await post(second, { items: b.items, fingerprint: b.fingerprint }, key).expect(201);
+      expect(await ordersOf(first)).toBe(1);
+      expect(await ordersOf(second)).toBe(1);
+    });
+  });
+
   describe('concurrency (AC-9)', () => {
     /** Quotes for every customer first, then fires all the place requests at the same moment. */
     const raceToPlace = async (customerList: Customer[], items: Item[], couponCode?: string) => {
@@ -948,6 +1141,7 @@ describe('catalog and ordering', () => {
         prepared.map(({ customer, quote }) =>
           http()
             .post('/api/orders')
+            .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
             .set('X-Forwarded-For', freshIp())
             .send({
               email: customer.email,
@@ -1056,6 +1250,7 @@ describe('catalog and ordering', () => {
         const quote = quoteSchema.parse((await quoteAs(buyer, items).expect(200)).body);
         const pending = http()
           .post('/api/orders')
+          .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
           .set('X-Forwarded-For', freshIp())
           .send({ email: buyer.email, items, fingerprint: quote.fingerprint })
           .then((response) => response);
@@ -1071,6 +1266,51 @@ describe('catalog and ordering', () => {
       } finally {
         holder.release();
       }
+    });
+  });
+
+  describe('the coupon row lock', () => {
+    /** Holds the coupon row locked from outside, then tries to place an order with the coupon. */
+    const placeWhileCouponIsLocked = async (max: number | null) => {
+      const product = await newProduct({ inStock: 20 });
+      const buyer = await newCustomer();
+      const code = await newCoupon({ percent: 10, max, for: [buyer] });
+      const items = [{ productId: product.id, quantity: 1 }];
+      const quote = quoteSchema.parse((await quoteAs(buyer, items, code).expect(200)).body);
+      const holder = await database.pool.connect();
+      try {
+        await holder.query('begin');
+        // NO KEY UPDATE blocks the order's FOR UPDATE but not the key share a foreign key takes.
+        await holder.query('select id from coupons where code = $1 for no key update', [code]);
+        let finished = false;
+        const pending = http()
+          .post('/api/orders')
+          .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
+          .set('X-Forwarded-For', freshIp())
+          .send({ email: buyer.email, items, fingerprint: quote.fingerprint, couponCode: code })
+          .then((response) => {
+            finished = true;
+            return response;
+          });
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const finishedWhileLocked = finished;
+        await holder.query('commit');
+        return { finishedWhileLocked, response: await pending };
+      } finally {
+        holder.release();
+      }
+    };
+
+    it('does not lock the row of a coupon with no redemption limit: checkouts do not queue on it', async () => {
+      const { finishedWhileLocked, response } = await placeWhileCouponIsLocked(null);
+      expect(finishedWhileLocked).toBe(true);
+      expect(response.status).toBe(201);
+    });
+
+    it('locks the row of a coupon with a redemption limit, so its count stays true', async () => {
+      const { finishedWhileLocked, response } = await placeWhileCouponIsLocked(5);
+      expect(finishedWhileLocked).toBe(false);
+      expect(response.status).toBe(201);
     });
   });
 
@@ -1126,6 +1366,28 @@ describe('catalog and ordering', () => {
       await open(order.id, undefined, await sessionCookie('customer', stranger.id)).expect(404);
       const [admin] = await query('select id from admins limit 1');
       await open(order.id, undefined, await sessionCookie('admin', admin.id)).expect(404);
+    });
+
+    it('pages "My orders" 50 at a time: page 2 holds the older ones, and a bad page is 400', async () => {
+      const mine = await newCustomer();
+      const product = await newProduct({ inStock: 200 });
+      const items = [{ productId: product.id, quantity: 1 }];
+      const ids: string[] = [];
+      for (let n = 0; n < 52; n += 1) ids.push((await placed(mine, items)).order.id);
+      const cookie = await sessionCookie('customer', mine.id);
+
+      const first = await http().get('/api/orders').set('Cookie', cookie).expect(200);
+      expect(first.body.orders).toHaveLength(50);
+      expect(first.body.hasMore).toBe(true);
+      expect(first.body.orders[0].id).toBe(ids[51]);
+      const second = await http().get('/api/orders?page=2').set('Cookie', cookie).expect(200);
+      expect(second.body.orders.map((o: { id: string }) => o.id)).toEqual([ids[1], ids[0]]);
+      expect(second.body.hasMore).toBe(false);
+      const beyond = await http().get('/api/orders?page=3').set('Cookie', cookie).expect(200);
+      expect(beyond.body).toMatchObject({ orders: [], hasMore: false });
+      for (const page of ['0', 'x', '-1']) {
+        await http().get(`/api/orders?page=${page}`).set('Cookie', cookie).expect(400);
+      }
     });
 
     it('lists "My orders" newest first with status, only the customer\'s own', async () => {

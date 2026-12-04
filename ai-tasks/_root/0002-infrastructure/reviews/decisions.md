@@ -58,7 +58,7 @@ Alternative: `nestjs-cls`, or only pino-http's own `req.id`.
 Why: one small mechanism covers requests, jobs and audit rows with no extra dependency.
 By: develop
 
-### D-11 Rate limit storage and Origin check
+### D-11 Rate limit storage and Origin check (a cookie request with no Origin is refused too: D-21)
 Chosen: a small Redis storage for `@nestjs/throttler` (one Lua script, fixed window with a block period) that fails open when Redis errors. The default is 600 requests per minute per client, with `SkipThrottle` on health. The Origin guard only judges requests that carry an `Origin` header and change state: another origin gets 403 `ORIGIN_NOT_ALLOWED`; a request with no header (curl, tests, server to server) passes.
 Alternative: `@nest-lab/throttler-storage-redis`; refusing requests with no Origin.
 Why: no extra package to track, and a Redis outage must not take the API down. Browsers always send `Origin` on cross site state changing requests, which is the case CSRF cares about.
@@ -111,3 +111,15 @@ Chosen: `scrubEmails` (logging module) replaces anything email shaped with `[ema
 Alternative: redact only by key; drop the SMTP reply from the stored error.
 Why: Nodemailer errors include the server reply, which names the rejected recipient, and audit rows cannot be edited later. Keeping the reply text keeps the failure reason useful.
 By: develop (review r1)
+
+### D-20 The outbox stuck requeue uses the database clock
+Chosen: `OutboxRepository.requeueStuck` compares `queued_at` with `now() - make_interval(secs => ...)` in SQL instead of an application side cutoff, like `findStuck` of the refunds repository.
+Alternative: Keeping `new Date(Date.now() - ms)`.
+Why: `queued_at` is written by Postgres, so a worker with a skewed clock would requeue rows too early (a duplicate email) or too late.
+By: develop (whole app review fix)
+
+### D-21 The Origin guard is a second layer: a cookie request with no Origin must show where it came from
+Chosen: A state changing request with an `Origin` header is judged as before. One with no `Origin` and a `fena_session` cookie passes only with `Sec-Fetch-Site: same-origin` or `none`, or a `Referer` of an allowed web origin, else 403 `ORIGIN_NOT_ALLOWED`. A request with no session cookie (curl, login, server to server) still passes. This amends D-11. Integration tests that act as the web app go through `testing/http.ts` (`browserRequest`), which sends `Sec-Fetch-Site: same-origin`.
+Alternative: Refusing every request with no Origin.
+Why: The `SameSite=Lax` cookie stays the first defence; the check no longer adds nothing against a client that can drop `Origin`, and it cannot lock out a tool that holds no cookie.
+By: develop (whole app review fix)

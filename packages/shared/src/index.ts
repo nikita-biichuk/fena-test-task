@@ -235,6 +235,10 @@ export { placeOrderResponseSchema } from './order';
 export { orderSummarySchema } from './order';
 /** Schema of the My orders answer. */
 export { orderListResponseSchema } from './order';
+/** Schema of the query (a page) of the customer's own lists: orders, payments and refund requests. */
+export { customerListQuerySchema } from './order';
+/** Type of the query of the customer's own lists. */
+export type { CustomerListQuery } from './order';
 /** One payment status of an order. */
 export type { OrderPaymentStatus } from './order';
 /** One error code of the ordering flow. */
@@ -494,6 +498,8 @@ export { adminOrderListItemSchema } from './admin';
 export type { AdminOrderListItem } from './admin';
 /** Answer of the admin orders list. */
 export { adminOrderListResponseSchema } from './admin';
+/** Who an admin screen shows for a customer: the ID, the name and the email. */
+export type { AdminPerson } from './admin';
 /** Type of the admin orders list answer. */
 export type { AdminOrderListResponse } from './admin';
 /** One payment attempt as an admin sees it, with the provider details. */

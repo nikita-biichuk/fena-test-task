@@ -86,13 +86,14 @@ export class RefundsRepository {
   }
 
   /** The customer's refunds, newest first. */
-  listForCustomer(customerId: string, limit: number): Promise<RefundRow[]> {
+  listForCustomer(customerId: string, limit: number, offset: number): Promise<RefundRow[]> {
     return this.database.db
       .select()
       .from(refunds)
       .where(eq(refunds.customerId, customerId))
       .orderBy(desc(refunds.createdAt), desc(refunds.id))
-      .limit(limit);
+      .limit(limit)
+      .offset(offset);
   }
 
   /** One page of the admin queue. Open refunds come oldest first (the oldest waits longest), the rest newest first. */

@@ -7,12 +7,16 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import {
+  IDEMPOTENCY_KEY_HEADER,
   ORDER_TOKEN_HEADER,
+  customerListQuerySchema,
   customerLookupRequestSchema,
   placeOrderRequestSchema,
   quoteRequestSchema,
@@ -32,11 +36,17 @@ import {
   OptionalSessionGuard,
   type Principal,
 } from '../auth';
+import {
+  IDEMPOTENT_REPLAYED_HEADER,
+  IdempotencyService,
+  type ReplayResponse,
+} from '../idempotency';
 import { OrderReorderService } from './order-reorder.service';
 import { OrderTimelineService } from './order-timeline.service';
 import { OrdersService } from './orders.service';
 import { ShopperService } from './shopper.service';
 
+class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 class CustomerLookupDto extends createZodDto(customerLookupRequestSchema) {}
 class QuoteRequestDto extends createZodDto(quoteRequestSchema) {}
 class PlaceOrderDto extends createZodDto(placeOrderRequestSchema) {}
@@ -68,6 +78,7 @@ export class OrdersController {
     private readonly orders: OrdersService,
     private readonly timeline: OrderTimelineService,
     private readonly reorders: OrderReorderService,
+    private readonly idempotency: IdempotencyService,
   ) {}
 
   /** Prices a cart. Logged in customers send items; guests add an email (or just a country for a preview). */
@@ -83,25 +94,40 @@ export class OrdersController {
     return this.orders.quote(principal, body, originOf(request));
   }
 
-  /** Places a pending order, if the fingerprint the customer confirmed is still the server's quote. */
+  /**
+   * Places a pending order, if the fingerprint the customer confirmed is still the server's quote.
+   * Needs an `Idempotency-Key` header: a repeat of the same key answers the same order (with a new
+   * private token) and `Idempotent-Replayed: true`, and creates no second order.
+   */
   @Post()
   @HttpCode(201)
   @UseGuards(OptionalSessionGuard)
   @Header('Cache-Control', 'no-store')
-  place(
+  async place(
     @Body() body: PlaceOrderDto,
+    @Headers(IDEMPOTENCY_KEY_HEADER) keyHeader: string | undefined,
     @OptionalPrincipal() principal: Principal | undefined,
     @Req() request: OriginRequest,
+    @Res({ passthrough: true }) response: ReplayResponse,
   ): Promise<PlaceOrderResponse> {
-    return this.orders.place(principal, body, originOf(request));
+    const idempotencyKey = this.idempotency.parseKey(keyHeader);
+    const result = await this.orders.place(principal, body, {
+      idempotencyKey,
+      origin: originOf(request),
+    });
+    if (result.replayed) response.setHeader(IDEMPOTENT_REPLAYED_HEADER, 'true');
+    return result.body;
   }
 
-  /** The logged in customer's own orders, newest first. */
+  /** One page (50, `?page=`) of the logged in customer's own orders, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')
-  list(@CurrentPrincipal() principal: Principal): Promise<OrderListResponse> {
-    return this.orders.listMine(principal);
+  list(
+    @CurrentPrincipal() principal: Principal,
+    @Query() query: CustomerListQueryDto,
+  ): Promise<OrderListResponse> {
+    return this.orders.listMine(principal, query.page);
   }
 
   /** One order: for its owner's session, or for the private token in the `X-Order-Token` header. Else 404. */

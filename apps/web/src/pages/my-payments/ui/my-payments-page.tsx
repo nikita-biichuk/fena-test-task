@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ChevronRightIcon, CreditCardIcon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
@@ -8,6 +9,7 @@ import { orderPath, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { OlderNewer } from '@/shared/ui/older-newer';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 /**
@@ -15,7 +17,8 @@ import { Skeleton } from '@/shared/ui/skeleton';
  * order it was for, the amount, how it ended and when. A failed attempt says why.
  */
 export function MyPaymentsPage() {
-  const payments = useQuery(paymentQueries.list());
+  const [page, setPage] = useState(1);
+  const payments = useQuery(paymentQueries.list(page));
   const data = payments.data;
 
   return (
@@ -99,11 +102,7 @@ export function MyPaymentsPage() {
               </li>
             ))}
           </ul>
-          {data.hasMore ? (
-            <p className="text-sm text-muted-foreground">
-              Showing your {data.payments.length} latest attempts.
-            </p>
-          ) : null}
+          <OlderNewer page={page} hasMore={data.hasMore} onPage={setPage} noun="attempts" />
         </>
       ) : null}
     </div>

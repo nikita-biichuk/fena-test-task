@@ -12,8 +12,11 @@ export const QUEUES_BOARD_PATH = '/api/admin/queues';
 export type BoardHandler = (req: unknown, res: unknown, next: (error?: unknown) => void) => void;
 
 /**
- * Bull Board for every queue, built on the API's own queue producers. It is an Express router
- * that `QueuesBoardController` serves only after the admin guard let the request through.
+ * Bull Board for every queue, built on the API's own queue producers, read only: it shows jobs,
+ * their data, failures and counts, and refuses retry, promote, remove, clean and pause (405).
+ * Every other admin write is audited, so queue changes go through the audited admin actions
+ * (Retry on a failed email, Simulate on a refund). It is an Express router that
+ * `QueuesBoardController` serves only after the admin guard let the request through.
  */
 @Injectable()
 export class QueuesBoard {
@@ -24,7 +27,9 @@ export class QueuesBoard {
     const serverAdapter = new ExpressAdapter();
     serverAdapter.setBasePath(QUEUES_BOARD_PATH);
     createBullBoard({
-      queues: Object.values(QUEUE_NAMES).map((name) => new BullMQAdapter(queues.get(name))),
+      queues: Object.values(QUEUE_NAMES).map(
+        (name) => new BullMQAdapter(queues.get(name), { readOnlyMode: true }),
+      ),
       serverAdapter,
       options: { uiConfig: { boardTitle: 'Fena queues' } },
     });

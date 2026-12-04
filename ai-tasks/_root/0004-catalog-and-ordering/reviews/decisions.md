@@ -40,7 +40,7 @@ Alternative: `?token=` in the query string.
 Why: same reasoning as the login link in spec 3 (D-3): a fragment never reaches a server log or a Referer header, and a header never lands in an access log.
 By: develop
 
-### D-8 Rate limits of the guest checkout
+### D-8 Rate limits of the guest checkout (the coupon leak is closed by D-20)
 Chosen: email lookup 10 per IP per minute (AC-4). A guest quote (60 a minute) and a guest order (20 a minute) also name an email, so each also charges the strict lookup budget when the email turns out to be unknown. Unknown email attempts are audited as `customer.lookup_failed` (failure, anonymous, IP and step, never the address).
 Alternative: only limit the lookup endpoint.
 Why: otherwise quote and order would be an unlimited way to ask "is this email a customer?". A known email can still be probed 60 times a minute through quote; accepted, since the brief requires email only checkout. The same quote with a coupon code also answers whether that customer holds the coupon (200 or `COUPON_NOT_ASSIGNED`); accepted for the same reason: whoever knows the email can already place an order with that coupon, and refusing "not assigned" differently would only hide it from the quote, not from the order. The lookup itself never reveals coupons (AC-4). (r1 review, by develop)
@@ -88,7 +88,7 @@ Alternative: features for `add-to-cart` and `place-order`.
 Why: Steiger's `insignificant-slice` rule fails CI for a feature used by one page (spec 3 D-14).
 By: develop
 
-### D-16 Order list is capped at 50, no paging
+### D-16 Order list is capped at 50, no paging (replaced by D-22: it pages)
 Chosen: `GET /api/orders` returns the latest 50 with `hasMore`; the page says so when there are more.
 Alternative: cursor paging.
 Why: the logical guide asks that every list be bounded; paging UI is not in the criteria and the spec lists pagination (of products) as a non goal.
@@ -105,6 +105,30 @@ Chosen: the `vatRates` setting accepts a rate only when it has at most two decim
 Alternative: widen the column to more decimals.
 Why: a stored rate that differs from the rate the VAT was computed with would break the snapshot rule for receipts and refunds; two decimals is more than any real VAT rate needs.
 By: develop (r1 review)
+
+### D-19 Order placement is idempotent
+Chosen: `POST /api/orders` needs an `Idempotency-Key` header (400 `IDEMPOTENCY_KEY_REQUIRED` without one), through the same `IdempotencyService.execute` as pay: the key is claimed and committed first, a duplicate in flight is 409, the same key with another body is 422, an unfinished claim runs again once its 60 s lease is over, keys live 24 hours, and a refused placement frees the key. Scope is endpoint `orders.place` and the customer ID, so the same key from two customers is two placements. The stored response holds the order only, never the private token (the token is stored only as a hash): a replay returns the same order with `Idempotent-Replayed: true` and a new private token, replacing the hash on the order (the answer that carried the first token was lost). The expiry job is scheduled only for a first run. The web checkout sends a random key per attempt and keeps it only after `NETWORK_ERROR` and while the cart request is unchanged.
+Alternative: An optional header; storing the token in the response body; a deterministic token derived from the order ID.
+Why: A lost answer after the server committed must not let the natural retry create a second order, reserve stock twice and hold a second redemption. Required, like pay and refund, so no client can forget it. A token in clear in `idempotency_keys` for 24 hours would break the rule that it is stored only as a hash. The guest lookup, rate limit and quote check still run before the claim, so a retry costs one `checkout-place-ip` token.
+By: develop (whole app review fix)
+
+### D-20 A guest cannot tell "not assigned" from "unknown" for a coupon code
+Chosen: When the shopper has no session (a guest who named a customer's email), `COUPON_NOT_ASSIGNED` is answered as `COUPON_UNKNOWN` on quote and order, with the same message; a logged in customer still sees the real reason. This amends D-8, which accepted the leak.
+Alternative: Refusing every coupon for guests (a coupon would need a session).
+Why: Brief 7 and the checkout flow (email first, then coupon) keep working for guests, and a stranger who knows an email can no longer test which codes that customer holds by the answer. Residual: for a code the customer does hold, the specific reasons (expired, used up, no matching lines) are still shown to a guest. A coupon needs the customer's email either way, so the guest can still apply a valid one.
+By: develop (whole app review fix)
+
+### D-21 The coupon row is locked only when the coupon has a redemption limit
+Chosen: `CouponsService.use` reads the coupon without a lock and takes `FOR UPDATE` (a second read) only when `maxRedemptions` is set. A coupon with no limit has no count to protect, so checkouts that use the same code no longer queue on one row. The lock order is unchanged (products, coupon, customer).
+Alternative: A guarded `UPDATE coupons SET redeemed = redeemed + 1 WHERE redeemed < max` counter.
+Why: Smallest change that removes the serialisation of the common case (a promotion code for everyone) and keeps the tested behaviour for limited coupons. A coupon's limit never changes after it is created, so the unlocked first read cannot mislead the second.
+By: develop (whole app review fix)
+
+### D-22 The customer lists page by `page`; this replaces D-16
+Chosen: `GET /api/orders`, `/api/payments` and `/api/refunds` take `page` (default 1, 1 to 1000), 50 rows per page, newest first, with `hasMore` as before; the web pages show "Show older" and "Show newer" buttons. No `page` is the first page, so existing callers are unaffected.
+Alternative: A cursor on `created_at, id`; an infinite list that appends pages.
+Why: A long lived account can reach every order (brief 7.5). Offset paging reuses the shape of the admin lists and needs no new contract beyond one query schema.
+By: develop (whole app review fix)
 
 ## ASSUMED (chosen in place of asking; each can be reversed)
 

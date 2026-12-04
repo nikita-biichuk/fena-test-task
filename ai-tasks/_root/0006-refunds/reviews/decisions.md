@@ -105,3 +105,9 @@ Chosen: `WorkerRunner` keeps the `setup()` of every consumer it started (the ref
 Alternative: re-register on the Redis `ready` event (a flush keeps the connection, so it never fires), or narrow the JSDoc and log the gap as a known limitation.
 Why: the review's Redis flush finding; a timer covers a flush, a failover and a restore alike, and costs three cheap commands every 15 s.
 By: develop
+
+### D-19 Every email about an order goes to the address on the order
+Chosen: The refund completed and refund rejected emails go to the email snapshotted on the order at placement (`OrderLifecycleService.findEmail`), the same address the payment confirmation uses (spec 5). The customer's name still comes from the customer row, with `customer` as the fallback when the row is gone, so an email is never silently skipped; a missing order is a 404 that rolls the transaction back. The My refunds list pages by `page` (spec 4 D-22).
+Alternative: The customer's current email for all three emails.
+Why: One rule for "where does this order's mail go" with no extra lookup, and the receipt, the refund and the rejection reach the same inbox even if an admin corrected the customer's address meanwhile. A customer who changed address can still read the order by login.
+By: develop (whole app review fix)

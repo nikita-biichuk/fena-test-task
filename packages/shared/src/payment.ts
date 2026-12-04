@@ -83,7 +83,7 @@ export type PaymentAttempt = z.infer<typeof paymentAttemptSchema>;
 /** Answer of "My payments", newest first. */
 export const paymentListResponseSchema = z.object({
   payments: z.array(paymentAttemptSchema),
-  /** True when older attempts exist beyond the latest ones listed. */
+  /** True when older attempts exist beyond this page (ask for the next `page`). */
   hasMore: z.boolean(),
 });
 

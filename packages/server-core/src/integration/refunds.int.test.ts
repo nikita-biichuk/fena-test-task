@@ -1050,6 +1050,27 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       expect((await orderRow(scenario.id)).payment_status).toBe('refunded');
     });
 
+    it('pages the customer refund list 50 at a time', async () => {
+      const scenario = await paidOrder();
+      await shop.query(
+        `insert into refunds (order_id, customer_id, amount_minor, currency, status, rejection_reason, decided_at, created_at)
+         select $1, $2, 100, 'GBP', 'rejected', 'No', now(), now() - make_interval(secs => n)
+           from generate_series(1, 52) n`,
+        [scenario.id, scenario.customer.id],
+      );
+      const first = refundListResponseSchema.parse(
+        (await customerGet(scenario.cookie, '/api/refunds').expect(200)).body,
+      );
+      expect(first.refunds).toHaveLength(50);
+      expect(first.hasMore).toBe(true);
+      const second = refundListResponseSchema.parse(
+        (await customerGet(scenario.cookie, '/api/refunds?page=2').expect(200)).body,
+      );
+      expect(second.refunds).toHaveLength(2);
+      expect(second.hasMore).toBe(false);
+      await customerGet(scenario.cookie, '/api/refunds?page=0').expect(400);
+    });
+
     it('shows refunded orders in My orders and on the order page with the status refunded', async () => {
       const scenario = await paidOrder();
       const refund = await approved(scenario);
@@ -1119,6 +1140,43 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       await shop.query(
         `alter table orders add constraint orders_paid_at_check check ((payment_status in ('paid', 'refunded')) = (paid_at is not null))`,
       );
+    });
+  });
+
+  describe('refund emails go to the address on the order', () => {
+    const changeCustomerEmail = async (scenario: Scenario) => {
+      const changed = `changed-${randomUUID()}@example.com`;
+      await shop.query('update customers set email = $2 where id = $1', [
+        scenario.customer.id,
+        changed,
+      ]);
+      return changed;
+    };
+
+    it('sends refund completed to the order email even when the customer email changed since', async () => {
+      const scenario = await paidOrder();
+      const refund = await approved(scenario);
+      const changed = await changeCustomerEmail(scenario);
+      await adminAction(refund.id, 'simulate', { outcome: 'success' }).expect(200);
+      await waitForStatus(refund.id, 'refunded');
+
+      expect(await refundEmails(scenario.id)).toEqual([
+        expect.objectContaining({ type: 'refund_completed', to_email: scenario.customer.email }),
+      ]);
+      expect(await refundMessage(scenario.customer.email)).toBeDefined();
+      expect(await mailpit.messagesTo(changed)).toHaveLength(0);
+    });
+
+    it('sends refund rejected to the order email even when the customer email changed since', async () => {
+      const scenario = await paidOrder();
+      const refund = await requested(scenario);
+      const changed = await changeCustomerEmail(scenario);
+      await adminAction(refund.id, 'reject', { reason: 'Not eligible.' }).expect(200);
+
+      expect(await refundEmails(scenario.id)).toEqual([
+        expect.objectContaining({ type: 'refund_rejected', to_email: scenario.customer.email }),
+      ]);
+      expect(await mailpit.messagesTo(changed)).toHaveLength(0);
     });
   });
 });

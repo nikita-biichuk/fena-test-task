@@ -21,12 +21,11 @@ pnpm install
 pnpm dev
 ```
 
-The API runs on port 3000 and the web app on port 5173. The root [README](../README.md) lists every command. Database, Redis and Mailpit setup arrive with spec 2 (`<TBD>`).
+The API runs on port 3000 and the web app on port 5173. The root [README](../README.md) lists every command. Postgres, Redis and Mailpit run through `docker compose up -d`; copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed` (the root README has the details).
 
 ## Pages
 
 - [initial-decisions.md](initial-decisions.md): the agreed stack, layout, business rules and the plan of specs.
-- `architecture.md`: `<TBD>`, written once the infrastructure and first modules exist.
 
 ## For AI tools
 

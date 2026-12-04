@@ -119,10 +119,14 @@ export class RefundsService {
     );
   }
 
-  /** The logged in customer's refund requests, newest first. */
-  async listMine(principal: Principal): Promise<RefundListResponse> {
+  /** One page (50) of the logged in customer's refund requests, newest first. */
+  async listMine(principal: Principal, page = 1): Promise<RefundListResponse> {
     const customerId = this.customerIdOf(principal);
-    const rows = await this.repository.listForCustomer(customerId, REFUND_LIST_LIMIT + 1);
+    const rows = await this.repository.listForCustomer(
+      customerId,
+      REFUND_LIST_LIMIT + 1,
+      (page - 1) * REFUND_LIST_LIMIT,
+    );
     return {
       refunds: rows.slice(0, REFUND_LIST_LIMIT).map(toCustomerRefund),
       hasMore: rows.length > REFUND_LIST_LIMIT,
@@ -200,14 +204,16 @@ export class RefundsService {
         metadata: { refundId: rejected.id, reason, ...originMetadata(origin) },
       });
       const customer = await this.customers.findById(rejected.customerId);
-      if (customer) {
-        await this.outbox.enqueue({
-          type: 'refund_rejected',
-          to: customer.email,
-          variables: { name: customer.name, orderId: orderReference(rejected.orderId), reason },
-          target: { type: 'order', id: rejected.orderId },
-        });
-      }
+      await this.outbox.enqueue({
+        type: 'refund_rejected',
+        to: await this.lifecycle.findEmail(rejected.orderId),
+        variables: {
+          name: customer?.name ?? 'customer',
+          orderId: orderReference(rejected.orderId),
+          reason,
+        },
+        target: { type: 'order', id: rejected.orderId },
+      });
       return rejected;
     });
     return this.toAdmin(row);
