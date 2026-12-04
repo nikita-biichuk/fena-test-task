@@ -5,7 +5,7 @@ import { StorefrontPage } from '@/pages/storefront';
 import { AdminLayout } from '@/widgets/admin-layout';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
 
-export const routes: RouteObject[] = [
+const routes: RouteObject[] = [
   {
     element: <StorefrontLayout />,
     children: [

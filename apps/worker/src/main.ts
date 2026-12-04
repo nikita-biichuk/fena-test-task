@@ -1,10 +1,8 @@
-import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
-import { WorkerModule, registerGracefulShutdown } from '@fena/server-core';
+import { registerGracefulShutdown } from '@fena/server-core';
+import { createWorker } from './app';
 
 async function bootstrap(): Promise<void> {
-  // Application context: no HTTP server, no port.
-  const app = await NestFactory.createApplicationContext(WorkerModule);
+  const app = await createWorker();
   registerGracefulShutdown(app);
 }
 

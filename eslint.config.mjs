@@ -92,15 +92,9 @@ export default tseslint.config(
           default: 'disallow',
           policies: [
             {
-              // A module may use another module only through its index.ts, and may use shared.
-              from: { element: { type: 'server-module' } },
-              allow: {
-                to: [entryOf('server-module', 'index.ts'), sharedEntry],
-              },
-            },
-            {
-              // Root modules and the public entry of server-core.
-              from: { element: { type: 'server-core' } },
+              // A module, or the root of server-core, may use another module only through its
+              // index.ts, and may use shared.
+              from: { element: { types: ['server-module', 'server-core'] } },
               allow: {
                 to: [entryOf('server-module', 'index.ts'), sharedEntry],
               },
@@ -120,9 +114,5 @@ export default tseslint.config(
         },
       ],
     },
-  },
-  {
-    files: ['**/*.{js,mjs}'],
-    languageOptions: { globals: globals.node },
   },
 );

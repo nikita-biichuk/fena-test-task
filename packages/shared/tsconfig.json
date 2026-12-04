@@ -2,7 +2,6 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     // No Node types: shared code runs in the browser and on the server.
-    "lib": ["ES2023"],
     "types": []
   },
   "include": ["src"],

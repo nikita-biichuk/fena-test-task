@@ -19,10 +19,14 @@ import { swcJsc } from './swc-options.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = process.cwd();
 const distDir = join(appDir, 'dist');
+// Workspace packages compiled into every app, by import name.
+const workspacePackages = {
+  '@fena/server-core': 'packages/server-core',
+  '@fena/shared': 'packages/shared',
+};
 const sourceRoots = [
   join(appDir, 'src'),
-  join(repoRoot, 'packages', 'server-core', 'src'),
-  join(repoRoot, 'packages', 'shared', 'src'),
+  ...Object.values(workspacePackages).map((dir) => join(repoRoot, dir, 'src')),
 ];
 const entry = join(distDir, relative(repoRoot, appDir), 'src', 'main.js');
 
@@ -39,10 +43,9 @@ const swcOptions = (filename) => ({
     ...swcJsc,
     // Rewrites workspace package imports to relative paths inside the output.
     baseUrl: repoRoot,
-    paths: {
-      '@fena/server-core': ['packages/server-core/src/index.ts'],
-      '@fena/shared': ['packages/shared/src/index.ts'],
-    },
+    paths: Object.fromEntries(
+      Object.entries(workspacePackages).map(([name, dir]) => [name, [`${dir}/src/index.ts`]]),
+    ),
   },
 });
 
@@ -69,6 +72,21 @@ async function build() {
   console.log(`[build] compiled ${files.length} files to ${relative(repoRoot, distDir)}`);
 }
 
+async function recompile(file) {
+  try {
+    await compile(file);
+  } catch (error) {
+    // A deleted file or a syntax error should not kill the watcher.
+    if (error?.code === 'ENOENT') {
+      const out = outputPath(file);
+      await rm(out, { force: true });
+      await rm(`${out}.map`, { force: true });
+    } else {
+      console.error(`[build] ${relative(repoRoot, file)}: ${error.message}`);
+    }
+  }
+}
+
 function watchSources() {
   const timers = new Map();
   for (const root of sourceRoots) {
@@ -79,17 +97,7 @@ function watchSources() {
       clearTimeout(timers.get(file));
       timers.set(
         file,
-        setTimeout(async () => {
-          try {
-            await compile(file);
-          } catch (error) {
-            // A deleted file or a syntax error should not kill the watcher.
-            if (error?.code === 'ENOENT') {
-              await rm(outputPath(file), { force: true });
-              await rm(`${outputPath(file)}.map`, { force: true });
-            } else console.error(`[build] ${relative(repoRoot, file)}: ${error.message}`);
-          }
-        }, 50),
+        setTimeout(() => recompile(file), 50),
       );
     });
   }

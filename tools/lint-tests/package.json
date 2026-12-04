@@ -9,8 +9,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "eslint": "10.16.0",
-    "steiger": "0.10.0",
+    "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
