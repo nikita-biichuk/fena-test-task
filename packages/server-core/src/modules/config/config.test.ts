@@ -82,4 +82,15 @@ describe('loadConfig', () => {
     expect(config.webOrigins).toEqual(['http://a.test', 'https://b.test:8443']);
     expect(problemsOf({ ...VALID, WEB_ORIGIN: 'not a url' })[0]).toMatch(/^WEB_ORIGIN /);
   });
+
+  it('parses TRUST_PROXY as a hop count, a boolean or an address list, and trusts nothing by default', () => {
+    expect(loadConfig(VALID).trustProxy).toBe(false);
+    expect(loadConfig({ ...VALID, TRUST_PROXY: '1' }).trustProxy).toBe(1);
+    expect(loadConfig({ ...VALID, TRUST_PROXY: 'true' }).trustProxy).toBe(true);
+    expect(loadConfig({ ...VALID, TRUST_PROXY: 'false' }).trustProxy).toBe(false);
+    expect(loadConfig({ ...VALID, TRUST_PROXY: 'loopback, 10.0.0.0/8' }).trustProxy).toBe(
+      'loopback, 10.0.0.0/8',
+    );
+    expect(problemsOf({ ...VALID, TRUST_PROXY: '<script>' })[0]).toMatch(/^TRUST_PROXY must be/);
+  });
 });

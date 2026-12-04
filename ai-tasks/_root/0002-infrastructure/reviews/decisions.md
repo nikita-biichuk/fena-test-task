@@ -35,7 +35,7 @@ Why: `pnpm db:seed` is meant to be safe to repeat; rewinding stock that orders r
 By: develop
 
 ### D-7 Relay, queues and the dead letter queue
-Chosen: three BullMQ queues, `email`, `email-dlq` and `outbox-relay`. The relay is a consumer of `outbox-relay` with a repeatable job every 3 seconds (a job scheduler with a fixed ID, so every worker can register it safely). `WORKER_QUEUES` accepts `all` or `email`, `outbox-relay`. The relay claims `pending` rows with `FOR UPDATE SKIP LOCKED`, marks them `queued`, and adds jobs with `jobId` equal to the outbox row ID. If adding fails the rows go back to `pending`. Rows `queued` for more than 5 minutes go back to `pending`. The email job retries 5 times with exponential backoff from 5 seconds. After the last attempt the processor marks the row `failed` (guarded UPDATE from `queued`), audits it, and adds an entry (ID, error, attempts, request ID, never the content) to `email-dlq`. Failed jobs are removed from the main queue, so a retry can add the same row ID again. A `sent` or `failed` row is skipped by the processor.
+Chosen: three BullMQ queues, `email`, `email-dlq` and `outbox-relay`. The relay is a consumer of `outbox-relay` with a repeatable job every 3 seconds (a job scheduler with a fixed ID, so every worker can register it safely). `WORKER_QUEUES` accepts `all` or `email`, `outbox-relay`. The relay claims `pending` rows with `FOR UPDATE SKIP LOCKED`, marks them `queued`, and adds jobs with `jobId` equal to the outbox row ID. If adding fails the rows go back to `pending`. Rows `queued` for more than 5 minutes go back to `pending`. The email job retries 5 times with exponential backoff from 5 seconds. After the last attempt the processor marks the row `failed` (guarded UPDATE from `queued`), audits it, and adds an entry (ID, error, attempts, request ID, never the content) to `email-dlq`. Failed jobs are removed from the main queue, so a retry can add the same row ID again. A `sent` or `failed` row is skipped by the processor. The last attempt is `attemptsMade + 1 >= attempts` (failures only, so a stall does not use up a retry). Each attempt refreshes `queued_at`, so the stuck timeout measures inactivity, and `markSent` also accepts a row the relay flipped to `pending` mid send (`sent` is final, only `failed` blocks it).
 Alternative: a failed job kept in the main queue as the dead letter record; the relay as a timer inside the worker process.
 Why: the outbox row is the record, Redis is a rebuildable to do list. A repeatable job is shared by all workers and splits like any other queue. Job removal keeps the ID reusable.
 By: develop
@@ -65,13 +65,13 @@ Why: no extra package to track, and a Redis outage must not take the API down. B
 By: develop
 
 ### D-12 Problem details shape
-Chosen: `type` is `urn:fena:problem:<code in kebab case>`, plus `instance` (path without query) and `requestId`. A `DomainError` may carry extra members (the readiness 503 lists each dependency). Detail of an unexpected error is a fixed sentence, the stack goes to the log only. Body parser errors (bad JSON, too large) and Nest `HttpException`s use the same shape and a code from the status.
+Chosen: `type` is `urn:fena:problem:<code in kebab case>`, plus `instance` (path without query) and `requestId`. A `DomainError` may carry extra members (the readiness 503 lists each dependency). Detail of an unexpected error is a fixed sentence, the stack goes to the log only. Body parser errors (bad JSON, too large, recognised by `expose: true`) and Nest `HttpException`s use the same shape and a code from the status; any other thrown object with a 4xx status is a 500.
 Alternative: `about:blank` as the type.
 Why: stable, machine readable types without hosting documentation pages. Extra members are allowed by RFC 9457.
 By: develop
 
 ### D-13 Settings cache is 5 seconds in memory per process
-Chosen: `SettingsService` reads the whole table at most once per 5 seconds per process and drops its cache on its own writes. An invalid stored value is logged and replaced by the default.
+Chosen: `SettingsService` reads the whole table at most once per 5 seconds per process and drops its cache on its own writes. An invalid stored value is logged and replaced by the default. The cache loads through the pool (never a caller's open transaction), is dropped by `TransactionRunner.afterCommit` once the outermost transaction commits, and the last known values are served (and logged) when a reload fails.
 Alternative: about 10 seconds as in `docs/initial-decisions.md`; Redis pub/sub invalidation.
 Why: 5 seconds keeps the 15 second promise with margin, with no Redis dependency. `docs/initial-decisions.md` now says 5 seconds.
 By: develop
@@ -93,3 +93,21 @@ Chosen: `pnpm dev`, `start` and the `tsx` scripts use `--env-file-if-exists=<rep
 Alternative: defaults for `DATABASE_URL` and `REDIS_URL` in the config schema.
 Why: AC-2 wants a missing required variable to fail loudly, so those two have no defaults. Everything else has a safe local default.
 By: develop
+
+### D-17 Reverse proxy: `TRUST_PROXY`
+Chosen: an optional `TRUST_PROXY` env value (a hop count, `true`/`false`, or a list of addresses or CIDRs), applied as Express `trust proxy` in `configureApi`. Unset means `false`, so a direct deployment cannot be spoofed through `X-Forwarded-For`.
+Alternative: always trust one hop; derive the client from a header in the throttler only.
+Why: behind a load balancer every client would otherwise share one rate limit bucket, and trusting a header by default lets a direct client dodge the limit. The operator knows the topology, so it is one explicit value.
+By: develop (review r1, product choice taken as recommended)
+
+### D-18 Postgres pool timeouts
+Chosen: `connectionTimeoutMillis` 5 s, `statement_timeout` 30 s and `idle_in_transaction_session_timeout` 60 s on every pool made by `createPool` (api, worker, scripts, tests).
+Alternative: only a client side `query_timeout`; no limits.
+Why: a hung Postgres must fail requests and jobs fast, and the pool wait queue must not grow without bound. Server side timeouts also cancel the work in Postgres. 30 s is far above any query here (seeds and migrations run in milliseconds).
+By: develop (review r1)
+
+### D-19 Email errors are scrubbed of addresses where they are captured
+Chosen: `scrubEmails` (logging module) replaces anything email shaped with `[email]` in an error message before it is stored in `last_error`, written to audit metadata or the dead letter entry, and before the queue worker logs it. A pino `logMethod` hook scrubs every string log argument as a backstop to the key based redaction.
+Alternative: redact only by key; drop the SMTP reply from the stored error.
+Why: Nodemailer errors include the server reply, which names the rejected recipient, and audit rows cannot be edited later. Keeping the reply text keeps the failure reason useful.
+By: develop (review r1)

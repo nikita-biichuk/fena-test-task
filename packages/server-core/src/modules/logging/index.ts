@@ -17,3 +17,5 @@ export { buildLoggerParams } from './logger-options';
 export { Logger } from 'nestjs-pino';
 /** Injection token to replace the log stream, used by tests. */
 export { LOG_DESTINATION } from './logging.module';
+/** Replaces email addresses inside free text, for error messages that reach logs or storage. */
+export { scrubEmails } from './scrub';

@@ -97,9 +97,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       const detail = status >= 500 ? INTERNAL_DETAIL : httpExceptionMessage(exception);
       return this.build(status, code, detail, base);
     }
-    // Body parser errors (an oversized or malformed body) are plain errors with a status.
+    // Body parser errors (an oversized or malformed body) are plain errors with a status, and
+    // set `expose` for client errors. Any other thrown object with a 4xx status is a server bug.
     const status = statusOf(exception);
-    if (status !== undefined && status >= 400 && status < 500) {
+    if (status !== undefined && status >= 400 && status < 500 && isExposed(exception)) {
       const code = HTTP_CODES[status] ?? 'BAD_REQUEST';
       return this.build(status, code, STATUS_CODES[status] ?? 'Bad request', base);
     }
@@ -127,6 +128,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     };
     return { problem, extensions };
   }
+}
+
+function isExposed(exception: unknown): boolean {
+  return (exception as { expose?: unknown }).expose === true;
 }
 
 function statusOf(exception: unknown): number | undefined {

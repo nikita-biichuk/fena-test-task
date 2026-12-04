@@ -8,8 +8,12 @@ import { settings, type SettingRow } from './settings.schema';
 export class SettingsRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  findAll(): Promise<SettingRow[]> {
-    return this.database.db.select().from(settings);
+  /**
+   * Reads every row through the pool, never through the caller's open transaction, so the cache
+   * only ever holds committed values.
+   */
+  findAllCommitted(): Promise<SettingRow[]> {
+    return this.database.root.select().from(settings);
   }
 
   /** Reads one row and locks it, so two admins changing the same setting cannot interleave. */

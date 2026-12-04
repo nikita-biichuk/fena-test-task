@@ -8,7 +8,7 @@ import {
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import { Worker, type Job } from 'bullmq';
 import { AppConfig } from '../config';
-import { RequestContext } from '../logging';
+import { RequestContext, scrubEmails } from '../logging';
 import { redisConnectionOptions } from '../redis';
 import {
   QUEUE_PROCESSOR_METADATA,
@@ -79,7 +79,7 @@ export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
     worker.on('failed', (job, error) =>
       RequestContext.run(job ? requestIdOf(job) : randomUUID(), () =>
         this.logger.warn(
-          `Job ${job?.name ?? '?'} on ${meta.queue} failed (attempt ${job?.attemptsStarted ?? '?'}): ${error.message}`,
+          `Job ${job?.name ?? '?'} on ${meta.queue} failed (attempt ${job?.attemptsStarted ?? '?'}): ${scrubEmails(error.message)}`,
         ),
       ),
     );

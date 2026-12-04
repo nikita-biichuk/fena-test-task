@@ -57,6 +57,26 @@ const webOrigins = z
     return origins;
   });
 
+/**
+ * TRUST_PROXY: how many proxy hops sit in front of the api (a number), `true`/`false`, or an
+ * Express list of trusted addresses (`loopback`, CIDRs). Unset means no proxy is trusted.
+ */
+const trustProxy = z
+  .string()
+  .optional()
+  .transform((value, context): boolean | number | string => {
+    const trimmed = value?.trim() ?? '';
+    if (trimmed === '' || trimmed === 'false') return false;
+    if (trimmed === 'true') return true;
+    if (/^\d+$/.test(trimmed)) return Number(trimmed);
+    if (/^[\w.:/, -]+$/.test(trimmed)) return trimmed;
+    context.addIssue({
+      code: 'custom',
+      message: 'must be a hop count, true, false, or a comma separated list of addresses or CIDRs',
+    });
+    return z.NEVER;
+  });
+
 /** Every environment variable the backend reads. The single source of truth for env. */
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -69,6 +89,7 @@ export const envSchema = z.object({
   SMTP_FROM: z.string().min(3).default('Fena <no-reply@fena.local>'),
   WEB_ORIGIN: webOrigins,
   WORKER_QUEUES: workerQueues,
+  TRUST_PROXY: trustProxy,
 });
 
 /** Parsed environment, before it is shaped into `AppConfig`. */

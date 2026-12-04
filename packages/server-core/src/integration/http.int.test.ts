@@ -49,6 +49,12 @@ class ProbeController {
     throw new NotFoundError('Order not found.');
   }
 
+  @Get('upstream')
+  upstream(): never {
+    // What an HTTP client of a future provider call throws: a 4xx status that is not ours to pass on.
+    throw Object.assign(new Error('provider said no'), { status: 404 });
+  }
+
   @Get('log')
   log() {
     this.logger.log('probe handler ran');
@@ -58,6 +64,12 @@ class ProbeController {
   @Get('limited')
   @Throttle({ default: { limit: 2, ttl: 60_000 } })
   limited() {
+    return { ok: true };
+  }
+
+  @Get('limited-by-ip')
+  @Throttle({ default: { limit: 1, ttl: 60_000 } })
+  limitedByIp() {
     return { ok: true };
   }
 
@@ -188,6 +200,11 @@ describe('HTTP behaviour of the API', () => {
       expect(text).not.toMatch(/secret internal|\.ts|at Object|stack/i);
     });
 
+    it('answers a 4xx status thrown by the app itself with 500, not that status', async () => {
+      const response = await http().get('/api/probe/upstream').expect(500);
+      expect(response.body).toMatchObject({ status: 500, code: 'INTERNAL_ERROR' });
+    });
+
     it('answers an unknown route, a bad JSON body and an oversized body in the same shape', async () => {
       const unknown = await http().get('/api/nope').expect(404);
       expect(unknown.body).toMatchObject({ status: 404, code: 'NOT_FOUND' });
@@ -217,6 +234,34 @@ describe('HTTP behaviour of the API', () => {
       expect(limited.headers['content-type']).toContain('application/problem+json');
       expect(limited.headers['retry-after']).toBeTruthy();
       expect(limited.body).toMatchObject({ status: 429, code: 'RATE_LIMITED' });
+    });
+
+    it('rate limits by the connecting address when no proxy is trusted', async () => {
+      await http()
+        .get('/api/probe/limited-by-ip')
+        .set('x-forwarded-for', '203.0.113.1')
+        .expect(200);
+      await http()
+        .get('/api/probe/limited-by-ip')
+        .set('x-forwarded-for', '203.0.113.2')
+        .expect(429);
+    });
+
+    it('rate limits by the client address behind a trusted proxy (TRUST_PROXY=1)', async () => {
+      process.env['TRUST_PROXY'] = '1';
+      const proxied = await createApiTestApp({ extra: { controllers: [ProbeController] } });
+      delete process.env['TRUST_PROXY'];
+      try {
+        const call = (ip: string) =>
+          request(proxied.getHttpServer())
+            .get('/api/probe/limited-by-ip')
+            .set('x-forwarded-for', ip);
+        await call('198.51.100.1').expect(200);
+        await call('198.51.100.2').expect(200);
+        await call('198.51.100.1').expect(429);
+      } finally {
+        await proxied.close();
+      }
     });
 
     it('refuses a state changing request from another origin, and allows ours and non browsers', async () => {

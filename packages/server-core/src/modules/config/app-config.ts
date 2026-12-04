@@ -20,6 +20,8 @@ export class AppConfig {
   readonly smtp: { readonly host: string; readonly port: number; readonly from: string };
   readonly webOrigins: readonly string[];
   readonly workerQueues: readonly ConsumerQueue[];
+  /** Express `trust proxy` value, so `req.ip` is the client and not the load balancer. */
+  readonly trustProxy: boolean | number | string;
 
   constructor(values: {
     nodeEnv: 'development' | 'test' | 'production';
@@ -30,6 +32,7 @@ export class AppConfig {
     smtp: { host: string; port: number; from: string };
     webOrigins: readonly string[];
     workerQueues: readonly ConsumerQueue[];
+    trustProxy: boolean | number | string;
   }) {
     this.nodeEnv = values.nodeEnv;
     this.port = values.port;
@@ -39,6 +42,7 @@ export class AppConfig {
     this.smtp = values.smtp;
     this.webOrigins = values.webOrigins;
     this.workerQueues = values.workerQueues;
+    this.trustProxy = values.trustProxy;
   }
 
   /** True when `NODE_ENV=production`: JSON logs, no pretty printing. */
@@ -61,6 +65,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     smtp: { host: values.SMTP_HOST, port: values.SMTP_PORT, from: values.SMTP_FROM },
     webOrigins: values.WEB_ORIGIN,
     workerQueues: values.WORKER_QUEUES,
+    trustProxy: values.TRUST_PROXY,
   });
 }
 

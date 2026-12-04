@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QUEUE_NAMES, EMAIL_TEMPLATE_DEFINITIONS, EMAIL_TYPES } from '@fena-test-task/shared';
 import { createApiTestApp, createWorkerTestApp, waitFor } from '../testing/app';
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
@@ -18,6 +18,7 @@ import {
   EMAIL_JOB_OPTIONS,
   EmailDeliveryService,
   EmailTemplatesService,
+  MailTransport,
   OutboxRelayService,
   OutboxService,
   seedEmailTemplates,
@@ -203,6 +204,84 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
         'notification.email_retried',
         'notification.email_sent',
       ]);
+    });
+
+    it('keeps a recipient address from an SMTP error out of last_error, logs, audit and the dead letter queue', async () => {
+      const to = recipient();
+      const spy = vi
+        .spyOn(worker.get(MailTransport), 'send')
+        .mockRejectedValue(
+          new Error(
+            `Can't send mail - all recipients were rejected: 550 5.1.1 <${to}>: Recipient address rejected`,
+          ),
+        );
+      try {
+        const entry = await send(to);
+        await waitForStatus(entry.id, 'failed');
+
+        const stored = await row(entry.id);
+        expect(stored.last_error).toContain('[email]');
+        expect(stored.last_error).toContain('Recipient address rejected');
+        expect(stored.last_error).not.toContain(to);
+
+        const events = await audit.listForTarget({ type: 'email', id: entry.id });
+        expect(events).toHaveLength(1);
+        expect(JSON.stringify(events)).not.toContain(to);
+
+        const deadLetters = await worker
+          .get(QueuesService)
+          .get(QUEUE_NAMES.emailDlq)
+          .getJobs(['waiting', 'delayed']);
+        const mine = deadLetters.filter((job) => job.data.outboxId === entry.id);
+        expect(mine).toHaveLength(1);
+        expect(JSON.stringify(mine[0]?.data)).not.toContain(to);
+
+        // The failure was logged, with the address scrubbed, and no line carries the address.
+        expect(logLines.some((line) => String(line['msg']).includes('[email]'))).toBe(true);
+        expect(JSON.stringify(logLines)).not.toContain(to);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('marks a row sent even when the relay requeued it to pending during the send, and sends it once', async () => {
+      const to = recipient();
+      const transport = worker.get(MailTransport);
+      const original = transport.send.bind(transport);
+      const spy = vi.spyOn(transport, 'send').mockImplementation(async (email) => {
+        // The relay's stuck timeout fires while the SMTP send is still in flight.
+        await database.pool.query(
+          `update email_outbox set status = 'pending', queued_at = null where id = $1`,
+          [email.outboxId],
+        );
+        await original(email);
+      });
+      try {
+        const entry = await send(to);
+        await waitForStatus(entry.id, 'sent');
+        await relay.run();
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        expect(await mailpit.messagesTo(to)).toHaveLength(1);
+        const events = await audit.listForTarget({ type: 'email', id: entry.id });
+        expect(events.map((event) => event.action)).toEqual(['notification.email_sent']);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('refreshes queued_at on each attempt, so the stuck timeout measures inactivity', async () => {
+      const to = recipient();
+      const entry = await transactions.run(() =>
+        outbox.enqueue({ type: 'test', to, variables: { name: 'Ada' } }),
+      );
+      await database.pool.query(
+        `update email_outbox set status = 'queued', queued_at = now() - interval '10 minutes' where id = $1`,
+        [entry.id],
+      );
+      await worker.get(EmailDeliveryService).deliver(entry.id);
+      const stored = await row(entry.id);
+      expect(stored.status).toBe('sent');
+      expect(Date.now() - new Date(stored.queued_at).getTime()).toBeLessThan(60_000);
     });
 
     it('only retries failed rows', async () => {
@@ -461,20 +540,41 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       ]);
     });
 
-    it('does not lose a job added while no worker runs: the next worker sends it', async () => {
+    it('does not lose a job added while no email consumer runs: the next worker sends it', async () => {
+      const startWorker = (queues: string) => {
+        process.env['WORKER_QUEUES'] = queues;
+        return createWorkerTestApp({
+          customize: (builder) =>
+            builder.overrideProvider(EMAIL_JOB_OPTIONS).useValue(FAST_JOB_OPTIONS),
+        }).finally(() => {
+          process.env['WORKER_QUEUES'] = 'all';
+        });
+      };
       const to = recipient();
       const entry = await transactions.run(() =>
         outbox.enqueue({ type: 'test', to, variables: { name: 'Ada' } }),
       );
-      await relay.run();
-      // Whatever happens next, the email is in Postgres and in the queue, so a fresh worker sends it.
+
+      // The consumer is gone (killed). Only a relay runs, so the job waits in Redis.
+      await worker.close();
+      try {
+        const relayOnly = await startWorker('outbox-relay');
+        try {
+          expect((await relayOnly.get(OutboxRelayService).run()).queued).toBeGreaterThanOrEqual(1);
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          expect(await statusOf(entry.id)).toBe('queued');
+          expect(await mailpit.messagesTo(to)).toHaveLength(0);
+        } finally {
+          await relayOnly.close();
+        }
+      } finally {
+        // The restarted worker picks the waiting job up.
+        worker = await startWorker('all');
+        relay = worker.get(OutboxRelayService);
+        settings = worker.get(SettingsService);
+      }
       await waitForStatus(entry.id, 'sent');
-      const restarted = await createWorkerTestApp({
-        customize: (builder) =>
-          builder.overrideProvider(EMAIL_JOB_OPTIONS).useValue(FAST_JOB_OPTIONS),
-      });
-      extraApps.push(restarted);
-      expect(await mailpit.messagesTo(to)).toHaveLength(1);
+      expect(await mailpit.waitForMessages(to)).toHaveLength(1);
     });
   });
 });

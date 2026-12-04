@@ -29,6 +29,8 @@ export { EMAIL_JOB_OPTIONS } from './jobs/email-job';
 export { DEFAULT_EMAIL_JOB_OPTIONS } from './jobs/email-job';
 /** Sends one outbox row. A row that is not queued is never sent. */
 export { EmailDeliveryService } from './jobs/email-delivery.service';
+/** The SMTP transport, exported so tests can stub a failing send. */
+export { MailTransport } from './jobs/mail-transport';
 /** Moves pending outbox rows to the email queue and requeues stuck ones. */
 export { OutboxRelayService } from './jobs/outbox-relay.service';
 /** Inserts the default template of every email type that has none. */

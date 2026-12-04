@@ -12,8 +12,23 @@ export class TransactionRunner {
   constructor(private readonly database: DatabaseService) {}
 
   /** Commits when `fn` resolves and rolls everything back when it throws. */
-  run<T>(fn: () => Promise<T>): Promise<T> {
+  async run<T>(fn: () => Promise<T>): Promise<T> {
     if (this.database.inTransaction) return fn();
-    return this.database.root.transaction((tx) => transactionStorage.run({ tx }, fn));
+    const afterCommit: (() => void)[] = [];
+    const result = await this.database.root.transaction((tx) =>
+      transactionStorage.run({ tx, afterCommit }, fn),
+    );
+    for (const callback of afterCommit) callback();
+    return result;
+  }
+
+  /**
+   * Runs `callback` once the outermost transaction has committed, or right away when there is
+   * none. It never runs when the transaction rolls back. For in memory state such as caches.
+   */
+  afterCommit(callback: () => void): void {
+    const store = transactionStorage.getStore();
+    if (store) store.afterCommit.push(callback);
+    else callback();
   }
 }

@@ -62,11 +62,18 @@ export class OutboxRepository {
     return rows.length;
   }
 
-  /** Counts a send attempt. Returns the row only if it is still `queued`, otherwise nothing is sent. */
+  /**
+   * Counts a send attempt. Returns the row only if it is still `queued`, otherwise nothing is sent.
+   * Refreshes `queued_at`, so the stuck timeout measures inactivity, not the age of the row.
+   */
   async startAttempt(id: string): Promise<OutboxRow | undefined> {
     const [row] = await this.database.db
       .update(emailOutbox)
-      .set({ attempts: sql`${emailOutbox.attempts} + 1`, updatedAt: sql`now()` })
+      .set({
+        attempts: sql`${emailOutbox.attempts} + 1`,
+        queuedAt: sql`now()`,
+        updatedAt: sql`now()`,
+      })
       .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'queued')))
       .returning();
     return row;
@@ -85,12 +92,15 @@ export class OutboxRepository {
     return row;
   }
 
-  /** `queued` to `sent`. Returns false if the row was not `queued`. */
+  /**
+   * `queued` (or `pending`, if the relay requeued the row mid send) to `sent`. `sent` is final,
+   * so only `failed` blocks it. Returns false if the row was not in one of those states.
+   */
   async markSent(id: string): Promise<boolean> {
     const rows = await this.database.db
       .update(emailOutbox)
       .set({ status: 'sent', sentAt: sql`now()`, lastError: null, updatedAt: sql`now()` })
-      .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'queued')))
+      .where(and(eq(emailOutbox.id, id), inArray(emailOutbox.status, ['queued', 'pending'])))
       .returning({ id: emailOutbox.id });
     return rows.length > 0;
   }

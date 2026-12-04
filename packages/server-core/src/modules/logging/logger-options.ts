@@ -5,6 +5,7 @@ import type { Options } from 'pino-http';
 import type { AppConfig } from '../config';
 import { RequestContext } from './request-context';
 import { ensureRequestId } from './request-id';
+import { scrubEmails } from './scrub';
 
 // Property names that never reach a log line. Matching is by key, at the top level and up to
 // three levels down, so `{ user: { email } }` and `{ req: { headers: { cookie } } }` both hit.
@@ -38,6 +39,17 @@ export function buildLoggerParams(config: AppConfig, destination?: DestinationSt
     mixin: (mergeObject: { req?: { id?: unknown } }) => ({
       requestId: RequestContext.requestId() ?? mergeObject.req?.id,
     }),
+    // Backstop for key based redaction: an email inside a message string is scrubbed too.
+    hooks: {
+      logMethod(args, method) {
+        return method.apply(
+          this,
+          args.map((arg) => (typeof arg === 'string' ? scrubEmails(arg) : arg)) as Parameters<
+            typeof method
+          >,
+        );
+      },
+    },
     genReqId: (req: IncomingMessage, res: ServerResponse) => ensureRequestId(req, res),
     // Log only what is safe: no headers (cookies) and no query string (tokens).
     serializers: {

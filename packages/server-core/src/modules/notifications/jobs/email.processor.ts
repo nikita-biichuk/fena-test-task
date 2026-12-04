@@ -18,7 +18,9 @@ export class EmailProcessor implements QueueJobHandler {
       return await this.delivery.deliver(job.data.outboxId);
     } catch (error) {
       const attempts = job.opts.attempts ?? this.jobOptions.attempts ?? 1;
-      const isLastAttempt = job.attemptsStarted >= attempts;
+      // attemptsMade counts failures only. attemptsStarted also counts a stalled job picked up
+      // again, which would mark the row failed before BullMQ has used every retry.
+      const isLastAttempt = job.attemptsMade + 1 >= attempts;
       await this.delivery.recordFailure(
         job.data.outboxId,
         error instanceof Error ? error : new Error(String(error)),

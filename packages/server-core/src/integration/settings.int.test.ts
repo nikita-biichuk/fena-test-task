@@ -5,7 +5,12 @@ import { SETTING_DEFAULTS, SETTING_KEYS, settingSchemas } from '@fena-test-task/
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
 import { AuditModule, AuditService } from '../modules/audit';
 import { ConfigModule } from '../modules/config';
-import { DatabaseModule, DatabaseService, createDatabase } from '../modules/database';
+import {
+  DatabaseModule,
+  DatabaseService,
+  TransactionRunner,
+  createDatabase,
+} from '../modules/database';
 import { ValidationError } from '../modules/errors';
 import {
   SETTINGS_CACHE_TTL_MS,
@@ -134,5 +139,37 @@ describe('settings', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
     vi.setSystemTime(Date.now() + 20_000);
     expect(await settings.get('refundWindowDays')).toBe(SETTING_DEFAULTS.refundWindowDays);
+  });
+
+  describe('cache and transactions', () => {
+    const admin = { type: 'admin', id: 'admin-1' } as const;
+
+    it('never caches a value that only exists inside a transaction that rolls back', async () => {
+      const transactions = moduleRef.get(TransactionRunner);
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+      vi.setSystemTime(Date.now() + 20_000); // the cache is stale: the next read loads
+      await expect(
+        transactions.run(async () => {
+          await settings.update('emailFailureRate', 0.5, admin);
+          // The first reader is inside the transaction, yet the shared cache must stay committed data.
+          expect(await settings.get('emailFailureRate')).toBe(0);
+          throw new Error('rolled back');
+        }),
+      ).rejects.toThrow('rolled back');
+      expect(await settings.get('emailFailureRate')).toBe(0);
+    });
+
+    it('drops the cache only once the outermost transaction has committed', async () => {
+      const transactions = moduleRef.get(TransactionRunner);
+      expect(await settings.get('emailFailureRate')).toBe(0); // cached
+      await transactions.run(async () => {
+        await settings.update('emailFailureRate', 0.25, admin);
+        // Not committed yet: a concurrent reader must not re-cache the old value after a drop.
+        expect(await settings.get('emailFailureRate')).toBe(0);
+      });
+      expect(await settings.get('emailFailureRate')).toBe(0.25);
+      await settings.update('emailFailureRate', 0, admin);
+      expect(await settings.get('emailFailureRate')).toBe(0);
+    });
   });
 });

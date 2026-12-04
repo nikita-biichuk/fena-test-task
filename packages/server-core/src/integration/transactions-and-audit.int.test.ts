@@ -196,4 +196,34 @@ describe('transactions across modules and the audit log', () => {
       }),
     ).rejects.toThrow(/must not contain secrets/);
   });
+
+  it('gives the pool timeouts, so a hung Postgres fails requests instead of queueing them forever', async () => {
+    expect(database.pool.options.connectionTimeoutMillis).toBe(5000);
+    const { rows } = await database.pool.query(
+      `select current_setting('statement_timeout') as statement,
+              current_setting('idle_in_transaction_session_timeout') as idle`,
+    );
+    expect(rows[0]).toEqual({ statement: '30s', idle: '1min' });
+  });
+
+  it('runs afterCommit callbacks after the outermost commit only, and never on rollback', async () => {
+    const calls: string[] = [];
+    await transactions.run(async () => {
+      await transactions.run(async () => transactions.afterCommit(() => calls.push('inner')));
+      transactions.afterCommit(() => calls.push('outer'));
+      expect(calls).toEqual([]);
+    });
+    expect(calls).toEqual(['inner', 'outer']);
+
+    await expect(
+      transactions.run(async () => {
+        transactions.afterCommit(() => calls.push('rolled back'));
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
+    expect(calls).toEqual(['inner', 'outer']);
+
+    transactions.afterCommit(() => calls.push('no transaction'));
+    expect(calls).toEqual(['inner', 'outer', 'no transaction']);
+  });
 });

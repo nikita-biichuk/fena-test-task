@@ -25,6 +25,8 @@ export class SettingsService {
   private readonly logger = new Logger(SettingsService.name);
   private cache: { values: Settings; loadedAt: number } | undefined;
   private loading: Promise<Settings> | undefined;
+  /** Bumped on every invalidation, so a load that started before it cannot refill the cache. */
+  private generation = 0;
 
   constructor(
     private readonly repository: SettingsRepository,
@@ -42,15 +44,28 @@ export class SettingsService {
     const cached = this.cache;
     if (cached && Date.now() - cached.loadedAt < SETTINGS_CACHE_TTL_MS) return cached.values;
     // Concurrent readers share one query.
-    this.loading ??= this.load().finally(() => {
-      this.loading = undefined;
-    });
-    return this.loading;
+    if (!this.loading) {
+      const loading: Promise<Settings> = this.load().finally(() => {
+        if (this.loading === loading) this.loading = undefined;
+      });
+      this.loading = loading;
+    }
+    try {
+      return await this.loading;
+    } catch (error) {
+      // The database is down or slow: serve the last known values rather than fail every caller.
+      if (!cached) throw error;
+      this.logger.error(
+        `Could not reload settings, serving the last known values: ${(error as Error).message}`,
+      );
+      return cached.values;
+    }
   }
 
   /**
    * Changes one setting. The value is checked against the shared schema, the change is audited
-   * with its before and after values in the same transaction, and this instance's cache is dropped.
+   * with its before and after values in the same transaction, and this instance's cache is dropped
+   * once the outermost transaction commits.
    */
   async update<K extends SettingKey>(
     key: K,
@@ -78,12 +93,17 @@ export class SettingsService {
         metadata: { changes: { [key]: { from: before, to: next } } as AuditMetadata['changes'] },
       });
     });
-    this.cache = undefined;
+    this.transactions.afterCommit(() => {
+      this.generation += 1;
+      this.cache = undefined;
+      this.loading = undefined;
+    });
     return next;
   }
 
   private async load(): Promise<Settings> {
-    const rows = await this.repository.findAll();
+    const generation = this.generation;
+    const rows = await this.repository.findAllCommitted();
     const stored = new Map(rows.map((row) => [row.key, row.value]));
     const values = { ...SETTING_DEFAULTS } as Record<SettingKey, unknown>;
     for (const key of SETTING_KEYS) {
@@ -97,7 +117,7 @@ export class SettingsService {
       }
     }
     const result = values as Settings;
-    this.cache = { values: result, loadedAt: Date.now() };
+    if (generation === this.generation) this.cache = { values: result, loadedAt: Date.now() };
     return result;
   }
 }

@@ -24,11 +24,13 @@ export const WORKER_APP_OPTIONS = { bufferLogs: true, abortOnError: false } as c
 
 /**
  * Applies the HTTP setup every API instance needs: pino as the app logger, the `/api` prefix,
- * Helmet, a CORS allowlist and a body size limit. Tests call it too, so they run the real setup.
+ * trust proxy, Helmet, a CORS allowlist and a body size limit. Tests call it too, so they run the real setup.
  */
 export function configureApi(app: NestExpressApplication): void {
   const config = app.get(AppConfig);
   app.useLogger(app.get(Logger));
+  // Behind a load balancer `req.ip` is the balancer unless its hops are trusted (rate limiting keys on it).
+  app.set('trust proxy', config.trustProxy);
   app.setGlobalPrefix('api');
   app.use(helmet());
   app.enableCors({ origin: [...config.webOrigins], credentials: true });

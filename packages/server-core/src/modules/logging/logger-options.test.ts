@@ -60,6 +60,14 @@ describe('log redaction', () => {
     expect((line as { req: Record<string, unknown> }).req).not.toHaveProperty('headers');
   });
 
+  it('scrubs an email address inside a message string', () => {
+    const { stream, lines } = capture();
+    loggerFor(stream).warn('Job failed: 550 <user@example.com>: Recipient address rejected');
+    const [line] = lines();
+    expect(JSON.stringify(line)).not.toContain('user@example.com');
+    expect(line).toMatchObject({ msg: 'Job failed: 550 [email]: Recipient address rejected' });
+  });
+
   it('adds the request id of the current request or job to every line', () => {
     const { stream, lines } = capture();
     const logger = loggerFor(stream);

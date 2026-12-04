@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { QUEUE_NAMES, type AuditTargetType, type EmailType } from '@fena-test-task/shared';
 import { AuditService } from '../../audit';
 import { TransactionRunner } from '../../database';
+import { scrubEmails } from '../../logging';
 import { QueuesService } from '../../queue';
 import { SettingsService } from '../../settings';
 import { renderEmail } from '../domain/render-email';
@@ -56,7 +57,10 @@ export class EmailDeliveryService {
     });
 
     await this.transactions.run(async () => {
-      if (!(await this.outbox.markSent(row.id))) return;
+      if (!(await this.outbox.markSent(row.id))) {
+        this.logger.warn(`Email ${row.id} was sent but its row is no longer queued or pending`);
+        return;
+      }
       await this.audit.record({
         action: 'notification.email_sent',
         actor: { type: 'system' },
@@ -73,7 +77,8 @@ export class EmailDeliveryService {
    * audited, and an entry goes to the dead letter queue.
    */
   async recordFailure(outboxId: string, error: Error, isLastAttempt: boolean): Promise<void> {
-    const message = error.message.slice(0, MAX_ERROR_LENGTH);
+    // SMTP replies name the rejected recipient: scrub before the text is stored, audited or logged.
+    const message = scrubEmails(error.message).slice(0, MAX_ERROR_LENGTH);
     if (!isLastAttempt) {
       await this.outbox.recordError(outboxId, message);
       return;
