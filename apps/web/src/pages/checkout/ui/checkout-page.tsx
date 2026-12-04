@@ -9,6 +9,7 @@ import {
   PriceBreakdown,
   PriceLines,
   quoteSchema,
+  readReorderHandoff,
   type CouponErrorCode,
   type QuoteRequest,
 } from '@/entities/order';
@@ -22,7 +23,6 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { useApplyCoupon } from '../api/apply-coupon-mutation';
 import { usePlaceOrder } from '../api/place-order-mutation';
 import { checkoutErrorMessage } from '../model/messages';
-import { readReorderHandoff } from '../model/reorder-handoff';
 import { CheckoutErrorAlert } from './checkout-error-alert';
 import { CouponForm } from './coupon-form';
 import { DetailsCard, type Identity } from './details-card';

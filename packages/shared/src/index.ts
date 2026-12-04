@@ -335,4 +335,4 @@ export type { ReorderResponse } from './payment';
 /** A short, readable order number (first 8 characters of the ID). */
 export { orderReference } from './order';
 /** Minor units as plain two place decimal text, such as `129.00`. */
-export { formatMinorAmount } from './order';
+export { formatMinorAmount } from './money';

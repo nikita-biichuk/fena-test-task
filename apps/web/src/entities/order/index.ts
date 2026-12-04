@@ -2,19 +2,17 @@ export { orderKeys } from './api/order-keys';
 export { orderQueries } from './api/order-queries';
 export { formatCountdown } from './lib/countdown';
 export { orderReference } from './lib/order-reference';
+export { readReorderHandoff, reorderHandoffState } from './lib/reorder-handoff';
 export { useCountdown } from './model/use-countdown';
 export {
   COUPON_ERROR_CODES,
   payOrderResponseSchema,
-  PAYMENT_FAILURE_LABELS,
   placeOrderResponseSchema,
   quoteSchema,
   reorderResponseSchema,
   type CouponErrorCode,
   type Order,
-  type OrderTimelineEntry,
   type PayOrderResponse,
-  type PaymentFailureReason,
   type Quote,
   type QuoteRequest,
   type ReorderChange,

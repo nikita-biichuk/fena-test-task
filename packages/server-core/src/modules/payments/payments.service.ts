@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type Currency,
   type PayOrderRequest,
   type PayOrderResponse,
+  type PaymentAttempt,
   type PaymentFailureReason,
   type PaymentListResponse,
+  type PaymentOutcome,
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
@@ -75,7 +78,7 @@ export class PaymentsService {
     request: PayOrderRequest,
     context: PayRequestContext,
   ): Promise<IdempotentResult<PayOrderResponse>> {
-    const { order } = await this.lifecycle.findViewable(orderId, context.viewer);
+    const order = await this.lifecycle.findPayTarget(orderId, context.viewer);
 
     await this.limiter.consume(
       [{ name: 'pay-order', subject: order.id, ...PAY_LIMIT }],
@@ -202,13 +205,13 @@ export class PaymentsService {
   }
 }
 
-function toPaymentAttempt(row: PaymentAttemptRow) {
+function toPaymentAttempt(row: PaymentAttemptRow): PaymentAttempt {
   return {
     id: row.id,
     orderId: row.orderId,
     amountMinor: row.amountMinor,
-    currency: row.currency as 'GBP' | 'EUR',
-    outcome: row.outcome as 'succeeded' | 'failed',
+    currency: row.currency as Currency,
+    outcome: row.outcome as PaymentOutcome,
     reason: row.failureReason as PaymentFailureReason | null,
     createdAt: row.createdAt.toISOString(),
   };

@@ -30,6 +30,5 @@ import { PaymentProvider } from './provider/payment-provider';
     // The mock is the only provider. A real one replaces this line (and gets a webhook route).
     { provide: PaymentProvider, useClass: MockPaymentProvider },
   ],
-  exports: [PaymentsService],
 })
 export class PaymentsModule {}

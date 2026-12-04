@@ -1,6 +1,7 @@
 import { CheckCircle2Icon, CircleXIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import type { PayOrderRequest } from '@fena-test-task/shared';
-import { PAYMENT_FAILURE_LABELS, type PayOrderResponse } from '@/entities/order';
+import type { PayOrderResponse } from '@/entities/order';
+import { PAYMENT_FAILURE_LABELS } from '@/entities/payment';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { usePayOrder } from '../api/pay-order-mutation';
@@ -9,8 +10,6 @@ import { payErrorMessage } from '../model/messages';
 interface PayPanelProps {
   orderId: string;
   token: string | undefined;
-  /** The countdown reached zero: the buttons stay off while the order is being closed. */
-  timeIsUp: boolean;
 }
 
 /** The payment result to show: only a failed attempt, since a success replaces this panel. */
@@ -23,11 +22,11 @@ function failedResult(result: PayOrderResponse | undefined): PayOrderResponse | 
  * successful payment, one for a failed one. A failed attempt keeps the order open, says why, and
  * lets the customer try again until the deadline.
  */
-export function PayPanel({ orderId, token, timeIsUp }: PayPanelProps) {
+export function PayPanel({ orderId, token }: PayPanelProps) {
   const pay = usePayOrder(orderId, token);
   const failed = failedResult(pay.data);
   const asking: PayOrderRequest['simulate'] | undefined = pay.isPending ? pay.variables : undefined;
-  const disabled = pay.isPending || timeIsUp;
+  const disabled = pay.isPending;
 
   function start(simulate: PayOrderRequest['simulate']) {
     if (!pay.isPending) pay.mutate(simulate);

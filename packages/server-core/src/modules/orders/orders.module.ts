@@ -11,6 +11,7 @@ import { OrderLifecycleModule } from './order-lifecycle.module';
 import { OrderReorderService } from './order-reorder.service';
 import { OrderTimelineService } from './order-timeline.service';
 import { CheckoutController, OrdersController } from './orders.controller';
+import { OrdersRepository } from './orders.repository';
 import { OrdersService } from './orders.service';
 import { ShopperService } from './shopper.service';
 
@@ -28,6 +29,7 @@ import { ShopperService } from './shopper.service';
   ],
   controllers: [CheckoutController, OrdersController],
   providers: [
+    OrdersRepository,
     ShopperService,
     OrdersService,
     OrderExpiryScheduler,

@@ -7,10 +7,11 @@ import { CustomersService } from '../customers';
 import { DatabaseService, TransactionRunner } from '../database';
 import { ConflictError, NotFoundError } from '../errors';
 import { EXPIRY_SWEEPER_BATCH_SIZE } from './domain/expiry';
-import { assertViewable, isUuid, type OrderViewer } from './order-access';
+import type { OrderViewer } from './order-access';
+import { OrderAccessService } from './order-access.service';
 import { OrderAlreadyPaidError, OrderExpiredError } from './orders.errors';
 import { toOrder } from './orders.mapper';
-import { OrdersRepository, type OrderWithClock } from './orders.repository';
+import { OrdersRepository } from './orders.repository';
 
 /** An order locked for payment: what the payment needs, nothing more. */
 export interface PayableOrder {
@@ -18,6 +19,12 @@ export interface PayableOrder {
   customerId: string;
   currency: Order['currency'];
   totalMinor: number;
+}
+
+/** The order a payer may pay: who owns it, nothing else. Never the stored row. */
+export interface PayTarget {
+  id: string;
+  customerId: string;
 }
 
 /** An order that was just paid: the order as the customer sees it, and who owns it. */
@@ -57,6 +64,7 @@ export class OrderLifecycleService {
 
   constructor(
     private readonly repository: OrdersRepository,
+    private readonly access: OrderAccessService,
     private readonly database: DatabaseService,
     private readonly transactions: TransactionRunner,
     private readonly audit: AuditService,
@@ -65,19 +73,15 @@ export class OrderLifecycleService {
     private readonly customers: CustomersService,
   ) {}
 
-  /** Finds an order the viewer may use (its owner, or the holder of its token), else 404. */
-  async findViewable(orderId: string, viewer: OrderViewer): Promise<OrderWithClock> {
-    const found = isUuid(orderId) ? await this.repository.findById(orderId) : undefined;
-    if (!found) throw new NotFoundError('Order not found.');
-    assertViewable(found.order, viewer);
-    return found;
+  /** The order a viewer may pay (its owner, or the holder of its token), else 404. Answers who owns it, not the row. */
+  async findPayTarget(orderId: string, viewer: OrderViewer): Promise<PayTarget> {
+    const { order } = await this.access.findViewable(orderId, viewer);
+    return { id: order.id, customerId: order.customerId };
   }
 
   /** The order as the customer sees it, read inside the caller's transaction. No access check: call it for an order already authorized. */
-  async readOrder(orderId: string): Promise<Order> {
-    const found = await this.repository.findById(orderId);
-    if (!found) throw new NotFoundError('Order not found.');
-    return toOrder(found.order, await this.repository.findLines(orderId), found.serverTime);
+  readOrder(orderId: string): Promise<Order> {
+    return this.access.readOrder(orderId);
   }
 
   /**

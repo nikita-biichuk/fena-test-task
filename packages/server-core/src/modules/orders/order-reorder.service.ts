@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ProductCategory, ReorderChange, ReorderResponse } from '@fena-test-task/shared';
+import type { ReorderChange, ReorderResponse } from '@fena-test-task/shared';
 import { CatalogService } from '../catalog';
 import { CouponRejectedError, CouponsService } from '../coupons';
 import { CustomersService } from '../customers';
@@ -7,7 +7,7 @@ import { NotFoundError } from '../errors';
 import { SettingsService } from '../settings';
 import { planReorder } from './domain/reorder';
 import type { OrderViewer } from './order-access';
-import { OrderLifecycleService } from './order-lifecycle.service';
+import { OrderAccessService } from './order-access.service';
 import { OrderNotExpiredError } from './orders.errors';
 import { OrdersRepository } from './orders.repository';
 
@@ -19,7 +19,7 @@ import { OrdersRepository } from './orders.repository';
 @Injectable()
 export class OrderReorderService {
   constructor(
-    private readonly lifecycle: OrderLifecycleService,
+    private readonly access: OrderAccessService,
     private readonly repository: OrdersRepository,
     private readonly catalog: CatalogService,
     private readonly coupons: CouponsService,
@@ -28,7 +28,7 @@ export class OrderReorderService {
   ) {}
 
   async reorder(orderId: string, viewer: OrderViewer): Promise<ReorderResponse> {
-    const { order } = await this.lifecycle.findViewable(orderId, viewer);
+    const { order } = await this.access.findViewable(orderId, viewer);
     if (order.paymentStatus !== 'expired') throw new OrderNotExpiredError();
 
     const customer = await this.customers.findById(order.customerId);
@@ -62,7 +62,7 @@ export class OrderReorderService {
         const coupon = await this.coupons.use({
           customerId: customer.id,
           code: order.couponCode,
-          lineCategories: plan.categories as (ProductCategory | null)[],
+          lineCategories: plan.categories,
           lock: false,
         });
         couponCode = coupon.code;

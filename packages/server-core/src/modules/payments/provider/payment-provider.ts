@@ -1,4 +1,4 @@
-import type { Currency, PaymentFailureReason } from '@fena-test-task/shared';
+import type { Currency, PayOrderRequest, PaymentFailureReason } from '@fena-test-task/shared';
 
 /** What the provider is asked to charge. */
 export interface ChargeRequest {
@@ -6,7 +6,7 @@ export interface ChargeRequest {
   amountMinor: number;
   currency: Currency;
   /** Which result a simulated provider should produce. A real provider ignores it. */
-  simulate: 'success' | 'failure';
+  simulate: PayOrderRequest['simulate'];
   /** Which attempt this is for the order, from 1. The mock uses it to vary its failure reasons. */
   attemptNumber: number;
 }

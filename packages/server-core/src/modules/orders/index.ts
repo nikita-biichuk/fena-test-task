@@ -11,8 +11,8 @@ export { OrdersJobsModule } from './jobs/orders-jobs.module';
 export { OrdersService } from './orders.service';
 /** Locks an order for payment, marks it paid, expires it. */
 export { OrderLifecycleService } from './order-lifecycle.service';
-/** An order locked for payment, and what asking for the lock answered. */
-export type { PayableOrder, PaymentLock } from './order-lifecycle.service';
+/** An order locked for payment: what the payment needs, nothing more. */
+export type { PayableOrder } from './order-lifecycle.service';
 /** What a viewer of an order brings: a session, a private token, or both. */
 export type { OrderViewer } from './order-access';
 /** 409 `ORDER_EXPIRED`: the order expired, so it can no longer be paid. */

@@ -7,6 +7,7 @@ import {
   orderTimelineResponseSchema,
   quoteSchema,
 } from '../model/types';
+import { remainingMs } from '../lib/countdown';
 import { orderKeys } from './order-keys';
 
 /** How often a pending order is read again, so its status and countdown stay true. */
@@ -50,12 +51,13 @@ export const orderQueries = {
         const order = query.state.data;
         if (order?.status !== 'pending') return false;
         // Past the deadline the order is about to expire (the worker is a moment behind): look faster.
-        const lateBy =
-          Date.now() -
-          query.state.dataUpdatedAt +
-          Date.parse(order.serverTime) -
-          Date.parse(order.expiresAt);
-        return lateBy >= 0 ? PAST_DEADLINE_REFETCH_MS : PENDING_REFETCH_MS;
+        const left = remainingMs(
+          order.expiresAt,
+          order.serverTime,
+          query.state.dataUpdatedAt,
+          Date.now(),
+        );
+        return left === 0 ? PAST_DEADLINE_REFETCH_MS : PENDING_REFETCH_MS;
       },
     }),
 

@@ -50,3 +50,8 @@ export function priceIn(priceList: PriceList, currency: Currency): number | null
 export function formatMoney(minor: number, currency: Currency): string {
   return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
 }
+
+/** An amount of minor units as plain decimal text with two places, such as `129.00` (no currency sign). */
+export function formatMinorAmount(minor: number): string {
+  return `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
+}

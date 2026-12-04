@@ -25,7 +25,7 @@ import { priceOrder } from './domain/pricing';
 import { buildQuote } from './domain/quote';
 import type { OrderViewer } from './order-access';
 import { OrderExpiryScheduler } from './order-expiry.scheduler';
-import { OrderLifecycleService } from './order-lifecycle.service';
+import { OrderAccessService } from './order-access.service';
 import {
   OutOfStockError,
   PriceUnavailableError,
@@ -61,7 +61,7 @@ export class OrdersService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
-    private readonly lifecycle: OrderLifecycleService,
+    private readonly access: OrderAccessService,
     private readonly expiryScheduler: OrderExpiryScheduler,
   ) {}
 
@@ -198,7 +198,7 @@ export class OrdersService {
    * else, or a wrong token, gets 404, so an order's existence is never revealed.
    */
   async get(orderId: string, viewer: OrderViewer): Promise<Order> {
-    const { order, serverTime } = await this.lifecycle.findViewable(orderId, viewer);
+    const { order, serverTime } = await this.access.findViewable(orderId, viewer);
     return toOrder(order, await this.repository.findLines(order.id), serverTime);
   }
 

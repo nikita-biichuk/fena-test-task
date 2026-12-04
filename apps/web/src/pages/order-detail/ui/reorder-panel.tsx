@@ -1,6 +1,7 @@
 import { Loader2Icon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useCart } from '@/entities/cart';
+import { reorderHandoffState } from '@/entities/order';
 import { isApiError } from '@/shared/api';
 import { routePaths } from '@/shared/config';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -28,7 +29,7 @@ export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
       onSuccess: (plan) => {
         if (plan.items.length === 0) return;
         cart.replace(plan.items);
-        void navigate(routePaths.checkout, { state: { reorder: plan } });
+        void navigate(routePaths.checkout, { state: reorderHandoffState(plan) });
       },
     });
   }

@@ -1,4 +1,5 @@
-import { CheckCircle2Icon, MailIcon, TimerIcon, TimerOffIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { CheckCircle2Icon, MailIcon, TimerIcon, TimerOffIcon, type LucideIcon } from 'lucide-react';
 import { formatCountdown, useCountdown, type Order } from '@/entities/order';
 import { useSessionUser } from '@/entities/session';
 import { formatDateTime } from '@/shared/lib/format-date';
@@ -15,6 +16,38 @@ interface PaymentStatusProps {
   token: string | undefined;
 }
 
+interface StatusLineProps {
+  icon: LucideIcon;
+  /** The bold first line. Without it, the children stand alone beside the icon. */
+  title?: string;
+  children: ReactNode;
+  /** An announced status region around the title and text. */
+  role?: 'status';
+  /** Colors the icon with the destructive theme token. */
+  destructive?: boolean;
+}
+
+/** An icon beside a bold line and a muted line, the shape of every status message of the payment card. */
+function StatusLine({ icon: Icon, title, children, role, destructive }: StatusLineProps) {
+  const text = <p className="text-sm text-muted-foreground">{children}</p>;
+  return (
+    <div className="flex items-start gap-3">
+      <Icon
+        className={`mt-0.5 size-5 shrink-0${destructive ? ' text-destructive' : ''}`}
+        aria-hidden="true"
+      />
+      {title ? (
+        <div className="flex flex-col gap-0.5" role={role}>
+          <p className="font-medium">{title}</p>
+          {text}
+        </div>
+      ) : (
+        text
+      )}
+    </div>
+  );
+}
+
 /**
  * The payment side of the order page, by status. Pending: a countdown to `expiresAt` by the
  * server's clock and the simulated pay buttons. Paid: the receipt note, and for a guest the offer
@@ -28,20 +61,13 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
   if (order.status === 'paid') {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <CheckCircle2Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          <div className="flex flex-col gap-0.5">
-            <p className="font-medium">Payment received</p>
-            <p className="text-sm text-muted-foreground">Thank you. This order is paid.</p>
-          </div>
-        </div>
-        <div className="flex items-start gap-3">
-          <MailIcon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          <p className="text-sm text-muted-foreground">
-            A confirmation with these details is on its way to{' '}
-            <span className="break-all">{order.email}</span>.
-          </p>
-        </div>
+        <StatusLine icon={CheckCircle2Icon} title="Payment received">
+          Thank you. This order is paid.
+        </StatusLine>
+        <StatusLine icon={MailIcon}>
+          A confirmation with these details is on its way to{' '}
+          <span className="break-all">{order.email}</span>.
+        </StatusLine>
         {sessionStatus === 'ready' && !user ? (
           <>
             <Separator />
@@ -55,15 +81,9 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
   if (order.status === 'expired') {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <TimerOffIcon className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
-          <div className="flex flex-col gap-0.5" role="status">
-            <p className="font-medium">This order expired</p>
-            <p className="text-sm text-muted-foreground">
-              It was not paid in time, so the items went back into stock.
-            </p>
-          </div>
-        </div>
+        <StatusLine icon={TimerOffIcon} title="This order expired" role="status" destructive>
+          It was not paid in time, so the items went back into stock.
+        </StatusLine>
         <Separator />
         <ReorderPanel orderId={order.id} token={token} />
       </div>
@@ -73,15 +93,9 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
   const timeIsUp = remaining !== null && remaining <= 0;
   if (timeIsUp) {
     return (
-      <div className="flex items-start gap-3">
-        <TimerOffIcon className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
-        <div className="flex flex-col gap-0.5" role="status">
-          <p className="font-medium">The time to pay is up</p>
-          <p className="text-sm text-muted-foreground">
-            We are closing this order. This page updates by itself.
-          </p>
-        </div>
-      </div>
+      <StatusLine icon={TimerOffIcon} title="The time to pay is up" role="status" destructive>
+        We are closing this order. This page updates by itself.
+      </StatusLine>
     );
   }
 
@@ -105,7 +119,7 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
         </div>
       </div>
       <Separator />
-      <PayPanel orderId={order.id} token={token} timeIsUp={timeIsUp} />
+      <PayPanel orderId={order.id} token={token} />
     </div>
   );
 }

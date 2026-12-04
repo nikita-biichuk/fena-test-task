@@ -3,6 +3,7 @@ import { AuditModule } from '../audit';
 import { CatalogModule } from '../catalog';
 import { CouponsModule } from '../coupons';
 import { CustomersModule } from '../customers';
+import { OrderAccessService } from './order-access.service';
 import { OrderLifecycleService } from './order-lifecycle.service';
 import { OrdersRepository } from './orders.repository';
 
@@ -12,7 +13,7 @@ import { OrdersRepository } from './orders.repository';
  */
 @Module({
   imports: [AuditModule, CatalogModule, CouponsModule, CustomersModule],
-  providers: [OrdersRepository, OrderLifecycleService],
-  exports: [OrderLifecycleService, OrdersRepository],
+  providers: [OrdersRepository, OrderAccessService, OrderLifecycleService],
+  exports: [OrderLifecycleService, OrderAccessService],
 })
 export class OrderLifecycleModule {}
