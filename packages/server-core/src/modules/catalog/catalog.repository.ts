@@ -1,6 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gte, inArray, or, sql } from 'drizzle-orm';
-import { DatabaseService } from '../database';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
+import type { AdminProductListQuery } from '@fena-test-task/shared';
+import { containsPattern, DatabaseService } from '../database';
 import { products, type ProductRow } from './catalog.schema';
 
 /** Product queries. Only this module's service and seed touch the `products` table. */
@@ -80,5 +95,60 @@ export class CatalogRepository {
       })
       .returning();
     return row as ProductRow;
+  }
+
+  /** One page of products for the admin page: search by name, category and stock filters, a sort. Ties break on the ID. */
+  async listForAdmin(query: AdminProductListQuery): Promise<{ rows: ProductRow[]; total: number }> {
+    const where = and(
+      query.search ? sql`${products.name} ilike ${containsPattern(query.search)}` : undefined,
+      query.category === 'none'
+        ? isNull(products.category)
+        : query.category
+          ? eq(products.category, query.category)
+          : undefined,
+      query.stock === 'out' ? lte(products.inStock, 0) : undefined,
+    );
+    const direction = query.dir === 'asc' ? asc : desc;
+    const column: Record<AdminProductListQuery['sort'], SQL | PgColumn> = {
+      name: sql`lower(${products.name})`,
+      inStock: products.inStock,
+      // Products without a category always come last.
+      category: sql`${products.category} ${sql.raw(query.dir)} nulls last`,
+      updatedAt: products.updatedAt,
+    };
+    const order = query.sort === 'category' ? column.category : direction(column[query.sort]);
+    const rows = await this.database.db
+      .select()
+      .from(products)
+      .where(where)
+      .orderBy(order, direction(products.id))
+      .limit(query.pageSize)
+      .offset((query.page - 1) * query.pageSize);
+    const [totals] = await this.database.db.select({ total: count() }).from(products).where(where);
+    return { rows, total: totals?.total ?? 0 };
+  }
+
+  /** Writes the edited fields of a product. Call it for a row locked by `lockByIds`. */
+  async updateFields(
+    id: string,
+    patch: Partial<
+      Pick<
+        ProductRow,
+        | 'name'
+        | 'shortDescription'
+        | 'category'
+        | 'priceGbpMinor'
+        | 'priceEurMinor'
+        | 'inStock'
+        | 'allowSellingWhenOutOfStock'
+      >
+    >,
+  ): Promise<ProductRow | undefined> {
+    const [row] = await this.database.db
+      .update(products)
+      .set({ ...patch, updatedAt: sql`now()` })
+      .where(eq(products.id, id))
+      .returning();
+    return row;
   }
 }

@@ -1,14 +1,70 @@
+import {
+  ActivityIcon,
+  ArrowLeftRightIcon,
+  ClipboardListIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  GaugeIcon,
+  MailWarningIcon,
+  PackageIcon,
+  ReceiptTextIcon,
+  SettingsIcon,
+  TicketPercentIcon,
+  UndoIcon,
+  UsersIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Badge } from '@/shared/ui/badge';
-import { routePaths } from '@/shared/config';
+import { queuesBoardUrl, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { AdminAccount } from './admin-account';
 
-const adminLinks = [
-  { to: routePaths.admin, label: 'Dashboard', end: true },
-  { to: routePaths.adminRefunds, label: 'Refunds', end: false },
+interface AdminLink {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  end?: boolean;
+}
+
+const adminGroups: { heading: string; links: AdminLink[] }[] = [
+  {
+    heading: 'Overview',
+    links: [{ to: routePaths.admin, label: 'Dashboard', icon: GaugeIcon, end: true }],
+  },
+  {
+    heading: 'Sales',
+    links: [
+      { to: routePaths.adminOrders, label: 'Orders', icon: ReceiptTextIcon },
+      { to: routePaths.adminTransactions, label: 'Transactions', icon: ArrowLeftRightIcon },
+      { to: routePaths.adminRefunds, label: 'Refunds', icon: UndoIcon },
+    ],
+  },
+  {
+    heading: 'Catalog',
+    links: [
+      { to: routePaths.adminCustomers, label: 'Customers', icon: UsersIcon },
+      { to: routePaths.adminProducts, label: 'Products', icon: PackageIcon },
+      { to: routePaths.adminCoupons, label: 'Coupons', icon: TicketPercentIcon },
+    ],
+  },
+  {
+    heading: 'Operations',
+    links: [
+      { to: routePaths.adminEmails, label: 'Failed emails', icon: MailWarningIcon },
+      { to: routePaths.adminAudit, label: 'Audit log', icon: ClipboardListIcon },
+    ],
+  },
+  {
+    heading: 'Configuration',
+    links: [
+      { to: routePaths.adminSettings, label: 'Settings', icon: SettingsIcon },
+      { to: routePaths.adminTemplates, label: 'Email templates', icon: FileTextIcon },
+    ],
+  },
 ];
 
+/** The admin console frame: a sidebar (a scrolling row on a phone) and the page. */
 export function AdminLayout() {
   return (
     <div data-layout="admin" className="flex min-h-svh flex-col bg-muted/40 md:flex-row">
@@ -19,16 +75,38 @@ export function AdminLayout() {
         </div>
         <nav
           aria-label="Admin"
-          className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:overflow-visible md:pb-0"
+          className="relative flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:gap-4 md:overflow-visible md:pb-0"
         >
-          {adminLinks.map((link) => (
-            <Button key={link.to} asChild variant="ghost" size="sm" className="justify-start">
-              <NavLink to={link.to} end={link.end}>
-                {link.label}
-              </NavLink>
-            </Button>
+          {adminGroups.map((group) => (
+            <div key={group.heading} className="flex gap-1 md:flex-col">
+              <p className="hidden px-2.5 text-xs font-medium text-muted-foreground md:block">
+                {group.heading}
+              </p>
+              {group.links.map((link) => (
+                <Button key={link.to} asChild variant="ghost" size="sm" className="justify-start">
+                  <NavLink to={link.to} end={link.end ?? false}>
+                    <link.icon aria-hidden="true" />
+                    {link.label}
+                  </NavLink>
+                </Button>
+              ))}
+            </div>
           ))}
-          <Button asChild variant="outline" size="sm" className="justify-start md:mt-6">
+          <div className="flex gap-1 md:flex-col">
+            <p className="hidden px-2.5 text-xs font-medium text-muted-foreground md:block">
+              Tools
+            </p>
+            {/* Bull Board is a page of the API behind the admin session, so it is a plain link, in a new tab. */}
+            <Button asChild variant="ghost" size="sm" className="justify-start">
+              <a href={queuesBoardUrl} target="_blank" rel="noopener noreferrer">
+                <ActivityIcon aria-hidden="true" />
+                Queues (Bull Board)
+                <ExternalLinkIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+          </div>
+          <Button asChild variant="outline" size="sm" className="justify-start md:mt-2">
             <NavLink to={routePaths.storefront}>Back to shop</NavLink>
           </Button>
         </nav>

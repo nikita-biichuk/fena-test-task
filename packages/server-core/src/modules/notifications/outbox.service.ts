@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AuditTargetType, EmailType } from '@fena-test-task/shared';
+import type { AdminEmailListQuery, AuditTargetType, EmailType } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
 import { DatabaseService, TransactionRunner } from '../database';
 import { ConflictError, NotFoundError } from '../errors';
@@ -55,14 +55,15 @@ export class OutboxService {
     return row ? toEntry(row) : null;
   }
 
-  /** Failed emails, newest first, for the admin screen. */
-  async listFailed(options: { limit?: number; offset?: number } = {}): Promise<OutboxEntry[]> {
-    const rows = await this.repository.listByStatus(
-      'failed',
-      options.limit ?? 50,
-      options.offset ?? 0,
-    );
-    return rows.map(toEntry);
+  /** One page of failed emails for the admin page (sorted and filtered here), and how many there are in all. */
+  async pageFailed(query: AdminEmailListQuery): Promise<{ emails: OutboxEntry[]; total: number }> {
+    const { rows, total } = await this.repository.pageFailed(query);
+    return { emails: rows.map(toEntry), total };
+  }
+
+  /** How many emails are `failed` right now, whatever their type. */
+  countFailed(): Promise<number> {
+    return this.repository.countByStatus('failed');
   }
 
   /**
@@ -71,18 +72,23 @@ export class OutboxService {
    */
   async retry(id: string, actor: AuditActor): Promise<OutboxEntry> {
     return this.transactions.run(async () => {
-      const row = await this.repository.resetFailed(id);
-      if (!row) {
-        const existing = await this.repository.findById(id);
-        if (!existing) throw new NotFoundError('Email not found.');
-        throw new ConflictError(
-          `Only failed emails can be retried. This one is ${existing.status}.`,
-        );
+      const before = await this.repository.lockById(id);
+      if (!before) throw new NotFoundError('Email not found.');
+      if (before.status !== 'failed') {
+        throw new ConflictError(`Only failed emails can be retried. This one is ${before.status}.`);
       }
+      const row = await this.repository.resetFailed(id);
+      if (!row) throw new ConflictError('Only failed emails can be retried.');
       await this.audit.record({
         action: 'notification.email_retried',
         actor,
         target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
+        metadata: {
+          changes: {
+            status: { from: before.status, to: row.status },
+            attempts: { from: before.attempts, to: row.attempts },
+          },
+        },
       });
       return toEntry(row);
     });

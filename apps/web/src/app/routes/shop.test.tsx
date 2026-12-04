@@ -659,6 +659,35 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
     expect(posted).not.toHaveProperty('email');
   });
 
+  it('refetches the session and the quote when the account changed while ordering (CUSTOMER_CHANGED)', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    const requests = mockApi({
+      user: CUSTOMER,
+      routes: {
+        'POST /orders/quote': ok(quoteFor(2)),
+        'POST /orders': problem(
+          409,
+          'CUSTOMER_CHANGED',
+          'Your account details changed while you were ordering. Review your order and try again.',
+        ),
+      },
+    });
+    const router = renderAt('/checkout');
+
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    const countOf = (method: string, path: string) =>
+      requests.filter((r) => r.method === method && r.path === path).length;
+    const sessionReads = countOf('GET', '/auth/me');
+    const quotes = countOf('POST', '/orders/quote');
+    fireEvent.click(place);
+
+    expect(await screen.findByText(/Your account details changed/)).toBeInTheDocument();
+    await waitFor(() => expect(countOf('GET', '/auth/me')).toBeGreaterThan(sessionReads));
+    await waitFor(() => expect(countOf('POST', '/orders/quote')).toBeGreaterThan(quotes));
+    expect(router.state.location.pathname).toBe('/checkout');
+  });
+
   it('shows an empty cart as nothing to check out', async () => {
     mockApi();
     renderAt('/checkout');

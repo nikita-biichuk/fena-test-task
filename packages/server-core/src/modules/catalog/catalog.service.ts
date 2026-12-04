@@ -1,9 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import type { Product, ProductCategory } from '@fena-test-task/shared';
-import { DatabaseService } from '../database';
+import type {
+  AdminProductErrorCode,
+  AdminProductListQuery,
+  Product,
+  ProductCategory,
+  UpdateProductRequest,
+} from '@fena-test-task/shared';
+import { AuditService, changesBetween, type AuditActor } from '../audit';
+import { DatabaseService, isUniqueViolation, TransactionRunner } from '../database';
+import { ConflictError, NotFoundError, ValidationError } from '../errors';
 import { CatalogRepository } from './catalog.repository';
 import { toRow, type ProductInput } from './catalog.mapper';
 import type { ProductRow } from './catalog.schema';
+
+/** A product with the time the admin page shows. */
+export interface ProductRecord extends Product {
+  updatedAt: Date;
+}
 
 /** Products as other modules see them. Other modules call this, never the table. */
 @Injectable()
@@ -11,6 +24,8 @@ export class CatalogService {
   constructor(
     private readonly repository: CatalogRepository,
     private readonly database: DatabaseService,
+    private readonly transactions: TransactionRunner,
+    private readonly audit: AuditService,
   ) {}
 
   /** Every product, by name. */
@@ -60,10 +75,91 @@ export class CatalogService {
     for (const item of sorted) await this.repository.releaseStock(item.productId, item.quantity);
   }
 
+  /** One page of products for the admin page, and how many match in all. */
+  async listForAdmin(
+    query: AdminProductListQuery,
+  ): Promise<{ products: ProductRecord[]; total: number }> {
+    const { rows, total } = await this.repository.listForAdmin(query);
+    return { products: rows.map(toRecord), total };
+  }
+
+  /** One product with the time the admin page shows, or null. */
+  async findRecord(id: string): Promise<ProductRecord | null> {
+    const row = await this.repository.findById(id);
+    return row ? toRecord(row) : null;
+  }
+
+  /**
+   * An admin edits a product: name, description, category, prices (`null` removes a price), the
+   * stock as an absolute number, and whether it may be sold out of stock. The row is locked the way
+   * an order locks it (`lockForOrder`), so the new stock is not mixed with an order reserving units
+   * at the same moment: whichever comes second sees the other's result. The edit is audited with its
+   * before and after values in the same transaction. A product keeps a price in at least one
+   * currency (400), and a name another product has is a 409.
+   */
+  async updateByAdmin(
+    id: string,
+    patch: UpdateProductRequest,
+    actor: AuditActor,
+  ): Promise<ProductRecord> {
+    return this.transactions.run(async () => {
+      const [current] = await this.repository.lockByIds([id]);
+      if (!current) throw new NotFoundError('Product not found.');
+
+      const next = {
+        name: patch.name ?? current.name,
+        shortDescription: patch.shortDescription ?? current.shortDescription,
+        category: patch.category !== undefined ? patch.category : current.category,
+        priceGbpMinor:
+          patch.priceList?.gbpMinor !== undefined
+            ? patch.priceList.gbpMinor
+            : current.priceGbpMinor,
+        priceEurMinor:
+          patch.priceList?.eurMinor !== undefined
+            ? patch.priceList.eurMinor
+            : current.priceEurMinor,
+        inStock: patch.inStock ?? current.inStock,
+        allowSellingWhenOutOfStock:
+          patch.allowSellingWhenOutOfStock ?? current.allowSellingWhenOutOfStock,
+      };
+      if (next.priceGbpMinor === null && next.priceEurMinor === null) {
+        throw new ValidationError([
+          { path: 'priceList', message: 'A product needs a price in at least one currency.' },
+        ]);
+      }
+      const changes = changesBetween(current, next, Object.keys(next) as (keyof typeof next)[]);
+      if (Object.keys(changes).length === 0) return toRecord(current);
+
+      let updated;
+      try {
+        updated = await this.repository.updateFields(id, next);
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new ConflictError('Another product already has this name.', {
+            code: 'PRODUCT_NAME_TAKEN' satisfies AdminProductErrorCode,
+          });
+        }
+        throw error;
+      }
+      if (!updated) throw new NotFoundError('Product not found.');
+      await this.audit.record({
+        action: 'product.updated',
+        actor,
+        target: { type: 'product', id },
+        metadata: { changes },
+      });
+      return toRecord(updated);
+    });
+  }
+
   /** Creates the product, or updates the descriptive fields of the one with this name. */
   async upsertByName(input: ProductInput): Promise<Product> {
     return toProduct(await this.repository.upsertByName(toRow(input)));
   }
+}
+
+function toRecord(row: ProductRow): ProductRecord {
+  return { ...toProduct(row), updatedAt: row.updatedAt };
 }
 
 function toProduct(row: ProductRow): Product {

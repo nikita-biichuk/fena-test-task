@@ -3,7 +3,12 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { QUEUE_NAMES, EMAIL_TEMPLATE_DEFINITIONS, EMAIL_TYPES } from '@fena-test-task/shared';
+import {
+  QUEUE_NAMES,
+  EMAIL_TEMPLATE_DEFINITIONS,
+  EMAIL_TYPES,
+  adminEmailListQuerySchema,
+} from '@fena-test-task/shared';
 import { createApiTestApp, createWorkerTestApp, waitFor } from '../testing/app';
 import { createTestEnvironment, type TestEnvironment } from '../testing/environment';
 import { captureLogLines } from '../testing/log-capture';
@@ -303,7 +308,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       await setFailureRate(1);
       const entry = await send(recipient());
       await waitForStatus(entry.id, 'failed');
-      const failed = await outbox.listFailed();
+      const { emails: failed } = await outbox.pageFailed(adminEmailListQuerySchema.parse({}));
       expect(failed.find((item) => item.id === entry.id)).toMatchObject({
         status: 'failed',
         lastError: expect.stringContaining('Simulated'),

@@ -58,6 +58,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - Payment status changes only through guarded updates on `pending`: pay locks the order row for the whole call, expiry waits for it, so exactly one wins; pay refuses an order past its deadline (database clock) and expires it itself. Pay needs an `Idempotency-Key` (claimed first, stored in Postgres for 24 hours per endpoint and order). Details in `packages/server-core/AGENTS.md`.
 - Refund status changes only through guarded updates on the statuses a transition may start from, and an order has at most one refund that is not `rejected` (a partial unique index). The admin's simulated outcome is stored on the refund row in the update that moves it to `processing`, and the worker job reads it from there, and the sweeper only puts a stuck refund back on the queue. Details in `packages/server-core/AGENTS.md`.
 - Money is integer minor units and only the server prices an order: discount before VAT, each line rounded half up, snapshots on the order, products locked in ascending ID order (`packages/server-core/AGENTS.md`).
+- Every admin route is under `/api/admin`, behind `AdminGuard`, calls module services, and audits each write with before and after values in the same transaction (spec 7). Bull Board is mounted at `/api/admin/queues` behind the same guard.
 - Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` module.
 
 ## Git

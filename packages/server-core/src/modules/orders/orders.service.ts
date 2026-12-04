@@ -16,6 +16,7 @@ import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
 import { CatalogService, hasStockFor } from '../catalog';
 import { CouponsService, type UsableCoupon } from '../coupons';
+import { CustomersService } from '../customers';
 import { TransactionRunner } from '../database';
 import { ValidationError } from '../errors';
 import { SettingsService } from '../settings';
@@ -27,6 +28,7 @@ import type { OrderViewer } from './order-access';
 import { OrderExpiryScheduler } from './order-expiry.scheduler';
 import { OrderAccessService } from './order-access.service';
 import {
+  CustomerChangedError,
   OutOfStockError,
   PriceUnavailableError,
   ProductNotFoundError,
@@ -58,6 +60,7 @@ export class OrdersService {
     private readonly shoppers: ShopperService,
     private readonly catalog: CatalogService,
     private readonly coupons: CouponsService,
+    private readonly customers: CustomersService,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
@@ -117,6 +120,18 @@ export class OrdersService {
       );
       if (quote.fingerprint !== request.fingerprint) throw new QuoteChangedError(quote);
 
+      // Last of the locks (products, coupon, then customer, the order every flow takes): it waits
+      // for an admin editing this customer, and refuses when the country or currency the order was
+      // priced for is no longer the customer's. The admin edit in turn waits for this order to commit
+      // and then sees it pending, so a customer never holds an order for a region they no longer have.
+      const current = await this.customers.lockForOrder(customer.id);
+      if (
+        current.deliveryCountry !== customer.deliveryCountry ||
+        current.orderCurrency !== customer.orderCurrency
+      ) {
+        throw new CustomerChangedError();
+      }
+
       // Ascending product ID order, the same order the rows were locked in.
       const quantities = new Map(request.items.map((item) => [item.productId, item.quantity]));
       for (const product of products) {
@@ -130,8 +145,8 @@ export class OrdersService {
       const order = await this.repository.insertOrder(
         {
           customerId: customer.id,
-          // The customer's own address, never one from the body: a session order ignores the body email.
-          customerEmail: customer.email,
+          // The customer's own address as locked now, never one from the body: a session order ignores the body email.
+          customerEmail: current.email,
           currency: quote.currency,
           deliveryCountry: quote.country,
           vatRatePercent: String(quote.vatRatePercent),

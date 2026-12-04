@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, lte, sql } from 'drizzle-orm';
-import { DatabaseService } from '../database';
+import { and, asc, count, desc, eq, gt, inArray, lte, or, sql } from 'drizzle-orm';
+import type { AdminOrderListQuery, Currency, OrderPaymentStatus } from '@fena-test-task/shared';
+import {
+  containsPattern,
+  dayRange,
+  DatabaseService,
+  startsWithPattern,
+  withinLastDays,
+} from '../database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
 /** An order row with the database clock at the time it was read, for the countdown. */
@@ -18,6 +25,29 @@ export interface OrderSummaryRow {
   itemCount: number;
   createdAt: Date;
   expiresAt: Date;
+}
+
+/** A row of the admin orders list. */
+export interface AdminOrderRow {
+  id: string;
+  customerId: string;
+  customerEmail: string;
+  paymentStatus: string;
+  currency: string;
+  totalMinor: number;
+  itemCount: number;
+  createdAt: Date;
+  paidAt: Date | null;
+}
+
+/** The order numbers behind the dashboard, for one window. */
+export interface OrderDashboardRows {
+  /** Orders created in the window, by status. */
+  byStatus: Record<OrderPaymentStatus, number>;
+  /** Orders paid in the window (also those refunded since), and how many of them are refunded. */
+  paidInWindow: { paid: number; refunded: number };
+  /** The total of the orders paid in the window, per currency, VAT included. */
+  paidTotals: { currency: Currency; totalMinor: number }[];
 }
 
 /** Order queries. Uses the current transaction when there is one. */
@@ -169,5 +199,120 @@ export class OrdersRepository {
       .orderBy(asc(orders.expiresAt))
       .limit(limit);
     return rows.map((row) => row.id);
+  }
+
+  /** One page of orders for the admin page. Ties break on the ID, so a page never repeats or skips a row. */
+  async listForAdmin(
+    query: AdminOrderListQuery,
+  ): Promise<{ rows: AdminOrderRow[]; total: number }> {
+    // A search is an order ID (or its first characters, such as the 8 character order number) or part of the email on the order.
+    const search = query.search;
+    const where = and(
+      query.status ? eq(orders.paymentStatus, query.status) : undefined,
+      query.currency ? eq(orders.currency, query.currency) : undefined,
+      ...dayRange(orders.createdAt, query.from, query.to),
+      search
+        ? or(
+            sql`${orders.id}::text ilike ${startsWithPattern(search)}`,
+            sql`${orders.customerEmail} ilike ${containsPattern(search)}`,
+          )
+        : undefined,
+    );
+    const column = {
+      createdAt: orders.createdAt,
+      totalMinor: orders.totalMinor,
+      status: orders.paymentStatus,
+      currency: orders.currency,
+    }[query.sort];
+    const direction = query.dir === 'asc' ? asc : desc;
+    const rows = await this.database.db
+      .select({
+        id: orders.id,
+        customerId: orders.customerId,
+        customerEmail: orders.customerEmail,
+        paymentStatus: orders.paymentStatus,
+        currency: orders.currency,
+        totalMinor: orders.totalMinor,
+        itemCount: sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`,
+        createdAt: orders.createdAt,
+        paidAt: orders.paidAt,
+      })
+      .from(orders)
+      .where(where)
+      .orderBy(direction(column), direction(orders.id))
+      .limit(query.pageSize)
+      .offset((query.page - 1) * query.pageSize);
+    const [totals] = await this.database.db.select({ total: count() }).from(orders).where(where);
+    return { rows, total: totals?.total ?? 0 };
+  }
+
+  /**
+   * The order numbers of the dashboard. `days` is the window length (null is all time), counted back
+   * from the database clock's now. Orders by status and the conversion use the creation time; the
+   * refund rate and the revenue use the payment time (`paid_at`, set while an order is paid or refunded).
+   */
+  async dashboard(days: number | null): Promise<OrderDashboardRows> {
+    const byStatusRows = await this.database.db
+      .select({ status: orders.paymentStatus, n: count() })
+      .from(orders)
+      .where(withinLastDays(orders.createdAt, days))
+      .groupBy(orders.paymentStatus);
+    const byStatus: Record<OrderPaymentStatus, number> = {
+      pending: 0,
+      paid: 0,
+      expired: 0,
+      refunded: 0,
+    };
+    for (const row of byStatusRows) byStatus[row.status as OrderPaymentStatus] = row.n;
+
+    const paidWhere = and(sql`${orders.paidAt} is not null`, withinLastDays(orders.paidAt, days));
+    const [paid] = await this.database.db
+      .select({
+        paid: count(),
+        refunded: sql<number>`count(*) filter (where ${orders.paymentStatus} = 'refunded')::int`,
+      })
+      .from(orders)
+      .where(paidWhere);
+    const totals = await this.database.db
+      .select({
+        currency: orders.currency,
+        totalMinor: sql<string>`coalesce(sum(${orders.totalMinor}), 0)::text`,
+      })
+      .from(orders)
+      .where(paidWhere)
+      .groupBy(orders.currency);
+    return {
+      byStatus,
+      paidInWindow: { paid: paid?.paid ?? 0, refunded: paid?.refunded ?? 0 },
+      paidTotals: totals.map((row) => ({
+        currency: row.currency as Currency,
+        totalMinor: Number(row.totalMinor),
+      })),
+    };
+  }
+
+  /** The IDs, among these customers, of those who have at least one pending order. */
+  async customerIdsWithPending(customerIds: string[]): Promise<string[]> {
+    if (customerIds.length === 0) return [];
+    const rows = await this.database.db
+      .selectDistinct({ customerId: orders.customerId })
+      .from(orders)
+      .where(and(inArray(orders.customerId, customerIds), eq(orders.paymentStatus, 'pending')));
+    return rows.map((row) => row.customerId);
+  }
+
+  /** How many units of each of these products pending orders hold right now. */
+  async pendingUnitsByProduct(productIds: string[]): Promise<Map<string, number>> {
+    if (productIds.length === 0) return new Map();
+    const rows = await this.database.db
+      .select({
+        productId: orderLines.productId,
+        units: sql<string>`coalesce(sum(${orderLines.quantity}), 0)::text`,
+      })
+      .from(orderLines)
+      .innerJoin(orders, eq(orders.id, orderLines.orderId))
+      .where(and(inArray(orderLines.productId, productIds), eq(orders.paymentStatus, 'pending')))
+      .groupBy(orderLines.productId);
+    return new Map(rows.map((row) => [row.productId, Number(row.units)]));
   }
 }

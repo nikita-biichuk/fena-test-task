@@ -70,6 +70,10 @@ export const refunds = pgTable(
       .where(sql`${t.status} <> 'rejected'`),
     index('refunds_customer_created_idx').on(t.customerId, t.createdAt),
     index('refunds_status_created_idx').on(t.status, t.createdAt),
+    // The dashboard's revenue window counts refunds by their completion time.
+    index('refunds_completed_idx')
+      .on(t.completedAt)
+      .where(sql`${t.status} = 'refunded'`),
     index('refunds_processing_idx')
       .on(t.processingStartedAt)
       .where(sql`${t.status} = 'processing'`),

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import type { AdminEmailListQuery } from '@fena-test-task/shared';
 import { DatabaseService } from '../database';
 import { emailOutbox, type OutboxRow } from './notifications.schema';
 
@@ -18,14 +19,46 @@ export class OutboxRepository {
     return row;
   }
 
-  listByStatus(status: string, limit: number, offset: number): Promise<OutboxRow[]> {
-    return this.database.db
+  /** Reads a row and locks it until the transaction ends. */
+  async lockById(id: string): Promise<OutboxRow | undefined> {
+    const [row] = await this.database.db
       .select()
       .from(emailOutbox)
-      .where(eq(emailOutbox.status, status))
-      .orderBy(desc(emailOutbox.createdAt))
-      .limit(limit)
-      .offset(offset);
+      .where(eq(emailOutbox.id, id))
+      .for('update');
+    return row;
+  }
+
+  /** How many rows have this status right now. */
+  async countByStatus(status: string): Promise<number> {
+    const [row] = await this.database.db
+      .select({ n: count() })
+      .from(emailOutbox)
+      .where(eq(emailOutbox.status, status));
+    return row?.n ?? 0;
+  }
+
+  /** One page of failed rows for the admin page: an optional type filter and a sort. Ties break on the ID. */
+  async pageFailed(query: AdminEmailListQuery): Promise<{ rows: OutboxRow[]; total: number }> {
+    const where = and(
+      eq(emailOutbox.status, 'failed'),
+      query.type ? eq(emailOutbox.type, query.type) : undefined,
+    );
+    const column = {
+      failedAt: emailOutbox.failedAt,
+      createdAt: emailOutbox.createdAt,
+      attempts: emailOutbox.attempts,
+    }[query.sort];
+    const direction = query.dir === 'asc' ? asc : desc;
+    const rows = await this.database.db
+      .select()
+      .from(emailOutbox)
+      .where(where)
+      .orderBy(direction(column), direction(emailOutbox.id))
+      .limit(query.pageSize)
+      .offset((query.page - 1) * query.pageSize);
+    const [totals] = await this.database.db.select({ n: count() }).from(emailOutbox).where(where);
+    return { rows, total: totals?.n ?? 0 };
   }
 
   /** Moves up to `limit` pending rows to `queued` and returns them. Concurrent relays skip locked rows. */

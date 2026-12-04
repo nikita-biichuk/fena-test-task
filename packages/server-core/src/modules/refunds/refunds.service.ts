@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   orderReference,
+  type Currency,
   type AdminRefund,
   type AdminRefundListQuery,
   type AdminRefundListResponse,
@@ -133,6 +134,17 @@ export class RefundsService {
     const target = await this.lifecycle.findRefundTarget(orderId, principal);
     const row = await this.repository.findLatestByOrder(target.id);
     return { refund: row ? toCustomerRefund(row) : null };
+  }
+
+  /** The refund of one order for the admin order page: its open or completed one, else the latest rejected, else none. */
+  async findForOrderAdmin(orderId: string): Promise<AdminRefund | null> {
+    const row = await this.repository.findLatestByOrder(orderId);
+    return row ? this.toAdmin(row) : null;
+  }
+
+  /** What was refunded per currency in the last `days` days (null is all time), for the dashboard. */
+  refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+    return this.repository.refundedTotals(days);
   }
 
   /** One page of the admin queue with each refund's customer. */

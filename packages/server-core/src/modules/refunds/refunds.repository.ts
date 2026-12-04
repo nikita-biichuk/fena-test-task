@@ -7,7 +7,7 @@ import type {
   RefundSimulatedOutcome,
   RefundStatus,
 } from '@fena-test-task/shared';
-import { DatabaseService } from '../database';
+import { DatabaseService, withinLastDays } from '../database';
 import { allowedSources, OPEN_REFUND_STATUSES } from './domain/refund-state';
 import { refunds, type RefundRow } from './refunds.schema';
 
@@ -186,5 +186,21 @@ export class RefundsRepository {
       .where(and(eq(refunds.id, id), inArray(refunds.status, allowedSources(to))))
       .returning();
     return row;
+  }
+
+  /**
+   * The total refunded per currency: refunds completed within the last `days` days of the database
+   * clock (null is all time). Counts the refund amount, which is the order's total with VAT.
+   */
+  async refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+    const rows = await this.database.db
+      .select({
+        currency: refunds.currency,
+        totalMinor: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text`,
+      })
+      .from(refunds)
+      .where(and(eq(refunds.status, 'refunded'), withinLastDays(refunds.completedAt, days)))
+      .groupBy(refunds.currency);
+    return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
   }
 }

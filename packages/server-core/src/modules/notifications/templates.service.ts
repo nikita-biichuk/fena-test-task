@@ -3,12 +3,11 @@ import {
   EMAIL_TEMPLATE_DEFINITIONS,
   EMAIL_TYPES,
   emailTemplateSchemaFor,
-  type AuditMetadata,
   type EmailTemplateDefinition,
   type EmailTemplateInput,
   type EmailType,
 } from '@fena-test-task/shared';
-import { AuditService, type AuditActor } from '../audit';
+import { AuditService, changesBetween, type AuditActor } from '../audit';
 import { TransactionRunner } from '../database';
 import { ValidationError, zodFieldErrors } from '../errors';
 import { renderEmail, type RenderedEmail } from './domain/render-email';
@@ -93,13 +92,7 @@ export class EmailTemplatesService {
         bodyMarkdown: EMAIL_TEMPLATE_DEFINITIONS[type].defaultBodyMarkdown,
       };
       await this.repository.upsert(type, next, actor.id ?? actor.type);
-      const changes: NonNullable<AuditMetadata['changes']> = {};
-      if (before.subject !== next.subject) {
-        changes['subject'] = { from: before.subject, to: next.subject };
-      }
-      if (before.bodyMarkdown !== next.bodyMarkdown) {
-        changes['bodyMarkdown'] = { from: before.bodyMarkdown, to: next.bodyMarkdown };
-      }
+      const changes = changesBetween(before, next, ['subject', 'bodyMarkdown']);
       await this.audit.record({
         action,
         actor,

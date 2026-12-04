@@ -20,6 +20,18 @@ function renderAt(path: string) {
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });
 
+/** The admin dashboard asks for its numbers; an empty shop is enough for these route tests. */
+const EMPTY_DASHBOARD = {
+  body: {
+    range: '7d',
+    ordersByStatus: { pending: 0, paid: 0, expired: 0, refunded: 0 },
+    conversion: { paid: 0, expired: 0, rate: null },
+    refundRate: { refunded: 0, paid: 0, rate: null },
+    failedEmails: 0,
+    revenue: [],
+  },
+};
+
 describe('public pages', () => {
   it('shows the storefront layout at / with a login link for a visitor', async () => {
     mockApi();
@@ -159,9 +171,9 @@ describe('protected areas (AC-8)', () => {
   });
 
   it('shows an admin the admin console with who is logged in', async () => {
-    mockApi({ user: ADMIN });
+    mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?*': EMPTY_DASHBOARD } });
     renderAt('/admin');
-    expect(await heading(1, 'Admin dashboard')).toBeInTheDocument();
+    expect(await heading(1, 'Dashboard')).toBeInTheDocument();
     expect(document.querySelector('[data-layout="admin"]')).toBeInTheDocument();
     expect(screen.getByText('Seed Admin')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
@@ -170,13 +182,16 @@ describe('protected areas (AC-8)', () => {
   it('says so when the admin log out fails, and stays in the console', async () => {
     mockApi({
       user: ADMIN,
-      routes: { 'DELETE /auth/session': { networkError: true } },
+      routes: {
+        'DELETE /auth/session': { networkError: true },
+        'GET /admin/dashboard?*': EMPTY_DASHBOARD,
+      },
     });
     renderAt('/admin');
     fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('We could not log you out');
-    expect(await heading(1, 'Admin dashboard')).toBeInTheDocument();
+    expect(await heading(1, 'Dashboard')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled();
   });
 
@@ -297,10 +312,15 @@ describe('opening the link (AC-2)', () => {
   });
 
   it('opens an admin session on the admin page and lands in the admin console', async () => {
-    mockApi({ routes: { 'POST /auth/admin/session': { body: ADMIN } } });
+    mockApi({
+      routes: {
+        'POST /auth/admin/session': { body: ADMIN },
+        'GET /admin/dashboard?*': EMPTY_DASHBOARD,
+      },
+    });
     renderAt(`/admin/login/verify#token=${TOKEN}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue to the admin console' }));
-    expect(await heading(1, 'Admin dashboard')).toBeInTheDocument();
+    expect(await heading(1, 'Dashboard')).toBeInTheDocument();
   });
 
   it.each([

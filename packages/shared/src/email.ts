@@ -170,3 +170,85 @@ export function emailTemplateSchemaFor(type: EmailType): z.ZodType<EmailTemplate
     }
   });
 }
+
+/** Sample values for the template preview, one per declared variable of each email type. Never real customer data. */
+export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> = {
+  test: { name: 'Ada Example' },
+  magic_link: {
+    name: 'Ada Example',
+    link: 'https://shop.example.com/login/verify#token=sample',
+    expiresInMinutes: '15',
+  },
+  order_confirmation: {
+    name: 'Ada Example',
+    orderId: '3F2A9C1B',
+    currency: 'GBP',
+    lines: '2 x Oak Coffee Table: 240.00 GBP incl. VAT\n1 x Desk Lamp: 36.00 GBP incl. VAT',
+    subtotal: '230.00',
+    discount: '23.00',
+    vat: '41.40',
+    total: '248.40',
+  },
+  refund_completed: { name: 'Ada Example', orderId: '3F2A9C1B', amount: '248.40 GBP' },
+  refund_rejected: {
+    name: 'Ada Example',
+    orderId: '3F2A9C1B',
+    reason: 'The item was used and returned too late.',
+  },
+};
+
+/** One template as the admin page shows it: the text, the default, and the fixed variables. */
+export const adminTemplateSchema = z.object({
+  type: z.enum(EMAIL_TYPES),
+  description: z.string(),
+  subject: z.string(),
+  bodyMarkdown: z.string(),
+  defaultSubject: z.string(),
+  defaultBodyMarkdown: z.string(),
+  variables: z.array(
+    z.object({ name: z.string(), required: z.boolean(), description: z.string() }),
+  ),
+  /** True when the stored text differs from the default, so "reset to default" has something to do. */
+  isCustomized: z.boolean(),
+  updatedAt: z.iso.datetime().nullable(),
+  updatedBy: z.string().nullable(),
+});
+
+/** Type of one template on the admin page. */
+export type AdminTemplate = z.infer<typeof adminTemplateSchema>;
+
+/** Answer of the template list. */
+export const adminTemplateListResponseSchema = z.object({
+  templates: z.array(adminTemplateSchema),
+});
+
+/** Type of the template list answer. */
+export type AdminTemplateListResponse = z.infer<typeof adminTemplateListResponseSchema>;
+
+/** Answer of a template save or reset. */
+export const adminTemplateResponseSchema = z.object({ template: adminTemplateSchema });
+
+/** Type of the template save or reset answer. */
+export type AdminTemplateResponse = z.infer<typeof adminTemplateResponseSchema>;
+
+/** Body of the live preview: the text being edited, which is not saved. Lenient, so a half typed template still previews. */
+export const templatePreviewRequestSchema = z.object({
+  subject: z.string().max(200),
+  bodyMarkdown: z.string().max(20_000),
+});
+
+/** Type of the preview body. */
+export type TemplatePreviewRequest = z.infer<typeof templatePreviewRequestSchema>;
+
+/** Answer of the live preview: the email as it would be sent with the sample data, and what is wrong with the text. */
+export const templatePreviewResponseSchema = z.object({
+  subject: z.string(),
+  /** Sanitised by the same renderer that builds real emails, so it is safe to show as HTML. */
+  bodyHtml: z.string(),
+  bodyText: z.string(),
+  issues: z.array(z.object({ path: z.enum(['subject', 'bodyMarkdown']), message: z.string() })),
+  sample: z.record(z.string(), z.string()),
+});
+
+/** Type of the preview answer. */
+export type TemplatePreviewResponse = z.infer<typeof templatePreviewResponseSchema>;

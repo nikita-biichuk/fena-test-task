@@ -1,9 +1,12 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   SETTING_DEFAULTS,
   SETTING_KEYS,
+  isSettingKey,
   settingSchemas,
   type AuditMetadata,
+  type ProblemFieldError,
   type SettingKey,
   type SettingValue,
   type Settings,
@@ -80,20 +83,80 @@ export class SettingsService {
     await this.transactions.run(async () => {
       const existing = await this.repository.findForUpdate(key);
       const before = existing ? existing.value : SETTING_DEFAULTS[key];
-      await this.repository.upsert(key, next, actor.id ?? actor.type);
-      await this.audit.record({
-        action: 'system.setting_updated',
-        actor,
-        target: { type: 'setting', id: key },
-        metadata: { changes: { [key]: { from: before, to: next } } as AuditMetadata['changes'] },
-      });
+      await this.writeAudited(key, before, next, actor);
     });
+    this.invalidateCache();
+    return next;
+  }
+
+  /**
+   * Changes several settings at once for the admin page, all or nothing. Every value is checked
+   * against its shared schema first and one validation error lists every bad field. A setting whose
+   * value did not change is left alone (no write, no audit row); every change is audited with its
+   * before and after values in the same transaction. Returns the settings after the change.
+   */
+  async updateMany(
+    changes: Partial<Record<SettingKey, unknown>>,
+    actor: AuditActor,
+  ): Promise<Settings> {
+    const next = new Map<SettingKey, unknown>();
+    const errors: ProblemFieldError[] = [];
+    for (const key of SETTING_KEYS) {
+      if (!(key in changes)) continue;
+      const parsed = settingSchemas[key].safeParse(changes[key]);
+      if (parsed.success) next.set(key, parsed.data);
+      else errors.push(...zodFieldErrors(parsed.error, [key]));
+    }
+    if (errors.length > 0) throw new ValidationError(errors);
+
+    let changed = false;
+    await this.transactions.run(async () => {
+      // A fixed key order, so two admins saving at once take the row locks the same way.
+      for (const [key, value] of [...next].sort(([a], [b]) => (a < b ? -1 : 1))) {
+        const existing = await this.repository.findForUpdate(key);
+        const before = existing ? existing.value : SETTING_DEFAULTS[key];
+        if (isDeepStrictEqual(before, value)) continue;
+        changed = true;
+        await this.writeAudited(key, before, value, actor);
+      }
+    });
+    if (changed) this.invalidateCache();
+    return this.getAll();
+  }
+
+  /** Writes one setting and its audit row with the before and after values. Call inside a transaction, with the row locked. */
+  private async writeAudited(
+    key: SettingKey,
+    before: unknown,
+    value: unknown,
+    actor: AuditActor,
+  ): Promise<void> {
+    await this.repository.upsert(key, value, actor.id ?? actor.type);
+    await this.audit.record({
+      action: 'system.setting_updated',
+      actor,
+      target: { type: 'setting', id: key },
+      metadata: { changes: { [key]: { from: before, to: value } } as AuditMetadata['changes'] },
+    });
+  }
+
+  /** Drops this instance's cache once the outermost transaction commits. */
+  private invalidateCache(): void {
     this.transactions.afterCommit(() => {
       this.generation += 1;
       this.cache = undefined;
       this.loading = undefined;
     });
-    return next;
+  }
+
+  /** Who changed each setting last and when, for the admin page. A setting never edited has no entry. */
+  async lastChanges(): Promise<{ key: SettingKey; updatedAt: Date; updatedBy: string | null }[]> {
+    const rows = await this.repository.findAllCommitted();
+    return rows.flatMap((row) =>
+      isSettingKey(row.key)
+        ? [{ key: row.key, updatedAt: row.updatedAt, updatedBy: row.updatedBy }]
+        : [],
+    );
   }
 
   private async load(): Promise<Settings> {

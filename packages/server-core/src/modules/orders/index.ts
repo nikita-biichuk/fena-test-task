@@ -17,3 +17,5 @@ export type { PayableOrder } from './order-lifecycle.service';
 export type { OrderViewer } from './order-access';
 /** 409 `ORDER_EXPIRED`: the order expired, so it can no longer be paid. */
 export { OrderExpiredError } from './orders.errors';
+/** What an admin reads from orders: the list, one order, the dashboard numbers and a few facts for other screens. */
+export { OrdersAdminService } from './orders-admin.service';

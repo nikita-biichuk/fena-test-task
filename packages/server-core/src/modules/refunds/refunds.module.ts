@@ -28,5 +28,6 @@ import { RefundsService } from './refunds.service';
   ],
   controllers: [OrderRefundController, CustomerRefundsController, AdminRefundsController],
   providers: [RefundsService],
+  exports: [RefundsService],
 })
 export class RefundsModule {}
