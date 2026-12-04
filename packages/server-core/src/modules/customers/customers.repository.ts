@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { customers, type CustomerRow } from './customers.schema';
 
@@ -16,6 +16,14 @@ export class CustomersRepository {
   async findById(id: string): Promise<CustomerRow | undefined> {
     const [row] = await this.database.db.select().from(customers).where(eq(customers.id, id));
     return row;
+  }
+
+  async findByIds(ids: readonly string[]): Promise<CustomerRow[]> {
+    if (ids.length === 0) return [];
+    return this.database.db
+      .select()
+      .from(customers)
+      .where(inArray(customers.id, [...ids]));
   }
 
   async upsertByEmail(values: typeof customers.$inferInsert): Promise<CustomerRow> {

@@ -4,7 +4,10 @@ import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { AdminAccount } from './admin-account';
 
-const adminLinks = [{ to: routePaths.admin, label: 'Dashboard', end: true }];
+const adminLinks = [
+  { to: routePaths.admin, label: 'Dashboard', end: true },
+  { to: routePaths.adminRefunds, label: 'Refunds', end: false },
+];
 
 export function AdminLayout() {
   return (

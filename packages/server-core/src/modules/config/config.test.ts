@@ -32,6 +32,8 @@ describe('loadConfig', () => {
       'outbox-relay',
       'order-expiry',
       'expiry-sweeper',
+      'refunds',
+      'refund-sweeper',
     ]);
     expect(config.isProduction).toBe(false);
   });
@@ -72,6 +74,8 @@ describe('loadConfig', () => {
       'outbox-relay',
       'order-expiry',
       'expiry-sweeper',
+      'refunds',
+      'refund-sweeper',
     ]);
     expect(problemsOf({ ...VALID, WORKER_QUEUES: 'email,nope' })[0]).toMatch(
       /^WORKER_QUEUES unknown queue nope/,

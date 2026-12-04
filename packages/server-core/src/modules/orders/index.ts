@@ -13,6 +13,10 @@ export { OrdersService } from './orders.service';
 export { OrderLifecycleService } from './order-lifecycle.service';
 /** An order locked for payment: what the payment needs, nothing more. */
 export type { PayableOrder } from './order-lifecycle.service';
+/** An order locked for a refund: what the refund rules need, nothing more. */
+export type { RefundableOrder } from './order-lifecycle.service';
+/** The order a payer or refund requester may act on: who owns it, nothing else. */
+export type { PayTarget } from './order-lifecycle.service';
 /** What a viewer of an order brings: a session, a private token, or both. */
 export type { OrderViewer } from './order-access';
 /** 409 `ORDER_EXPIRED`: the order expired, so it can no longer be paid. */

@@ -43,6 +43,8 @@ describe('worker queue selection (WORKER_QUEUES)', () => {
       'expiry-sweeper',
       'order-expiry',
       'outbox-relay',
+      'refund-sweeper',
+      'refunds',
     ]);
   });
 

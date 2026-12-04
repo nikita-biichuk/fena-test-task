@@ -74,7 +74,7 @@ export const orderQueries = {
       // Keep reading until the story has an ending the page can stop waiting for.
       refetchInterval: (query) => {
         const last = query.state.data?.entries.at(-1)?.kind;
-        return last === 'confirmation_email_sent' || last === 'expired'
+        return last === 'confirmation_email_sent' || last === 'expired' || last === 'refunded'
           ? false
           : TIMELINE_REFETCH_MS;
       },

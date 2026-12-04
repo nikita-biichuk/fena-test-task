@@ -58,6 +58,18 @@ export function buildTimeline(rows: readonly TimelineSource[]): OrderTimelineEnt
       case 'order.expired':
         entries.push({ at, kind: 'expired', label: 'Order expired' });
         break;
+      case 'refund.requested':
+        entries.push({ at, kind: 'refund_requested', label: 'Refund requested' });
+        break;
+      case 'refund.approved':
+        entries.push({ at, kind: 'refund_approved', label: 'Refund approved' });
+        break;
+      case 'refund.rejected':
+        entries.push({ at, kind: 'refund_rejected', label: 'Refund rejected' });
+        break;
+      case 'order.refunded':
+        entries.push({ at, kind: 'refunded', label: 'Order refunded' });
+        break;
       case 'notification.email_sent':
         if (row.metadata.emailType === 'order_confirmation') {
           entries.push({ at, kind: 'confirmation_email_sent', label: 'Confirmation email sent' });

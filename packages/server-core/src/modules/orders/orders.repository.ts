@@ -103,8 +103,18 @@ export class OrdersRepository {
   async markPaid(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
       .update(orders)
-      .set({ paymentStatus: 'paid', updatedAt: sql`now()` })
+      .set({ paymentStatus: 'paid', paidAt: sql`now()`, updatedAt: sql`now()` })
       .where(and(eq(orders.id, id), eq(orders.paymentStatus, 'pending')))
+      .returning();
+    return row;
+  }
+
+  /** `paid` to `refunded`. A guarded update, so it changes nothing unless the order is still paid. */
+  async markRefunded(id: string): Promise<OrderRow | undefined> {
+    const [row] = await this.database.db
+      .update(orders)
+      .set({ paymentStatus: 'refunded', updatedAt: sql`now()` })
+      .where(and(eq(orders.id, id), eq(orders.paymentStatus, 'paid')))
       .returning();
     return row;
   }

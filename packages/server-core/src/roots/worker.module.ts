@@ -6,6 +6,7 @@ import { LoggingModule } from '../modules/logging';
 import { NotificationsJobsModule, NotificationsModule } from '../modules/notifications';
 import { OrdersJobsModule } from '../modules/orders';
 import { QueueModule } from '../modules/queue';
+import { RefundsJobsModule } from '../modules/refunds';
 import { SettingsModule } from '../modules/settings';
 
 /** Root module of the worker process. The only place that loads job submodules. */
@@ -20,6 +21,7 @@ import { SettingsModule } from '../modules/settings';
     NotificationsModule,
     NotificationsJobsModule,
     OrdersJobsModule,
+    RefundsJobsModule,
   ],
 })
 export class WorkerModule {}

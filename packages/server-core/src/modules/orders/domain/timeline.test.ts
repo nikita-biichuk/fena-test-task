@@ -72,3 +72,35 @@ describe('buildTimeline', () => {
     expect(entry).not.toHaveProperty('reason');
   });
 });
+
+describe('buildTimeline with a refund', () => {
+  it('shows the request, the approval, the rejection and the refund, and never an internal step', () => {
+    const entries = buildTimeline([
+      row(0, 'order.created'),
+      row(1, 'order.paid'),
+      row(2, 'refund.requested', { refundId: 'r1', ip: '1.2.3.4' }),
+      row(3, 'refund.rejected', { refundId: 'r1', reason: 'Already used' }),
+      row(4, 'refund.requested', { refundId: 'r2' }),
+      row(5, 'refund.approved', { refundId: 'r2' }),
+      row(6, 'refund.processing', { refundId: 'r2', simulate: 'failure' }),
+      row(7, 'refund.failed', { refundId: 'r2', reason: 'processing_error' }),
+      row(8, 'refund.processing', { refundId: 'r2', simulate: 'success' }),
+      row(9, 'refund.completed', { refundId: 'r2' }),
+      row(9, 'order.refunded'),
+      row(10, 'notification.email_sent', { emailType: 'refund_completed' }),
+    ]);
+    expect(entries.map((entry) => entry.kind)).toEqual([
+      'created',
+      'paid',
+      'refund_requested',
+      'refund_rejected',
+      'refund_requested',
+      'refund_approved',
+      'refunded',
+    ]);
+    // Nothing of the rejection reason, the failed attempt or the simulation reaches the timeline.
+    expect(JSON.stringify(entries)).not.toMatch(/Already used|processing_error|failure|simulate/);
+    for (const entry of entries)
+      expect(orderTimelineEntrySchema.safeParse(entry).success).toBe(true);
+  });
+});

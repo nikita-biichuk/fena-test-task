@@ -75,6 +75,7 @@ describe('database scripts', () => {
       'orders',
       'payment_attempts',
       'products',
+      'refunds',
       'sessions',
       'settings',
     ]);

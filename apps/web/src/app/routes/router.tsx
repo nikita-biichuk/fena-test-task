@@ -2,11 +2,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router';
 import { AccountInfoPage } from '@/pages/account';
 import { AdminPage } from '@/pages/admin';
+import { AdminRefundsPage } from '@/pages/admin-refunds';
 import { CartPage } from '@/pages/cart';
 import { CheckoutPage } from '@/pages/checkout';
 import { LoginPage, LoginVerifyPage } from '@/pages/login';
 import { MyOrdersPage } from '@/pages/my-orders';
 import { MyPaymentsPage } from '@/pages/my-payments';
+import { MyRefundsPage } from '@/pages/my-refunds';
 import { NotFoundPage } from '@/pages/not-found';
 import { OrderDetailPage } from '@/pages/order-detail';
 import { ProductsPage } from '@/pages/products';
@@ -37,6 +39,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
             { path: 'info', element: <AccountInfoPage /> },
             { path: 'orders', element: <MyOrdersPage /> },
             { path: 'payments', element: <MyPaymentsPage /> },
+            { path: 'refunds', element: <MyRefundsPage /> },
             { path: '*', element: <NotFoundPage /> },
           ],
         },
@@ -49,6 +52,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
       element: <AdminLayout />,
       children: [
         { index: true, element: <AdminPage /> },
+        { path: 'refunds', element: <AdminRefundsPage /> },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

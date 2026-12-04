@@ -57,8 +57,15 @@ export const AUDIT_ACTION_CATEGORY = {
   'order.created': 'order',
   'order.paid': 'order',
   'order.expired': 'order',
+  'order.refunded': 'order',
   'payment.attempt_succeeded': 'payment',
   'payment.attempt_failed': 'payment',
+  'refund.requested': 'refund',
+  'refund.approved': 'refund',
+  'refund.rejected': 'refund',
+  'refund.processing': 'refund',
+  'refund.completed': 'refund',
+  'refund.failed': 'refund',
   'customer.lookup_failed': 'customer',
   'system.setting_updated': 'system',
   'notification.email_sent': 'notification',
@@ -92,6 +99,10 @@ export const auditMetadataSchema = z.looseObject({
   /** The type of the email an email audit row is about. */
   emailType: z.string().optional(),
   currency: z.string().optional(),
+  /** The refund an audit row of a refund step is about (the row's target is the order). */
+  refundId: z.string().optional(),
+  /** The outcome an admin picked for a simulated refund: `success` or `failure`. */
+  simulate: z.string().optional(),
 });
 
 /** Type of audit metadata. */

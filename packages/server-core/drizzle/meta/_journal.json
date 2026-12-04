@@ -43,6 +43,13 @@
       "when": 1796412529541,
       "tag": "0005_upgrade_confirmation_template",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796414668704,
+      "tag": "0006_refunds",
+      "breakpoints": true
     }
   ]
 }

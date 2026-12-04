@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   AUDIT_ACTION_CATEGORY,
   AUDIT_CATEGORIES,
+  CUSTOMER_REFUND_STATUSES,
   EMAIL_TEMPLATE_DEFINITIONS,
   EMAIL_TYPES,
+  ORDER_PAYMENT_STATUSES,
+  REFUND_STATUSES,
   SETTING_DEFAULTS,
   SETTING_KEYS,
+  adminRefundListQuerySchema,
   auditMetadataSchema,
+  customerRefundSchema,
   emailTemplateSchemaFor,
   extractTemplateVariables,
   isSafeRedirectPath,
@@ -14,8 +19,11 @@ import {
   meResponseSchema,
   normalizeEmail,
   problemDetailsSchema,
+  rejectRefundRequestSchema,
   replaceTemplateVariables,
+  requestRefundBodySchema,
   settingSchemas,
+  simulateRefundRequestSchema,
   validateEmailTemplate,
 } from './index';
 
@@ -171,5 +179,78 @@ describe('auth contract', () => {
   it('marks the login link of the magic link email as a secret', () => {
     const secret = EMAIL_TEMPLATE_DEFINITIONS.magic_link.variables.filter((v) => v.secret);
     expect(secret.map((v) => v.name)).toEqual(['link']);
+  });
+});
+
+describe('refund contract', () => {
+  it('lists the six statuses of the state machine and the order status refunded', () => {
+    expect([...REFUND_STATUSES]).toEqual([
+      'requested',
+      'approved',
+      'rejected',
+      'processing',
+      'refunded',
+      'refund_failed',
+    ]);
+    expect(ORDER_PAYMENT_STATUSES).toContain('refunded');
+  });
+
+  it('never exposes a failed attempt to a customer', () => {
+    expect([...CUSTOMER_REFUND_STATUSES]).not.toContain('refund_failed');
+    expect(
+      customerRefundSchema.safeParse({
+        id: 'r',
+        orderId: 'o',
+        amountMinor: 100,
+        currency: 'GBP',
+        status: 'refund_failed',
+        rejectionReason: null,
+        requestedAt: '2026-12-04T10:00:00.000Z',
+        updatedAt: '2026-12-04T10:00:00.000Z',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('needs a reason to reject, and only the two simulated outcomes', () => {
+    expect(rejectRefundRequestSchema.safeParse({}).success).toBe(false);
+    expect(rejectRefundRequestSchema.safeParse({ reason: '   ' }).success).toBe(false);
+    expect(rejectRefundRequestSchema.safeParse({ reason: 'x'.repeat(501) }).success).toBe(false);
+    expect(rejectRefundRequestSchema.parse({ reason: '  Worn out ' }).reason).toBe('Worn out');
+    expect(simulateRefundRequestSchema.safeParse({ outcome: 'success' }).success).toBe(true);
+    expect(simulateRefundRequestSchema.safeParse({ outcome: 'maybe' }).success).toBe(false);
+  });
+
+  it('takes an empty refund request body and nothing else (an amount cannot be sent)', () => {
+    expect(requestRefundBodySchema.safeParse({}).success).toBe(true);
+    expect(requestRefundBodySchema.safeParse({ amountMinor: 1 }).success).toBe(false);
+  });
+
+  it('gives the admin queue query its defaults and bounds', () => {
+    expect(adminRefundListQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    expect(adminRefundListQuerySchema.parse({ status: 'open', page: '2', pageSize: '50' })).toEqual(
+      {
+        status: 'open',
+        page: 2,
+        pageSize: 50,
+      },
+    );
+    expect(adminRefundListQuerySchema.safeParse({ pageSize: '101' }).success).toBe(false);
+    expect(adminRefundListQuerySchema.safeParse({ status: 'nope' }).success).toBe(false);
+  });
+
+  it('types every refund audit action under the refund category', () => {
+    for (const action of [
+      'requested',
+      'approved',
+      'rejected',
+      'processing',
+      'completed',
+      'failed',
+    ]) {
+      expect(AUDIT_ACTION_CATEGORY[`refund.${action}` as keyof typeof AUDIT_ACTION_CATEGORY]).toBe(
+        'refund',
+      );
+    }
+    expect(AUDIT_ACTION_CATEGORY['order.refunded']).toBe('order');
   });
 });

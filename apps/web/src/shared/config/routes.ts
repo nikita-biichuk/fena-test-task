@@ -12,7 +12,9 @@ export const routePaths = {
   accountInfo: '/account/info',
   accountOrders: '/account/orders',
   accountPayments: '/account/payments',
+  accountRefunds: '/account/refunds',
   admin: '/admin',
+  adminRefunds: '/admin/refunds',
   adminLogin: '/admin/login',
   adminLoginVerify: LOGIN_VERIFY_PATHS.admin,
 } as const;

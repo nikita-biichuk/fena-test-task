@@ -1,10 +1,18 @@
 import type { ReactNode } from 'react';
-import { CheckCircle2Icon, MailIcon, TimerIcon, TimerOffIcon, type LucideIcon } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  MailIcon,
+  TimerIcon,
+  TimerOffIcon,
+  Undo2Icon,
+  type LucideIcon,
+} from 'lucide-react';
 import { formatCountdown, useCountdown, type Order } from '@/entities/order';
 import { useSessionUser } from '@/entities/session';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Separator } from '@/shared/ui/separator';
 import { PayPanel } from './pay-panel';
+import { RefundPanel } from './refund-panel';
 import { ReorderPanel } from './reorder-panel';
 import { TrackOrdersCard } from './track-orders-card';
 
@@ -58,6 +66,17 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
   const remaining = useCountdown(order, receivedAt);
   const { status: sessionStatus, user } = useSessionUser();
 
+  if (order.status === 'refunded') {
+    return (
+      <div className="flex flex-col gap-4">
+        <StatusLine icon={Undo2Icon} title="This order was refunded" role="status">
+          The full amount was returned and the items went back into stock.
+        </StatusLine>
+        <RefundPanel order={order} />
+      </div>
+    );
+  }
+
   if (order.status === 'paid') {
     return (
       <div className="flex flex-col gap-4">
@@ -74,6 +93,7 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
             <TrackOrdersCard email={order.email} />
           </>
         ) : null}
+        <RefundPanel order={order} />
       </div>
     );
   }
