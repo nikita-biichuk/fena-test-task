@@ -14,7 +14,7 @@
 | Logger | pino via `nestjs-pino` (pretty in dev, JSON in prod) |
 | Validation and contracts | zod 4 schemas in `packages/shared`, used by Nest via `nestjs-zod` and by the web app; OpenAPI generated from them |
 | Frontend | React + Vite, Feature-Sliced Design |
-| UI | Tailwind CSS + shadcn/ui; admin tables with TanStack Table (shadcn data-table pattern) |
+| UI | Tailwind CSS + shadcn/ui; admin tables with TanStack Table (shadcn data-table pattern). Pages designed with the `ui-ux-pro-max` and `frontend-design` skills. Colors from theme tokens only (`bg-primary`, never `text-[#4535]` or `bg-blue-500`), lint enforced |
 | Data fetching | TanStack Query (polling for status changes and the expiry countdown) |
 | Routing | React Router |
 | Tests | Vitest, Supertest, Testcontainers (real Postgres and Redis) |
@@ -90,6 +90,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 - Reads live in entities, writes live in features. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
 - Contracts are never redefined in the web app; they come from `@fena/shared` through the entity's `model`.
 - Entities do not import each other. When a view needs two entities, compose them in a widget or feature.
+- Colors come only from theme tokens, so the palette changes in `src/app/styles/index.css` alone. No literal colors and no Tailwind palette classes (lint enforced).
 
 ## Infrastructure (local)
 
@@ -156,7 +157,10 @@ Delivery is at least once, so every handler is idempotent.
 - Payment success and the outbox row are written in one transaction.
 - Outbox row status: `pending → queued → sent`.
 - Payment never waits for email; email failures never change payment or order status.
-- Failed emails (DLQ) are visible in admin with a Retry button.
+- Failed emails (DLQ) are visible in admin with a Retry button, driven by outbox rows marked `failed`.
+- Built in spec 2, so magic links (spec 3) use the same path.
+- Templates: each email type has an admin editable template (subject plus Markdown with `{{variables}}`, a fixed variable list per type, values escaped, raw HTML off). An email is rendered once on first send and stored on its outbox row, so retries resend the same content.
+- Refund emails go out when a refund completes or is rejected; a failed attempt stays internal.
 
 ## Auth
 
@@ -171,7 +175,7 @@ Delivery is at least once, so every handler is idempotent.
 
 - Separate `admins` table. Admins cannot buy.
 - First admin (`seed-admin@example.com`) is created by the seed script. No bootstrap endpoint.
-- Pages: dashboard (orders by status, conversion, refund rate, failed emails, revenue **per currency**), orders with detail and timeline, transactions (payment attempts), refunds queue (approve/reject + simulate outcome), customers (editable), products (editable), coupons (create, expire, assign, usage), audit log, failed emails with retry, settings, link to Bull Board.
+- Pages: dashboard (orders by status, conversion, refund rate, failed emails, revenue **per currency**), orders with detail and timeline, transactions (payment attempts), refunds queue (approve/reject + simulate outcome), customers (editable), products (editable), coupons (create, expire, assign, usage), audit log, failed emails with retry, settings, email templates, link to Bull Board.
 - Customer edit guard: currency and country cannot change while the customer has a pending order. Every edit is audited with before/after values.
 - Product edit guard: stock edits account for stock reserved by pending orders.
 - Customer and product editing go beyond the brief on purpose; admin is the last spec so it can be trimmed.
@@ -206,7 +210,7 @@ No secrets in metadata. Written explicitly in services, not by an HTTP intercept
 
 ## Seed data
 
-Re-runnable scripts (upsert by natural key) in `apps/api/src/db/seeds/`: `admins`, `customers`, `products`, `coupons`, plus `index.ts` running them in that order.
+Re-runnable scripts (upsert by natural key) in `packages/server-core` (changed in spec 2: apps stay bootstrap only), added by each module in the spec that introduces it: `customers`, `products`, settings and templates (spec 2), `admins` (spec 3), `coupons` (spec 4). Settings and templates are inserted only when missing, so reseeding never overwrites admin edits.
 Commands: `pnpm db:seed`, `pnpm db:seed:<name>`, `pnpm db:reset`.
 
 - Customers: `seed-customer-gb@example.com` (GB/GBP), `seed-customer-ie@example.com` (IE/EUR).
@@ -251,12 +255,12 @@ Business rules an admin can change at runtime on a Settings page.
 ## Spec plan
 
 1. **Scaffold**: monorepo, apps, shared package, tooling, lint rules (boundaries + Steiger), Tailwind + shadcn, router shell, CI. No DB, no Redis, no logic.
-2. **Infrastructure**: docker compose, env validation, logger, error format, Drizzle schema + migrations + seeds, BullMQ wiring, health, audit log.
+2. **Infrastructure**: docker compose, env validation, logger, error format, Drizzle schema + migrations + seeds, BullMQ wiring, health, audit log, settings, email pipeline (outbox, worker, DLQ, templates).
 3. **Auth**: magic link for customers and admins, sessions, guards, login UI.
 4. **Catalog and ordering**: products, currency switch, cart, quote, checkout, order creation, order page, my orders.
-5. **Payments and lifecycle**: mock payments, idempotency, expiry job + sweeper, outbox + email worker + DLQ, reorder, timeline.
-6. **Refunds**: request, admin approval, simulated outcome, refund worker, emails.
-7. **Admin panel**: dashboard, orders, transactions, customers, products, coupons, refunds queue, audit log, failed emails.
+5. **Payments and lifecycle**: mock payments, idempotency, expiry job + sweeper, confirmation email, reorder, timeline, my payments, E2E test.
+6. **Refunds**: request, admin approval and refunds queue page, simulated outcome, refund worker, emails.
+7. **Admin panel**: dashboard, orders, transactions, customers, products, coupons, audit log, failed emails, settings and email templates.
 
 Then docs: README, architecture diagram, decisions, AI usage.
 
