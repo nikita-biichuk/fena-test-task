@@ -1,7 +1,7 @@
 # 0001. Project scaffold
 
 **Date**: 2026-12-04
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
@@ -97,5 +97,5 @@ The injection test (AC-6) and the lint proofs (AC-8, AC-9) exist because these s
 
 ## Follow-up
 
-- [ ] After the build, run `/audit` to create `AGENTS.md` from the real structure.
+- [x] After the build, run `/audit` to create `AGENTS.md` from the real structure.
 - [ ] Spec 2, infrastructure, builds on this.
