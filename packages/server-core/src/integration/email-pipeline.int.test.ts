@@ -104,6 +104,8 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       expect(message?.Subject).toBe('Test email from Fena');
       const full = await mailpit.message(message!.ID);
       expect(full.HTML).toContain('Hello Ada');
+      // Exactly one delivery: no retry produced a duplicate.
+      expect(await mailpit.messagesTo(to)).toHaveLength(1);
 
       await waitForStatus(entry.id, 'sent');
       const stored = await row(entry.id);

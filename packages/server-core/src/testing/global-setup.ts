@@ -67,7 +67,7 @@ async function start(): Promise<Running> {
 
   await createTemplateDatabase(postgres);
   const redisUrl = `redis://${redis.getHost()}:${redis.getMappedPort(6379)}`;
-  const smtpHost = mailpit.getHost();
+  const smtpHost = mailpit.getHost() === 'localhost' ? '127.0.0.1' : mailpit.getHost();
   const smtpPort = mailpit.getMappedPort(1025);
   const appEnv = {
     api: await createAppEnv(
