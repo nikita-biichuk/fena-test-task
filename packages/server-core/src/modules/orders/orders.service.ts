@@ -1,0 +1,288 @@
+import { Injectable } from '@nestjs/common';
+import {
+  priceIn,
+  type Order,
+  type OrderItemInput,
+  type OrderListResponse,
+  type PlaceOrderRequest,
+  type PlaceOrderResponse,
+  type Product,
+  type ProductCategory,
+  type Quote,
+  type QuoteRequest,
+  type Settings,
+} from '@fena-test-task/shared';
+import { AuditService, originMetadata, type RequestOrigin } from '../audit';
+import { assertOwnedBy, type Principal } from '../auth';
+import { CatalogService, hasStockFor } from '../catalog';
+import { CouponsService, type UsableCoupon } from '../coupons';
+import { TransactionRunner } from '../database';
+import { NotFoundError, ValidationError } from '../errors';
+import { SettingsService } from '../settings';
+import { generateAccessToken, hashAccessToken, tokenMatches } from './domain/access-token';
+import { firstLineQuantityIssue } from './domain/line-quantity';
+import { priceOrder } from './domain/pricing';
+import { buildQuote } from './domain/quote';
+import {
+  OutOfStockError,
+  PriceUnavailableError,
+  ProductNotFoundError,
+  QuoteChangedError,
+} from './orders.errors';
+import { toOrder, toOrderSummary } from './orders.mapper';
+import { OrdersRepository } from './orders.repository';
+import { ShopperService, type QuoteShopper } from './shopper.service';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** How many orders "My orders" returns at most. */
+export const ORDER_LIST_LIMIT = 50;
+
+/** A priced cart together with the locked products it was priced from. */
+interface PreparedOrder {
+  quote: Quote;
+  /** In ascending product ID order, as locked. */
+  products: Product[];
+  coupon: UsableCoupon | null;
+}
+
+/** What the viewer of an order brings: a session, a private token, or both. */
+export interface OrderViewer {
+  principal: Principal | undefined;
+  token: string | undefined;
+}
+
+/**
+ * Quotes and places orders, and reads them back. All prices are worked out here, in integer
+ * minor units, by the domain `priceOrder`; whatever the client sends about money is ignored.
+ */
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly repository: OrdersRepository,
+    private readonly shoppers: ShopperService,
+    private readonly catalog: CatalogService,
+    private readonly coupons: CouponsService,
+    private readonly settings: SettingsService,
+    private readonly audit: AuditService,
+    private readonly transactions: TransactionRunner,
+  ) {}
+
+  /** Prices a cart for who is shopping, without holding stock or a coupon. */
+  async quote(
+    principal: Principal | undefined,
+    request: QuoteRequest,
+    origin: RequestOrigin,
+  ): Promise<Quote> {
+    const shopper = await this.shoppers.shopperForQuote(principal, request, origin);
+    if (request.couponCode && !shopper.customer) {
+      throw new ValidationError([
+        { path: 'couponCode', message: 'Enter the email of your account to use a coupon.' },
+      ]);
+    }
+    const settings = await this.settings.getAll();
+    return (await this.prepare(shopper, request.items, request.couponCode, false, settings)).quote;
+  }
+
+  /**
+   * Places a pending order in one transaction. Locks the products in ascending ID order (and the
+   * coupon after them), prices the cart again from what is stored, refuses when the fresh quote
+   * is not the one the customer confirmed, reserves stock and the coupon redemption, and writes
+   * the order with every amount as a snapshot.
+   */
+  async place(
+    principal: Principal | undefined,
+    request: PlaceOrderRequest,
+    origin: RequestOrigin,
+  ): Promise<PlaceOrderResponse> {
+    const customer = await this.shoppers.customerForOrder(
+      principal,
+      request.email,
+      origin,
+      'place',
+    );
+    const shopper: QuoteShopper = {
+      country: customer.deliveryCountry,
+      currency: customer.orderCurrency,
+      customer,
+    };
+    // Read before the transaction opens: a settings reload needs a pool connection of its own.
+    const settings = await this.settings.getAll();
+    const accessToken = generateAccessToken();
+
+    const { order, lines } = await this.transactions.run(async () => {
+      const { quote, products, coupon } = await this.prepare(
+        shopper,
+        request.items,
+        request.couponCode,
+        true,
+        settings,
+      );
+      if (quote.fingerprint !== request.fingerprint) throw new QuoteChangedError(quote);
+
+      // Ascending product ID order, the same order the rows were locked in.
+      const quantities = new Map(request.items.map((item) => [item.productId, item.quantity]));
+      for (const product of products) {
+        const reserved = await this.catalog.reserveStock(
+          product.id,
+          quantities.get(product.id) as number,
+        );
+        if (!reserved) throw new OutOfStockError(product.id, product.name);
+      }
+
+      const order = await this.repository.insertOrder(
+        {
+          customerId: customer.id,
+          // The customer's own address, never one from the body: a session order ignores the body email.
+          customerEmail: customer.email,
+          currency: quote.currency,
+          deliveryCountry: quote.country,
+          vatRatePercent: String(quote.vatRatePercent),
+          couponCode: coupon?.code ?? null,
+          couponDiscountPercentage: coupon?.discountPercentage ?? null,
+          couponCategory: coupon?.category ?? null,
+          subtotalMinor: quote.subtotalMinor,
+          discountMinor: quote.discountMinor,
+          netMinor: quote.netMinor,
+          vatMinor: quote.vatMinor,
+          totalMinor: quote.totalMinor,
+          accessTokenHash: hashAccessToken(accessToken),
+        },
+        settings.orderExpiryMinutes,
+      );
+      const lines = await this.repository.insertLines(
+        quote.lines.map((line, position) => ({
+          orderId: order.id,
+          position,
+          productId: line.productId,
+          productName: line.name,
+          category: line.category,
+          unitPriceMinor: line.unitPriceMinor,
+          quantity: line.quantity,
+          subtotalMinor: line.subtotalMinor,
+          discountMinor: line.discountMinor,
+          netMinor: line.netMinor,
+          vatMinor: line.vatMinor,
+          totalMinor: line.totalMinor,
+        })),
+      );
+      if (coupon) {
+        await this.coupons.reserve({
+          couponId: coupon.id,
+          customerId: customer.id,
+          orderId: order.id,
+        });
+      }
+      await this.audit.record({
+        action: 'order.created',
+        actor: principal ? { type: 'customer', id: customer.id } : { type: 'anonymous' },
+        target: { type: 'order', id: order.id },
+        metadata: {
+          amountMinor: quote.totalMinor,
+          currency: quote.currency,
+          placedBy: principal ? 'customer' : 'guest',
+          ...(coupon ? { couponCode: coupon.code } : {}),
+          ...originMetadata(origin),
+        },
+      });
+      return { order, lines };
+    });
+
+    return {
+      order: toOrder(order, lines, await this.repository.databaseNow()),
+      accessToken,
+    };
+  }
+
+  /**
+   * One order, for its owner (a customer session) or for whoever holds its private token. Anyone
+   * else, or a wrong token, gets 404, so an order's existence is never revealed.
+   */
+  async get(orderId: string, viewer: OrderViewer): Promise<Order> {
+    const found = UUID.test(orderId) ? await this.repository.findById(orderId) : undefined;
+    if (!found) throw new NotFoundError('Order not found.');
+    const tokenOk = viewer.token ? tokenMatches(viewer.token, found.order.accessTokenHash) : false;
+    if (!tokenOk) {
+      if (!viewer.principal) throw new NotFoundError('Order not found.');
+      assertOwnedBy(found.order, viewer.principal, 'Order not found.');
+    }
+    const { order, serverTime } = found;
+    return toOrder(order, await this.repository.findLines(order.id), serverTime);
+  }
+
+  /** The customer's latest orders, newest first. */
+  async listMine(principal: Principal): Promise<OrderListResponse> {
+    const rows = await this.repository.listForCustomer(principal.id, ORDER_LIST_LIMIT + 1);
+    return {
+      orders: rows.slice(0, ORDER_LIST_LIMIT).map(toOrderSummary),
+      hasMore: rows.length > ORDER_LIST_LIMIT,
+      serverTime: (await this.repository.databaseNow()).toISOString(),
+    };
+  }
+
+  /**
+   * Looks the cart up and prices it. With `lock` the products are locked in ascending ID order
+   * and the coupon row after them, for placing an order; without it nothing is held.
+   */
+  private async prepare(
+    shopper: QuoteShopper,
+    items: readonly OrderItemInput[],
+    couponCode: string | undefined,
+    lock: boolean,
+    settings: Settings,
+  ): Promise<PreparedOrder> {
+    const quantityIssue = firstLineQuantityIssue(items, settings.maxQuantityPerLine);
+    if (quantityIssue) throw new ValidationError([quantityIssue]);
+
+    const ids = items.map((item) => item.productId);
+    const products = lock
+      ? await this.catalog.lockForOrder(ids)
+      : (await this.catalog.findByIds(ids)).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const byId = new Map(products.map((product) => [product.id, product]));
+
+    const priced = items.map((item) => {
+      const product = byId.get(item.productId);
+      if (!product) throw new ProductNotFoundError(item.productId);
+      const unitPriceMinor = priceIn(product.priceList, shopper.currency);
+      if (unitPriceMinor === null) {
+        throw new PriceUnavailableError(product.id, product.name, shopper.currency);
+      }
+      return { product, quantity: item.quantity, unitPriceMinor };
+    });
+    for (const { product, quantity } of priced) {
+      if (!hasStockFor(product, quantity)) throw new OutOfStockError(product.id, product.name);
+    }
+
+    const coupon =
+      couponCode && shopper.customer
+        ? await this.coupons.use({
+            customerId: shopper.customer.id,
+            code: couponCode,
+            lineCategories: priced.map(({ product }) => product.category as ProductCategory | null),
+            lock,
+          })
+        : null;
+
+    const vatRatePercent = settings.vatRates[shopper.country];
+    const { lines, totals } = priceOrder({
+      lines: priced.map(({ product, quantity, unitPriceMinor }) => ({
+        productId: product.id,
+        name: product.name,
+        category: product.category,
+        unitPriceMinor,
+        quantity,
+      })),
+      vatRatePercent,
+      coupon,
+    });
+    const quote = buildQuote({
+      currency: shopper.currency,
+      country: shopper.country,
+      vatRatePercent,
+      coupon,
+      lines,
+      totals,
+    });
+    return { quote, products, coupon };
+  }
+}

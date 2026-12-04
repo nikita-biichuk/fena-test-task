@@ -10,9 +10,10 @@ import {
   type MeResponse,
   type SessionUser,
 } from '@fena-test-task/shared';
+import { originOf } from '../audit';
 import { AppConfig } from '../config';
 import { RateLimiter } from '../security';
-import { AuthService, type RequestOrigin } from './auth.service';
+import { AuthService } from './auth.service';
 import { LOGIN_LINK_LIMITS } from './domain/login-limits';
 import {
   clearSessionCookie,
@@ -31,11 +32,6 @@ interface HttpRequest {
   ip?: string;
   headers: { cookie?: string; 'user-agent'?: string };
 }
-
-const originOf = (request: HttpRequest): RequestOrigin => ({
-  ...(request.ip ? { ip: request.ip } : {}),
-  ...(request.headers['user-agent'] ? { userAgent: request.headers['user-agent'] } : {}),
-});
 
 /** Magic link login, session and logout under `/api/auth`. */
 @Controller('auth')

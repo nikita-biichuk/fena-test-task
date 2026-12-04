@@ -13,7 +13,7 @@ import {
   setSessionCookie,
   type CookieResponse,
 } from './session-cookie';
-import { SessionService, type Principal } from './session.service';
+import { SessionService, type ActiveSession, type Principal } from './session.service';
 
 /** The members of the Express request the guards read and set. */
 export interface AuthenticatedRequest {
@@ -22,7 +22,31 @@ export interface AuthenticatedRequest {
   principal?: Principal;
 }
 
-/** Looks for a session on a request. Slides it and refreshes the cookie when it was used. */
+/**
+ * Reads the session cookie of an HTTP request and finds its session. `check` may throw to refuse
+ * the session; when it does not, the session slid forward, so the browser cookie is refreshed to
+ * last as long, and the principal is set on the request. Gives `null` when there is no session.
+ */
+async function findSession(
+  sessions: SessionService,
+  config: AppConfig,
+  context: ExecutionContext,
+  check?: (principal: Principal) => void,
+): Promise<ActiveSession | null> {
+  const http = context.switchToHttp();
+  const request = http.getRequest<AuthenticatedRequest>();
+  const rawId = readCookie(request.headers.cookie, SESSION_COOKIE_NAME);
+  const session = await sessions.find(rawId);
+  if (!session) return null;
+  check?.(session.principal);
+  if (session.refreshed && rawId) {
+    setSessionCookie(http.getResponse<CookieResponse>(), config, rawId);
+  }
+  request.principal = session.principal;
+  return session;
+}
+
+/** Lets the request through when it has a session of `kind`: else 401, or 403 for the other kind. */
 async function authorize(
   sessions: SessionService,
   config: AppConfig,
@@ -30,23 +54,16 @@ async function authorize(
   kind: AuthKind,
 ): Promise<boolean> {
   if (context.getType() !== 'http') return true;
-  const http = context.switchToHttp();
-  const request = http.getRequest<AuthenticatedRequest>();
-  const rawId = readCookie(request.headers.cookie, SESSION_COOKIE_NAME);
-  const session = await sessions.find(rawId);
+  const session = await findSession(sessions, config, context, (principal) => {
+    if (principal.kind !== kind) {
+      throw new ForbiddenError(
+        kind === 'customer'
+          ? 'Admins cannot use customer endpoints.'
+          : 'This endpoint is for admins only.',
+      );
+    }
+  });
   if (!session) throw new UnauthorizedError();
-  if (session.principal.kind !== kind) {
-    throw new ForbiddenError(
-      kind === 'customer'
-        ? 'Admins cannot use customer endpoints.'
-        : 'This endpoint is for admins only.',
-    );
-  }
-  // The session slid forward, so keep the browser cookie as long as the session.
-  if (session.refreshed && rawId) {
-    setSessionCookie(http.getResponse<CookieResponse>(), config, rawId);
-  }
-  request.principal = session.principal;
   return true;
 }
 
@@ -89,4 +106,29 @@ export const CurrentPrincipal = createParamDecorator(
     if (!principal) throw new UnauthorizedError();
     return principal;
   },
+);
+
+/**
+ * Never refuses a request. Looks for a session and, when there is one, makes the principal
+ * available to `@OptionalPrincipal()`. For endpoints that serve guests and logged in customers
+ * (the product list, a private order link). Slides the session like the other guards do.
+ */
+@Injectable()
+export class OptionalSessionGuard implements CanActivate {
+  constructor(
+    private readonly sessions: SessionService,
+    private readonly config: AppConfig,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType() !== 'http') return true;
+    await findSession(this.sessions, this.config, context);
+    return true;
+  }
+}
+
+/** Parameter decorator: the principal `OptionalSessionGuard` found, or `undefined` for a guest. */
+export const OptionalPrincipal = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): Principal | undefined =>
+    context.switchToHttp().getRequest<AuthenticatedRequest>().principal,
 );

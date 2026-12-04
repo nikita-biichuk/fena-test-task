@@ -2,9 +2,13 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router';
 import { AccountInfoPage } from '@/pages/account';
 import { AdminPage } from '@/pages/admin';
+import { CartPage } from '@/pages/cart';
+import { CheckoutPage } from '@/pages/checkout';
 import { LoginPage, LoginVerifyPage } from '@/pages/login';
+import { MyOrdersPage } from '@/pages/my-orders';
 import { NotFoundPage } from '@/pages/not-found';
-import { StorefrontPage } from '@/pages/storefront';
+import { OrderDetailPage } from '@/pages/order-detail';
+import { ProductsPage } from '@/pages/products';
 import { routePaths } from '@/shared/config';
 import { AdminLayout } from '@/widgets/admin-layout';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
@@ -20,13 +24,17 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
     {
       element: <StorefrontLayout />,
       children: [
-        { index: true, element: <StorefrontPage /> },
+        { index: true, element: <ProductsPage /> },
+        { path: routePaths.cart, element: <CartPage /> },
+        { path: routePaths.checkout, element: <CheckoutPage /> },
+        { path: routePaths.order, element: <OrderDetailPage /> },
         {
           path: routePaths.account,
           loader: requireSession(queryClient, 'customer'),
           children: [
             { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
             { path: 'info', element: <AccountInfoPage /> },
+            { path: 'orders', element: <MyOrdersPage /> },
             { path: '*', element: <NotFoundPage /> },
           ],
         },

@@ -12,6 +12,7 @@ vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 });

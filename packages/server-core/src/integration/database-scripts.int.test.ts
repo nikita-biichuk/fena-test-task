@@ -25,6 +25,8 @@ describe('database scripts', () => {
   const counts = async () => ({
     admins: await count('admins'),
     customers: await count('customers'),
+    coupons: await count('coupons'),
+    customer_coupons: await count('customer_coupons'),
     products: await count('products'),
     settings: await count('settings'),
     email_templates: await count('email_templates'),
@@ -61,10 +63,15 @@ describe('database scripts', () => {
     expect(tables.rows.map((row) => row.table_name)).toEqual([
       'admins',
       'audit_logs',
+      'coupon_redemptions',
+      'coupons',
+      'customer_coupons',
       'customers',
       'email_outbox',
       'email_templates',
       'login_tokens',
+      'order_lines',
+      'orders',
       'products',
       'sessions',
       'settings',
@@ -77,6 +84,8 @@ describe('database scripts', () => {
     expect(first).toMatchObject({
       admins: 1,
       customers: 2,
+      coupons: 5,
+      customer_coupons: 6,
       products: 8,
       settings: 5,
       email_templates: 5,
@@ -105,6 +114,63 @@ describe('database scripts', () => {
         completed_orders_count: 0,
         abandoned_orders_count: 0,
       },
+    ]);
+  });
+
+  it("seeds the brief's coupons into their own tables, assigned to the seed customers", async () => {
+    const coupons = await pool.query(
+      `select code, discount_percentage, category, max_redemptions, expires_at < now() as expired
+       from coupons order by code`,
+    );
+    expect(coupons.rows).toEqual([
+      {
+        code: 'ELECTRO15',
+        discount_percentage: 15,
+        category: 'electronics',
+        max_redemptions: null,
+        expired: null,
+      },
+      {
+        code: 'FURNITURE20',
+        discount_percentage: 20,
+        category: 'furniture',
+        max_redemptions: null,
+        expired: null,
+      },
+      {
+        code: 'OLD25',
+        discount_percentage: 25,
+        category: null,
+        max_redemptions: null,
+        expired: true,
+      },
+      {
+        code: 'ONCE50',
+        discount_percentage: 50,
+        category: null,
+        max_redemptions: 1,
+        expired: null,
+      },
+      {
+        code: 'WELCOME10',
+        discount_percentage: 10,
+        category: null,
+        max_redemptions: null,
+        expired: null,
+      },
+    ]);
+    const assigned = await pool.query(
+      `select c.code, cu.email from customer_coupons cc
+       join coupons c on c.id = cc.coupon_id join customers cu on cu.id = cc.customer_id
+       order by c.code, cu.email`,
+    );
+    expect(assigned.rows.map((row) => `${row.code} ${row.email}`)).toEqual([
+      'ELECTRO15 seed-customer-ie@example.com',
+      'FURNITURE20 seed-customer-gb@example.com',
+      'OLD25 seed-customer-gb@example.com',
+      'ONCE50 seed-customer-gb@example.com',
+      'WELCOME10 seed-customer-gb@example.com',
+      'WELCOME10 seed-customer-ie@example.com',
     ]);
   });
 
@@ -186,6 +252,8 @@ describe('database scripts', () => {
     expect(await counts()).toEqual({
       admins: 1,
       customers: 2,
+      coupons: 5,
+      customer_coupons: 6,
       products: 8,
       settings: 5,
       email_templates: 5,

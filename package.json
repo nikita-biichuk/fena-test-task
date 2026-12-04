@@ -23,6 +23,7 @@
     "db:migrate": "pnpm --filter @fena-test-task/server-core db:migrate",
     "db:seed": "pnpm --filter @fena-test-task/server-core db:seed",
     "db:seed:admins": "pnpm --filter @fena-test-task/server-core db:seed admins",
+    "db:seed:coupons": "pnpm --filter @fena-test-task/server-core db:seed coupons",
     "db:seed:customers": "pnpm --filter @fena-test-task/server-core db:seed customers",
     "db:seed:products": "pnpm --filter @fena-test-task/server-core db:seed products",
     "db:seed:settings": "pnpm --filter @fena-test-task/server-core db:seed settings",

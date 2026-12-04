@@ -1,7 +1,7 @@
 # 0004. Catalog, cart and order creation
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 

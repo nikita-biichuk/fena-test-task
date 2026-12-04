@@ -1,14 +1,17 @@
 import { seedAdmins } from '../modules/admins';
 import { seedProducts } from '../modules/catalog';
-import { seedCustomers } from '../modules/customers';
+import { COUPON_SEED_CUSTOMER_EMAILS, seedCoupons } from '../modules/coupons';
+import { findCustomerIdsByEmail, seedCustomers } from '../modules/customers';
 import type { Database } from '../modules/database';
 import { seedEmailTemplates } from '../modules/notifications';
 import { seedSettings } from '../modules/settings';
 
-/** Every seed by name. They touch independent tables, so the order does not matter. */
+/** Every seed by name. Customers come before coupons, which are assigned to them; the rest are independent. */
 export const SEEDS: Record<string, (db: Database) => Promise<void>> = {
   admins: seedAdmins,
   customers: seedCustomers,
+  coupons: async (db) =>
+    seedCoupons(db, await findCustomerIdsByEmail(db, COUPON_SEED_CUSTOMER_EMAILS)),
   products: seedProducts,
   settings: seedSettings,
   templates: seedEmailTemplates,
