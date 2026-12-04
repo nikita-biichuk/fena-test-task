@@ -1,0 +1,32 @@
+{
+  "name": "@fena/api",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "node ../../scripts/backend.mjs dev",
+    "build": "node ../../scripts/backend.mjs build",
+    "start": "node --enable-source-maps dist/apps/api/src/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fena/server-core": "workspace:*",
+    "@fena/shared": "workspace:*",
+    "@nestjs/common": "catalog:",
+    "@nestjs/core": "catalog:",
+    "@nestjs/platform-express": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "catalog:",
+    "@swc/core": "catalog:",
+    "@types/node": "catalog:",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "catalog:",
+    "unplugin-swc": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+*.pdf
+# Files that deliberately break lint rules
+tools/lint-tests/fixtures
+# Planning documents are owned by other skills and are not reformatted here
+ai-tasks
+docs

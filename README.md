@@ -1,0 +1,41 @@
+# Fena
+
+A pnpm monorepo for a modular monolith: an HTTP API, a background worker and a React web app.
+
+```
+apps/api            NestJS HTTP shell (bootstrap only)
+apps/worker         NestJS application context, no HTTP port (bootstrap only)
+apps/web            React, Vite, Tailwind, shadcn/ui, Feature-Sliced Design
+packages/server-core  every backend module, shared by api and worker
+packages/shared     zod schemas and helpers used by frontend and backend
+tools/lint-tests    tests that prove the import and FSD rules fire
+```
+
+Internal packages are consumed as TypeScript source. The backend apps compile them with SWC into
+their own `dist`, so there is no build order between packages.
+
+## Requirements
+
+Node 24 (see `.nvmrc`) and pnpm 10 (`corepack enable` picks the pinned version).
+
+## Commands
+
+| Command          | What it does                                                                 |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `pnpm install`   | Install everything and set up the git hooks                                  |
+| `pnpm dev`       | Start api (port 3000), worker and web (port 5173); backend restarts on edits |
+| `pnpm build`     | Build api, worker and web                                                    |
+| `pnpm test`      | Run every Vitest project                                                     |
+| `pnpm lint`      | ESLint (with import boundaries) and Steiger (FSD)                            |
+| `pnpm typecheck` | Type check every workspace                                                   |
+| `pnpm format`    | Format with Prettier (`pnpm format:check` only checks)                       |
+
+Run a built backend app with `pnpm --filter @fena/api start` or `@fena/worker`.
+
+## Rules that are enforced
+
+- Modules in `packages/server-core/src/modules/*` import each other only through `index.ts`.
+- `packages/server-core` and `packages/shared` never import from `apps/`; `shared` imports nothing else.
+- Backend apps import `@fena/server-core` and `@fena/shared` through their public entry only, and never each other.
+- The web app imports `@fena/shared` only, and follows FSD layer rules.
+- Commits use conventional commit messages (commitlint). The pre-commit hook formats and lints staged files.

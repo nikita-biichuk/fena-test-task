@@ -1,7 +1,7 @@
 # 0001. Project scaffold
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

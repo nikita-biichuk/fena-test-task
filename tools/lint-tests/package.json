@@ -1,0 +1,17 @@
+{
+  "name": "@fena/lint-tests",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "eslint": "10.16.0",
+    "steiger": "0.10.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
