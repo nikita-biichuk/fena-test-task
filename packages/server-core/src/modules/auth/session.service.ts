@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthKind } from '@fena-test-task/shared';
 import { AuthRepository } from './auth.repository';
-import { generateSecret, hashSecret, sessionExpiry } from './domain/secrets';
+import { generateSecret, hashSecret } from './domain/secrets';
 
 /** Who a session belongs to: a customer or an admin, by ID. */
 export interface Principal {
@@ -29,14 +29,12 @@ export class SessionService {
   /** Opens a session for a customer or admin. Call inside the transaction that consumed the login token. */
   async open(principal: Principal): Promise<OpenedSession> {
     const id = generateSecret();
-    const expiresAt = sessionExpiry(new Date());
-    await this.repository.insertSession({
+    const row = await this.repository.insertSession({
       sessionHash: hashSecret(id),
       kind: principal.kind,
       subjectId: principal.id,
-      expiresAt,
     });
-    return { id, expiresAt };
+    return { id, expiresAt: row.expiresAt };
   }
 
   /**
@@ -49,7 +47,7 @@ export class SessionService {
     if (!session) return null;
     const refreshed = await this.repository.touchSession(session.id);
     return {
-      principal: { kind: session.kind as AuthKind, id: session.subjectId },
+      principal: { kind: session.kind, id: session.subjectId },
       refreshed,
     };
   }
@@ -58,6 +56,6 @@ export class SessionService {
   async revoke(rawId: string | undefined): Promise<Principal | null> {
     if (!rawId) return null;
     const session = await this.repository.revokeSession(hashSecret(rawId));
-    return session ? { kind: session.kind as AuthKind, id: session.subjectId } : null;
+    return session ? { kind: session.kind, id: session.subjectId } : null;
   }
 }

@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   LOGIN_LINK_TTL_MINUTES,
-  normalizeEmail,
   type AuthKind,
   type LoginLinkErrorCode,
   type SessionUser,
@@ -16,7 +15,7 @@ import { OutboxService } from '../notifications';
 import { AuthRepository } from './auth.repository';
 import { buildLoginLink } from './domain/login-link';
 import { LOGIN_LINK_MIN_DURATION_MS } from './domain/login-limits';
-import { generateSecret, hashSecret, loginTokenExpiry, refusalReason } from './domain/secrets';
+import { generateSecret, hashSecret, refusalReason } from './domain/secrets';
 import { atLeast } from './min-duration';
 import { SessionService, type OpenedSession, type Principal } from './session.service';
 
@@ -74,7 +73,7 @@ export class AuthService {
     input: { email: string; next?: string },
     origin: RequestOrigin,
   ): Promise<void> {
-    const subject = await this.findSubjectByEmail(kind, normalizeEmail(input.email));
+    const subject = await this.findSubjectByEmail(kind, input.email);
     const metadata = this.originMetadata(kind, origin);
 
     const link = await this.transactions.run(async () => {
@@ -92,7 +91,6 @@ export class AuthService {
         tokenHash: hashSecret(token),
         kind,
         subjectId: subject.id,
-        expiresAt: loginTokenExpiry(new Date()),
       });
       const link = buildLoginLink(this.webOrigin(), kind, token, input.next);
       await this.outbox.enqueue({
@@ -145,8 +143,7 @@ export class AuthService {
     if (outcome && !('refused' in outcome)) return outcome;
 
     const reason =
-      outcome?.refused ??
-      refusalReason(await this.repository.findLoginToken(tokenHash), kind, new Date());
+      outcome?.refused ?? refusalReason(await this.repository.findLoginToken(tokenHash), kind);
     await this.audit.record({
       action: 'auth.login_failed',
       outcome: 'failure',

@@ -4,6 +4,7 @@ import { Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { destinationAfterLogin, loginUrl, type AuthKind } from '@/entities/session';
 import { Button } from '@/shared/ui/button';
 import { useOpenSession } from '../api/open-session-mutation';
+import { LOGIN_COPY } from '../config/copy';
 import { MISSING_TOKEN, refusalFor, type Refusal } from '../model/refusal';
 
 interface OpenSessionPanelProps {
@@ -61,7 +62,7 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
           <p className="text-sm text-muted-foreground">{refusal.description}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {refusal.needsNewLink || !token ? (
+          {refusal.needsNewLink ? (
             <Button asChild>
               <Link to={loginUrl(kind, next ?? undefined)} replace>
                 Request a new link
@@ -75,7 +76,7 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
     );
   }
 
-  const target = kind === 'admin' ? 'the admin console' : 'your account';
+  const target = LOGIN_COPY[kind].verifyTarget;
 
   return (
     <div className="flex flex-col gap-5">

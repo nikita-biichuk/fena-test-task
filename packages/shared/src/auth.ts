@@ -13,6 +13,15 @@ export const AUTH_KINDS = ['customer', 'admin'] as const;
 /** One kind of login: a customer or an admin. */
 export type AuthKind = (typeof AUTH_KINDS)[number];
 
+/**
+ * The web page a login link opens, for each kind of login. The API writes it into every login
+ * email and the web app serves it, so both read it from here.
+ */
+export const LOGIN_VERIFY_PATHS = {
+  customer: '/login/verify',
+  admin: '/admin/login/verify',
+} as const satisfies Record<AuthKind, string>;
+
 /** Why a login link was refused. Each has its own error code, so the page can explain it. */
 export const LOGIN_LINK_ERROR_CODES = [
   'LOGIN_LINK_INVALID',

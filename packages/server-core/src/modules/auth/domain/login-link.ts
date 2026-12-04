@@ -1,10 +1,7 @@
-import type { AuthKind } from '@fena-test-task/shared';
+import { LOGIN_VERIFY_PATHS, type AuthKind } from '@fena-test-task/shared';
 
 /** The web page that trades a login token for a session, for each kind of login. */
-export const VERIFY_PATHS: Record<AuthKind, string> = {
-  customer: '/login/verify',
-  admin: '/admin/login/verify',
-};
+const VERIFY_PATHS: Record<AuthKind, string> = LOGIN_VERIFY_PATHS;
 
 /**
  * The link in a login email. The token sits in the URL fragment, which browsers never send to a

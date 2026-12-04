@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { AUTH_KINDS } from '@fena-test-task/shared';
+import { AUTH_KINDS, type AuthKind } from '@fena-test-task/shared';
 import { inList } from '../database';
 
 /**
@@ -16,7 +16,7 @@ export const loginTokens = pgTable(
       .primaryKey()
       .default(sql`gen_random_uuid()`),
     tokenHash: text('token_hash').notNull().unique(),
-    kind: text('kind').notNull(),
+    kind: text('kind').$type<AuthKind>().notNull(),
     subjectId: uuid('subject_id').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
@@ -39,7 +39,7 @@ export const sessions = pgTable(
       .primaryKey()
       .default(sql`gen_random_uuid()`),
     sessionHash: text('session_hash').notNull().unique(),
-    kind: text('kind').notNull(),
+    kind: text('kind').$type<AuthKind>().notNull(),
     subjectId: uuid('subject_id').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()

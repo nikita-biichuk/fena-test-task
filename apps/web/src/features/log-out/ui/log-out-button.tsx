@@ -27,7 +27,7 @@ export function LogOutButton({ kind, className }: LogOutButtonProps) {
         <LogOutIcon aria-hidden="true" />
         Log out
       </Button>
-      {logOut.isError ? <LogOutFailure className="px-2 text-xs text-destructive" /> : null}
+      {logOut.isError ? <LogOutFailure className="px-2" /> : null}
     </>
   );
 }

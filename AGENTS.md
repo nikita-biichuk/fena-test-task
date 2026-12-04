@@ -52,7 +52,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
 - Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else (lint enforced), except `src/testing` and `*.test.ts`, which set it on purpose.
 - One transaction spans modules through `TransactionRunner.run`; repositories query through `DatabaseService.db`, which is the open transaction. Audit rows and outbox rows are written inside it. Business code never talks to SMTP: it calls `OutboxService.enqueue`.
-- Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena_session` cookie; never store a login token or session ID unhashed.
+- Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena_session` cookie; never store a session ID unhashed; a login token is stored only as a hash, except the raw link on its unsent or failed `email_outbox` row, which is scrubbed once sent (D-11).
 - Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` module.
 
 ## Git

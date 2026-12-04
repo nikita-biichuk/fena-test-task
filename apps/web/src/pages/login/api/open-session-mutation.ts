@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { sessionUserSchema } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
-import { sessionKeys, type AuthKind } from '@/entities/session';
+import { sessionKeys, sessionUserSchema, type AuthKind } from '@/entities/session';
 
 /**
  * Trades the token of a login link for a session. The API sets the cookie; on success the

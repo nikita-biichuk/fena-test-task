@@ -94,7 +94,7 @@ export function AccountMenu() {
           <LogOutIcon aria-hidden="true" />
           Log out
         </DropdownMenuItem>
-        {logOut.isError ? <LogOutFailure className="px-1.5 py-1 text-xs text-destructive" /> : null}
+        {logOut.isError ? <LogOutFailure className="px-1.5 py-1" /> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

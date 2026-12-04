@@ -128,6 +128,8 @@ export { LOGIN_LINK_TTL_MINUTES } from './auth';
 export { SESSION_TTL_DAYS } from './auth';
 /** The kinds of people who log in. */
 export { AUTH_KINDS } from './auth';
+/** The web page a login link opens, per kind of login. */
+export { LOGIN_VERIFY_PATHS } from './auth';
 /** Error codes of a refused login link. */
 export { LOGIN_LINK_ERROR_CODES } from './auth';
 /** True for a path inside this site that is safe to redirect to after login. */

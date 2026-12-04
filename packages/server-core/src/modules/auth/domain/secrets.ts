@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { LOGIN_LINK_TTL_MINUTES, SESSION_TTL_DAYS } from '@fena-test-task/shared';
-import type { LoginLinkErrorCode } from '@fena-test-task/shared';
+import { SESSION_TTL_DAYS } from '@fena-test-task/shared';
+import type { AuthKind, LoginLinkErrorCode } from '@fena-test-task/shared';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -15,16 +15,6 @@ export function hashSecret(secret: string): string {
   return createHash('sha256').update(secret).digest('hex');
 }
 
-/** When a login token made at `now` stops working. */
-export function loginTokenExpiry(now: Date): Date {
-  return new Date(now.getTime() + LOGIN_LINK_TTL_MINUTES * MINUTE_MS);
-}
-
-/** When a session last used at `now` ends. */
-export function sessionExpiry(now: Date): Date {
-  return new Date(now.getTime() + SESSION_TTL_DAYS * DAY_MS);
-}
-
 /** Seconds a session cookie lives: the same 7 days the session itself lasts. */
 export const SESSION_MAX_AGE_SECONDS = (SESSION_TTL_DAYS * DAY_MS) / 1000;
 
@@ -32,7 +22,8 @@ export const SESSION_MAX_AGE_SECONDS = (SESSION_TTL_DAYS * DAY_MS) / 1000;
 export interface RefusedLoginToken {
   kind: string;
   consumedAt: Date | null;
-  expiresAt: Date;
+  /** Past its expiry, as the database clock sees it (the clock that decides whether a token works). */
+  expired: boolean;
 }
 
 /**
@@ -41,11 +32,10 @@ export interface RefusedLoginToken {
  */
 export function refusalReason(
   row: RefusedLoginToken | undefined,
-  kind: string,
-  now: Date,
+  kind: AuthKind,
 ): LoginLinkErrorCode {
   if (!row || row.kind !== kind) return 'LOGIN_LINK_INVALID';
   if (row.consumedAt) return 'LOGIN_LINK_USED';
-  if (row.expiresAt.getTime() <= now.getTime()) return 'LOGIN_LINK_EXPIRED';
+  if (row.expired) return 'LOGIN_LINK_EXPIRED';
   return 'LOGIN_LINK_INVALID';
 }

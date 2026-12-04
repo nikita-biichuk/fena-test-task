@@ -99,9 +99,11 @@ describe('auth: magic links, sessions and guards', () => {
 
   /** Requests a link, waits for the email in Mailpit and returns the link and its token. */
   const receiveLink = async (kind: 'customer' | 'admin', email: string, next?: string) => {
+    // An address that got links before (the seeded admin) already has messages, so wait for one more.
+    const before = (await mailpit.messagesTo(email)).length;
     await askForLink(kind, email, next ? { next } : {}).expect(202);
     await relay.run();
-    const [message] = await mailpit.waitForMessages(email);
+    const [message] = await mailpit.waitForMessages(email, before + 1);
     const full = await mailpit.message(message!.ID);
     const href = /href="([^"]+)"/.exec(full.HTML)?.[1];
     if (!href) throw new Error('The email has no link');
@@ -358,14 +360,16 @@ describe('auth: magic links, sessions and guards', () => {
       expect(response.headers['set-cookie']).toBeUndefined();
     });
 
-    it('gives the token 15 minutes, no more', async () => {
+    it('gives the token 15 minutes, no more, counted on the database clock', async () => {
       const customer = await newCustomer();
       const { token } = await receiveLink('customer', customer.email);
+      // `created_at` is the database `now()`; expiry is exactly 15 minutes after it, with no
+      // millisecond of drift that a second clock (the Node process) would add.
       const [row] = await query(
-        `select extract(epoch from (expires_at - created_at)) as seconds from login_tokens where token_hash = $1`,
+        `select (expires_at = created_at + interval '15 minutes') as exact from login_tokens where token_hash = $1`,
         [sha256(token)],
       );
-      expect(Math.round(Number(row.seconds))).toBe(15 * 60);
+      expect(row.exact).toBe(true);
     });
 
     it('refuses an altered or invented token', async () => {
@@ -442,6 +446,17 @@ describe('auth: magic links, sessions and guards', () => {
         [sha256(sessionId)],
       );
       expect(Number(row.left_seconds)).toBeGreaterThan(7 * 24 * 3600 - 60);
+    });
+
+    it('gives a new session exactly 7 days, counted on the database clock', async () => {
+      const customer = await newCustomer();
+      const { cookie } = await logIn('customer', customer.email);
+      const sessionId = cookie.slice(SESSION_COOKIE_NAME.length + 1);
+      const [row] = await query(
+        `select (expires_at = created_at + interval '7 days') as exact from sessions where session_hash = $1`,
+        [sha256(sessionId)],
+      );
+      expect(row.exact).toBe(true);
     });
 
     it('does not accept a session whose 7 days are over', async () => {

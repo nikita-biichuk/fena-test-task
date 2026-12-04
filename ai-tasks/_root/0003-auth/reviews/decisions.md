@@ -117,3 +117,9 @@ Chosen: `requestLoginLink` waits until at least 400 ms have passed (`LOGIN_LINK_
 Alternative: accept the timing difference and record it.
 Why: the spec says nobody can learn whether an email has an account from the login page, and the known path does two extra writes. A floor well above the known path's normal time hides the gap for the cost of 400 ms on a page where people wait for an email anyway. Review r1 finding 1.
 By: develop
+
+### D-21 Login token and session expiry use the database clock
+Chosen: `AuthRepository` sets `expires_at` in SQL (`now() + make_interval(...)`) when it inserts a login token or a session, the same `now()` that `consumeLoginToken`, `findActiveSession` and `touchSession` already compare against. The session service reads the expiry back from the inserted row. When a refused token needs a reason, `findLoginToken` asks the database whether it is expired (`expires_at <= now()`), and `refusalReason` takes that answer instead of a Node `Date`. `loginTokenExpiry` and `sessionExpiry` are gone from `domain/secrets.ts`.
+Alternative: keep the Node clock for inserts and also check expiry against a Node timestamp.
+Why: expiry was written with the Node clock but judged by Postgres `now()`, so clock skew between the two processes shortened or stretched every link and session. One clock removes the skew, and the sliding window already ran on the database clock. The lengths (15 minutes, 7 days) and every response are unchanged. Integration tests now check that `expires_at` is exactly `created_at` plus the lifetime.
+By: develop

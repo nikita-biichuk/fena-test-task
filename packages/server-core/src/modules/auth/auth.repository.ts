@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
-import { SESSION_TTL_DAYS } from '@fena-test-task/shared';
+import { LOGIN_LINK_TTL_MINUTES, SESSION_TTL_DAYS, type AuthKind } from '@fena-test-task/shared';
 import { DatabaseService } from '../database';
 import { loginTokens, sessions, type LoginTokenRow, type SessionRow } from './auth.schema';
+import type { RefusedLoginToken } from './domain/secrets';
 
 /** A session is only written again when it was last used longer ago than this (a sliding window with few writes). */
 const TOUCH_AFTER_SECONDS = 60;
@@ -12,15 +13,21 @@ const TOUCH_AFTER_SECONDS = 60;
 export class AuthRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  async insertLoginToken(values: typeof loginTokens.$inferInsert): Promise<void> {
-    await this.database.db.insert(loginTokens).values(values);
+  /** Expiry is set here from the database clock, the same one every expiry check reads. */
+  async insertLoginToken(
+    values: Omit<typeof loginTokens.$inferInsert, 'expiresAt'>,
+  ): Promise<void> {
+    await this.database.db.insert(loginTokens).values({
+      ...values,
+      expiresAt: sql`now() + make_interval(mins => ${LOGIN_LINK_TTL_MINUTES})`,
+    });
   }
 
   /**
    * Single use, atomic: marks the token consumed only if it is of this kind, not used and not
    * expired. Two requests with the same token race on this one UPDATE and exactly one wins.
    */
-  async consumeLoginToken(tokenHash: string, kind: string): Promise<LoginTokenRow | undefined> {
+  async consumeLoginToken(tokenHash: string, kind: AuthKind): Promise<LoginTokenRow | undefined> {
     const [row] = await this.database.db
       .update(loginTokens)
       .set({ consumedAt: sql`now()` })
@@ -36,16 +43,27 @@ export class AuthRepository {
     return row;
   }
 
-  async findLoginToken(tokenHash: string): Promise<LoginTokenRow | undefined> {
+  /** What `refusalReason` needs about a token; `expired` is judged by the database clock. */
+  async findLoginToken(tokenHash: string): Promise<RefusedLoginToken | undefined> {
     const [row] = await this.database.db
-      .select()
+      .select({
+        kind: loginTokens.kind,
+        consumedAt: loginTokens.consumedAt,
+        expired: sql<boolean>`${loginTokens.expiresAt} <= now()`,
+      })
       .from(loginTokens)
       .where(eq(loginTokens.tokenHash, tokenHash));
     return row;
   }
 
-  async insertSession(values: typeof sessions.$inferInsert): Promise<SessionRow> {
-    const [row] = await this.database.db.insert(sessions).values(values).returning();
+  /** Expiry is set here from the database clock, the same one every expiry check reads. */
+  async insertSession(
+    values: Omit<typeof sessions.$inferInsert, 'expiresAt'>,
+  ): Promise<SessionRow> {
+    const [row] = await this.database.db
+      .insert(sessions)
+      .values({ ...values, expiresAt: sql`now() + make_interval(days => ${SESSION_TTL_DAYS})` })
+      .returning();
     return row as SessionRow;
   }
 
