@@ -90,12 +90,8 @@ export function createShopHarness(api: NestExpressApplication) {
     return `${SESSION_COOKIE_NAME}=${raw}`;
   };
 
-  /** Quotes the cart, then places the order with that quote's fingerprint. */
-  const placeOrder = async (
-    customer: Customer,
-    items: CartItem[],
-    couponCode?: string,
-  ): Promise<PlaceOrderResponse> => {
+  /** Quotes the cart, then posts the order with that quote's fingerprint and answers whatever came back. */
+  const postOrder = async (customer: Customer, items: CartItem[], couponCode?: string) => {
     const body = { email: customer.email, items, ...(couponCode ? { couponCode } : {}) };
     const quote = quoteSchema.parse(
       (
@@ -106,11 +102,22 @@ export function createShopHarness(api: NestExpressApplication) {
           .expect(200)
       ).body,
     );
-    const response = await http()
+    return http()
       .post('/api/orders')
       .set('X-Forwarded-For', freshIp())
-      .send({ ...body, fingerprint: quote.fingerprint })
-      .expect(201);
+      .send({ ...body, fingerprint: quote.fingerprint });
+  };
+
+  /** Quotes the cart, then places the order with that quote's fingerprint (expects 201). */
+  const placeOrder = async (
+    customer: Customer,
+    items: CartItem[],
+    couponCode?: string,
+  ): Promise<PlaceOrderResponse> => {
+    const response = await postOrder(customer, items, couponCode);
+    if (response.status !== 201) {
+      throw new Error(`expected 201 "Created", got ${response.status}: ${response.text}`);
+    }
     return placeOrderResponseSchema.parse(response.body);
   };
 
@@ -139,6 +146,7 @@ export function createShopHarness(api: NestExpressApplication) {
     stockOf,
     sessionCookie,
     placeOrder,
+    postOrder,
     payWithToken,
     database,
     customers,

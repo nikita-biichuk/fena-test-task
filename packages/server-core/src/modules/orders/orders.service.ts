@@ -145,8 +145,8 @@ export class OrdersService {
       const order = await this.repository.insertOrder(
         {
           customerId: customer.id,
-          // The customer's own address, never one from the body: a session order ignores the body email.
-          customerEmail: customer.email,
+          // The customer's own address as locked now, never one from the body: a session order ignores the body email.
+          customerEmail: current.email,
           currency: quote.currency,
           deliveryCountry: quote.country,
           vatRatePercent: String(quote.vatRatePercent),

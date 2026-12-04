@@ -97,11 +97,14 @@ function EditProductForm({
       found.priceList = 'A product needs a price in at least one currency.';
     }
 
-    const stockNumber = stock.trim() === '' ? Number.NaN : Number(stock);
-    if (!Number.isInteger(stockNumber) || stockNumber < 0 || stockNumber > MAX_PRODUCT_STOCK) {
-      found.inStock = `Enter a whole number from 0 to ${MAX_PRODUCT_STOCK.toLocaleString('en-GB')}.`;
-    } else if (stockNumber !== product.inStock) {
-      changes.inStock = stockNumber;
+    // An untouched stock (negative for a product sold past zero) is left out and not validated.
+    if (stock !== String(product.inStock)) {
+      const stockNumber = stock.trim() === '' ? Number.NaN : Number(stock);
+      if (!Number.isInteger(stockNumber) || stockNumber < 0 || stockNumber > MAX_PRODUCT_STOCK) {
+        found.inStock = `Enter a whole number from 0 to ${MAX_PRODUCT_STOCK.toLocaleString('en-GB')}.`;
+      } else {
+        changes.inStock = stockNumber;
+      }
     }
     if (allowOversell !== product.allowSellingWhenOutOfStock) {
       changes.allowSellingWhenOutOfStock = allowOversell;

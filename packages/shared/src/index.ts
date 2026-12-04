@@ -644,6 +644,8 @@ export { adminCouponDetailSchema } from './admin-shop';
 export type { AdminCouponDetail } from './admin-shop';
 /** How many redemptions a coupon detail lists at most. */
 export { COUPON_DETAIL_REDEMPTION_LIMIT } from './admin-shop';
+/** How many holders a coupon detail lists at most. */
+export { COUPON_DETAIL_CUSTOMER_LIMIT } from './admin-shop';
 /** Stable error codes of the admin product edit. */
 export { ADMIN_PRODUCT_ERROR_CODES } from './admin-shop';
 /** One error code of the admin product edit. */

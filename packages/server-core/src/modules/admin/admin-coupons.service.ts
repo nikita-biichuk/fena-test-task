@@ -58,8 +58,9 @@ export class AdminCouponsService {
    */
   async assign(id: string, emails: string[], actor: AuditActor): Promise<AdminCouponDetail> {
     if (!isUuid(id)) throw new NotFoundError('Coupon not found.');
-    const found = await Promise.all(emails.map((email) => this.customers.findByEmail(email)));
-    const unknown = emails.filter((_, index) => found[index] === null).map(normalizeEmail);
+    const found = await this.customers.findManyByEmails(emails);
+    const known = new Set(found.map((customer) => customer.email));
+    const unknown = [...new Set(emails.map(normalizeEmail))].filter((email) => !known.has(email));
     if (unknown.length > 0) {
       throw new ValidationError([
         { path: 'emails', message: `No customer has these emails: ${unknown.join(', ')}.` },
@@ -67,7 +68,7 @@ export class AdminCouponsService {
     }
     await this.coupons.assignByAdmin(
       id,
-      found.flatMap((customer) => (customer ? [customer.id] : [])),
+      found.map((customer) => customer.id),
       actor,
     );
     return this.detail(id);

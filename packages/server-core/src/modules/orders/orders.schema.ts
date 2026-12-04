@@ -62,6 +62,11 @@ export const orders = pgTable(
   },
   (t) => [
     index('orders_customer_created_idx').on(t.customerId, t.createdAt),
+    // The admin orders list (default sort) and the dashboard windows.
+    index('orders_created_idx').on(t.createdAt, t.id),
+    index('orders_paid_at_idx')
+      .on(t.paidAt)
+      .where(sql`${t.paidAt} is not null`),
     // The sweeper looks for pending orders past their deadline, so it only needs those rows.
     index('orders_pending_expiry_idx')
       .on(t.expiresAt)

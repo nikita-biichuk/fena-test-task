@@ -70,6 +70,12 @@ Alternative: show raw JSON.
 Why: AC-10 asks to open a row's metadata, and before and after values are what an admin needs.
 By: develop
 
+### D-13 Indexes for the admin lists, and a cap on a coupon's holders
+Chosen: migration `0007_admin_list_indexes` adds `orders (created_at, id)`, `orders (paid_at) where paid_at is not null`, `refunds (completed_at) where status = 'refunded'` and `audit_logs (occurred_at, id)`, so the orders list, the dashboard windows and the unfiltered audit list do not scan and sort the whole table. The coupon detail lists the 100 most recently assigned holders (`COUPON_DETAIL_CUSTOMER_LIMIT`, like redemptions) and the heading shows `assignedCount`. An `expiresAt` in the past is refused when creating a coupon. The failed email retry audit records `status` and `attempts` before and after (the row is locked first).
+Alternative: accept sequential scans at seed scale; list every holder.
+Why: the spec's reason for server side paging is that lists stay fast as data grows, and an unbounded holder list defeats it.
+By: develop
+
 ## ASSUMED (chosen in place of asking; each can be reversed)
 
 - "Orders paid" in the dashboard formulas includes orders that were refunded later (D-2).

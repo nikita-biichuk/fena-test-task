@@ -179,6 +179,10 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
         'notification.email_sent',
       ]);
       expect(events[1]?.actor).toEqual({ type: 'admin', id: adminId });
+      expect(events[1]?.metadata?.changes).toEqual({
+        status: { from: 'failed', to: 'pending' },
+        attempts: { from: FAST_JOB_OPTIONS.attempts, to: 0 },
+      });
     });
 
     it('answers 409 for a row that is not failed, and 404 for an unknown or malformed ID', async () => {

@@ -5,16 +5,11 @@ import {
   templatePreviewResponseSchema,
   type EmailTemplateInput,
   type EmailType,
+  type TemplatePreviewRequest,
 } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
 
 const templatesKey = ['admin', 'templates'] as const;
-
-/** The text being edited, as the preview takes it: not yet trimmed or checked. */
-export interface TemplateText {
-  subject: string;
-  bodyMarkdown: string;
-}
 
 /** Reads of the email templates page. */
 export const templateQueries = {
@@ -33,7 +28,7 @@ export const templateQueries = {
    * The live preview: the text rendered with sample data by the server, through the same renderer
    * that builds real emails, plus what is wrong with the text. It saves nothing.
    */
-  preview: (type: EmailType, text: TemplateText) =>
+  preview: (type: EmailType, text: TemplatePreviewRequest) =>
     queryOptions({
       queryKey: [...templatesKey, 'preview', type, text] as const,
       queryFn: ({ signal }) =>

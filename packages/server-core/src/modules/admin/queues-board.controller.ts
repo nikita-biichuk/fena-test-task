@@ -19,7 +19,12 @@ export class QueuesBoardController {
 
   @All(['', '*path'])
   serve(@Req() request: BoardRequest, @Res() response: unknown, @Next() next: () => void): void {
-    request.url = request.url.slice(QUEUES_BOARD_PATH.length) || '/';
-    this.board.handler(request, response, next);
+    const original = request.url;
+    request.url = original.slice(QUEUES_BOARD_PATH.length) || '/';
+    // If Bull Board passes the request on, later routes must see the URL that was really asked for.
+    this.board.handler(request, response, () => {
+      request.url = original;
+      next();
+    });
   }
 }

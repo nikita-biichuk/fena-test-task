@@ -44,6 +44,13 @@ export class CustomersService {
     return row ? toCustomer(row) : null;
   }
 
+  /** Finds several customers by email in one query. Unknown emails are left out. */
+  async findManyByEmails(emails: readonly string[]): Promise<Customer[]> {
+    return (await this.repository.findByEmails([...new Set(emails.map(normalizeEmail))])).map(
+      toCustomer,
+    );
+  }
+
   /** Finds a customer by ID. */
   async findById(id: string): Promise<Customer | null> {
     const row = await this.repository.findById(id);

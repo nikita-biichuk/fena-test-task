@@ -538,6 +538,30 @@ describe('admin products (AC-8)', () => {
     });
   });
 
+  it('saves a name change on an oversold product without touching its negative stock', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/products?*': productPage([productRow({ inStock: -2 })]),
+        'PATCH /admin/products/pr1': ok({
+          product: productRow({ inStock: -2, name: 'Oak Table' }),
+        }),
+      },
+    });
+    renderAt('/admin/products');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Oak Coffee Table' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Oak Coffee Table' });
+    expect(within(dialog).getByLabelText('Stock available now')).toHaveValue(-2);
+
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Oak Table' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save product' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(requests.find((request) => request.method === 'PATCH')?.body).toEqual({
+      name: 'Oak Table',
+    });
+  });
+
   it('refuses bad input before sending: a negative stock, a bad price, and no price at all', async () => {
     const requests = mockApi({
       user: ADMIN,
@@ -678,6 +702,20 @@ describe('admin coupons list and create (AC-9)', () => {
       maxRedemptions: 20,
     });
     expect(await screen.findByRole('link', { name: 'Open coupon SPRING15' })).toBeInTheDocument();
+  });
+
+  it('refuses an expiry in the past before sending', async () => {
+    const requests = mockApi({ user: ADMIN, routes: { 'GET /admin/coupons?*': couponPage([]) } });
+    renderAt('/admin/coupons');
+    fireEvent.click(await screen.findByRole('button', { name: 'New coupon' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New coupon' });
+    fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'OLDNEWS' } });
+    fireEvent.change(within(dialog).getByLabelText('Expires (optional)'), {
+      target: { value: '2020-01-01T10:00' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create coupon' }));
+    expect(await within(dialog).findByText('Choose a time in the future.')).toBeInTheDocument();
+    expect(requests.some((request) => request.method === 'POST')).toBe(false);
   });
 
   it('says when a code is taken, next to the code field', async () => {

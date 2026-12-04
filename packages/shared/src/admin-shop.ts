@@ -258,7 +258,11 @@ export const createCouponRequestSchema = z.strictObject({
     .pipe(z.string().regex(/^[A-Z0-9][A-Z0-9_-]{2,39}$/, 'Use 3 to 40 letters, digits, - or _.')),
   discountPercentage: z.number().int().min(1).max(100),
   category: z.enum(PRODUCT_CATEGORIES).nullable().default(null),
-  expiresAt: z.iso.datetime().nullable().default(null),
+  expiresAt: z.iso
+    .datetime()
+    .refine((value) => Date.parse(value) > Date.now(), 'Choose a time in the future.')
+    .nullable()
+    .default(null),
   maxRedemptions: z.number().int().min(1).max(1_000_000).nullable().default(null),
 });
 
@@ -295,6 +299,7 @@ export type AdminCouponRedemption = z.infer<typeof adminCouponRedemptionSchema>;
 /** A coupon with the customers who hold it and its latest redemptions. */
 export const adminCouponDetailSchema = z.object({
   coupon: adminCouponSchema,
+  /** The most recently assigned first. At most `COUPON_DETAIL_CUSTOMER_LIMIT` (`coupon.assignedCount` is the total). */
   customers: z.array(person.extend({ assignedAt: z.iso.datetime() })),
   /** Newest first. At most `COUPON_DETAIL_REDEMPTION_LIMIT`. */
   redemptions: z.array(adminCouponRedemptionSchema),
@@ -305,3 +310,6 @@ export type AdminCouponDetail = z.infer<typeof adminCouponDetailSchema>;
 
 /** How many redemptions a coupon detail lists at most. */
 export const COUPON_DETAIL_REDEMPTION_LIMIT = 100;
+
+/** How many holders a coupon detail lists at most. */
+export const COUPON_DETAIL_CUSTOMER_LIMIT = 100;

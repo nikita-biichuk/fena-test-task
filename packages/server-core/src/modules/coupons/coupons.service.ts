@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  COUPON_DETAIL_CUSTOMER_LIMIT,
   COUPON_DETAIL_REDEMPTION_LIMIT,
   type AdminCouponListQuery,
   type AuditMetadata,
@@ -98,7 +99,7 @@ export class CouponsService {
     const row = await this.repository.findForAdmin(id);
     if (!row) throw new NotFoundError('Coupon not found.');
     const [assigned, redemptions] = await Promise.all([
-      this.repository.listAssigned(id),
+      this.repository.listAssigned(id, COUPON_DETAIL_CUSTOMER_LIMIT),
       this.repository.listRedemptions(id, COUPON_DETAIL_REDEMPTION_LIMIT),
     ]);
     return {

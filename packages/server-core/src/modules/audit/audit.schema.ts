@@ -28,6 +28,8 @@ export const auditLogs = pgTable(
   },
   (t) => [
     index('audit_logs_target_idx').on(t.targetType, t.targetId, t.occurredAt),
+    // The unfiltered admin audit list: newest first, ID as the tie break.
+    index('audit_logs_occurred_idx').on(t.occurredAt, t.id),
     index('audit_logs_category_idx').on(t.category, t.occurredAt),
     index('audit_logs_actor_idx').on(t.actorType, t.actorId, t.occurredAt),
     check('audit_logs_category_check', inList(t.category, AUDIT_CATEGORIES)),

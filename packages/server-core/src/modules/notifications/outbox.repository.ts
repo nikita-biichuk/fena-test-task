@@ -19,6 +19,16 @@ export class OutboxRepository {
     return row;
   }
 
+  /** Reads a row and locks it until the transaction ends. */
+  async lockById(id: string): Promise<OutboxRow | undefined> {
+    const [row] = await this.database.db
+      .select()
+      .from(emailOutbox)
+      .where(eq(emailOutbox.id, id))
+      .for('update');
+    return row;
+  }
+
   listByStatus(status: string, limit: number, offset: number): Promise<OutboxRow[]> {
     return this.database.db
       .select()

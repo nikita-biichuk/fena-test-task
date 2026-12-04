@@ -14,6 +14,14 @@ export class CustomersRepository {
     return row;
   }
 
+  async findByEmails(emails: readonly string[]): Promise<CustomerRow[]> {
+    if (emails.length === 0) return [];
+    return this.database.db
+      .select()
+      .from(customers)
+      .where(inArray(customers.email, [...emails]));
+  }
+
   async findById(id: string): Promise<CustomerRow | undefined> {
     const [row] = await this.database.db.select().from(customers).where(eq(customers.id, id));
     return row;

@@ -147,8 +147,13 @@ function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React
       <Card>
         <CardHeader>
           <CardTitle role="heading" aria-level={2}>
-            Customers who hold it ({customers.length})
+            Customers who hold it ({coupon.assignedCount})
           </CardTitle>
+          {customers.length < coupon.assignedCount ? (
+            <CardDescription>
+              Showing the {customers.length} most recently assigned.
+            </CardDescription>
+          ) : null}
         </CardHeader>
         <CardContent>
           {customers.length === 0 ? (

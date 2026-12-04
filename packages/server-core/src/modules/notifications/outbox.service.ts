@@ -82,18 +82,23 @@ export class OutboxService {
    */
   async retry(id: string, actor: AuditActor): Promise<OutboxEntry> {
     return this.transactions.run(async () => {
-      const row = await this.repository.resetFailed(id);
-      if (!row) {
-        const existing = await this.repository.findById(id);
-        if (!existing) throw new NotFoundError('Email not found.');
-        throw new ConflictError(
-          `Only failed emails can be retried. This one is ${existing.status}.`,
-        );
+      const before = await this.repository.lockById(id);
+      if (!before) throw new NotFoundError('Email not found.');
+      if (before.status !== 'failed') {
+        throw new ConflictError(`Only failed emails can be retried. This one is ${before.status}.`);
       }
+      const row = await this.repository.resetFailed(id);
+      if (!row) throw new ConflictError('Only failed emails can be retried.');
       await this.audit.record({
         action: 'notification.email_retried',
         actor,
         target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
+        metadata: {
+          changes: {
+            status: { from: before.status, to: row.status },
+            attempts: { from: before.attempts, to: row.attempts },
+          },
+        },
       });
       return toEntry(row);
     });

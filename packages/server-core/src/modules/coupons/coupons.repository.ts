@@ -227,13 +227,17 @@ export class CouponsRepository {
     return rows.map((row) => row.customerId);
   }
 
-  /** The customers who may use the coupon, oldest assignment first. */
-  listAssigned(couponId: string): Promise<{ customerId: string; assignedAt: Date }[]> {
+  /** The latest `limit` customers who may use the coupon, newest assignment first. */
+  listAssigned(
+    couponId: string,
+    limit: number,
+  ): Promise<{ customerId: string; assignedAt: Date }[]> {
     return this.database.db
       .select({ customerId: customerCoupons.customerId, assignedAt: customerCoupons.createdAt })
       .from(customerCoupons)
       .where(eq(customerCoupons.couponId, couponId))
-      .orderBy(asc(customerCoupons.createdAt), asc(customerCoupons.customerId));
+      .orderBy(desc(customerCoupons.createdAt), desc(customerCoupons.customerId))
+      .limit(limit);
   }
 
   /** The newest redemptions of the coupon. */

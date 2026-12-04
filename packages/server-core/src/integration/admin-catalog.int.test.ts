@@ -6,6 +6,7 @@ import {
   adminCouponDetailSchema,
   adminCouponListResponseSchema,
   adminCouponSchema,
+  COUPON_DETAIL_CUSTOMER_LIMIT,
   adminCustomerListResponseSchema,
   adminCustomerResponseSchema,
   adminProductListResponseSchema,
@@ -313,18 +314,16 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
 
       let settled = false;
       const placing = shop
-        .placeOrder(customer, [{ productId: product.id, quantity: 1 }])
-        .then(
-          () => 'placed',
-          (error: unknown) => (error as Error).message,
-        )
+        .postOrder(customer, [{ productId: product.id, quantity: 1 }])
         .finally(() => (settled = true));
       // The quote does not lock; the order itself has to wait for the edit.
       await new Promise((resolve) => setTimeout(resolve, 600));
       expect(settled).toBe(false);
       release();
       await editor;
-      await placing;
+      const refused = await placing;
+      expect(refused.status).toBe(409);
+      expect(refused.body.code).toBe('CUSTOMER_CHANGED');
       // No pending order was created for a region the customer no longer has.
       expect(
         await shop.count(`select count(*) n from orders where customer_id = $1`, [customer.id]),
@@ -707,6 +706,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
         { code: code(), discountPercentage: 10, category: 'toys' },
         { code: code(), discountPercentage: 10, maxRedemptions: 0 },
         { code: code(), discountPercentage: 10, expiresAt: 'tomorrow' },
+        { code: code(), discountPercentage: 10, expiresAt: '2020-01-01T00:00:00.000Z' },
         { code: code(), discountPercentage: 10, status: 'active' },
         {},
       ]) {
@@ -832,6 +832,35 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       await call('post', `/api/admin/coupons/${randomUUID()}/assign`)
         .send({ emails: [first.email] })
         .expect(404);
+    });
+
+    it('lists at most COUPON_DETAIL_CUSTOMER_LIMIT holders, newest assignment first, and still counts them all', async () => {
+      const created = adminCouponSchema.parse(
+        (await createCoupon({ code: code(), discountPercentage: 5 }).expect(201)).body,
+      );
+      const total = COUPON_DETAIL_CUSTOMER_LIMIT + 5;
+      const tag = randomUUID().slice(0, 8);
+      await shop.query(
+        `insert into customers (name, email, delivery_country, order_currency)
+         select 'Holder ' || n, 'holder-' || n || '-' || $1 || '@example.com', 'GB', 'GBP'
+         from generate_series(1, $2::int) n`,
+        [tag, total],
+      );
+      await shop.query(
+        `insert into customer_coupons (coupon_id, customer_id, created_at)
+         select $1, c.id, now() - (right(c.name, length(c.name) - 7)::int * interval '1 minute')
+         from customers c where c.email like $2`,
+        [created.id, `holder-%-${tag}@example.com`],
+      );
+
+      const view = await detail(created.id);
+      expect(view.coupon.assignedCount).toBe(total);
+      expect(view.customers).toHaveLength(COUPON_DETAIL_CUSTOMER_LIMIT);
+      // Holder 1 was assigned last (the smallest offset), holder 105 first and so it is cut off.
+      expect(view.customers[0]?.name).toBe('Holder 1');
+      expect(view.customers.map((c) => c.name)).not.toContain(`Holder ${total}`);
+      const times = view.customers.map((c) => Date.parse(c.assignedAt));
+      expect(times).toEqual([...times].sort((a, b) => b - a));
     });
 
     it('shows the usage: who redeemed the coupon with which order, and where each redemption stands', async () => {
