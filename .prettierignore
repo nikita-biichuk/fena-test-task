@@ -8,3 +8,7 @@ tools/lint-tests/fixtures
 # Planning documents are owned by other skills and are not reformatted here
 ai-tasks
 docs
+# Agent skills are vendored from their upstream repos
+.agents
+.claude
+skills-lock.json

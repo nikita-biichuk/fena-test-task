@@ -1,0 +1,27 @@
+# apps/worker
+
+## Overview
+
+The background process: a Nest application context (no HTTP) that loads `WorkerModule` from `@fena/server-core`. Runs queue consumers and scheduled jobs. Holds bootstrap code only.
+
+## Commands
+
+```bash
+pnpm --filter @fena/worker dev
+pnpm --filter @fena/worker build
+pnpm --filter @fena/worker start
+pnpm --filter @fena/worker test
+```
+
+## Conventions
+
+- Never opens an HTTP port.
+- Imports only `@fena/server-core` and `@fena/shared` public entries, never `apps/api` (lint enforced).
+- Queues can be split across deployments with `WORKER_QUEUES` (arrives with BullMQ).
+
+## Gotchas
+
+- Runtime dependencies of `server-core` must be declared here too (see `packages/server-core/AGENTS.md`).
+- Until BullMQ arrives, a keep alive placeholder in the `status` module holds the process open.
+
+_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

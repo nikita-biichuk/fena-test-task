@@ -1,0 +1,60 @@
+# apps/web
+
+## Overview
+
+The React SPA: storefront, customer account and `/admin`. Built with Vite, React Router, Tailwind and shadcn/ui, organised by Feature-Sliced Design (FSD) and checked by Steiger. It may import `@fena/shared` and nothing else from the repo.
+
+## Key files
+
+| File                        | Owns                                                   |
+| --------------------------- | ------------------------------------------------------ |
+| `src/main.tsx`              | mounts the app                                         |
+| `src/app/routes/router.tsx` | route table, layouts per area                          |
+| `src/app/styles/index.css`  | Tailwind and shadcn theme tokens                       |
+| `steiger.config.ts`         | FSD lint config                                        |
+| `components.json`           | shadcn generator config (outputs into `src/shared/ui`) |
+
+## Commands
+
+```bash
+pnpm --filter @fena/web dev
+pnpm --filter @fena/web test
+pnpm --filter @fena/web lint:fsd
+pnpm dlx shadcn@latest add <component>   # run inside apps/web
+```
+
+## Conventions
+
+Full table in `docs/initial-decisions.md` (Frontend layout). The short version:
+
+- Layers: `app / pages / widgets / features / entities / shared`. Each slice exposes only `index.ts`.
+- Segments, same names everywhere: `ui` (components), `model` (types, state), `api` (server calls), `lib` (pure helpers), `config` (constants). Never `components`, `hooks`, `types` or `utils`.
+- `shared/api` holds the one HTTP client and the `QueryClient`, and is the only place that calls `fetch`.
+- `entities/<x>/model/types.ts` re-exports the entity's zod schemas and types from `@fena/shared`.
+- Reads live in `entities/<x>/api`: `<x>-keys.ts` (query key factory) and `<x>-queries.ts` (`queryOptions(...)`).
+- Writes live in `features/<action>/api/<action>-mutation.ts`, one `useMutation` per user action, invalidating the entity keys it affects. Features are named for the action (`pay-order`), not the entity.
+- Entities never import each other; compose them in a widget or feature.
+- `shared/ui` is shadcn components only, `shared/config` holds env (read once from `import.meta.env`) and route paths.
+- The `@/` alias points at `src/`.
+
+## Gotchas
+
+- Steiger runs with `--fail-on-warnings`, so FSD warnings fail CI.
+- Test files are ignored by Steiger; `shared/config/test-setup.ts` is the Vitest setup.
+
+## Agent skills
+
+- [feature-sliced-design](../../.agents/skills/feature-sliced-design/): `feature-sliced/skills`, FSD layers, slices, segments (this file wins where they differ)
+- [tanstack-query](../../.agents/skills/tanstack-query/): `tanstack-skills/tanstack-skills`, query options, keys, mutations, invalidation
+- [tanstack-table](../../.agents/skills/tanstack-table/): `tanstack-skills/tanstack-skills`, admin data tables
+- [vercel-react-best-practices](../../.agents/skills/vercel-react-best-practices/): `vercel-labs/agent-skills`, React patterns and performance (ignore its Next.js parts)
+- [react-router](../../.agents/skills/react-router/): `remix-run/react-router`, routing (this app uses data mode with `RouterProvider`, not framework mode)
+- [vite](../../.agents/skills/vite/): `antfu/skills`, Vite config and plugins
+
+User level skills that also apply: `shadcn`, `ui-ux-pro-max`, `web-design-guidelines`. MCP servers: TanStack docs (recommended).
+
+## Related specs
+
+- `ai-tasks/_root/0001-scaffold/spec.md`
+
+_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

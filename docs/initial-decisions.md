@@ -54,7 +54,42 @@ Boundaries are enforced by lint (`eslint-plugin-boundaries`): no imports of anot
 
 ## Frontend layout
 
-FSD layers `app / pages / widgets / features / entities / shared`, enforced by Steiger.
+FSD layers `app / pages / widgets / features / entities / shared`, enforced by Steiger. Each slice exposes only its `index.ts`.
+
+### Segments
+
+Every slice uses the same segment names. Steiger rejects names like `components`, `hooks`, `types` or `utils`.
+
+| Segment | Holds |
+|---|---|
+| `ui` | React components |
+| `model` | types, re-exported contracts, client state, hooks over that state |
+| `api` | server calls: query options (reads) or mutations (writes) |
+| `lib` | pure helpers for this slice (mappers, formatters) |
+| `config` | constants, label maps, route paths |
+
+### What goes where
+
+| Place | Contents |
+|---|---|
+| `shared/api` | the one HTTP client (base URL, JSON, error mapping to a typed error) and the `QueryClient`. No business endpoints. The only place that calls `fetch`. |
+| `shared/config` | env read once from `import.meta.env`, route paths, app wide constants |
+| `shared/lib` | generic helpers (`cn`, date formatting); money and VAT helpers come from `@fena/shared` |
+| `shared/ui` | shadcn components only, no business meaning |
+| `entities/<x>/model/types.ts` | re-exports the entity's zod schemas and types from `@fena/shared`, plus any view only types |
+| `entities/<x>/api` | the read side: `<x>-keys.ts` (query key factory) and `<x>-queries.ts` (`queryOptions(...)` per read). Callers use `useQuery(orderQueries.detail(id))`. |
+| `entities/<x>/ui` | presentational pieces of the thing (`OrderStatusBadge`, `ProductCard`), no actions |
+| `features/<action>/api/<action>-mutation.ts` | the `useMutation` for one user action; on success it invalidates the entity keys it affects |
+| `features/<action>/ui` and `model` | the button or form for that action, and its form schema and state |
+| `widgets` | blocks that compose features and entities (layouts, order summary panel) |
+| `pages` | one per route: reads route params, composes widgets |
+| `app` | providers, router, global styles |
+
+### Rules
+
+- Reads live in entities, writes live in features. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
+- Contracts are never redefined in the web app; they come from `@fena/shared` through the entity's `model`.
+- Entities do not import each other. When a view needs two entities, compose them in a widget or feature.
 
 ## Infrastructure (local)
 

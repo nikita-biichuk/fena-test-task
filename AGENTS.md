@@ -1,0 +1,70 @@
+# Fena
+
+## Stack
+
+- **Language / Runtime**: TypeScript 6 (strict, `noUncheckedIndexedAccess`), Node 24 LTS
+- **Framework**: NestJS 11 modular monolith (api + worker), React 19 + Vite SPA (FSD)
+- **Key dependencies**: zod 4 + `nestjs-zod` (contracts), PostgreSQL + Drizzle, Redis + BullMQ, TanStack Query, Tailwind + shadcn/ui
+- **Package manager**: pnpm 10 workspaces, shared versions in the `catalog:` of `pnpm-workspace.yaml`
+- **Tooling**: ESLint flat config (+ `eslint-plugin-boundaries`), Steiger (FSD), Prettier, Vitest + Supertest, husky + lint-staged + commitlint, GitHub Actions
+
+## Build approach
+
+<TBD, set by /scope>
+
+## Commands
+
+```bash
+pnpm install                 # install, sets up git hooks
+pnpm dev                     # api :3000, worker, web :5173
+pnpm build
+pnpm test                    # every Vitest project
+pnpm lint                    # ESLint + Steiger
+pnpm typecheck
+pnpm format                  # pnpm format:check in CI
+```
+
+Every change passes `format:check`, `lint`, `typecheck`, `test` and `build` (CI runs all five).
+
+## Specs
+
+Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spec.md`. Every spec also reads `docs/initial-decisions.md`.
+
+## Rules
+
+- Backend modules live in `packages/server-core/src/modules/<name>/`, one bounded context each. Other modules and the apps import a module only through its `index.ts` (lint enforced). `apps/api` and `apps/worker` hold bootstrap code only.
+- A module never reaches into another module's repository or tables. It calls the other module's exported service and refers to its records by ID.
+- Business rules (pricing, VAT, state transitions) live in the module's `domain/` as pure TypeScript with no Nest or Drizzle imports, and are unit tested. Services orchestrate use cases; repositories only run queries.
+- Money is integer minor units, never floats. Value objects are immutable and validated when created.
+- Contracts (zod schemas and their types) are defined once in `packages/shared` and never redefined in api or web. `packages/shared` imports no Node, Nest or React.
+- Services throw typed domain errors; one exception filter maps them to the single HTTP error shape. No ad hoc error responses in controllers.
+- Named exports only. Default exports only where a tool requires one (config files).
+- Every export of a module `index.ts`, `server-core/src/index.ts` and `shared/src/index.ts` has a one line JSDoc.
+- UI meets WCAG AA: labelled controls, visible focus, full keyboard use, AA contrast.
+- No `any`. `verbatimModuleSyntax` stays off: type only imports of injected classes break Nest DI.
+- Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest (real Postgres and Redis via Testcontainers once they exist).
+
+## Git
+
+- integration: on
+- branch prefix: `feat/` (no spec number in the branch name)
+- commit: per-milestone, conventional prefix, one short line, no AI co-author trailer
+
+## Agent skills
+
+- [pnpm](.agents/skills/pnpm/): `antfu/skills`, workspaces, catalogs, filters
+- [vitest](.agents/skills/vitest/): `antfu/skills`, tests, mocking, config
+- [supabase-postgres-best-practices](.agents/skills/supabase-postgres-best-practices/): `supabase/agent-skills`, Postgres schema, indexes, locking
+
+Area skills are listed in each workspace's `AGENTS.md`. MCP servers: GitHub (recommended), TanStack docs (recommended), Redis (recommended), Postgres (recommended).
+
+## Context files
+
+- [apps/api/AGENTS.md](apps/api/AGENTS.md): HTTP bootstrap shell
+- [apps/worker/AGENTS.md](apps/worker/AGENTS.md): worker bootstrap shell, no HTTP port
+- [apps/web/AGENTS.md](apps/web/AGENTS.md): React SPA, FSD segments and data fetching rules
+- [packages/server-core/AGENTS.md](packages/server-core/AGENTS.md): every backend module, module layout
+- [packages/shared/AGENTS.md](packages/shared/AGENTS.md): contracts and helpers for both sides
+- [tools/lint-tests/AGENTS.md](tools/lint-tests/AGENTS.md): proofs that the import and FSD rules fire
+
+_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
