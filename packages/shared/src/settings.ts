@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-const vatPercent = z.number().min(0).max(100);
+// Two decimals at most: the order column is numeric(5,2), so the rate that priced an order must fit it.
+const vatPercent = z
+  .number()
+  .min(0)
+  .max(100)
+  .refine((rate) => Math.abs(rate * 100 - Math.round(rate * 100)) < 1e-6, {
+    message: 'Use at most two decimals.',
+  });
 
 /** Zod schema of every runtime setting, with its bounds. The only place bounds are written. */
 export const settingSchemas = {

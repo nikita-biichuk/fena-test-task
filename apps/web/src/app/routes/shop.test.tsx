@@ -20,6 +20,7 @@ const item = (id: string, name: string, overrides: Record<string, unknown> = {})
   category: 'furniture' as const,
   stockStatus: 'in_stock' as const,
   inStock: 25,
+  allowSellingWhenOutOfStock: false,
   unitPriceMinor: 15480,
   available: true,
   unavailableReason: null,
@@ -433,6 +434,36 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
     expect(screen.getAllByText(/€/).length).toBeGreaterThan(0);
   });
 
+  it('says so when only the currency differs from the one browsed, the country is the same', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    localStorage.setItem('fena.region', '"GB"');
+    mockApi({
+      routes: guestRoutes({
+        'POST /checkout/customer': ok({ orderCurrency: 'EUR', deliveryCountry: 'GB' }),
+        'POST /orders/quote': ok(quoteFor(2, { currency: 'EUR', country: 'GB' })),
+      }),
+    });
+    renderAt('/checkout');
+    await enterEmail('gb-customer-paying-in-euro@example.com');
+
+    expect(await screen.findByText('These prices are for your account')).toBeInTheDocument();
+    expect(
+      screen.getByText(/You were browsing prices in GBP for United Kingdom/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Your account pays in EUR/)).toBeInTheDocument();
+  });
+
+  it('shows no account notice when the account matches the currency and country browsed', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    localStorage.setItem('fena.region', '"GB"');
+    mockApi({ routes: guestRoutes() });
+    renderAt('/checkout');
+    await enterEmail();
+
+    expect(await screen.findByText('VAT (20%)')).toBeInTheDocument();
+    expect(screen.queryByText('These prices are for your account')).not.toBeInTheDocument();
+  });
+
   it('refuses a coupon with the reason the server gives, and applies a good one', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
     const requests = mockApi({
@@ -535,6 +566,47 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
     expect(await screen.findByText('£333.33', { selector: 'dd' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/checkout');
     expect(localStorage.getItem('fena.cart.v1')).not.toBe('[]');
+  });
+
+  it('drops a coupon the server refuses when placing, and prices the cart without it', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    const requests = mockApi({
+      routes: guestRoutes({
+        'POST /orders/quote': (request) => {
+          const body = (request as { body: { couponCode?: string } }).body;
+          return body.couponCode
+            ? ok(
+                quoteFor(2, {
+                  coupon: { code: 'WELCOME10', discountPercentage: 10, category: null },
+                  discountMinor: 2580,
+                  netMinor: 23220,
+                  vatMinor: 4644,
+                  totalMinor: 27864,
+                  fingerprint: 'c'.repeat(64),
+                }),
+              )
+            : ok(quoteFor(2));
+        },
+        'POST /orders': problem(422, 'COUPON_EXHAUSTED', 'This coupon has been used up.'),
+      }),
+    });
+    renderAt('/checkout');
+    await enterEmail();
+    fireEvent.change(await screen.findByLabelText('Coupon code'), {
+      target: { value: 'WELCOME10' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByText('Discount (WELCOME10, 10%)')).toBeInTheDocument();
+    const place = screen.getByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+
+    expect(await screen.findByText('This coupon has been used up.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Discount (WELCOME10, 10%)')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('£309.60', { selector: 'dd' })).toBeInTheDocument();
+    expect(requests.filter((r) => r.method === 'POST' && r.path === '/orders')).toHaveLength(1);
   });
 
   it('names the product when it ran out of stock while checking out', async () => {

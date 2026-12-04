@@ -53,6 +53,16 @@ describe('toListItem', () => {
     ).toMatchObject({ stockStatus: 'backorder', available: true, unavailableReason: null });
   });
 
+  it('says whether the product can be ordered beyond its stock, also while units remain', () => {
+    expect(
+      toListItem(product({ inStock: 3, allowSellingWhenOutOfStock: true }), 'GBP', 20),
+    ).toMatchObject({
+      stockStatus: 'low_stock',
+      allowSellingWhenOutOfStock: true,
+    });
+    expect(toListItem(product(), 'GBP', 20).allowSellingWhenOutOfStock).toBe(false);
+  });
+
   it('never shows negative stock', () => {
     expect(
       toListItem(product({ inStock: -3, allowSellingWhenOutOfStock: true }), 'GBP', 20).inStock,

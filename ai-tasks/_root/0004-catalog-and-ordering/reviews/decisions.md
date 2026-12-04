@@ -11,7 +11,7 @@ Why: one hash column is all the spec's token needs. `bigint` keeps a large cart 
 By: develop
 
 ### D-3 Coupon tables, expiry as a timestamp
-Chosen: `coupons` (code stored upper case, percentage 1 to 100, `category`, `expires_at`, `max_redemptions`), `customer_coupons`, `coupon_redemptions` (one per order, `reserved | consumed | released`). `reserved` and `consumed` count against the maximum. Expiry is judged by the database clock. The brief's `expired: boolean` becomes `expires_at`, so admins can expire a coupon in spec 7 by setting it to now. The seed assigns coupons to the seed customers through `findCustomerIdsByEmail`, wired in `src/cli/seeds.ts`; `OLD25` expired in 2020. New script `pnpm db:seed:coupons`.
+Chosen: `coupons` (code stored upper case, percentage 1 to 100, `category`, `expires_at`, `max_redemptions`), `customer_coupons`, `coupon_redemptions` (one per order, `reserved | consumed | released`). `reserved` and `consumed` count against the maximum. Expiry is judged by the database clock. The brief's `expired: boolean` becomes `expires_at`, so admins can expire a coupon in spec 7 by setting it to now. The seed assigns coupons to the seed customers through `findCustomerIdsByEmail`, wired in `src/cli/seeds.ts`; `OLD25` expired in 2020. New script `pnpm db:seed:coupons`. Reseeding never overwrites an existing coupon's fields (the conflict update is a no op), so a coupon edited by an admin keeps its edits, like settings and templates (r1 review).
 Alternative: keep a boolean `expired`.
 Why: matches `docs/initial-decisions.md` ("expiry"), and a timestamp needs no job to flip a flag.
 By: develop
@@ -29,7 +29,7 @@ Why: the customer confirmed a price with the discount. Placing a different price
 By: develop
 
 ### D-6 Endpoints and payloads
-Chosen: `GET /api/products?country=GB|IE`, `POST /api/checkout/customer` (email lookup), `POST /api/orders/quote`, `POST /api/orders` (201 with the order and the private token), `GET /api/orders` (My orders, latest 50 with `hasMore`), `GET /api/orders/:id`. A logged in customer's session decides everything; a guest sends an email, or only a `country` for a price preview with no coupon, which the cart page uses so every price shown comes from the server. Stock and price problems are 409 `OUT_OF_STOCK` and 422 `PRICE_UNAVAILABLE`, both naming the product; a changed quote is 409 `QUOTE_CHANGED` carrying the fresh quote. A guest or admin session on the product list is treated as a guest. An admin cannot quote with an email or place an order (403); an admin can use the country preview.
+Chosen: `GET /api/products?country=GB|IE`, `POST /api/checkout/customer` (email lookup), `POST /api/orders/quote`, `POST /api/orders` (201 with the order and the private token), `GET /api/orders` (My orders, latest 50 with `hasMore`), `GET /api/orders/:id`. A logged in customer's session decides everything; a guest sends an email, or only a `country` for a price preview with no coupon, which the cart page uses so every price shown comes from the server. Stock and price problems are 409 `OUT_OF_STOCK` and 422 `PRICE_UNAVAILABLE`, both naming the product; a changed quote is 409 `QUOTE_CHANGED` carrying the fresh quote. A guest or admin session on the product list is treated as a guest. An admin cannot quote with an email or place an order (403); an admin can use the country preview. A logged in customer's order always stores that customer's own email; an `email` in the body is ignored (r1 review).
 Alternative: a separate preview endpoint; quote only after the email step.
 Why: one endpoint with three ways to identify the shopper keeps the web code small, and the cart total needs no client arithmetic.
 By: develop
@@ -43,7 +43,7 @@ By: develop
 ### D-8 Rate limits of the guest checkout
 Chosen: email lookup 10 per IP per minute (AC-4). A guest quote (60 a minute) and a guest order (20 a minute) also name an email, so each also charges the strict lookup budget when the email turns out to be unknown. Unknown email attempts are audited as `customer.lookup_failed` (failure, anonymous, IP and step, never the address).
 Alternative: only limit the lookup endpoint.
-Why: otherwise quote and order would be an unlimited way to ask "is this email a customer?". A known email can still be probed 60 times a minute through quote; accepted, since the brief requires email only checkout.
+Why: otherwise quote and order would be an unlimited way to ask "is this email a customer?". A known email can still be probed 60 times a minute through quote; accepted, since the brief requires email only checkout. The same quote with a coupon code also answers whether that customer holds the coupon (200 or `COUPON_NOT_ASSIGNED`); accepted for the same reason: whoever knows the email can already place an order with that coupon, and refusing "not assigned" differently would only hide it from the quote, not from the order. The lookup itself never reveals coupons (AC-4). (r1 review, by develop)
 By: develop
 
 ### D-9 Locking, order of work and the settings read
@@ -59,7 +59,7 @@ Why: AC-8 lists exactly these fields. Sorting makes cart order irrelevant. A cha
 By: develop
 
 ### D-11 Catalog list shape and stock wording
-Chosen: the list returns one item per product with `unitPriceMinor` (VAT inclusive, half up, `null` when not sold in that currency), `stockStatus` (`in_stock`, `low_stock` at 5 or fewer, `out_of_stock`, `backorder`), `inStock` (never below zero), `available` and the reason. It also returns the currency, country, VAT rate and `maxQuantityPerLine`. The cart limit for a product is the per line setting and, unless it can be sold out of stock, its units in stock.
+Chosen: the list returns one item per product with `unitPriceMinor` (VAT inclusive, half up, `null` when not sold in that currency), `stockStatus` (`in_stock`, `low_stock` at 5 or fewer, `out_of_stock`, `backorder`), `inStock` (never below zero), `available` and the reason. It also returns the currency, country, VAT rate and `maxQuantityPerLine`. The cart limit for a product is the per line setting and, unless it can be sold out of stock, its units in stock. "Can be sold out of stock" is the list item's `allowSellingWhenOutOfStock` boolean, not the `backorder` status (which only shows at zero units), so a product with 3 units left that allows overselling is capped by the per line setting only (r1 review).
 Alternative: expose raw price lists and let the client compute.
 Why: AC-1 wants the VAT inclusive price rounded half up on the server, and the constraint forbids pricing in the browser.
 By: develop
@@ -99,6 +99,12 @@ Chosen: `CatalogModule` stays a plain data module (service, repository). The `GE
 Alternative: put the controller in `CatalogModule`.
 Why: the existing transactions test loads `CatalogModule` without Redis, and the controller needs the auth guard (which needs Redis through security). Splitting keeps that test unchanged, the same way `jobs/` submodules are split.
 By: develop
+
+### D-18 VAT rates have at most two decimals
+Chosen: the `vatRates` setting accepts a rate only when it has at most two decimals (`12.5`, `12.35` yes, `12.345` no). The order column `vat_rate_percent` is `numeric(5,2)` and `vatOf` works in hundredths, so the setting, the arithmetic and the stored snapshot now agree.
+Alternative: widen the column to more decimals.
+Why: a stored rate that differs from the rate the VAT was computed with would break the snapshot rule for receipts and refunds; two decimals is more than any real VAT rate needs.
+By: develop (r1 review)
 
 ## ASSUMED (chosen in place of asking; each can be reversed)
 

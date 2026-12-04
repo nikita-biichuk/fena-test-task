@@ -25,6 +25,7 @@ export function toListItem(
     category: product.category,
     stockStatus: stockStatusOf(product),
     inStock: Math.max(0, product.inStock),
+    allowSellingWhenOutOfStock: product.allowSellingWhenOutOfStock,
     unitPriceMinor: net === null ? null : addVat(net, vatRatePercent),
     available: unavailableReason === null,
     unavailableReason,

@@ -23,6 +23,8 @@ export const productListItemSchema = z.object({
   stockStatus: z.enum(STOCK_STATUSES),
   /** Units left, never below zero. */
   inStock: z.number().int().min(0),
+  /** True when the product can be ordered beyond its stock, so stock does not cap the cart. */
+  allowSellingWhenOutOfStock: z.boolean(),
   /** Unit price including VAT in minor units, rounded half up. `null` when not sold in this currency. */
   unitPriceMinor: z.number().int().min(0).nullable(),
   available: z.boolean(),

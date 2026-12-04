@@ -74,6 +74,9 @@ export class ShopperService {
     input: { email?: string | undefined; country?: Country | undefined },
     origin: RequestOrigin,
   ): Promise<QuoteShopper> {
+    if (principal?.kind === 'admin' && input.email) {
+      throw new ForbiddenError('Admins cannot quote for a customer.');
+    }
     const customerPrincipal = principal?.kind === 'customer' ? principal : undefined;
     if (customerPrincipal || input.email) {
       const customer = await this.customerForOrder(customerPrincipal, input.email, origin, 'quote');

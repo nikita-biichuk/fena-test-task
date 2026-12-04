@@ -27,6 +27,15 @@ describe('settings contract', () => {
     }
   });
 
+  it('accepts a VAT rate of at most two decimals and refuses more, so it fits numeric(5,2)', () => {
+    const vat = (rate: number) => settingSchemas.vatRates.safeParse({ GB: rate, IE: 23 }).success;
+    expect(vat(12.5)).toBe(true);
+    expect(vat(12.35)).toBe(true);
+    expect(vat(0)).toBe(true);
+    expect(vat(12.345)).toBe(false);
+    expect(vat(20.001)).toBe(false);
+  });
+
   it('matches the documented defaults', () => {
     expect(SETTING_DEFAULTS).toEqual({
       orderExpiryMinutes: 10,

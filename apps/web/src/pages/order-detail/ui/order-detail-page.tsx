@@ -90,7 +90,8 @@ export function OrderDetailPage() {
                 Order {orderReference(data.id)}
               </h1>
               <p className="text-sm text-muted-foreground">
-                Placed {formatDateTime(data.createdAt)} for {data.email}
+                Placed {formatDateTime(data.createdAt)} for{' '}
+                <span className="break-all">{data.email}</span>
               </p>
             </div>
             <OrderStatusBadge status={data.status} />

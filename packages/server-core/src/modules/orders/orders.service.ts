@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import {
-  normalizeEmail,
   priceIn,
   type Order,
   type OrderItemInput,
@@ -131,7 +130,8 @@ export class OrdersService {
       const order = await this.repository.insertOrder(
         {
           customerId: customer.id,
-          customerEmail: normalizeEmail(request.email ?? customer.email),
+          // The customer's own address, never one from the body: a session order ignores the body email.
+          customerEmail: customer.email,
           currency: quote.currency,
           deliveryCountry: quote.country,
           vatRatePercent: String(quote.vatRatePercent),

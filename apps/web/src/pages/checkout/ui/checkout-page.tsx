@@ -2,18 +2,16 @@ import { useState } from 'react';
 import { InfoIcon, Loader2Icon, TriangleAlertIcon, UserRoundCheckIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { NavLink, useNavigate } from 'react-router';
-import {
-  COUPON_ERROR_CODES,
-  type CustomerLookupResponse,
-  type QuoteRequest,
-} from '@fena-test-task/shared';
+import type { CustomerLookupResponse } from '@fena-test-task/shared';
 import { useCart } from '@/entities/cart';
 import {
+  COUPON_ERROR_CODES,
   orderQueries,
   PriceBreakdown,
   PriceLines,
   quoteSchema,
   type CouponErrorCode,
+  type QuoteRequest,
 } from '@/entities/order';
 import { useSessionUser, useShopper } from '@/entities/session';
 import { ApiError, isApiError } from '@/shared/api';
@@ -87,8 +85,11 @@ export function CheckoutPage() {
     );
   }
 
-  const regionChanged =
+  const countryChanged =
     identity !== null && !isCustomer && identity.deliveryCountry !== shopper.country;
+  const currencyChanged =
+    identity !== null && !isCustomer && identity.orderCurrency !== shopper.currency;
+  const regionChanged = countryChanged || currencyChanged;
   const customerName = session.user?.kind === 'customer' ? session.user.name : null;
 
   function tryCoupon(code: string) {
@@ -120,6 +121,11 @@ export function CheckoutPage() {
           if (fresh?.success) {
             queryClient.setQueryData(orderQueries.quote(request).queryKey, fresh.data);
             setChangedNotice(true);
+            place.reset();
+          } else if (couponCode && isCouponError(error)) {
+            // The coupon stopped working: drop it, so the quote below shows the price without it.
+            setCouponError(checkoutErrorMessage(error));
+            setCouponCode(null);
             place.reset();
           }
         },
@@ -203,8 +209,8 @@ export function CheckoutPage() {
               <InfoIcon aria-hidden="true" />
               <AlertTitle>These prices are for your account</AlertTitle>
               <AlertDescription>
-                You were browsing prices for {COUNTRY_LABELS[shopper.country]}. Your account pays in{' '}
-                {identity.orderCurrency} and is delivered to{' '}
+                You were browsing prices in {shopper.currency} for {COUNTRY_LABELS[shopper.country]}
+                . Your account pays in {identity.orderCurrency} and is delivered to{' '}
                 {COUNTRY_LABELS[identity.deliveryCountry]}, so the prices below are worked out again
                 for you and can differ.
               </AlertDescription>

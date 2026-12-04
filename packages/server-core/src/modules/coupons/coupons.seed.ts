@@ -83,12 +83,8 @@ export async function seedCoupons(
       })
       .onConflictDoUpdate({
         target: coupons.code,
-        set: {
-          discountPercentage: coupon.discountPercentage,
-          category: coupon.category,
-          expiresAt: coupon.expiresAt,
-          maxRedemptions: coupon.maxRedemptions,
-        },
+        // A no op update, so `returning` gives the ID and an admin's later edits survive a reseed.
+        set: { code: coupon.code },
       })
       .returning({ id: coupons.id });
     const couponId = (row as { id: string }).id;

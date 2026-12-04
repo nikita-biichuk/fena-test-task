@@ -535,6 +535,14 @@ describe('catalog and ordering', () => {
       const adminCookie = await sessionCookie('admin', admin.id);
       const items = [{ productId: product.id, quantity: 1 }];
       await http().post('/api/orders/quote').set('Cookie', adminCookie).send({ items }).expect(400);
+      // D-6: an admin cannot quote for a customer by email (the customer's prices stay private).
+      const forbidden = await http()
+        .post('/api/orders/quote')
+        .set('Cookie', adminCookie)
+        .set('X-Forwarded-For', freshIp())
+        .send({ email: customer.email, items })
+        .expect(403);
+      expect(problem(forbidden).code).toBe('FORBIDDEN');
       await http()
         .post('/api/orders/quote')
         .set('Cookie', adminCookie)
@@ -719,6 +727,27 @@ describe('catalog and ordering', () => {
       });
     });
 
+    it('stores the customer email on a session order, whatever email the body carries', async () => {
+      const customer = await newCustomer('GB');
+      const product = await newProduct();
+      const cookie = await sessionCookie('customer', customer.id);
+      const items = [{ productId: product.id, quantity: 1 }];
+      const quote = quoteSchema.parse(
+        (await http().post('/api/orders/quote').set('Cookie', cookie).send({ items }).expect(200))
+          .body,
+      );
+      const response = await http()
+        .post('/api/orders')
+        .set('Cookie', cookie)
+        .send({ items, fingerprint: quote.fingerprint, email: 'someone.else@example.com' })
+        .expect(201);
+      expect(response.body.order.email).toBe(customer.email);
+      const [row] = await query('select customer_email from orders where id = $1', [
+        response.body.order.id,
+      ]);
+      expect(row.customer_email).toBe(customer.email);
+    });
+
     it('needs an email for a guest, rejects an unknown one, and refuses an admin', async () => {
       const product = await newProduct();
       const items = [{ productId: product.id, quantity: 1 }];
@@ -822,7 +851,7 @@ describe('catalog and ordering', () => {
       ).toBe(0);
     });
 
-    it('is all or nothing: a later line out of stock undoes the earlier reservation and the coupon', async () => {
+    it('refuses before writing anything when a later line is out of stock, and keeps the coupon', async () => {
       const customer = await newCustomer('GB');
       const plenty = await newProduct({ inStock: 10 });
       const scarce = await newProduct({ inStock: 1 });
@@ -844,13 +873,65 @@ describe('catalog and ordering', () => {
       expect(response.body.productName).toBe(scarce.name);
       expect(await stockOf(plenty.id)).toBe(10);
       expect(await stockOf(scarce.id)).toBe(1);
-      expect(await count('select count(*) n from coupon_redemptions')).toBe(
+      expect(
         await count(
-          `select count(*) n from coupon_redemptions where status in ('reserved','consumed','released')`,
+          `select count(*) n from coupon_redemptions r join coupons c on c.id = r.coupon_id where c.code = $1`,
+          [code],
         ),
-      );
+      ).toBe(0);
       const items = [{ productId: plenty.id, quantity: 1 }];
       await placed(customer, items, code); // the coupon is still free
+    });
+
+    it('rolls back stock, order, lines and the coupon when a step after the reservation fails', async () => {
+      const customer = await newCustomer('GB');
+      const first = await newProduct({ inStock: 10 });
+      const second = await newProduct({ inStock: 4 });
+      const code = await newCoupon({ max: 1, for: [customer] });
+      const items = [
+        { productId: first.id, quantity: 2 },
+        { productId: second.id, quantity: 3 },
+      ];
+      const quote = quoteSchema.parse((await quoteAs(customer, items, code).expect(200)).body);
+      // The redemption is the last write of the transaction: stock, order and lines are already in.
+      const [coupon] = await query('select id from coupons where code = $1', [code]);
+      await query(
+        `create function fail_redemption() returns trigger language plpgsql
+         as $$ begin raise exception 'redemption write failed on purpose'; end $$`,
+      );
+      await query(
+        `create trigger fail_redemption before insert on coupon_redemptions
+         for each row when (new.coupon_id = '${coupon.id}') execute function fail_redemption()`,
+      );
+      try {
+        await http()
+          .post('/api/orders')
+          .set('X-Forwarded-For', freshIp())
+          .send({
+            email: customer.email,
+            items,
+            couponCode: code,
+            fingerprint: quote.fingerprint,
+          })
+          .expect(500);
+      } finally {
+        await query('drop trigger fail_redemption on coupon_redemptions');
+        await query('drop function fail_redemption()');
+      }
+      expect(await stockOf(first.id)).toBe(10);
+      expect(await stockOf(second.id)).toBe(4);
+      expect(
+        await count('select count(*) n from orders where customer_id = $1', [customer.id]),
+      ).toBe(0);
+      expect(
+        await count(`select count(*) n from order_lines where product_id = any($1)`, [
+          [first.id, second.id],
+        ]),
+      ).toBe(0);
+      // Nothing was left half done: the same cart and coupon place fine afterwards.
+      await placed(customer, items, code);
+      expect(await stockOf(first.id)).toBe(8);
+      expect(await stockOf(second.id)).toBe(1);
     });
   });
 
