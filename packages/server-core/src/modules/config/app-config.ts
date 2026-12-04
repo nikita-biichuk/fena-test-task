@@ -22,6 +22,8 @@ export class AppConfig {
   readonly workerQueues: readonly ConsumerQueue[];
   /** Express `trust proxy` value, so `req.ip` is the client and not the load balancer. */
   readonly trustProxy: boolean | number | string;
+  /** Prints each login link to the log as well as emailing it. Local development only. */
+  readonly authLogMagicLinks: boolean;
 
   constructor(values: {
     nodeEnv: 'development' | 'test' | 'production';
@@ -33,6 +35,7 @@ export class AppConfig {
     webOrigins: readonly string[];
     workerQueues: readonly ConsumerQueue[];
     trustProxy: boolean | number | string;
+    authLogMagicLinks: boolean;
   }) {
     this.nodeEnv = values.nodeEnv;
     this.port = values.port;
@@ -43,6 +46,7 @@ export class AppConfig {
     this.webOrigins = values.webOrigins;
     this.workerQueues = values.workerQueues;
     this.trustProxy = values.trustProxy;
+    this.authLogMagicLinks = values.authLogMagicLinks;
   }
 
   /** True when `NODE_ENV=production`: JSON logs, no pretty printing. */
@@ -66,6 +70,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     webOrigins: values.WEB_ORIGIN,
     workerQueues: values.WORKER_QUEUES,
     trustProxy: values.TRUST_PROXY,
+    authLogMagicLinks: values.AUTH_LOG_MAGIC_LINKS,
   });
 }
 

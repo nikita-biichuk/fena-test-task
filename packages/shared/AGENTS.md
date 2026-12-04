@@ -2,7 +2,7 @@
 
 ## Overview
 
-Code that the backend and the web app both use: zod 4 schemas and their inferred types: problem details and error codes, audit categories and typed actions, settings with their bounds, email types with their variables and default templates, queue names, customers and products. Money and VAT helpers arrive with spec 4. One entry point, `src/index.ts`, consumed as TypeScript source.
+Code that the backend and the web app both use: zod 4 schemas and their inferred types: problem details and error codes, audit categories and typed actions, settings with their bounds, email types with their variables and default templates, queue names, customers and products, and the auth contracts (login link request, session user, `isSafeRedirectPath`). Money and VAT helpers arrive with spec 4. One entry point, `src/index.ts`, consumed as TypeScript source.
 
 ## Commands
 
@@ -23,5 +23,6 @@ pnpm --filter @fena-test-task/shared typecheck
 
 - `ai-tasks/_root/0001-scaffold/spec.md`
 - `ai-tasks/_root/0002-infrastructure/spec.md`
+- `ai-tasks/_root/0003-auth/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

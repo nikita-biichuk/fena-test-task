@@ -32,6 +32,7 @@ export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
 export const AUDIT_TARGET_TYPES = [
   'order',
   'customer',
+  'admin',
   'product',
   'coupon',
   'refund',
@@ -49,6 +50,10 @@ export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
  * stays typed and the category can never disagree with the action.
  */
 export const AUDIT_ACTION_CATEGORY = {
+  'auth.login_link_requested': 'auth',
+  'auth.login_succeeded': 'auth',
+  'auth.login_failed': 'auth',
+  'auth.logout': 'auth',
   'system.setting_updated': 'system',
   'notification.email_sent': 'notification',
   'notification.email_failed': 'notification',

@@ -6,18 +6,18 @@ Every backend module lives here. `apps/api` and `apps/worker` are thin shells th
 
 ## Key files
 
-| File                         | Owns                                                                                                                  |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`               | public entry: root modules, `configureApi`, `runMain`, `AppConfig`, shutdown                                          |
-| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                                                                    |
-| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules                                      |
-| `src/bootstrap.ts`           | `configureApi` (prefix, Helmet, CORS, body limit, logger), `runMain` (exit 1)                                         |
-| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                                                             |
-| `src/modules/`               | config, logging, database, redis, errors, security, health, queue, audit, settings, notifications, customers, catalog |
-| `drizzle/`                   | generated SQL migrations (committed) and `drizzle.config.ts` beside it                                                |
-| `src/cli/`                   | `db:migrate`, `db:seed`, `db:reset`, `email:test`, run with `tsx`, Nest free                                          |
-| `src/testing/`               | Testcontainers global setup, per file test environment, app and Mailpit helpers                                       |
-| `src/integration/`           | tests that span modules (HTTP, transactions, email pipeline, scripts)                                                 |
+| File                         | Owns                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`               | public entry: root modules, `configureApi`, `runMain`, `AppConfig`, shutdown                                                        |
+| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                                                                                  |
+| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules                                                    |
+| `src/bootstrap.ts`           | `configureApi` (prefix, Helmet, CORS, body limit, logger), `runMain` (exit 1)                                                       |
+| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                                                                           |
+| `src/modules/`               | config, logging, database, redis, errors, security, health, queue, audit, settings, notifications, customers, catalog, admins, auth |
+| `drizzle/`                   | generated SQL migrations (committed) and `drizzle.config.ts` beside it                                                              |
+| `src/cli/`                   | `db:migrate`, `db:seed`, `db:reset`, `email:test`, run with `tsx`, Nest free                                                        |
+| `src/testing/`               | Testcontainers global setup, per file test environment, app and Mailpit helpers                                                     |
+| `src/integration/`           | tests that span modules (HTTP, transactions, email pipeline, scripts)                                                               |
 
 ## Commands
 
@@ -53,6 +53,8 @@ src/modules/<name>/
 - Email: add a type in `@fena-test-task/shared` (`EMAIL_TEMPLATE_DEFINITIONS`), then a seed inserts its template. Rendered once on first attempt, stored on the outbox row, retries resend that content.
 - Settings are read through `SettingsService` (5 s cache), never straight from the table. Errors: throw `DomainError` subclasses from the errors module; the one filter formats them.
 - Logs: use the Nest `Logger`; the request ID reaches every line, audit row and job automatically. Never log emails, tokens or cookies.
+- Auth: another module protects its routes by importing `AuthModule` and using `@UseGuards(CustomerGuard)` or `@UseGuards(AdminGuard)` with `@CurrentPrincipal()` (an admin on a customer route is 403, a customer on an admin route is 403, no session is 401). Read a customer's record through `assertOwnedBy(record, principal)`, which answers 404 for another customer's. Login tokens and session IDs are stored as SHA-256 hashes only; `email_outbox` rows drop the link of a `secret` template variable once sent. `AUTH_LOG_MAGIC_LINKS=true` also logs login links (local only).
+- Rate limits that depend on a value in the body (an email) use `RateLimiter.consume` from the security module (Redis, fixed window, 429 with `Retry-After`); plain per route limits use `@Throttle`.
 - Domain events and names follow the business language in `docs/initial-decisions.md` (`OrderPlaced`, `RefundRequested`).
 
 ## Gotchas
@@ -60,6 +62,7 @@ src/modules/<name>/
 - A new runtime dependency here must also be added to `apps/api` and `apps/worker` (`tools/lint-tests/src/dependency-parity.test.ts` fails otherwise), because the compiled code resolves packages from each app's `node_modules`.
 - Tests use the SWC transform from `scripts/swc-options.mjs`; without it Nest DI by class type silently breaks.
 - `src/cli/` runs under `tsx`, which drops decorator metadata, so scripts must not use Nest DI: they take a plain `Database` (see the seed functions and `enqueueEmail`). `src/cli`, `src/testing` and `src/integration` are not compiled into the apps.
+- Nest keeps one logger per process, so a test file that checks log output runs a single app (or gives every extra app the same `LOG_DESTINATION` override); a file with a different log setup needs its own file (see `auth-log-links.int.test.ts`).
 - Integration tests share one Postgres, Redis and Mailpit container set per run. Each file gets its own database (copied from a migrated template) and Redis database number through `createTestEnvironment`, so a file must call its `cleanup`. A new migration is picked up automatically.
 
 ## Agent skills
@@ -74,5 +77,6 @@ MCP servers: Redis (recommended), Postgres (recommended).
 
 - `ai-tasks/_root/0001-scaffold/spec.md`
 - `ai-tasks/_root/0002-infrastructure/spec.md`
+- `ai-tasks/_root/0003-auth/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

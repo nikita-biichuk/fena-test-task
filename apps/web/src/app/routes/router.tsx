@@ -1,30 +1,52 @@
-import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router';
+import type { QueryClient } from '@tanstack/react-query';
+import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router';
+import { AccountInfoPage } from '@/pages/account';
 import { AdminPage } from '@/pages/admin';
+import { LoginPage, LoginVerifyPage } from '@/pages/login';
 import { NotFoundPage } from '@/pages/not-found';
 import { StorefrontPage } from '@/pages/storefront';
 import { routePaths } from '@/shared/config';
 import { AdminLayout } from '@/widgets/admin-layout';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
+import { requireSession } from './require-session';
 
-const routes: RouteObject[] = [
-  {
-    element: <StorefrontLayout />,
-    children: [
-      { index: true, element: <StorefrontPage /> },
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-  {
-    path: routePaths.admin,
-    element: <AdminLayout />,
-    children: [
-      { index: true, element: <AdminPage /> },
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-];
+function createRoutes(queryClient: QueryClient): RouteObject[] {
+  return [
+    // Login pages stand alone: no shop header, no admin sidebar.
+    { path: routePaths.login, element: <LoginPage kind="customer" /> },
+    { path: routePaths.loginVerify, element: <LoginVerifyPage kind="customer" /> },
+    { path: routePaths.adminLogin, element: <LoginPage kind="admin" /> },
+    { path: routePaths.adminLoginVerify, element: <LoginVerifyPage kind="admin" /> },
+    {
+      element: <StorefrontLayout />,
+      children: [
+        { index: true, element: <StorefrontPage /> },
+        {
+          path: routePaths.account,
+          loader: requireSession(queryClient, 'customer'),
+          children: [
+            { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
+            { path: 'info', element: <AccountInfoPage /> },
+            { path: '*', element: <NotFoundPage /> },
+          ],
+        },
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+    {
+      path: routePaths.admin,
+      loader: requireSession(queryClient, 'admin'),
+      element: <AdminLayout />,
+      children: [
+        { index: true, element: <AdminPage /> },
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+  ];
+}
 
-export const createAppRouter = () => createBrowserRouter(routes);
+export const createAppRouter = (queryClient: QueryClient) =>
+  createBrowserRouter(createRoutes(queryClient));
 
-export const createTestRouter = (initialEntries: string[]) =>
-  createMemoryRouter(routes, { initialEntries });
+export const createTestRouter = (queryClient: QueryClient, initialEntries: string[]) =>
+  createMemoryRouter(createRoutes(queryClient), { initialEntries });

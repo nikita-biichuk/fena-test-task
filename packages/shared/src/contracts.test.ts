@@ -9,6 +9,9 @@ import {
   auditMetadataSchema,
   emailTemplateSchemaFor,
   extractTemplateVariables,
+  isSafeRedirectPath,
+  loginLinkRequestSchema,
+  meResponseSchema,
   normalizeEmail,
   problemDetailsSchema,
   replaceTemplateVariables,
@@ -112,5 +115,52 @@ describe('problem details contract', () => {
     };
     expect(problemDetailsSchema.safeParse(problem).success).toBe(true);
     expect(problemDetailsSchema.safeParse({ ...problem, code: undefined }).success).toBe(false);
+  });
+});
+
+describe('auth contract', () => {
+  it('accepts only paths inside this site as a redirect target', () => {
+    for (const ok of ['/account', '/admin/orders?page=2', '/']) {
+      expect(isSafeRedirectPath(ok)).toBe(true);
+    }
+    for (const bad of [
+      '//evil.test',
+      '/\\evil.test',
+      'https://evil.test',
+      'account',
+      '/a\nb',
+      '',
+    ]) {
+      expect(isSafeRedirectPath(bad)).toBe(false);
+    }
+  });
+
+  it('trims and validates the email of a login link request and rejects an unsafe next', () => {
+    expect(loginLinkRequestSchema.parse({ email: '  Ada@Example.com ' }).email).toBe(
+      'Ada@Example.com',
+    );
+    expect(loginLinkRequestSchema.safeParse({ email: 'nope' }).success).toBe(false);
+    expect(
+      loginLinkRequestSchema.safeParse({ email: 'a@example.com', next: '//evil.test' }).success,
+    ).toBe(false);
+  });
+
+  it('tells a customer from an admin by their kind', () => {
+    expect(
+      meResponseSchema.parse({
+        user: { kind: 'admin', id: 'a', name: 'A', email: 'a@example.com' },
+      }).user?.kind,
+    ).toBe('admin');
+    expect(meResponseSchema.parse({ user: null }).user).toBeNull();
+    expect(
+      meResponseSchema.safeParse({
+        user: { kind: 'customer', id: 'a', name: 'A', email: 'a@example.com' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('marks the login link of the magic link email as a secret', () => {
+    const secret = EMAIL_TEMPLATE_DEFINITIONS.magic_link.variables.filter((v) => v.secret);
+    expect(secret.map((v) => v.name)).toEqual(['link']);
   });
 });

@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { Redis } from 'ioredis';
 import { REDIS_CLIENT } from '../redis';
 import { OriginGuard } from './origin.guard';
+import { RateLimiter } from './rate-limiter';
 import { RedisThrottlerStorage } from './redis-throttler.storage';
 
 // A generous default for every route. Endpoint specific limits come with their endpoints.
@@ -24,6 +25,8 @@ const DEFAULT_WINDOW_MS = 60_000;
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: OriginGuard },
+    RateLimiter,
   ],
+  exports: [RateLimiter],
 })
 export class SecurityModule {}

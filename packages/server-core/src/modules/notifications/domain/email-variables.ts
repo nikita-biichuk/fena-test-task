@@ -21,3 +21,10 @@ export function checkEmailVariables(
   }
   return problems;
 }
+
+/** Names of the variables of an email type that hold a secret, such as a one time login link. */
+export function secretVariableNames(type: EmailType): string[] {
+  return EMAIL_TEMPLATE_DEFINITIONS[type].variables
+    .filter((variable) => variable.secret === true)
+    .map((variable) => variable.name);
+}

@@ -77,6 +77,12 @@ const trustProxy = z
     return z.NEVER;
   });
 
+/** AUTH_LOG_MAGIC_LINKS: `true` also prints each login link to the API log. For local development. */
+const logMagicLinks = z
+  .enum(['true', 'false'], { error: 'must be true or false' })
+  .default('false')
+  .transform((value) => value === 'true');
+
 /** Every environment variable the backend reads. The single source of truth for env. */
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -90,4 +96,5 @@ export const envSchema = z.object({
   WEB_ORIGIN: webOrigins,
   WORKER_QUEUES: workerQueues,
   TRUST_PROXY: trustProxy,
+  AUTH_LOG_MAGIC_LINKS: logMagicLinks,
 });

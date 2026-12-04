@@ -82,6 +82,18 @@ export class UnprocessableError extends DomainError {
   }
 }
 
+/** 429: the caller sent too many requests. The response carries a `Retry-After` header. */
+export class RateLimitedError extends DomainError {
+  constructor(
+    message: string,
+    /** Whole seconds until the caller may try again. */
+    readonly retryAfterSeconds: number,
+    options?: DomainErrorOptions,
+  ) {
+    super(message, 429, 'RATE_LIMITED', options);
+  }
+}
+
 /** 503: a dependency such as Postgres or Redis is not answering. */
 export class DependencyUnavailableError extends DomainError {
   constructor(message: string, options?: DomainErrorOptions) {

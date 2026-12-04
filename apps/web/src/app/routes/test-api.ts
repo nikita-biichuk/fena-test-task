@@ -1,0 +1,92 @@
+import { vi } from 'vitest';
+import type { SessionUser } from '@fena-test-task/shared';
+
+/** A canned answer of the fake API: a status, a JSON body and optional headers. */
+export interface FakeResponse {
+  status?: number;
+  body?: unknown;
+  headers?: Record<string, string>;
+  /** The request fails before any answer, like a dropped connection. */
+  networkError?: boolean;
+}
+
+/** One request the web app made to the fake API. */
+export interface RecordedRequest {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+type Handler = FakeResponse | ((request: RecordedRequest) => FakeResponse);
+
+/**
+ * Replaces `fetch` with a fake API for a test. `routes` maps `"METHOD /path"` (without `/api`) to
+ * an answer. The logged in user is what `GET /auth/me` returns. Returns the list of requests made.
+ */
+export function mockApi(
+  options: { user?: SessionUser | null; routes?: Record<string, Handler> } = {},
+): RecordedRequest[] {
+  const requests: RecordedRequest[] = [];
+  const state = { user: options.user ?? null };
+  const routes: Record<string, Handler> = {
+    'GET /auth/me': () => ({ body: { user: state.user } }),
+    'DELETE /auth/session': () => {
+      state.user = null;
+      return { status: 204 };
+    },
+    ...options.routes,
+  };
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string, init?: RequestInit) => {
+      const request: RecordedRequest = {
+        method: init?.method ?? 'GET',
+        path: input.replace(/^\/api/, ''),
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      };
+      requests.push(request);
+      const handler = routes[`${request.method} ${request.path}`];
+      if (!handler)
+        return Promise.reject(new Error(`Unexpected request ${request.method} ${request.path}`));
+      const answer = typeof handler === 'function' ? handler(request) : handler;
+      if (answer.networkError) return Promise.reject(new TypeError('Failed to fetch'));
+      const status = answer.status ?? 200;
+      const isProblem = status >= 400;
+      return Promise.resolve(
+        new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), {
+          status,
+          headers: {
+            'Content-Type': isProblem ? 'application/problem+json' : 'application/json',
+            ...answer.headers,
+          },
+        }),
+      );
+    }),
+  );
+  return requests;
+}
+
+/** A problem details body as the API sends it. */
+export function problem(status: number, code: string, detail: string) {
+  return {
+    status,
+    body: { type: `urn:fena:problem:${code.toLowerCase()}`, title: 'Error', status, detail, code },
+  };
+}
+
+export const CUSTOMER: SessionUser = {
+  kind: 'customer',
+  id: 'c1',
+  name: 'Grace Thompson',
+  email: 'seed-customer-gb@example.com',
+  deliveryCountry: 'GB',
+  orderCurrency: 'GBP',
+};
+
+export const ADMIN: SessionUser = {
+  kind: 'admin',
+  id: 'a1',
+  name: 'Seed Admin',
+  email: 'seed-admin@example.com',
+};

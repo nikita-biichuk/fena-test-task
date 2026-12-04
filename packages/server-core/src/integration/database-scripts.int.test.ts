@@ -23,6 +23,7 @@ describe('database scripts', () => {
     (await pool.query(`select count(*)::int as n from ${table}`)).rows[0].n;
 
   const counts = async () => ({
+    admins: await count('admins'),
     customers: await count('customers'),
     products: await count('products'),
     settings: await count('settings'),
@@ -58,11 +59,14 @@ describe('database scripts', () => {
       `select table_name from information_schema.tables where table_schema = 'public' order by 1`,
     );
     expect(tables.rows.map((row) => row.table_name)).toEqual([
+      'admins',
       'audit_logs',
       'customers',
       'email_outbox',
       'email_templates',
+      'login_tokens',
       'products',
+      'sessions',
       'settings',
     ]);
   });
@@ -70,7 +74,13 @@ describe('database scripts', () => {
   it('seeds, and a second seed leaves every table count unchanged', async () => {
     await script('seed');
     const first = await counts();
-    expect(first).toMatchObject({ customers: 2, products: 8, settings: 5, email_templates: 5 });
+    expect(first).toMatchObject({
+      admins: 1,
+      customers: 2,
+      products: 8,
+      settings: 5,
+      email_templates: 5,
+    });
 
     await script('seed');
     expect(await counts()).toEqual(first);
@@ -96,6 +106,11 @@ describe('database scripts', () => {
         abandoned_orders_count: 0,
       },
     ]);
+  });
+
+  it('seeds the first admin', async () => {
+    const result = await pool.query(`select email, name from admins`);
+    expect(result.rows).toEqual([{ email: 'seed-admin@example.com', name: 'Seed Admin' }]);
   });
 
   it('seeds products that cover every business rule', async () => {
@@ -169,6 +184,7 @@ describe('database scripts', () => {
     await script('reset');
 
     expect(await counts()).toEqual({
+      admins: 1,
       customers: 2,
       products: 8,
       settings: 5,
