@@ -1,18 +1,14 @@
 import { z } from 'zod';
-import { pageInfoShape, pagingQueryShape } from './admin';
+import {
+  SORT_DIRECTIONS,
+  adminPersonSchema,
+  pageInfoShape,
+  pagingQueryShape,
+  searchText,
+} from './admin';
 import { COUNTRIES, CURRENCIES } from './customer';
 import { COUPON_REDEMPTION_STATUSES } from './order';
 import { PRODUCT_CATEGORIES } from './product';
-
-/** A search box value: trimmed, and an empty one means no search. */
-const searchText = z
-  .string()
-  .trim()
-  .max(100)
-  .transform((value) => (value === '' ? undefined : value))
-  .optional();
-
-const person = z.object({ id: z.string(), name: z.string(), email: z.string() });
 
 // ---------------------------------------------------------------------------------------------
 // Customers
@@ -122,7 +118,7 @@ export const adminProductListQuerySchema = z.object({
   stock: z.enum(['out']).optional(),
   sort: z.enum(ADMIN_PRODUCT_SORTS).default('name'),
   ...pagingQueryShape,
-  dir: z.enum(['asc', 'desc']).default('asc'),
+  dir: z.enum(SORT_DIRECTIONS).default('asc'),
 });
 
 /** Type of the products query, after defaults. */
@@ -286,7 +282,7 @@ export type AssignCouponRequest = z.infer<typeof assignCouponRequestSchema>;
 /** One use of a coupon, with who and which order. */
 export const adminCouponRedemptionSchema = z.object({
   id: z.string(),
-  customer: person.nullable(),
+  customer: adminPersonSchema.nullable(),
   orderId: z.string(),
   status: z.enum(COUPON_REDEMPTION_STATUSES),
   createdAt: z.iso.datetime(),
@@ -300,7 +296,7 @@ export type AdminCouponRedemption = z.infer<typeof adminCouponRedemptionSchema>;
 export const adminCouponDetailSchema = z.object({
   coupon: adminCouponSchema,
   /** The most recently assigned first. At most `COUPON_DETAIL_CUSTOMER_LIMIT` (`coupon.assignedCount` is the total). */
-  customers: z.array(person.extend({ assignedAt: z.iso.datetime() })),
+  customers: z.array(adminPersonSchema.extend({ assignedAt: z.iso.datetime() })),
   /** Newest first. At most `COUPON_DETAIL_REDEMPTION_LIMIT`. */
   redemptions: z.array(adminCouponRedemptionSchema),
 });

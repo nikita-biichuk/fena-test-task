@@ -1,4 +1,4 @@
-import { isApiError } from '@/shared/api';
+import { isApiError } from './api-error';
 
 /**
  * The field errors of a 400 from the server: a map from the dotted path of the field (such as

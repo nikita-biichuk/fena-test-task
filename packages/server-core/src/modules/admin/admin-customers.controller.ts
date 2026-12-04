@@ -8,6 +8,7 @@ import {
 } from '@fena-test-task/shared';
 import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
 import { AdminCustomersService } from './admin-customers.service';
+import { adminActor } from './admin-actor';
 
 class CustomerListQueryDto extends createZodDto(adminCustomerListQuerySchema) {}
 class UpdateCustomerDto extends createZodDto(updateCustomerRequestSchema) {}
@@ -43,6 +44,6 @@ export class AdminCustomersController {
     @Body() body: UpdateCustomerDto,
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminCustomerResponse> {
-    return { customer: await this.customers.update(id, body, { type: 'admin', id: principal.id }) };
+    return { customer: await this.customers.update(id, body, adminActor(principal)) };
   }
 }

@@ -53,37 +53,32 @@ export type SettingApplies = (typeof SETTING_APPLIES)[number];
 /** What the admin settings page says about each setting. The bounds themselves come from `settingSchemas`. */
 export const SETTING_META: Record<
   SettingKey,
-  { label: string; description: string; applies: SettingApplies; unit: string }
+  { label: string; description: string; applies: SettingApplies }
 > = {
   orderExpiryMinutes: {
     label: 'Order expiry',
     description: 'How long a customer has to pay a new order before it expires.',
     applies: 'frozen',
-    unit: 'minutes',
   },
   refundWindowDays: {
     label: 'Refund window',
     description: 'How many days after payment a customer may ask for a refund.',
     applies: 'live',
-    unit: 'days',
   },
   vatRates: {
     label: 'VAT rates',
     description: 'The VAT rate charged for each delivery country.',
     applies: 'frozen',
-    unit: '%',
   },
   maxQuantityPerLine: {
     label: 'Maximum quantity per line',
     description: 'The most units of one product a customer may order at once.',
     applies: 'live',
-    unit: 'units',
   },
   emailFailureRate: {
     label: 'Email failure rate (simulation)',
     description: 'The share of email sends that fail on purpose, from 0 (never) to 1 (always).',
     applies: 'live',
-    unit: 'ratio',
   },
 };
 
@@ -98,7 +93,10 @@ export interface SettingBounds {
  * The bounds of every number the settings page edits, keyed by the field it edits: a plain
  * setting key, or `vatRates.GB` and `vatRates.IE`. Read from `settingSchemas`, never repeated.
  */
-export const SETTING_BOUNDS: Record<string, SettingBounds> = {
+export const SETTING_BOUNDS: Record<
+  Exclude<SettingKey, 'vatRates'> | 'vatRates.GB' | 'vatRates.IE',
+  SettingBounds
+> = {
   orderExpiryMinutes: boundsOf(settingSchemas.orderExpiryMinutes),
   refundWindowDays: boundsOf(settingSchemas.refundWindowDays),
   'vatRates.GB': boundsOf(settingSchemas.vatRates.shape.GB),
@@ -136,13 +134,7 @@ export type AdminSettingEntry = z.infer<typeof adminSettingEntrySchema>;
 
 /** Answer of the admin settings read and change: every value, and when each was last changed. */
 export const adminSettingsResponseSchema = z.object({
-  settings: z.object({
-    orderExpiryMinutes: settingSchemas.orderExpiryMinutes,
-    refundWindowDays: settingSchemas.refundWindowDays,
-    vatRates: settingSchemas.vatRates,
-    maxQuantityPerLine: settingSchemas.maxQuantityPerLine,
-    emailFailureRate: settingSchemas.emailFailureRate,
-  }),
+  settings: z.object(settingSchemas),
   entries: z.array(adminSettingEntrySchema),
 });
 

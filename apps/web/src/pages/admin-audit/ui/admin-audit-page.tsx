@@ -16,7 +16,13 @@ import {
   auditActionLabel,
   type AdminAuditEntry,
 } from '@/entities/audit';
-import { AdminListView, AdminPageHeader, FilterField, ListFilters } from '@/widgets/admin-layout';
+import {
+  AdminListView,
+  AdminPageHeader,
+  DateRangeFilter,
+  FilterField,
+  ListFilters,
+} from '@/widgets/admin-layout';
 import { adminOrderPath } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
@@ -36,14 +42,7 @@ const column = createColumnHelper<AdminAuditEntry>();
  * edit, the reason of a failure). The server filters and pages.
  */
 export function AdminAuditPage() {
-  const list = useListParams<
-    (typeof AUDIT_LIST.sorts)[number],
-    (typeof AUDIT_LIST.filters)[number]
-  >({
-    ...AUDIT_LIST,
-    sorts: AUDIT_LIST.sorts,
-    filters: AUDIT_LIST.filters,
-  });
+  const list = useListParams(AUDIT_LIST);
   const audit = useQuery(adminAuditQueries.list(list.query));
 
   const columns = useMemo(
@@ -241,28 +240,13 @@ export function AdminAuditPage() {
             />
           )}
         </FilterField>
-        <FilterField label="From">
-          {(id) => (
-            <Input
-              id={id}
-              type="date"
-              value={values.from ?? ''}
-              max={values.to}
-              onChange={(event) => setFilter('from', event.target.value || undefined)}
-            />
-          )}
-        </FilterField>
-        <FilterField label="To">
-          {(id) => (
-            <Input
-              id={id}
-              type="date"
-              value={values.to ?? ''}
-              min={values.from}
-              onChange={(event) => setFilter('to', event.target.value || undefined)}
-            />
-          )}
-        </FilterField>
+        <DateRangeFilter
+          fromLabel="From"
+          toLabel="To"
+          from={values.from}
+          to={values.to}
+          setFilter={setFilter}
+        />
       </ListFilters>
 
       <AdminListView

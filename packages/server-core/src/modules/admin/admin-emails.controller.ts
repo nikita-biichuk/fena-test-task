@@ -10,6 +10,7 @@ import {
 import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
 import { NotFoundError } from '../errors';
 import { OutboxService, type OutboxEntry } from '../notifications';
+import { adminActor } from './admin-actor';
 
 class EmailListQueryDto extends createZodDto(adminEmailListQuerySchema) {}
 
@@ -47,7 +48,7 @@ export class AdminEmailsController {
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminEmailRetryResponse> {
     if (!isUuid(id)) throw new NotFoundError('Email not found.');
-    const email = await this.outbox.retry(id, { type: 'admin', id: principal.id });
+    const email = await this.outbox.retry(id, adminActor(principal));
     return { email: { id: email.id, status: email.status } };
   }
 }

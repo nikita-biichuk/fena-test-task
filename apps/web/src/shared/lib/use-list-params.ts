@@ -1,13 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-
-type Direction = 'asc' | 'desc';
+import { ADMIN_DEFAULT_PAGE_SIZE, type SortDirection } from '@fena-test-task/shared';
 
 interface ListParamsOptions<Sort extends string, Filter extends string> {
   /** The sort columns the server knows. */
   sorts: readonly Sort[];
   defaultSort: Sort;
-  defaultDir: Direction;
+  defaultDir: SortDirection;
   /** Sorts that start ascending when first chosen (text columns); the others start descending. */
   ascendingFirst?: readonly Sort[];
   /** The filter names kept in the URL, each a plain string value. */
@@ -20,11 +19,14 @@ export type ListQuery<Sort extends string, Filter extends string> = {
   page: number;
   pageSize: number;
   sort: Sort;
-  dir: Direction;
+  dir: SortDirection;
 } & Partial<Record<Filter, string>>;
 
+/** The values of a list request, before they become a query string. */
+export type ListSearch = Record<string, string | number | undefined>;
+
 /** The query string of a list request: only the values that are set. */
-export function listSearchString(query: Record<string, string | number | undefined>): string {
+export function listSearchString(query: ListSearch): string {
   const search = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined && value !== '') search.set(name, String(value));
@@ -40,13 +42,20 @@ export function listSearchString(query: Record<string, string | number | undefin
 export function useListParams<Sort extends string, Filter extends string>(
   options: ListParamsOptions<Sort, Filter>,
 ) {
-  const { sorts, defaultSort, defaultDir, ascendingFirst, filters, pageSize = 20 } = options;
+  const {
+    sorts,
+    defaultSort,
+    defaultDir,
+    ascendingFirst,
+    filters,
+    pageSize = ADMIN_DEFAULT_PAGE_SIZE,
+  } = options;
   const [params, setParams] = useSearchParams();
 
   const rawSort = params.get('sort');
   const sort = sorts.find((candidate) => candidate === rawSort) ?? defaultSort;
   const rawDir = params.get('dir');
-  const dir: Direction = rawDir === 'asc' || rawDir === 'desc' ? rawDir : defaultDir;
+  const dir: SortDirection = rawDir === 'asc' || rawDir === 'desc' ? rawDir : defaultDir;
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
 
   const values = useMemo(() => {
@@ -100,7 +109,7 @@ export function useListParams<Sort extends string, Filter extends string>(
     (column: string) => {
       const target = sorts.find((candidate) => candidate === column);
       if (!target) return;
-      const nextDir: Direction =
+      const nextDir: SortDirection =
         target === sort
           ? dir === 'asc'
             ? 'desc'

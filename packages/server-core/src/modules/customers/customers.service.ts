@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import {
   normalizeEmail,
+  type AdminCustomerErrorCode,
   type AdminCustomerListQuery,
-  type AuditMetadata,
   type Country,
   type Currency,
   type Customer,
   type UpdateCustomerRequest,
 } from '@fena-test-task/shared';
-import { AuditService, type AuditActor } from '../audit';
+import { AuditService, changesBetween, type AuditActor } from '../audit';
 import { DatabaseService, isUniqueViolation, TransactionRunner } from '../database';
 import { ConflictError, NotFoundError } from '../errors';
 import { CustomersRepository } from './customers.repository';
@@ -131,11 +131,12 @@ export class CustomersService {
       deliveryCountry: patch.deliveryCountry ?? current.deliveryCountry,
       orderCurrency: patch.orderCurrency ?? current.orderCurrency,
     };
-    const changes: NonNullable<AuditMetadata['changes']> = {};
-    for (const field of ['name', 'email', 'deliveryCountry', 'orderCurrency'] as const) {
-      if (current[field] !== next[field])
-        changes[field] = { from: current[field], to: next[field] };
-    }
+    const changes = changesBetween(current, next, [
+      'name',
+      'email',
+      'deliveryCountry',
+      'orderCurrency',
+    ]);
     if (Object.keys(changes).length === 0) return toRecord(current);
 
     let updated;
@@ -144,7 +145,7 @@ export class CustomersService {
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictError('Another customer already has this email.', {
-          code: 'CUSTOMER_EMAIL_TAKEN',
+          code: 'CUSTOMER_EMAIL_TAKEN' satisfies AdminCustomerErrorCode,
         });
       }
       throw error;

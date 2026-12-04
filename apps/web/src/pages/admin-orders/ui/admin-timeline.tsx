@@ -1,5 +1,4 @@
-import type { AdminAuditEntry } from '@fena-test-task/shared';
-import { AuditMetadata, auditActionLabel } from '@/entities/audit';
+import { AuditMetadata, auditActionLabel, type AdminAuditEntry } from '@/entities/audit';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Badge } from '@/shared/ui/badge';
 

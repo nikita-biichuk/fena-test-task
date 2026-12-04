@@ -32,14 +32,7 @@ const column = createColumnHelper<AdminFailedEmail>();
  * same content, once email works.
  */
 export function AdminEmailsPage() {
-  const list = useListParams<
-    (typeof EMAIL_LIST.sorts)[number],
-    (typeof EMAIL_LIST.filters)[number]
-  >({
-    ...EMAIL_LIST,
-    sorts: EMAIL_LIST.sorts,
-    filters: EMAIL_LIST.filters,
-  });
+  const list = useListParams(EMAIL_LIST);
   const emails = useQuery(adminEmailQueries.list(list.query));
   const retry = useRetryEmail();
 

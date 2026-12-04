@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   isUuid,
   type AdminCustomer,
+  type AdminCustomerErrorCode,
   type AdminCustomerListQuery,
   type AdminCustomerListResponse,
   type UpdateCustomerRequest,
@@ -66,7 +67,7 @@ export class AdminCustomersService {
       if (regionChanges && hasPending) {
         throw new ConflictError(
           'The delivery country and currency cannot change while the customer has a pending order. Wait until it is paid or expires.',
-          { code: 'CUSTOMER_HAS_PENDING_ORDER' },
+          { code: 'CUSTOMER_HAS_PENDING_ORDER' satisfies AdminCustomerErrorCode },
         );
       }
       const updated = await this.customers.updateByAdmin(id, patch, actor);

@@ -1,3 +1,4 @@
+export { auditKeys } from './api/audit-keys';
 export {
   AUDIT_ACTOR_LABELS,
   AUDIT_CATEGORY_LABELS,
@@ -13,9 +14,4 @@ export {
   AUDIT_TARGET_TYPES,
   adminAuditListResponseSchema,
   type AdminAuditEntry,
-  type AdminAuditListResponse,
-  type AuditActorType,
-  type AuditCategory,
-  type AuditOutcome,
-  type AuditTargetType,
 } from './model/types';

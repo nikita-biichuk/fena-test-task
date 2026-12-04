@@ -16,7 +16,7 @@ import { useListParams } from '@/shared/lib/use-list-params';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
-import { adminCustomerQueries } from '../api/admin-customers-api';
+import { adminCustomerQueries } from '../api/admin-customers-queries';
 import { CUSTOMER_LIST } from '../model/list-config';
 import { EditCustomerDialog } from './edit-customer-dialog';
 
@@ -28,15 +28,7 @@ const column = createColumnHelper<AdminCustomer>();
  * currency stay locked while the customer has a pending order.
  */
 export function AdminCustomersPage() {
-  const list = useListParams<
-    (typeof CUSTOMER_LIST.sorts)[number],
-    (typeof CUSTOMER_LIST.filters)[number]
-  >({
-    ...CUSTOMER_LIST,
-    sorts: CUSTOMER_LIST.sorts,
-    ascendingFirst: CUSTOMER_LIST.ascendingFirst,
-    filters: CUSTOMER_LIST.filters,
-  });
+  const list = useListParams(CUSTOMER_LIST);
   const customers = useQuery(adminCustomerQueries.list(list.query));
 
   const columns = useMemo(

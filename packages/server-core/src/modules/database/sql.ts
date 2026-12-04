@@ -24,6 +24,14 @@ export function dayRange(
   return conditions;
 }
 
+/**
+ * Keeps rows whose timestamp column is within the last `days` days, counted back from the database
+ * clock's now. `null` means all time and gives no condition. Pass the result to `and(...)`.
+ */
+export function withinLastDays(column: AnyColumn, days: number | null): SQL | undefined {
+  return days === null ? undefined : sql`${column} >= now() - make_interval(days => ${days})`;
+}
+
 /** `ILIKE` pattern matching `text` anywhere, with the wildcards of `text` itself escaped. */
 export function containsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, '\\$&')}%`;

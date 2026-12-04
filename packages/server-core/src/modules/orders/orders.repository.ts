@@ -1,8 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gt, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
-import type { PgColumn } from 'drizzle-orm/pg-core';
+import { and, asc, count, desc, eq, gt, inArray, lte, or, sql } from 'drizzle-orm';
 import type { AdminOrderListQuery, Currency, OrderPaymentStatus } from '@fena-test-task/shared';
-import { containsPattern, dayRange, DatabaseService, startsWithPattern } from '../database';
+import {
+  containsPattern,
+  dayRange,
+  DatabaseService,
+  startsWithPattern,
+  withinLastDays,
+} from '../database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
 /** An order row with the database clock at the time it was read, for the countdown. */
@@ -44,9 +49,6 @@ export interface OrderDashboardRows {
   /** The total of the orders paid in the window, per currency, VAT included. */
   paidTotals: { currency: Currency; totalMinor: number }[];
 }
-
-const windowSince = (column: PgColumn, days: number | null): SQL | undefined =>
-  days === null ? undefined : sql`${column} >= now() - make_interval(days => ${days})`;
 
 /** Order queries. Uses the current transaction when there is one. */
 @Injectable()
@@ -253,7 +255,7 @@ export class OrdersRepository {
     const byStatusRows = await this.database.db
       .select({ status: orders.paymentStatus, n: count() })
       .from(orders)
-      .where(windowSince(orders.createdAt, days))
+      .where(withinLastDays(orders.createdAt, days))
       .groupBy(orders.paymentStatus);
     const byStatus: Record<OrderPaymentStatus, number> = {
       pending: 0,
@@ -263,7 +265,7 @@ export class OrdersRepository {
     };
     for (const row of byStatusRows) byStatus[row.status as OrderPaymentStatus] = row.n;
 
-    const paidWhere = and(sql`${orders.paidAt} is not null`, windowSince(orders.paidAt, days));
+    const paidWhere = and(sql`${orders.paidAt} is not null`, withinLastDays(orders.paidAt, days));
     const [paid] = await this.database.db
       .select({
         paid: count(),

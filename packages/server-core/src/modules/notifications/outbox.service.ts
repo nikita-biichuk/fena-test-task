@@ -55,16 +55,6 @@ export class OutboxService {
     return row ? toEntry(row) : null;
   }
 
-  /** Failed emails, newest first, for the admin screen. */
-  async listFailed(options: { limit?: number; offset?: number } = {}): Promise<OutboxEntry[]> {
-    const rows = await this.repository.listByStatus(
-      'failed',
-      options.limit ?? 50,
-      options.offset ?? 0,
-    );
-    return rows.map(toEntry);
-  }
-
   /** One page of failed emails for the admin page (sorted and filtered here), and how many there are in all. */
   async pageFailed(query: AdminEmailListQuery): Promise<{ emails: OutboxEntry[]; total: number }> {
     const { rows, total } = await this.repository.pageFailed(query);

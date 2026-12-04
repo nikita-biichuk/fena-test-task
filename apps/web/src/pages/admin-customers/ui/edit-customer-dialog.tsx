@@ -7,6 +7,7 @@ import {
   type AdminCustomer,
   type UpdateCustomerRequest,
 } from '@fena-test-task/shared';
+import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { COUNTRY_LABELS, CURRENCY_LABELS } from '@/shared/config';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
@@ -23,7 +24,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
-import { useUpdateCustomer } from '../api/admin-customers-api';
+import { useUpdateCustomer } from '../api/update-customer-mutation';
 import { customerErrorMessage } from '../model/messages';
 
 /**
@@ -82,12 +83,7 @@ function EditCustomerForm({
     event.preventDefault();
     const parsed = updateCustomerRequestSchema.safeParse(changes);
     if (!parsed.success) {
-      const errors: Partial<Record<'name' | 'email', string>> = {};
-      for (const issue of parsed.error.issues) {
-        const field = issue.path[0];
-        if (field === 'name' || field === 'email') errors[field] ??= issue.message;
-      }
-      setFieldErrors(errors);
+      setFieldErrors(firstIssueByField(parsed.error, ['name', 'email'] as const));
       return;
     }
     setFieldErrors({});

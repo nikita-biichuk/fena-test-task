@@ -29,16 +29,6 @@ export class OutboxRepository {
     return row;
   }
 
-  listByStatus(status: string, limit: number, offset: number): Promise<OutboxRow[]> {
-    return this.database.db
-      .select()
-      .from(emailOutbox)
-      .where(eq(emailOutbox.status, status))
-      .orderBy(desc(emailOutbox.createdAt))
-      .limit(limit)
-      .offset(offset);
-  }
-
   /** How many rows have this status right now. */
   async countByStatus(status: string): Promise<number> {
     const [row] = await this.database.db

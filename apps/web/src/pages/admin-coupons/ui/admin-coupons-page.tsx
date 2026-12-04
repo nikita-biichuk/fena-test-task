@@ -16,7 +16,7 @@ import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
-import { adminCouponQueries } from '../api/admin-coupons-api';
+import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { COUPON_LIST } from '../model/list-config';
 import { CouponStatusBadge } from './coupon-status-badge';
 import { CreateCouponDialog } from './create-coupon-dialog';
@@ -33,15 +33,7 @@ const CATEGORY_LABELS: Record<string, string> = {
  * coupon here; open one to expire it, assign it to customers and see its redemptions.
  */
 export function AdminCouponsPage() {
-  const list = useListParams<
-    (typeof COUPON_LIST.sorts)[number],
-    (typeof COUPON_LIST.filters)[number]
-  >({
-    ...COUPON_LIST,
-    sorts: COUPON_LIST.sorts,
-    ascendingFirst: COUPON_LIST.ascendingFirst,
-    filters: COUPON_LIST.filters,
-  });
+  const list = useListParams(COUPON_LIST);
   const coupons = useQuery(adminCouponQueries.list(list.query));
 
   const columns = useMemo(

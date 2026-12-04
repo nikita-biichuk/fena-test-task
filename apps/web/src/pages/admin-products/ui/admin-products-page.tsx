@@ -15,7 +15,7 @@ import { useListParams } from '@/shared/lib/use-list-params';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
-import { adminProductQueries } from '../api/admin-products-api';
+import { adminProductQueries } from '../api/admin-products-queries';
 import { PRODUCT_LIST } from '../model/list-config';
 import { EditProductDialog } from './edit-product-dialog';
 
@@ -32,15 +32,7 @@ const CATEGORY_LABELS: Record<string, string> = {
  * how many units pending orders hold, for information only.
  */
 export function AdminProductsPage() {
-  const list = useListParams<
-    (typeof PRODUCT_LIST.sorts)[number],
-    (typeof PRODUCT_LIST.filters)[number]
-  >({
-    ...PRODUCT_LIST,
-    sorts: PRODUCT_LIST.sorts,
-    ascendingFirst: PRODUCT_LIST.ascendingFirst,
-    filters: PRODUCT_LIST.filters,
-  });
+  const list = useListParams(PRODUCT_LIST);
   const products = useQuery(adminProductQueries.list(list.query));
 
   const columns = useMemo(

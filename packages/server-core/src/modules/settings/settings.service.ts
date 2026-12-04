@@ -83,19 +83,9 @@ export class SettingsService {
     await this.transactions.run(async () => {
       const existing = await this.repository.findForUpdate(key);
       const before = existing ? existing.value : SETTING_DEFAULTS[key];
-      await this.repository.upsert(key, next, actor.id ?? actor.type);
-      await this.audit.record({
-        action: 'system.setting_updated',
-        actor,
-        target: { type: 'setting', id: key },
-        metadata: { changes: { [key]: { from: before, to: next } } as AuditMetadata['changes'] },
-      });
+      await this.writeAudited(key, before, next, actor);
     });
-    this.transactions.afterCommit(() => {
-      this.generation += 1;
-      this.cache = undefined;
-      this.loading = undefined;
-    });
+    this.invalidateCache();
     return next;
   }
 
@@ -127,23 +117,36 @@ export class SettingsService {
         const before = existing ? existing.value : SETTING_DEFAULTS[key];
         if (isDeepStrictEqual(before, value)) continue;
         changed = true;
-        await this.repository.upsert(key, value, actor.id ?? actor.type);
-        await this.audit.record({
-          action: 'system.setting_updated',
-          actor,
-          target: { type: 'setting', id: key },
-          metadata: { changes: { [key]: { from: before, to: value } } as AuditMetadata['changes'] },
-        });
+        await this.writeAudited(key, before, value, actor);
       }
     });
-    if (changed) {
-      this.transactions.afterCommit(() => {
-        this.generation += 1;
-        this.cache = undefined;
-        this.loading = undefined;
-      });
-    }
+    if (changed) this.invalidateCache();
     return this.getAll();
+  }
+
+  /** Writes one setting and its audit row with the before and after values. Call inside a transaction, with the row locked. */
+  private async writeAudited(
+    key: SettingKey,
+    before: unknown,
+    value: unknown,
+    actor: AuditActor,
+  ): Promise<void> {
+    await this.repository.upsert(key, value, actor.id ?? actor.type);
+    await this.audit.record({
+      action: 'system.setting_updated',
+      actor,
+      target: { type: 'setting', id: key },
+      metadata: { changes: { [key]: { from: before, to: value } } as AuditMetadata['changes'] },
+    });
+  }
+
+  /** Drops this instance's cache once the outermost transaction commits. */
+  private invalidateCache(): void {
+    this.transactions.afterCommit(() => {
+      this.generation += 1;
+      this.cache = undefined;
+      this.loading = undefined;
+    });
   }
 
   /** Who changed each setting last and when, for the admin page. A setting never edited has no entry. */

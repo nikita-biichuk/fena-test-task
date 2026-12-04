@@ -11,6 +11,8 @@ export type { AuditTarget } from './audit.service';
 export type { AuditEntry } from './audit.service';
 /** One audit row as services see it. */
 export type { AuditRecord } from './audit.service';
+/** The before and after values of the fields that differ, as audit metadata `changes`. */
+export { changesBetween } from './changes';
 /** Where a request came from, for rate limits and the audit log. */
 export type { RequestOrigin } from './request-origin';
 /** The members of the Express request `originOf` reads. */

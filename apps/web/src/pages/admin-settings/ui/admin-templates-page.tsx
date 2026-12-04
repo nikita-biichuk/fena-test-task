@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { templateQueries } from '../api/templates-api';
+import { templateQueries } from '../api/templates-queries';
 import { TemplateEditor } from './template-editor';
 
 const isEmailType = (value: string | null): value is EmailType =>

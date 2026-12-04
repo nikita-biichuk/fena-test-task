@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import {
   isUuid,
   type AdminOrderListQuery,
-  type DashboardRange,
   type Currency,
   type Order,
   type OrderPaymentStatus,
@@ -29,11 +28,6 @@ export interface AdminOrderView {
   order: Order;
   customerId: string;
   paidAt: Date | null;
-}
-
-/** The window length in days of a dashboard range, or null for all time. */
-export function rangeDays(range: DashboardRange): number | null {
-  return range === '7d' ? 7 : range === '30d' ? 30 : null;
 }
 
 /**
@@ -76,9 +70,9 @@ export class OrdersAdminService {
     };
   }
 
-  /** The order numbers of the dashboard for a window. */
-  dashboard(range: DashboardRange): Promise<OrderDashboardRows> {
-    return this.repository.dashboard(rangeDays(range));
+  /** The order numbers of the dashboard for the last `days` days (null is all time). */
+  dashboard(days: number | null): Promise<OrderDashboardRows> {
+    return this.repository.dashboard(days);
   }
 
   /** The customers, among these, who have a pending order. */

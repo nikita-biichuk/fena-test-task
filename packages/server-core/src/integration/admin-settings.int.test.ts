@@ -271,11 +271,11 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
 
     it('accepts the edges of every bound', async () => {
       const edges = [
-        { orderExpiryMinutes: SETTING_BOUNDS['orderExpiryMinutes']!.min },
-        { orderExpiryMinutes: SETTING_BOUNDS['orderExpiryMinutes']!.max },
-        { refundWindowDays: SETTING_BOUNDS['refundWindowDays']!.max },
+        { orderExpiryMinutes: SETTING_BOUNDS['orderExpiryMinutes'].min },
+        { orderExpiryMinutes: SETTING_BOUNDS['orderExpiryMinutes'].max },
+        { refundWindowDays: SETTING_BOUNDS['refundWindowDays'].max },
         { vatRates: { GB: 0, IE: 100 } },
-        { maxQuantityPerLine: SETTING_BOUNDS['maxQuantityPerLine']!.max },
+        { maxQuantityPerLine: SETTING_BOUNDS['maxQuantityPerLine'].max },
         { emailFailureRate: 1 },
       ];
       for (const body of edges) await patchSettings(body).expect(200);

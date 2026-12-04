@@ -6,8 +6,12 @@ import {
   type DashboardResponse,
 } from '@fena-test-task/shared';
 import { OutboxService } from '../notifications';
-import { OrdersAdminService, rangeDays } from '../orders';
+import { OrdersAdminService } from '../orders';
 import { RefundsService } from '../refunds';
+
+/** The window length in days of a dashboard range, or null for all time. */
+const rangeDays = (range: DashboardRange): number | null =>
+  range === '7d' ? 7 : range === '30d' ? 30 : null;
 
 const ratio = (part: number, whole: number): number | null => (whole === 0 ? null : part / whole);
 
@@ -25,9 +29,10 @@ export class DashboardService {
   ) {}
 
   async dashboard(range: DashboardRange): Promise<DashboardResponse> {
+    const days = rangeDays(range);
     const [orders, refunded, failedEmails] = await Promise.all([
-      this.orders.dashboard(range),
-      this.refunds.refundedTotals(rangeDays(range)),
+      this.orders.dashboard(days),
+      this.refunds.refundedTotals(days),
       this.outbox.countFailed(),
     ]);
 

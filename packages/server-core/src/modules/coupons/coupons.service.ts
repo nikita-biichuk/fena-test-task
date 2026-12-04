@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   COUPON_DETAIL_CUSTOMER_LIMIT,
   COUPON_DETAIL_REDEMPTION_LIMIT,
+  type AdminCouponErrorCode,
   type AdminCouponListQuery,
   type AuditMetadata,
   type CouponErrorCode,
@@ -12,7 +13,7 @@ import {
 import { AuditService, type AuditActor } from '../audit';
 import { isUniqueViolation, TransactionRunner } from '../database';
 import { ConflictError, NotFoundError, UnprocessableError } from '../errors';
-import { CouponsRepository, type CouponListRow } from './coupons.repository';
+import { CouponsRepository, type CouponListRow, type RedemptionCounts } from './coupons.repository';
 import { couponRefusal, normalizeCouponCode } from './domain/coupon-rules';
 
 /** A coupon that may be used for an order: what pricing needs, and what the order snapshots. */
@@ -59,7 +60,7 @@ export interface CouponRecord {
   expired: boolean;
   maxRedemptions: number | null;
   assignedCount: number;
-  redemptions: { reserved: number; consumed: number; released: number };
+  redemptions: RedemptionCounts;
   createdAt: Date;
 }
 
@@ -131,7 +132,7 @@ export class CouponsService {
       } catch (error) {
         if (isUniqueViolation(error)) {
           throw new ConflictError('A coupon with this code already exists.', {
-            code: 'COUPON_CODE_TAKEN',
+            code: 'COUPON_CODE_TAKEN' satisfies AdminCouponErrorCode,
           });
         }
         throw error;
@@ -150,7 +151,7 @@ export class CouponsService {
           },
         },
       });
-      return (await this.requireForAdmin(row.id)) as CouponRecord;
+      return await this.requireForAdmin(row.id);
     });
   }
 
@@ -167,7 +168,7 @@ export class CouponsService {
       const row = await this.repository.expireNow(id);
       if (!row) {
         throw new ConflictError('This coupon has already expired.', {
-          code: 'COUPON_ALREADY_EXPIRED',
+          code: 'COUPON_ALREADY_EXPIRED' satisfies AdminCouponErrorCode,
         });
       }
       await this.audit.record({
@@ -183,7 +184,7 @@ export class CouponsService {
           },
         },
       });
-      return (await this.requireForAdmin(id)) as CouponRecord;
+      return await this.requireForAdmin(id);
     });
   }
 
@@ -191,11 +192,7 @@ export class CouponsService {
    * An admin lets customers (by ID) use a coupon. Customers who hold it already are skipped. Returns
    * the IDs that were newly assigned. Audited in the same transaction when anything was added.
    */
-  async assignByAdmin(
-    id: string,
-    customerIds: string[],
-    actor: AuditActor,
-  ): Promise<{ added: string[]; coupon: CouponRecord }> {
+  async assignByAdmin(id: string, customerIds: string[], actor: AuditActor): Promise<string[]> {
     return this.transactions.run(async () => {
       const current = await this.repository.findForAdmin(id, true);
       if (!current) throw new NotFoundError('Coupon not found.');
@@ -211,7 +208,7 @@ export class CouponsService {
           metadata: { changes, customerIds: added },
         });
       }
-      return { added, coupon: (await this.requireForAdmin(id)) as CouponRecord };
+      return added;
     });
   }
 

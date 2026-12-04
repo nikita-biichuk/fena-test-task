@@ -43,11 +43,14 @@ export const pageInfoShape = {
   total: z.number().int().min(0),
 };
 
+/** Who an admin screen shows for a customer: the ID, the name and the email. */
+export const adminPersonSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });
+
 /** A calendar day such as `2026-12-04`. Days are read in UTC. */
 const day = z.iso.date();
 
 /** A search box value: trimmed, and an empty one means no search. */
-const searchText = z
+export const searchText = z
   .string()
   .trim()
   .max(100)
@@ -161,7 +164,7 @@ export type AdminOrderListResponse = z.infer<typeof adminOrderListResponseSchema
 export const adminPaymentAttemptSchema = z.object({
   id: z.string(),
   orderId: z.string(),
-  customer: z.object({ id: z.string(), name: z.string(), email: z.string() }).nullable(),
+  customer: adminPersonSchema.nullable(),
   amountMinor: z.number().int().min(0),
   currency: z.enum(CURRENCIES),
   outcome: z.enum(PAYMENT_OUTCOMES),
@@ -197,7 +200,7 @@ export type AdminAuditEntry = z.infer<typeof adminAuditEntrySchema>;
 /** Everything about one order for an admin: lines and totals, payment attempts, refund and the full timeline. */
 export const adminOrderDetailSchema = z.object({
   order: orderSchema,
-  customer: z.object({ id: z.string(), name: z.string(), email: z.string() }).nullable(),
+  customer: adminPersonSchema.nullable(),
   paidAt: z.iso.datetime().nullable(),
   payments: z.array(adminPaymentAttemptSchema),
   refund: adminRefundSchema.nullable(),

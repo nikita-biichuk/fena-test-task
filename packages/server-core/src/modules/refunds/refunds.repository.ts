@@ -7,7 +7,7 @@ import type {
   RefundSimulatedOutcome,
   RefundStatus,
 } from '@fena-test-task/shared';
-import { DatabaseService } from '../database';
+import { DatabaseService, withinLastDays } from '../database';
 import { allowedSources, OPEN_REFUND_STATUSES } from './domain/refund-state';
 import { refunds, type RefundRow } from './refunds.schema';
 
@@ -199,14 +199,7 @@ export class RefundsRepository {
         totalMinor: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text`,
       })
       .from(refunds)
-      .where(
-        and(
-          eq(refunds.status, 'refunded'),
-          days === null
-            ? undefined
-            : sql`${refunds.completedAt} >= now() - make_interval(days => ${days})`,
-        ),
-      )
+      .where(and(eq(refunds.status, 'refunded'), withinLastDays(refunds.completedAt, days)))
       .groupBy(refunds.currency);
     return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
   }

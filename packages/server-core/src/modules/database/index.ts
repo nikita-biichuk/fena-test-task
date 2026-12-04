@@ -17,6 +17,8 @@ export { runMigrations } from './client';
 export { inList } from './sql';
 /** Conditions that keep a timestamp between two calendar days (UTC), both inclusive. */
 export { dayRange } from './sql';
+/** A condition that keeps a timestamp within the last N days of the database clock, or none for all time. */
+export { withinLastDays } from './sql';
 /** An ILIKE pattern that matches text anywhere, with its wildcards escaped. */
 export { containsPattern } from './sql';
 /** An ILIKE pattern that matches text starting with a prefix, with its wildcards escaped. */

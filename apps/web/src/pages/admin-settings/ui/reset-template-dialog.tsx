@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
-import { useResetTemplate } from '../api/templates-api';
+import { useResetTemplate } from '../api/reset-template-mutation';
 
 interface ResetTemplateDialogProps {
   template: AdminTemplate;

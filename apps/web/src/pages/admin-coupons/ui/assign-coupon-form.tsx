@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { CircleCheckIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { MAX_COUPON_ASSIGN_BATCH, assignCouponRequestSchema } from '@fena-test-task/shared';
-import { isApiError } from '@/shared/api';
+import { isApiError, serverFieldErrors } from '@/shared/api';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
-import { useAssignCoupon } from '../api/admin-coupons-api';
+import { useAssignCoupon } from '../api/assign-coupon-mutation';
 import { couponErrorMessage } from '../model/messages';
 
 /** Splits what an admin typed (one email per line, or separated by commas or spaces) into a list of emails. */
@@ -26,11 +26,9 @@ export function AssignCouponForm({ couponId, expired }: { couponId: string; expi
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
   const assign = useAssignCoupon(couponId);
-  const serverMessage =
-    isApiError(assign.error, 'VALIDATION_FAILED') && Array.isArray(assign.error.body['errors'])
-      ? ((assign.error.body['errors'] as { message?: string }[])[0]?.message ??
-        assign.error.message)
-      : undefined;
+  const serverMessage = isApiError(assign.error, 'VALIDATION_FAILED')
+    ? (Object.values(serverFieldErrors(assign.error))[0] ?? assign.error.message)
+    : undefined;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();

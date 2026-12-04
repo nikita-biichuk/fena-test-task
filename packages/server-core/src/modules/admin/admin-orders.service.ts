@@ -12,8 +12,7 @@ import { OrdersAdminService } from '../orders';
 import { PaymentsAdminService, type PaymentAttemptRecord } from '../payments';
 import { RefundsService } from '../refunds';
 import { AdminAuditService } from './admin-audit.service';
-
-type Person = { id: string; name: string; email: string };
+import { toPerson, type Person } from './person';
 
 /** The admin's view of orders and payment attempts: lists and the detail of one order. Reads only. */
 @Injectable()
@@ -50,9 +49,7 @@ export class AdminOrdersService {
       this.refunds.findForOrderAdmin(order.id),
       this.audit.forOrder(order.id),
     ]);
-    const person = customer
-      ? { id: customer.id, name: customer.name, email: customer.email }
-      : null;
+    const person = customer ? toPerson(customer) : null;
     return {
       order,
       customer: person,
@@ -68,10 +65,7 @@ export class AdminOrdersService {
     const { attempts, total } = await this.payments.list(query);
     const customers = await this.customers.findManyByIds(attempts.map((a) => a.customerId));
     const byId = new Map<string, Person>(
-      customers.map((customer) => [
-        customer.id,
-        { id: customer.id, name: customer.name, email: customer.email },
-      ]),
+      customers.map((customer) => [customer.id, toPerson(customer)]),
     );
     return {
       transactions: attempts.map((attempt) =>

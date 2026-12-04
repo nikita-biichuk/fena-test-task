@@ -20,6 +20,7 @@ import {
 } from '@fena-test-task/shared';
 import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
 import { AdminCouponsService } from './admin-coupons.service';
+import { adminActor } from './admin-actor';
 
 class CouponListQueryDto extends createZodDto(adminCouponListQuerySchema) {}
 class CreateCouponDto extends createZodDto(createCouponRequestSchema) {}
@@ -53,7 +54,7 @@ export class AdminCouponsController {
     @Body() body: CreateCouponDto,
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminCoupon> {
-    return this.coupons.create(body, { type: 'admin', id: principal.id });
+    return this.coupons.create(body, adminActor(principal));
   }
 
   /** Expires a coupon now. 409 `COUPON_ALREADY_EXPIRED` if it already is. */
@@ -61,7 +62,7 @@ export class AdminCouponsController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   expire(@Param('id') id: string, @CurrentPrincipal() principal: Principal): Promise<AdminCoupon> {
-    return this.coupons.expire(id, { type: 'admin', id: principal.id });
+    return this.coupons.expire(id, adminActor(principal));
   }
 
   /** Lets the customers with these emails use the coupon. */
@@ -73,6 +74,6 @@ export class AdminCouponsController {
     @Body() body: AssignCouponDto,
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminCouponDetail> {
-    return this.coupons.assign(id, body.emails, { type: 'admin', id: principal.id });
+    return this.coupons.assign(id, body.emails, adminActor(principal));
   }
 }

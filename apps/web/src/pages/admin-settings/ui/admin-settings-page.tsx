@@ -7,17 +7,17 @@ import {
   ZapIcon,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { SETTING_META, type AdminSettingsResponse, type SettingKey } from '@fena-test-task/shared';
+import { SETTING_KEYS, SETTING_META, type AdminSettingsResponse } from '@fena-test-task/shared';
 import { AdminPageHeader } from '@/widgets/admin-layout';
-import { isApiError } from '@/shared/api';
+import { isApiError, serverFieldErrors } from '@/shared/api';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { settingsQueries, useSaveSettings } from '../api/settings-api';
-import { serverFieldErrors } from '../lib/field-errors';
+import { useSaveSettings } from '../api/save-settings-mutation';
+import { settingsQueries } from '../api/settings-queries';
 import {
   SETTING_FIELDS,
   draftOf,
@@ -52,14 +52,14 @@ const GROUPS = [
     icon: SnowflakeIcon,
     title: 'Copied onto each order',
     note: 'Applies to new orders only. An order keeps the expiry time and VAT rate it was placed with, so a receipt and a refund always match what was charged.',
-    keys: ['orderExpiryMinutes', 'vatRates'] as SettingKey[],
+    keys: SETTING_KEYS.filter((key) => SETTING_META[key].applies === 'frozen'),
   },
   {
     applies: 'live',
     icon: ZapIcon,
     title: 'Applies right away',
     note: 'Read every time it is needed, so the change takes effect within seconds on every server, with no restart.',
-    keys: ['refundWindowDays', 'maxQuantityPerLine', 'emailFailureRate'] as SettingKey[],
+    keys: SETTING_KEYS.filter((key) => SETTING_META[key].applies === 'live'),
   },
 ] as const;
 

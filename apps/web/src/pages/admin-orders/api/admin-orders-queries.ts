@@ -5,14 +5,12 @@ import {
   adminTransactionListResponseSchema,
 } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
-import { listSearchString } from '@/shared/lib/use-list-params';
-
-type ListQuery = Record<string, string | number | undefined>;
+import { listSearchString, type ListSearch } from '@/shared/lib/use-list-params';
 
 /** Reads of the admin orders and transactions pages. */
 export const adminOrderQueries = {
   /** One page of orders. The filters, the sort and the page all go to the server. */
-  list: (query: ListQuery) =>
+  list: (query: ListSearch) =>
     queryOptions({
       queryKey: ['admin', 'orders', 'list', query] as const,
       queryFn: ({ signal }) =>
@@ -35,7 +33,7 @@ export const adminOrderQueries = {
     }),
 
   /** One page of payment attempts. */
-  transactions: (query: ListQuery) =>
+  transactions: (query: ListSearch) =>
     queryOptions({
       queryKey: ['admin', 'transactions', 'list', query] as const,
       queryFn: ({ signal }) =>

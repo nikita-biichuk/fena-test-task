@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { CircleCheckIcon, Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { EMAIL_TEMPLATE_DEFINITIONS, type AdminTemplate } from '@fena-test-task/shared';
+import { serverFieldErrors } from '@/shared/api';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { useDebounced } from '@/shared/lib/use-debounced';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -11,8 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
-import { templateQueries, useSaveTemplate } from '../api/templates-api';
-import { serverFieldErrors } from '../lib/field-errors';
+import { useSaveTemplate } from '../api/save-template-mutation';
+import { templateQueries } from '../api/templates-queries';
 import { ResetTemplateDialog } from './reset-template-dialog';
 
 /** How long typing pauses before the preview is asked for. */

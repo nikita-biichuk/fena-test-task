@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  AdminProductErrorCode,
   AdminProductListQuery,
-  AuditMetadata,
   Product,
   ProductCategory,
   UpdateProductRequest,
 } from '@fena-test-task/shared';
-import { AuditService, type AuditActor } from '../audit';
+import { AuditService, changesBetween, type AuditActor } from '../audit';
 import { DatabaseService, isUniqueViolation, TransactionRunner } from '../database';
 import { ConflictError, NotFoundError, ValidationError } from '../errors';
 import { CatalogRepository } from './catalog.repository';
@@ -127,11 +127,7 @@ export class CatalogService {
           { path: 'priceList', message: 'A product needs a price in at least one currency.' },
         ]);
       }
-      const changes: NonNullable<AuditMetadata['changes']> = {};
-      for (const field of Object.keys(next) as (keyof typeof next)[]) {
-        if (current[field] !== next[field])
-          changes[field] = { from: current[field], to: next[field] };
-      }
+      const changes = changesBetween(current, next, Object.keys(next) as (keyof typeof next)[]);
       if (Object.keys(changes).length === 0) return toRecord(current);
 
       let updated;
@@ -140,7 +136,7 @@ export class CatalogService {
       } catch (error) {
         if (isUniqueViolation(error)) {
           throw new ConflictError('Another product already has this name.', {
-            code: 'PRODUCT_NAME_TAKEN',
+            code: 'PRODUCT_NAME_TAKEN' satisfies AdminProductErrorCode,
           });
         }
         throw error;

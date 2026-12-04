@@ -13,7 +13,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { adminCouponQueries } from '../api/admin-coupons-api';
+import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { AssignCouponForm } from './assign-coupon-form';
 import { CouponStatusBadge } from './coupon-status-badge';
 import { ExpireCouponDialog } from './expire-coupon-dialog';

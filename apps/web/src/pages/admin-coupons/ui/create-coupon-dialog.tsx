@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { PRODUCT_CATEGORIES, createCouponRequestSchema } from '@fena-test-task/shared';
+import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { isApiError } from '@/shared/api';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
@@ -17,7 +18,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
-import { useCreateCoupon } from '../api/admin-coupons-api';
+import { useCreateCoupon } from '../api/create-coupon-mutation';
 import { couponErrorMessage } from '../model/messages';
 
 type FieldName = 'code' | 'discountPercentage' | 'maxRedemptions' | 'expiresAt';
@@ -73,19 +74,14 @@ function CreateCouponForm({
       maxRedemptions: limit.trim() === '' ? null : Number(limit),
     });
     if (!parsed.success) {
-      const found: Partial<Record<FieldName, string>> = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0];
-        if (
-          key === 'code' ||
-          key === 'discountPercentage' ||
-          key === 'maxRedemptions' ||
-          key === 'expiresAt'
-        ) {
-          found[key] ??= issue.message;
-        }
-      }
-      setErrors(found);
+      setErrors(
+        firstIssueByField(parsed.error, [
+          'code',
+          'discountPercentage',
+          'maxRedemptions',
+          'expiresAt',
+        ] as const),
+      );
       return;
     }
     setErrors({});

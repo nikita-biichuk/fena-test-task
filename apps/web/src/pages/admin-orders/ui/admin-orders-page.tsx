@@ -15,6 +15,7 @@ import { ORDER_STATUS_LABELS, OrderStatusBadge, orderReference } from '@/entitie
 import {
   AdminListView,
   AdminPageHeader,
+  DateRangeFilter,
   FilterField,
   ListFilters,
   SearchField,
@@ -23,7 +24,6 @@ import { adminOrderPath } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DataTable } from '@/shared/ui/data-table';
-import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { adminOrderQueries } from '../api/admin-orders-queries';
 import { ORDER_LIST } from '../model/list-config';
@@ -36,15 +36,7 @@ const column = createColumnHelper<AdminOrderListItem>();
  * server does all of it, and the URL holds it, so a view can be shared.
  */
 export function AdminOrdersPage() {
-  const list = useListParams<
-    (typeof ORDER_LIST.sorts)[number],
-    (typeof ORDER_LIST.filters)[number]
-  >({
-    ...ORDER_LIST,
-    sorts: ORDER_LIST.sorts,
-    ascendingFirst: ORDER_LIST.ascendingFirst,
-    filters: ORDER_LIST.filters,
-  });
+  const list = useListParams(ORDER_LIST);
   const orders = useQuery(adminOrderQueries.list(list.query));
 
   const columns = useMemo(
@@ -140,28 +132,13 @@ export function AdminOrdersPage() {
             </NativeSelect>
           )}
         </FilterField>
-        <FilterField label="Created from">
-          {(id) => (
-            <Input
-              id={id}
-              type="date"
-              value={values.from ?? ''}
-              max={values.to}
-              onChange={(event) => setFilter('from', event.target.value || undefined)}
-            />
-          )}
-        </FilterField>
-        <FilterField label="Created to">
-          {(id) => (
-            <Input
-              id={id}
-              type="date"
-              value={values.to ?? ''}
-              min={values.from}
-              onChange={(event) => setFilter('to', event.target.value || undefined)}
-            />
-          )}
-        </FilterField>
+        <DateRangeFilter
+          fromLabel="Created from"
+          toLabel="Created to"
+          from={values.from}
+          to={values.to}
+          setFilter={setFilter}
+        />
       </ListFilters>
 
       <AdminListView

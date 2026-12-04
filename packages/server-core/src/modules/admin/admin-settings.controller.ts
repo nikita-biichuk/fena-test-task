@@ -27,6 +27,7 @@ import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
 import { NotFoundError } from '../errors';
 import { EmailTemplatesService, type EmailTemplate } from '../notifications';
 import { SettingsService } from '../settings';
+import { adminActor } from './admin-actor';
 
 class UpdateSettingsDto extends createZodDto(updateSettingsRequestSchema) {}
 class PreviewDto extends createZodDto(templatePreviewRequestSchema) {}
@@ -55,7 +56,7 @@ export class AdminSettingsController {
     @Body() body: UpdateSettingsDto,
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminSettingsResponse> {
-    await this.settings.updateMany(body, { type: 'admin', id: principal.id });
+    await this.settings.updateMany(body, adminActor(principal));
     return this.read();
   }
 
@@ -116,10 +117,7 @@ export class AdminTemplatesController {
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminTemplateResponse> {
     // The service checks the body with the shared schema of this email type.
-    const template = await this.templates.update(typeOf(type), body, {
-      type: 'admin',
-      id: principal.id,
-    });
+    const template = await this.templates.update(typeOf(type), body, adminActor(principal));
     return { template: toAdminTemplate(template) };
   }
 
@@ -131,7 +129,7 @@ export class AdminTemplatesController {
     @Param('type') type: string,
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminTemplateResponse> {
-    const template = await this.templates.reset(typeOf(type), { type: 'admin', id: principal.id });
+    const template = await this.templates.reset(typeOf(type), adminActor(principal));
     return { template: toAdminTemplate(template) };
   }
 }

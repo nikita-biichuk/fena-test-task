@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Loader2Icon, PencilIcon, TriangleAlertIcon } from 'lucide-react';
+import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import {
   MAX_PRODUCT_STOCK,
   PRODUCT_CATEGORIES,
@@ -25,7 +26,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { Textarea } from '@/shared/ui/textarea';
-import { useUpdateProduct } from '../api/admin-products-api';
+import { useUpdateProduct } from '../api/update-product-mutation';
 import { inputToMinor, minorToInput } from '../lib/price-input';
 import { productErrorMessage } from '../model/messages';
 
@@ -112,11 +113,7 @@ function EditProductForm({
 
     const parsed = updateProductRequestSchema.safeParse(changes);
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0];
-        if (key === 'name') found.name ??= issue.message;
-        if (key === 'shortDescription') found.shortDescription ??= issue.message;
-      }
+      Object.assign(found, firstIssueByField(parsed.error, ['name', 'shortDescription'] as const));
     }
     setErrors(found);
     if (Object.keys(found).length > 0 || !parsed.success) return;

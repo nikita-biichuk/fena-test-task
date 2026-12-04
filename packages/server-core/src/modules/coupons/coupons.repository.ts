@@ -18,6 +18,12 @@ export interface RedemptionCounts {
   released: number;
 }
 
+/** A coupon is expired when its expiry is set and has passed on the database clock. */
+const EXPIRED = sql`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`;
+
+/** The redemption counts of a coupon nobody used. */
+const NO_REDEMPTIONS: RedemptionCounts = { reserved: 0, consumed: 0, released: 0 };
+
 /** A coupon row with how many customers hold it and how its redemptions stand, for the admin page. */
 export interface CouponListRow extends CouponFacts {
   assignedCount: number;
@@ -99,7 +105,7 @@ export class CouponsRepository {
       maxRedemptions: coupons.maxRedemptions,
       createdAt: coupons.createdAt,
       updatedAt: coupons.updatedAt,
-      expired: sql<boolean>`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`,
+      expired: sql<boolean>`${EXPIRED}`,
     };
   }
 
@@ -107,11 +113,10 @@ export class CouponsRepository {
   async listForAdmin(
     query: AdminCouponListQuery,
   ): Promise<{ rows: CouponListRow[]; total: number }> {
-    const expiredSql = sql`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`;
     const where = and(
       query.search ? sql`${coupons.code} ilike ${containsPattern(query.search)}` : undefined,
-      query.status === 'expired' ? expiredSql : undefined,
-      query.status === 'active' ? sql`not (${expiredSql})` : undefined,
+      query.status === 'expired' ? EXPIRED : undefined,
+      query.status === 'active' ? sql`not (${EXPIRED})` : undefined,
     );
     const direction = query.dir === 'asc' ? asc : desc;
     const column: Record<AdminCouponListQuery['sort'], SQL | PgColumn> = {
@@ -130,19 +135,7 @@ export class CouponsRepository {
       .offset((query.page - 1) * query.pageSize);
     const [totals] = await this.database.db.select({ total: count() }).from(coupons).where(where);
 
-    const ids = rows.map((row) => row.id);
-    const [assigned, redeemed] = await Promise.all([
-      this.assignedCounts(ids),
-      this.redemptionCounts(ids),
-    ]);
-    return {
-      rows: rows.map((row) => ({
-        ...row,
-        assignedCount: assigned.get(row.id) ?? 0,
-        redemptions: redeemed.get(row.id) ?? { reserved: 0, consumed: 0, released: 0 },
-      })),
-      total: totals?.total ?? 0,
-    };
+    return { rows: await this.withCounts(rows), total: totals?.total ?? 0 };
   }
 
   /** One coupon with the same counts, or nothing. With `lock` the coupon row is locked (`FOR UPDATE`) until the transaction ends. */
@@ -153,15 +146,22 @@ export class CouponsRepository {
       .where(eq(coupons.id, id));
     const [row] = await (lock ? query.for('update') : query);
     if (!row) return undefined;
+    const [withCounts] = await this.withCounts([row]);
+    return withCounts;
+  }
+
+  /** Adds how many customers hold each coupon and how its redemptions stand. */
+  private async withCounts(rows: CouponFacts[]): Promise<CouponListRow[]> {
+    const ids = rows.map((row) => row.id);
     const [assigned, redeemed] = await Promise.all([
-      this.assignedCounts([id]),
-      this.redemptionCounts([id]),
+      this.assignedCounts(ids),
+      this.redemptionCounts(ids),
     ]);
-    return {
+    return rows.map((row) => ({
       ...row,
-      assignedCount: assigned.get(id) ?? 0,
-      redemptions: redeemed.get(id) ?? { reserved: 0, consumed: 0, released: 0 },
-    };
+      assignedCount: assigned.get(row.id) ?? 0,
+      redemptions: { ...(redeemed.get(row.id) ?? NO_REDEMPTIONS) },
+    }));
   }
 
   private async assignedCounts(ids: string[]): Promise<Map<string, number>> {
@@ -187,7 +187,7 @@ export class CouponsRepository {
       .groupBy(couponRedemptions.couponId, couponRedemptions.status);
     const counts = new Map<string, RedemptionCounts>();
     for (const row of rows) {
-      const entry = counts.get(row.couponId) ?? { reserved: 0, consumed: 0, released: 0 };
+      const entry = counts.get(row.couponId) ?? { ...NO_REDEMPTIONS };
       if (row.status === 'reserved' || row.status === 'consumed' || row.status === 'released') {
         entry[row.status] = row.n;
       }
@@ -206,12 +206,7 @@ export class CouponsRepository {
     const [row] = await this.database.db
       .update(coupons)
       .set({ expiresAt: sql`now()`, updatedAt: sql`now()` })
-      .where(
-        and(
-          eq(coupons.id, id),
-          sql`(${coupons.expiresAt} is null or ${coupons.expiresAt} > now())`,
-        ),
-      )
+      .where(and(eq(coupons.id, id), sql`not (${EXPIRED})`))
       .returning();
     return row;
   }

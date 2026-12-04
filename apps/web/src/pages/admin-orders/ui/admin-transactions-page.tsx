@@ -14,6 +14,7 @@ import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment'
 import {
   AdminListView,
   AdminPageHeader,
+  DateRangeFilter,
   FilterField,
   ListFilters,
   SearchField,
@@ -22,7 +23,6 @@ import { adminOrderPath } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DataTable } from '@/shared/ui/data-table';
-import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { adminOrderQueries } from '../api/admin-orders-queries';
 import { TRANSACTION_LIST } from '../model/list-config';
@@ -34,15 +34,7 @@ const column = createColumnHelper<AdminPaymentAttempt>();
  * outcome, currency and date, search by order, sort and page, all on the server.
  */
 export function AdminTransactionsPage() {
-  const list = useListParams<
-    (typeof TRANSACTION_LIST.sorts)[number],
-    (typeof TRANSACTION_LIST.filters)[number]
-  >({
-    ...TRANSACTION_LIST,
-    sorts: TRANSACTION_LIST.sorts,
-    ascendingFirst: TRANSACTION_LIST.ascendingFirst,
-    filters: TRANSACTION_LIST.filters,
-  });
+  const list = useListParams(TRANSACTION_LIST);
   const transactions = useQuery(adminOrderQueries.transactions(list.query));
 
   const columns = useMemo(
@@ -162,28 +154,13 @@ export function AdminTransactionsPage() {
             </NativeSelect>
           )}
         </FilterField>
-        <FilterField label="From">
-          {(id) => (
-            <Input
-              id={id}
-              type="date"
-              value={values.from ?? ''}
-              max={values.to}
-              onChange={(event) => setFilter('from', event.target.value || undefined)}
-            />
-          )}
-        </FilterField>
-        <FilterField label="To">
-          {(id) => (
-            <Input
-              id={id}
-              type="date"
-              value={values.to ?? ''}
-              min={values.from}
-              onChange={(event) => setFilter('to', event.target.value || undefined)}
-            />
-          )}
-        </FilterField>
+        <DateRangeFilter
+          fromLabel="From"
+          toLabel="To"
+          from={values.from}
+          to={values.to}
+          setFilter={setFilter}
+        />
       </ListFilters>
 
       <AdminListView

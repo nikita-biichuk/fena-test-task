@@ -12,6 +12,7 @@ import type { AuditActor } from '../audit';
 import { CouponsService, type CouponDetail, type CouponRecord } from '../coupons';
 import { CustomersService } from '../customers';
 import { NotFoundError, ValidationError } from '../errors';
+import { toPerson } from './person';
 
 /**
  * The admin's view of coupons and their actions. Create, expire and assign are `CouponsService`
@@ -82,7 +83,7 @@ export class AdminCouponsService {
     const byId = new Map(customers.map((customer) => [customer.id, customer]));
     const person = (id: string) => {
       const customer = byId.get(id);
-      return customer ? { id, name: customer.name, email: customer.email } : null;
+      return customer ? toPerson(customer) : null;
     };
     return {
       coupon: toAdminCoupon(detail.coupon),
