@@ -4,6 +4,6 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     // The Playwright journey (tools/e2e) is not a Vitest project: `pnpm e2e` runs it.
-    projects: ['apps/*', 'packages/*', 'tools/lint-tests'],
+    projects: ['apps/*', 'packages/*', 'tools/*', '!tools/e2e'],
   },
 });

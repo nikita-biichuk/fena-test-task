@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -16,11 +16,16 @@ import { createTestEnvironment, type TestEnvironment } from '../testing/environm
 import { MailpitClient } from '../testing/mailpit';
 import { createShopHarness, type ShopHarness } from '../testing/shop';
 import { seedAdmins } from '../modules/admins';
-import { createDatabase } from '../modules/database';
+import { createDatabase, TransactionRunner } from '../modules/database';
 import { EMAIL_JOB_OPTIONS, OutboxService, seedEmailTemplates } from '../modules/notifications';
 import { OrderLifecycleService } from '../modules/orders';
+import { IdempotencyService } from '../modules/idempotency';
 import { PaymentProvider } from '../modules/payments';
 import { seedSettings, SettingsService } from '../modules/settings';
+
+/** The stored fingerprint of a one key body: the SHA-256 of its JSON, as the idempotency store computes it. */
+const requestHash = (body: object) =>
+  createHash('sha256').update(JSON.stringify(body)).digest('hex');
 
 // Retries that wait 300 ms, so a test sees the email retry without waiting for the production backoff.
 const FAST_EMAIL_JOBS = {
@@ -94,7 +99,11 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
   };
 
   beforeAll(async () => {
-    environment = await createTestEnvironment({ TRUST_PROXY: 'true' });
+    // The worker sends emails only: no expiry consumer and no sweeper, so a tick can never expire an order under a test.
+    environment = await createTestEnvironment({
+      TRUST_PROXY: 'true',
+      WORKER_QUEUES: 'email,outbox-relay',
+    });
     mailpit = new MailpitClient(environment.mailpitUrl);
     api = await createApiTestApp();
     worker = await createWorkerTestApp({
@@ -295,27 +304,100 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       expect(await attempts(id)).toHaveLength(1);
     });
 
-    it('runs again a key whose first request never finished, once its lease is over, and only then', async () => {
+    // A request that died after its claim committed: the row is in progress, with a lease.
+    const leftBehind = (orderId: string, key: string, body: object, leaseSql: string) =>
+      shop.query(
+        `insert into idempotency_keys (endpoint, resource_id, key, request_hash, status, lease_token, locked_until, expires_at)
+         values ('orders.pay', $1, $2, $3, 'in_progress', gen_random_uuid(), ${leaseSql}, now() + interval '24 hours')
+         on conflict (endpoint, resource_id, key) do update set locked_until = excluded.locked_until, request_hash = excluded.request_hash`,
+        [orderId, key, requestHash(body)],
+      );
+
+    it('answers 409 for a crashed claim with the same body while its lease runs, and runs the key again once the lease is over', async () => {
       const { placed, id } = await placeScenario();
       const key = randomUUID();
-      const claim = (leaseSql: string) =>
-        shop.query(
-          `insert into idempotency_keys (endpoint, resource_id, key, request_hash, status, lease_token, locked_until, expires_at)
-           values ('orders.pay', $1, $2, 'stale', 'in_progress', gen_random_uuid(), ${leaseSql}, now() + interval '24 hours')
-           on conflict (endpoint, resource_id, key) do update set locked_until = excluded.locked_until, request_hash = 'stale'`,
-          [id, key],
-        );
 
-      // A crashed first request whose lease is still running blocks (a different body is a 422).
-      await claim(`now() + interval '30 seconds'`);
-      const blocked = await shop.payWithToken(placed, 'success', key);
-      expect([409, 422]).toContain(blocked.status);
+      await leftBehind(id, key, { simulate: 'success' }, `now() + interval '30 seconds'`);
+      const blocked = await shop.payWithToken(placed, 'success', key).expect(409);
+      expect(problem(blocked).code).toBe('REQUEST_IN_PROGRESS');
       expect(await attempts(id)).toHaveLength(0);
 
-      // Once the lease is over the same key runs.
-      await claim(`now() - interval '1 second'`);
+      await leftBehind(id, key, { simulate: 'success' }, `now() - interval '1 second'`);
       await shop.payWithToken(placed, 'success', key).expect(200);
       expect(await attempts(id)).toHaveLength(1);
+    });
+
+    it('never takes over a lapsed claim with a different body: 422, and the original body still runs', async () => {
+      const { placed, id } = await placeScenario();
+      const key = randomUUID();
+      await leftBehind(id, key, { simulate: 'failure' }, `now() - interval '1 second'`);
+
+      const reused = await shop.payWithToken(placed, 'success', key).expect(422);
+      expect(problem(reused).code).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(await attempts(id)).toHaveLength(0);
+      expect((await orderRow(id)).payment_status).toBe('pending');
+
+      await shop.payWithToken(placed, 'failure', key).expect(200);
+      expect(await attempts(id)).toHaveLength(1);
+    });
+
+    it('rolls back a request that lost its lease: the takeover wins, and exactly one payment exists', async () => {
+      const { customer, placed, id } = await placeScenario({ coupon: true });
+      const before = await counters(customer.id);
+      const key = randomUUID();
+      const leaseToken = async () =>
+        (await shop.query(`select lease_token from idempotency_keys where key = $1`, [key]))[0]
+          ?.lease_token as string | undefined;
+      const held = holdNextCharge();
+
+      const first = shop.payWithToken(placed, 'success', key).then((response) => response);
+      await held.reached;
+      const firstToken = await leaseToken();
+      expect(firstToken).toBeDefined();
+      // The first request ran past its lease. A second one with the same key and body takes over
+      // (it then waits for the order row the first still holds).
+      await shop.query(
+        `update idempotency_keys set locked_until = now() - interval '1 second' where key = $1`,
+        [key],
+      );
+      const second = shop.payWithToken(placed, 'success', key).then((response) => response);
+      await waitFor(
+        async () => {
+          const current = await leaseToken();
+          return current !== undefined && current !== firstToken ? current : undefined;
+        },
+        { what: 'the second request to take over the claim' },
+      );
+
+      held.release();
+      const firstResponse = await first;
+      expect(firstResponse.status).toBe(409);
+      expect(problem(firstResponse).code).toBe('REQUEST_IN_PROGRESS');
+      expect((await second).status).toBe(200);
+
+      expect((await orderRow(id)).payment_status).toBe('paid');
+      expect(await attempts(id)).toHaveLength(1);
+      expect(await confirmationRows(id)).toHaveLength(1);
+      expect(await counters(customer.id)).toEqual({ c: before.c + 1, a: before.a });
+      expect(await redemptionStatus(id)).toBe('consumed');
+      expect(await shop.query(`select status from idempotency_keys where key = $1`, [key])).toEqual(
+        [{ status: 'completed' }],
+      );
+    });
+
+    it('refuses to start inside a transaction, where its claim could not commit first', async () => {
+      const work = vi.fn().mockResolvedValue({ status: 200, body: 'done' });
+      await api.get(TransactionRunner, { strict: false }).run(async () => {
+        await expect(
+          api
+            .get(IdempotencyService)
+            .execute(
+              { endpoint: 'test', resourceId: randomUUID(), key: randomUUID(), body: {} },
+              work,
+            ),
+        ).rejects.toThrow('outside a transaction');
+      });
+      expect(work).not.toHaveBeenCalled();
     });
 
     it('scopes keys per order: the same key on two orders runs twice', async () => {
@@ -430,16 +512,36 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
   });
 
   describe('pay racing the expiry (AC-7)', () => {
-    it('holds the order row for the whole pay call: the expiry waits, then finds the order paid', async () => {
+    const makeDue = (id: string) =>
+      shop.query(`update orders set expires_at = now() - interval '1 second' where id = $1`, [id]);
+    const orderExpiredAudits = (id: string) =>
+      shop.query(
+        `select metadata from audit_logs where action = 'order.expired' and target_id = $1`,
+        [id],
+      );
+
+    it('pay first: a payment that took the lock before the deadline holds it through the charge, the expiry waits, then skips', async () => {
       const { customer, product, placed, id } = await placeScenario({ coupon: true });
       const stockWhilePending = await shop.stockOf(product.id);
-      await shop.query(`update orders set expires_at = now() - interval '1 second' where id = $1`, [
-        id,
-      ]);
+      // Due in 3 seconds: the pay checks the deadline at the lock (not due), then the charge is held past it.
+      await shop.query(
+        `update orders set expires_at = now() + interval '3 seconds' where id = $1`,
+        [id],
+      );
       const held = holdNextCharge();
 
       const pay = shop.payWithToken(placed).then((response) => response);
       await held.reached;
+      await waitFor(
+        async (): Promise<true | undefined> =>
+          (await shop.count(
+            `select count(*)::int n from orders where id = $1 and expires_at <= clock_timestamp()`,
+            [id],
+          )) === 1
+            ? true
+            : undefined,
+        { what: 'the deadline to pass while the charge is held' },
+      );
       let expiryDone = false;
       const expiry = lifecycle.expire(id, 'job').then((result) => {
         expiryDone = true;
@@ -455,49 +557,106 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       expect(await shop.stockOf(product.id)).toBe(stockWhilePending);
       expect(await redemptionStatus(id)).toBe('consumed');
       expect((await counters(customer.id)).a).toBe(0);
+      expect(await orderExpiredAudits(id)).toHaveLength(0);
     });
 
-    it('ends in exactly one state when both run at the same moment, over many rounds', async () => {
-      const outcomes = { paid: 0, expired: 0 };
-      for (let round = 0; round < 14; round += 1) {
-        const { customer, product, placed, id } = await placeScenario({ coupon: true });
-        const stockWhilePending = await shop.stockOf(product.id);
-        await shop.query(
-          `update orders set expires_at = now() - interval '1 second' where id = $1`,
+    it('expiry first: a pay that waits for the expiry lock gets 409 ORDER_EXPIRED, with no attempt and its key freed', async () => {
+      const { placed, id } = await placeScenario();
+      await makeDue(id);
+      const key = randomUUID();
+      const client = await shop.database.pool.connect();
+      try {
+        // The expiry's guarded update, left uncommitted: it holds the order row.
+        await client.query('begin');
+        const updated = await client.query(
+          `update orders set payment_status = 'expired', updated_at = now()
+           where id = $1 and payment_status = 'pending' and expires_at <= clock_timestamp()`,
           [id],
         );
+        expect(updated.rowCount).toBe(1);
 
-        const [payResponse, expiry] = await Promise.all([
+        let answered = false;
+        const pay = shop.payWithToken(placed, 'success', key).then((response) => {
+          answered = true;
+          return response;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        expect(answered).toBe(false);
+
+        await client.query('commit');
+        const response = await pay;
+        expect(response.status).toBe(409);
+        expect(problem(response).code).toBe('ORDER_EXPIRED');
+      } finally {
+        await client.query('rollback').catch(() => undefined);
+        client.release();
+      }
+      expect(await attempts(id)).toHaveLength(0);
+      expect(
+        await shop.count('select count(*)::int n from idempotency_keys where key = $1', [key]),
+      ).toBe(0);
+    });
+
+    it('refuses a pay after the deadline by the database clock and expires the order right there, once', async () => {
+      const { customer, product, placed, id } = await placeScenario({ coupon: true });
+      const stockWhilePending = await shop.stockOf(product.id);
+      await makeDue(id);
+      expect((await orderRow(id)).payment_status).toBe('pending');
+      const key = randomUUID();
+
+      const late = await shop.payWithToken(placed, 'success', key).expect(409);
+      expect(problem(late).code).toBe('ORDER_EXPIRED');
+
+      expect((await orderRow(id)).payment_status).toBe('expired');
+      expect(await attempts(id)).toHaveLength(0);
+      expect(await shop.stockOf(product.id)).toBe(stockWhilePending + 2);
+      expect(await redemptionStatus(id)).toBe('released');
+      expect(await counters(customer.id)).toEqual({ c: 0, a: 1 });
+      expect(await confirmationRows(id)).toHaveLength(0);
+      expect(await orderExpiredAudits(id)).toEqual([{ metadata: { trigger: 'payment' } }]);
+
+      // The same key answers the same 409, and the job, the sweeper and another pay change nothing.
+      const replay = await shop.payWithToken(placed, 'success', key).expect(409);
+      expect(problem(replay).code).toBe('ORDER_EXPIRED');
+      expect(await lifecycle.expire(id, 'job')).toBe('skipped');
+      expect(await lifecycle.expireOverdue()).toMatchObject({ expired: 0 });
+      await shop.payWithToken(placed, 'failure').expect(409);
+      expect(await shop.stockOf(product.id)).toBe(stockWhilePending + 2);
+      expect(await counters(customer.id)).toEqual({ c: 0, a: 1 });
+      expect(await orderExpiredAudits(id)).toHaveLength(1);
+    });
+
+    it('still pays an order that is not due yet', async () => {
+      const { placed, id } = await placeScenario();
+      await shop.query(
+        `update orders set expires_at = now() + interval '30 seconds' where id = $1`,
+        [id],
+      );
+      await shop.payWithToken(placed).expect(200);
+      expect((await orderRow(id)).payment_status).toBe('paid');
+    });
+
+    it('past the deadline, pay and expiry at the same moment end in one expiry: stock, coupon and counter move once', async () => {
+      for (let round = 0; round < 6; round += 1) {
+        const { customer, product, placed, id } = await placeScenario({ coupon: true });
+        const stockWhilePending = await shop.stockOf(product.id);
+        await makeDue(id);
+
+        const [payResponse] = await Promise.all([
           shop.payWithToken(placed).then((response) => response),
           lifecycle.expire(id, 'job'),
         ]);
-        const status = (await orderRow(id)).payment_status as string;
-        const succeeded = (await attempts(id)).filter((row) => row.outcome === 'succeeded');
-        const counted = await counters(customer.id);
 
-        if (status === 'paid') {
-          outcomes.paid += 1;
-          expect(payResponse.status).toBe(200);
-          expect(expiry).toBe('skipped');
-          expect(succeeded).toHaveLength(1);
-          expect(counted).toEqual({ c: 1, a: 0 });
-          expect(await shop.stockOf(product.id)).toBe(stockWhilePending);
-          expect(await redemptionStatus(id)).toBe('consumed');
-          expect(await confirmationRows(id)).toHaveLength(1);
-        } else {
-          outcomes.expired += 1;
-          expect(status).toBe('expired');
-          expect(payResponse.status).toBe(409);
-          expect(problem(payResponse).code).toBe('ORDER_EXPIRED');
-          expect(expiry).toBe('expired');
-          expect(succeeded).toHaveLength(0);
-          expect(counted).toEqual({ c: 0, a: 1 });
-          expect(await shop.stockOf(product.id)).toBe(stockWhilePending + 2);
-          expect(await redemptionStatus(id)).toBe('released');
-          expect(await confirmationRows(id)).toHaveLength(0);
-        }
+        expect(payResponse.status).toBe(409);
+        expect(problem(payResponse).code).toBe('ORDER_EXPIRED');
+        expect((await orderRow(id)).payment_status).toBe('expired');
+        expect(await attempts(id)).toHaveLength(0);
+        expect(await counters(customer.id)).toEqual({ c: 0, a: 1 });
+        expect(await shop.stockOf(product.id)).toBe(stockWhilePending + 2);
+        expect(await redemptionStatus(id)).toBe('released');
+        expect(await confirmationRows(id)).toHaveLength(0);
+        expect(await orderExpiredAudits(id)).toHaveLength(1);
       }
-      expect(outcomes.paid + outcomes.expired).toBe(14);
     });
   });
 
@@ -577,7 +736,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       expect(refused.headers['content-type']).toContain('application/problem+json');
       expect(await attempts(limited.id)).toHaveLength(10);
 
-      // Another order is not affected, and neither is a different client IP of the same order.
+      // Another order is not affected. The limit is per order: every request above came from a different client IP.
       await shop.payWithToken(other.placed, 'failure').expect(200);
     });
 

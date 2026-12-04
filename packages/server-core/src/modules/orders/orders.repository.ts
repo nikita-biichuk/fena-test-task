@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
@@ -110,8 +110,10 @@ export class OrdersRepository {
   }
 
   /**
-   * `pending` to `expired`, only when the deadline has passed by the database clock. A guarded
-   * update: if a payment holds the row lock it waits, then finds the order paid and changes nothing.
+   * `pending` to `expired`, only when the deadline has passed by the database clock (read at the
+   * moment of the update, not at the start of the transaction, so an order that was waiting on a
+   * lock is judged by the time it really got it). A guarded update: if a payment holds the row
+   * lock it waits, then finds the order paid and changes nothing.
    */
   async markExpired(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
@@ -121,11 +123,31 @@ export class OrdersRepository {
         and(
           eq(orders.id, id),
           eq(orders.paymentStatus, 'pending'),
-          lte(orders.expiresAt, sql`now()`),
+          lte(orders.expiresAt, sql`clock_timestamp()`),
         ),
       )
       .returning();
     return row;
+  }
+
+  /**
+   * Milliseconds the database clock still has to run before a pending order is due, rounded up.
+   * Nothing when the order is not pending or is already due.
+   */
+  async msUntilDue(id: string): Promise<number | undefined> {
+    const [row] = await this.database.db
+      .select({
+        ms: sql<number>`ceil(extract(epoch from (${orders.expiresAt} - clock_timestamp())) * 1000)::int`,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.id, id),
+          eq(orders.paymentStatus, 'pending'),
+          gt(orders.expiresAt, sql`clock_timestamp()`),
+        ),
+      );
+    return row?.ms;
   }
 
   /** IDs of pending orders past their deadline, oldest deadline first. */

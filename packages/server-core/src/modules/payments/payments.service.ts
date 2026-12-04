@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   type PayOrderRequest,
   type PayOrderResponse,
@@ -12,7 +12,12 @@ import { TransactionRunner } from '../database';
 import { NotFoundError } from '../errors';
 import { IdempotencyService, type IdempotentResult } from '../idempotency';
 import { OutboxService } from '../notifications';
-import { OrderLifecycleService, type OrderViewer, type PayableOrder } from '../orders';
+import {
+  OrderExpiredError,
+  OrderLifecycleService,
+  type OrderViewer,
+  type PayableOrder,
+} from '../orders';
 import { RateLimiter } from '../security';
 import { confirmationEmailVariables } from './domain/confirmation-email';
 import { PAY_LIMIT } from './domain/pay-limit';
@@ -25,6 +30,11 @@ export const PAY_ENDPOINT = 'orders.pay';
 
 /** How many attempts "My payments" returns at most. */
 export const PAYMENT_LIST_LIMIT = 50;
+
+/** The stored answer of a pay request that found the order past its deadline and expired it. */
+interface ExpiredOnPay {
+  expired: true;
+}
 
 /** What `PaymentsService.pay` needs to know about the request. */
 export interface PayRequestContext {
@@ -41,8 +51,6 @@ export interface PayRequestContext {
  */
 @Injectable()
 export class PaymentsService {
-  private readonly logger = new Logger(PaymentsService.name);
-
   constructor(
     private readonly lifecycle: OrderLifecycleService,
     private readonly provider: PaymentProvider,
@@ -59,7 +67,8 @@ export class PaymentsService {
    * Pays an order (or records a failed attempt). Order of events: the viewer must own the order or
    * hold its token (else 404); at most 10 requests per order per minute; then the idempotency key
    * is claimed before any work, and the pay transaction runs under it. A repeat of the same key
-   * returns the stored response and creates no attempt.
+   * returns the stored response and creates no attempt. An order past its deadline is expired
+   * inside the pay transaction (database clock) and answers 409 `ORDER_EXPIRED`, never a payment.
    */
   async pay(
     orderId: string,
@@ -80,33 +89,39 @@ export class PaymentsService {
         ? { type: 'customer', id: principal.id }
         : { type: 'anonymous' };
 
-    return this.idempotency.execute<PayOrderResponse>(
+    const result = await this.idempotency.execute<PayOrderResponse | ExpiredOnPay>(
       {
         endpoint: PAY_ENDPOINT,
         resourceId: order.id,
         key: context.idempotencyKey,
         body: request,
       },
-      async () => ({
-        status: 200,
-        body: await this.payInTransaction(order.id, request, payer, context.origin),
-      }),
+      async () => {
+        const body = await this.payInTransaction(order.id, request, payer, context.origin);
+        // The expiry has to commit, so it is a stored 409 here and becomes the error just below.
+        return 'expired' in body ? { status: 409, body } : { status: 200, body };
+      },
     );
+    if ('expired' in result.body) throw new OrderExpiredError();
+    return { ...result, body: result.body };
   }
 
   /**
    * The pay transaction. The order row is locked first and stays locked through the provider call
    * until commit, so the expiry (a guarded update on the same row) cannot win while money is being
-   * taken. Joins the idempotency transaction when there is one.
+   * taken. Joins the idempotency transaction when there is one. An order that turned out to be
+   * past its deadline is expired by `lockForPayment` and answers `{ expired: true }`.
    */
   private async payInTransaction(
     orderId: string,
     request: PayOrderRequest,
     payer: AuditActor,
     origin: RequestOrigin,
-  ): Promise<PayOrderResponse> {
+  ): Promise<PayOrderResponse | ExpiredOnPay> {
     return this.transactions.run(async () => {
-      const order = await this.lifecycle.lockForPayment(orderId);
+      const locked = await this.lifecycle.lockForPayment(orderId);
+      if (locked.kind === 'expired') return { expired: true };
+      const order = locked.order;
       const attemptNumber = (await this.repository.countForOrder(orderId)) + 1;
       const result = await this.provider.charge({
         orderId,

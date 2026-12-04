@@ -17,8 +17,10 @@ export class IdempotencyRepository {
 
   /**
    * Claims the key in one statement. A new key is inserted. An existing one is taken over only
-   * when it is past its 24 hours, or when its first request never finished and its lease ran
-   * out. Returns the claimed row, or nothing when someone else holds or has completed the key.
+   * when it is past its 24 hours (any body may use it then), or when its first request never
+   * finished, its lease ran out and the body is the same one. A lapsed claim with another body is
+   * not taken over, so the caller answers 422 as it does while the first request is alive.
+   * Returns the claimed row, or nothing when someone else holds or has completed the key.
    */
   async claim(
     scope: KeyScope,
@@ -48,7 +50,7 @@ export class IdempotencyRepository {
           responseBody: null,
           createdAt: sql`now()`,
         },
-        setWhere: sql`${idempotencyKeys.expiresAt} <= now() or (${idempotencyKeys.status} = 'in_progress' and ${idempotencyKeys.lockedUntil} <= now())`,
+        setWhere: sql`${idempotencyKeys.expiresAt} <= now() or (${idempotencyKeys.status} = 'in_progress' and ${idempotencyKeys.lockedUntil} <= now() and ${idempotencyKeys.requestHash} = ${values.requestHash})`,
       })
       .returning();
     return row;

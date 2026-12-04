@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { IDEMPOTENCY_KEY_PATTERN } from '@fena-test-task/shared';
-import { TransactionRunner } from '../database';
-import { ConflictError } from '../errors';
+import { DatabaseService, TransactionRunner } from '../database';
 import { requestHash } from './domain/request-hash';
 import {
   IdempotencyKeyInvalidError,
@@ -52,6 +51,7 @@ export class IdempotencyService {
   constructor(
     private readonly repository: IdempotencyRepository,
     private readonly transactions: TransactionRunner,
+    private readonly database: DatabaseService,
   ) {}
 
   /** Reads the `Idempotency-Key` header value: required, and 8 to 128 safe characters. */
@@ -66,13 +66,17 @@ export class IdempotencyService {
   /**
    * Runs `work` once for this key. Same key and body again: the stored response (`replayed`).
    * Same key, another body: 422. Same key while the first run is in flight: 409. A key whose first
-   * run never finished (crash) or failed runs again. Call it outside any transaction: `work`
-   * gets its own, and a thrown error rolls it back and frees the key.
+   * run never finished (crash) or failed runs again (with the same body, once its lease is over).
+   * Call it outside any transaction (it throws inside one): the claim must commit before `work`
+   * starts, `work` gets its own transaction, and a thrown error rolls it back and frees the key.
    */
   async execute<T>(
     request: IdempotentRequest,
     work: () => Promise<IdempotentResponse<T>>,
   ): Promise<IdempotentResult<T>> {
+    if (this.database.inTransaction) {
+      throw new Error('An idempotent request must start outside a transaction.');
+    }
     const scope: KeyScope = {
       endpoint: request.endpoint,
       resourceId: request.resourceId,
@@ -91,7 +95,7 @@ export class IdempotencyService {
         const result = await work();
         const stored = await this.repository.complete(claimed.id, leaseToken, result);
         // The lease was taken over by a later request (this one ran past its lease): undo the work.
-        if (!stored) throw new ConflictError('The Idempotency-Key claim was lost. Try again.');
+        if (!stored) throw new RequestInProgressError();
         return result;
       });
       return { ...response, replayed: false };

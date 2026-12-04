@@ -2,7 +2,8 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DelayedError, type Job } from 'bullmq';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   ORDER_TOKEN_HEADER,
   QUEUE_NAMES,
@@ -20,7 +21,7 @@ import { seedAdmins } from '../modules/admins';
 import { createDatabase } from '../modules/database';
 import { IdempotencyService } from '../modules/idempotency';
 import { seedEmailTemplates } from '../modules/notifications';
-import { OrderLifecycleService } from '../modules/orders';
+import { OrderExpiryProcessor, OrderLifecycleService } from '../modules/orders';
 import { QueuesService, WorkerRunner } from '../modules/queue';
 import { seedSettings, SettingsService } from '../modules/settings';
 
@@ -124,7 +125,11 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
       expect(await counters(due.customer.id)).toEqual({ c: 0, a: 1 });
 
       const early = await placeScenario();
-      expect(await lifecycle.expire(early.id, 'job')).toBe('skipped');
+      // Not due yet: left alone, and told how long the database clock still has to run.
+      const notDue = await lifecycle.expire(early.id, 'job');
+      expect(notDue).toMatchObject({ status: 'not_due' });
+      expect((notDue as { remainingMs: number }).remainingMs).toBeGreaterThan(590_000);
+      expect((notDue as { remainingMs: number }).remainingMs).toBeLessThanOrEqual(600_000);
       expect((await orderRow(early.id)).payment_status).toBe('pending');
       expect(await shop.stockOf(early.product.id)).toBe(7);
 
@@ -181,6 +186,74 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
       expect(await shop.stockOf(product.id)).toBe(10);
       expect(await redemptionStatus(id)).toBe('released');
       expect(await counters(customer.id)).toEqual({ c: 0, a: 1 });
+    });
+  });
+
+  describe('a job that wakes early (AC-5)', () => {
+    const fakeJob = (orderId: string) => {
+      const moveToDelayed = vi.fn().mockResolvedValue(undefined);
+      return { job: { data: { orderId }, moveToDelayed } as unknown as Job, moveToDelayed };
+    };
+
+    it('is moved back to delayed for the remaining time, not dropped, and changes nothing yet', async () => {
+      const processor = worker.get(OrderExpiryProcessor, { strict: false });
+      const { product, id } = await placeScenario();
+      await shop.query(
+        `update orders set expires_at = now() + interval '5 seconds' where id = $1`,
+        [id],
+      );
+      const { job, moveToDelayed } = fakeJob(id);
+
+      const before = Date.now();
+      await expect(processor.process(job, 'lock-token')).rejects.toBeInstanceOf(DelayedError);
+
+      expect(moveToDelayed).toHaveBeenCalledTimes(1);
+      const [timestamp, token] = moveToDelayed.mock.calls[0] as [number, string];
+      expect(token).toBe('lock-token');
+      // About 5 seconds (plus the margin) from now.
+      expect(timestamp - before).toBeGreaterThan(4_000);
+      expect(timestamp - before).toBeLessThan(6_500);
+      expect((await orderRow(id)).payment_status).toBe('pending');
+      expect(await shop.stockOf(product.id)).toBe(7);
+    });
+
+    it('expires a due order and ignores a paid one, without moving the job', async () => {
+      const processor = worker.get(OrderExpiryProcessor, { strict: false });
+      const due = await placeScenario();
+      await makeDue(due.id);
+      const dueJob = fakeJob(due.id);
+      await expect(processor.process(dueJob.job, 't')).resolves.toBe('expired');
+      expect(dueJob.moveToDelayed).not.toHaveBeenCalled();
+
+      const paid = await placeScenario();
+      await shop.payWithToken(paid.placed).expect(200);
+      await makeDue(paid.id);
+      const paidJob = fakeJob(paid.id);
+      await expect(processor.process(paidJob.job, 't')).resolves.toBe('skipped');
+      expect(paidJob.moveToDelayed).not.toHaveBeenCalled();
+    });
+
+    it('still expires the order by itself when the real job is woken before the deadline', async () => {
+      const { customer, product, id } = await placeScenario();
+      await shop.query(
+        `update orders set expires_at = now() + interval '2 seconds' where id = $1`,
+        [id],
+      );
+      // Wake the 10 minute job now, as a worker with a fast clock would.
+      await (await expiryQueue().getJob(id))?.promote();
+
+      await waitFor(
+        async () => ((await orderRow(id)).payment_status === 'expired' ? true : undefined),
+        { what: 'the re-delayed job to expire the order', timeoutMs: 20_000 },
+      );
+      expect(await shop.stockOf(product.id)).toBe(10);
+      expect(await counters(customer.id)).toEqual({ c: 0, a: 1 });
+      expect(
+        await shop.count(
+          `select count(*)::int n from audit_logs where action = 'order.expired' and target_id = $1`,
+          [id],
+        ),
+      ).toBe(1);
     });
   });
 

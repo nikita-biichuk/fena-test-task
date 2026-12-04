@@ -26,8 +26,17 @@ export interface PaidOrder {
   customerId: string;
 }
 
-/** What an expiry attempt did. */
-export type ExpiryResult = 'expired' | 'skipped';
+/**
+ * What an expiry attempt did: `expired` it, `skipped` it (paid, already expired, or gone), or the
+ * order is `not_due` yet and the database clock still has `remainingMs` to run.
+ */
+export type ExpiryResult = 'expired' | 'skipped' | { status: 'not_due'; remainingMs: number };
+
+/** What happened when the pay transaction asked for the order row. */
+export type PaymentLock = { kind: 'payable'; order: PayableOrder } | { kind: 'expired' };
+
+/** Who or what expired an order. */
+export type ExpiryTrigger = 'job' | 'sweeper' | 'payment';
 
 /** What one sweeper run did. */
 export interface SweepResult {
@@ -74,9 +83,13 @@ export class OrderLifecycleService {
   /**
    * Locks the order row until the surrounding transaction ends and returns it if it is still
    * payable. Call it first inside the pay transaction and keep the transaction open through the
-   * provider call: expiry cannot win while money is being taken. 409 when it is paid or expired.
+   * provider call: expiry cannot win while money is being taken. 409 when it is already paid or
+   * expired. A pending order that is past its deadline by the database clock is expired right
+   * here, through the same guarded path as the job (stock, coupon, counter and audit once), and
+   * `{ kind: 'expired' }` comes back: the caller must stop and let the transaction commit, then
+   * answer 409 `ORDER_EXPIRED`. Throwing would roll the expiry back.
    */
-  async lockForPayment(orderId: string): Promise<PayableOrder> {
+  async lockForPayment(orderId: string): Promise<PaymentLock> {
     if (!this.database.inTransaction) {
       throw new Error('An order can only be locked for payment inside a transaction.');
     }
@@ -85,11 +98,15 @@ export class OrderLifecycleService {
     const status = order.paymentStatus as OrderPaymentStatus;
     if (status === 'paid') throw new OrderAlreadyPaidError();
     if (status === 'expired') throw new OrderExpiredError();
+    if (await this.applyExpiry(orderId, 'payment')) return { kind: 'expired' };
     return {
-      id: order.id,
-      customerId: order.customerId,
-      currency: order.currency as Order['currency'],
-      totalMinor: order.totalMinor,
+      kind: 'payable',
+      order: {
+        id: order.id,
+        customerId: order.customerId,
+        currency: order.currency as Order['currency'],
+        totalMinor: order.totalMinor,
+      },
     };
   }
 
@@ -119,25 +136,15 @@ export class OrderLifecycleService {
   /**
    * Expires a pending order whose deadline has passed: one guarded update, then it releases the
    * stock and the coupon redemption, counts an abandoned order and audits it, in one transaction.
-   * Idempotent: a paid, already expired or not yet due order is left alone (`skipped`).
+   * Idempotent: a paid or already expired order is left alone (`skipped`). An order that is not due
+   * yet is left alone too and reported as `not_due` with the database's remaining milliseconds, so
+   * a job that woke early can wait again.
    */
-  async expire(orderId: string, trigger: 'job' | 'sweeper'): Promise<ExpiryResult> {
+  async expire(orderId: string, trigger: ExpiryTrigger): Promise<ExpiryResult> {
     return this.transactions.run(async () => {
-      const row = await this.repository.markExpired(orderId);
-      if (!row) return 'skipped';
-      const lines = await this.repository.findLines(orderId);
-      await this.catalog.releaseStock(
-        lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
-      );
-      await this.coupons.releaseForOrder(orderId);
-      await this.customers.recordAbandonedOrder(row.customerId);
-      await this.audit.record({
-        action: 'order.expired',
-        actor: { type: 'system' },
-        target: { type: 'order', id: orderId },
-        metadata: { trigger },
-      });
-      return 'expired';
+      if (await this.applyExpiry(orderId, trigger)) return 'expired';
+      const remainingMs = await this.repository.msUntilDue(orderId);
+      return remainingMs === undefined ? 'skipped' : { status: 'not_due', remainingMs };
     });
   }
 
@@ -157,5 +164,24 @@ export class OrderLifecycleService {
     }
     if (expired > 0) this.logger.warn(`The sweeper expired ${expired} overdue orders`);
     return { found: ids.length, expired };
+  }
+
+  /** The guarded expiry and everything that follows it. Run inside a transaction. True when it expired the order. */
+  private async applyExpiry(orderId: string, trigger: ExpiryTrigger): Promise<boolean> {
+    const row = await this.repository.markExpired(orderId);
+    if (!row) return false;
+    const lines = await this.repository.findLines(orderId);
+    await this.catalog.releaseStock(
+      lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
+    );
+    await this.coupons.releaseForOrder(orderId);
+    await this.customers.recordAbandonedOrder(row.customerId);
+    await this.audit.record({
+      action: 'order.expired',
+      actor: { type: 'system' },
+      target: { type: 'order', id: orderId },
+      metadata: { trigger },
+    });
+    return true;
   }
 }
