@@ -14,6 +14,7 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { transformFile } from '@swc/core';
+import { swcJsc } from './swc-options.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = process.cwd();
@@ -35,10 +36,7 @@ const swcOptions = (filename) => ({
   sourceMaps: true,
   module: { type: 'commonjs' },
   jsc: {
-    target: 'es2023',
-    keepClassNames: true,
-    parser: { syntax: 'typescript', decorators: true },
-    transform: { legacyDecorator: true, decoratorMetadata: true, useDefineForClassFields: false },
+    ...swcJsc,
     // Rewrites workspace package imports to relative paths inside the output.
     baseUrl: repoRoot,
     paths: {
@@ -86,8 +84,10 @@ function watchSources() {
             await compile(file);
           } catch (error) {
             // A deleted file or a syntax error should not kill the watcher.
-            if (error?.code === 'ENOENT') await rm(outputPath(file), { force: true });
-            else console.error(`[build] ${relative(repoRoot, file)}: ${error.message}`);
+            if (error?.code === 'ENOENT') {
+              await rm(outputPath(file), { force: true });
+              await rm(`${outputPath(file)}.map`, { force: true });
+            } else console.error(`[build] ${relative(repoRoot, file)}: ${error.message}`);
           }
         }, 50),
       );

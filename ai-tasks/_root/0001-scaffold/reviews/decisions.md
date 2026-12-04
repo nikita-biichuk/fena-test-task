@@ -13,19 +13,19 @@ By: develop
 ### D-3 Backend build is a small SWC script, one output per app
 Chosen: `scripts/backend.mjs` compiles each file with `@swc/core` (CommonJS, decorator metadata on). Each app compiles its own `src`, `packages/server-core/src` and `packages/shared/src` into `<app>/dist`, mirroring the repo layout. SWC `jsc.paths` rewrites `@fena/*` imports to relative paths, so plain `node dist/apps/<name>/src/main.js` runs. `dev` mode builds once, recompiles changed files with `fs.watch`, and runs `node --watch` on the output.
 Alternative: `nest build` with the SWC builder, or a bundler such as tsup.
-Why: the Nest CLI does not map workspace packages into one output, and esbuild based bundlers drop decorator metadata. Per file output keeps AC-4 (plain node) and AC-5 (restart on a `server-core` edit) simple, and `pnpm dev` needs no extra watcher tool.
+Why: the Nest CLI does not map workspace packages into one output, and esbuild based bundlers drop decorator metadata. Per file output keeps AC-4 (plain node) and AC-5 (restart on a `server-core` edit) simple, and `pnpm dev` needs no extra watcher tool. The decorator related SWC settings live in `scripts/swc-options.mjs` and are used by both the build and the Vitest configs of `api`, `worker` and `server-core`, so the compile that ships is the one the tests prove.
 By: develop
 
 ### D-4 Backend apps repeat the runtime dependencies of server-core
 Chosen: `apps/api` and `apps/worker` declare `@nestjs/common`, `@nestjs/core`, `rxjs`, `reflect-metadata` and `zod` themselves, using versions from the pnpm catalog.
 Alternative: hoist everything with `node-linker=hoisted` or `public-hoist-pattern`.
-Why: the compiled `server-core` code lives under each app's `dist`, so Node resolves its imports from the app's `node_modules`. Explicit dependencies keep pnpm strict, and the catalog stops versions drifting. `@nestjs/platform-express` is only in the API, because the worker never opens HTTP.
+Why: the compiled `server-core` code lives under each app's `dist`, so Node resolves its imports from the app's `node_modules`. Explicit dependencies keep pnpm strict, and the catalog stops versions drifting. `nestjs-zod` is declared there too. `@nestjs/platform-express` is only in the API, because the worker never opens HTTP. `tools/lint-tests/src/dependency-parity.test.ts` fails when a runtime dependency of `server-core` or `shared` is missing from either app, since nothing else would catch it before runtime.
 By: develop
 
 ### D-5 Signals are handled by hand, not with Nest shutdown hooks
-Chosen: both `main.ts` files listen for SIGTERM and SIGINT, call `app.close()`, then `process.exit(0)`.
+Chosen: both `main.ts` files call `registerGracefulShutdown(app)` from the `server-core` public entry. It listens for SIGTERM and SIGINT, calls `app.close()` once, then `process.exit(0)`. If the close has not finished after 8 seconds it exits with code 1, so a hanging request or hook cannot keep the process alive. The API also creates its app with `forceCloseConnections: true`.
 Alternative: `app.enableShutdownHooks()`.
-Why: Nest's hooks re-send the signal to the process after closing, so the exit code is not 0. AC-4 needs exit code 0.
+Why: Nest's hooks re-send the signal to the process after closing, so the exit code is not 0. AC-4 needs exit code 0, and an exit within 10 seconds has to hold when a close hangs too.
 By: develop
 
 ### D-6 Placeholder module is `status`, worker stays alive with a timer
@@ -37,7 +37,7 @@ By: develop
 ### D-7 Boundary rules use eslint-plugin-boundaries 7 `dependencies` with a default of disallow
 Chosen: elements are `server-module` (captures the module name), `server-core`, `shared`, `app-api`, `app-worker`, `app-web`, matched from the repo root. Allowed edges are listed, everything else is an error. Entry points are checked with `fileInternalPath` (`index.ts` for a module, `src/index.ts` for `server-core` and `shared`). `no-restricted-imports` also blocks `@fena/server-core/*` and `@fena/shared/*` subpaths, and blocks the backend packages in the web app, because a name that does not resolve is not checked by `boundaries`.
 Alternative: only `boundaries/dependencies`.
-Why: a default of disallow means a new package or layer cannot silently skip the rules. The extra restricted import patterns cover imports that the resolver cannot follow.
+Why: a default of disallow means a new package or layer cannot silently skip the rules. `boundaries/dependencies` only judges imports of known elements, so `boundaries/no-unknown-dependencies` is on as well: an import that lands in a folder matching no element (a new `packages/*` or `tools/*` folder) is an error until that folder gets an element. The extra restricted import patterns cover imports that the resolver cannot follow.
 By: develop
 
 ### D-8 Lint proofs lint fixture files under a pretend path

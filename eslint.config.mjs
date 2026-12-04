@@ -82,6 +82,9 @@ export default tseslint.config(
       ],
     },
     rules: {
+      // A relative import that lands in a folder matching no element is an error too,
+      // so a new package or tool folder cannot be imported before it gets an element.
+      'boundaries/no-unknown-dependencies': 'error',
       'boundaries/dependencies': [
         'error',
         {

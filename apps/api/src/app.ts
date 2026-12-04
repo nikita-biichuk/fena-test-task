@@ -4,5 +4,6 @@ import type { INestApplication } from '@nestjs/common';
 import { ApiModule } from '@fena/server-core';
 
 export function createApp(): Promise<INestApplication> {
-  return NestFactory.create(ApiModule);
+  // Close keep-alive connections on shutdown so an idle client cannot hold the process open.
+  return NestFactory.create(ApiModule, { forceCloseConnections: true });
 }
