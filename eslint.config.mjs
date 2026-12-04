@@ -49,6 +49,13 @@ const webColorRules = [
   },
 ];
 
+// Config is read from the environment once, in the config module, validated and injected.
+const noProcessEnv = {
+  selector: "MemberExpression[object.name='process'][property.name='env']",
+  message:
+    'Do not read process.env here. Inject AppConfig (packages/server-core/src/modules/config) instead.',
+};
+
 const entryOf = (type, file) => ({ element: { type, fileInternalPath: file } });
 const sharedEntry = entryOf('shared', 'src/index.ts');
 const coreEntry = entryOf('server-core', 'src/index.ts');
@@ -82,6 +89,16 @@ export default tseslint.config(
       ...reactHooks.configs.flat['recommended-latest'].rules,
       'no-restricted-imports': ['error', { patterns: [subpathImports, webForbidden] }],
     },
+  },
+  {
+    files: ['apps/api/src/**/*.ts', 'apps/worker/src/**/*.ts', 'packages/server-core/src/**/*.ts'],
+    // Tests and test helpers set the environment on purpose, and the config module reads it.
+    ignores: [
+      'packages/server-core/src/modules/config/**',
+      'packages/server-core/src/testing/**',
+      '**/*.test.ts',
+    ],
+    rules: { 'no-restricted-syntax': ['error', noProcessEnv] },
   },
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],

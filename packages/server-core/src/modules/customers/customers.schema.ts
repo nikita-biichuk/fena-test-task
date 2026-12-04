@@ -1,0 +1,39 @@
+import { sql } from 'drizzle-orm';
+import { check, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { COUNTRIES, CURRENCIES } from '@fena-test-task/shared';
+import { inList } from '../database';
+
+/** Existing customers, as in the brief. Coupons live in their own tables (spec 4). */
+export const customers = pgTable(
+  'customers',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    name: text('name').notNull(),
+    // Stored lower case, so the unique constraint is case insensitive.
+    email: text('email').notNull().unique(),
+    deliveryCountry: text('delivery_country').notNull(),
+    orderCurrency: text('order_currency').notNull(),
+    completedOrdersCount: integer('completed_orders_count').notNull().default(0),
+    abandonedOrdersCount: integer('abandoned_orders_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    check('customers_email_lower_check', sql`${t.email} = lower(${t.email})`),
+    check('customers_country_check', inList(t.deliveryCountry, COUNTRIES)),
+    check('customers_currency_check', inList(t.orderCurrency, CURRENCIES)),
+    check(
+      'customers_counts_check',
+      sql`${t.completedOrdersCount} >= 0 and ${t.abandonedOrdersCount} >= 0`,
+    ),
+  ],
+);
+
+/** A stored customer row. */
+export type CustomerRow = typeof customers.$inferSelect;

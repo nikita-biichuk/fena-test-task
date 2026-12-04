@@ -45,11 +45,13 @@ packages/server-core/src/modules/<name>/
   <name>.controller.ts  HTTP + DTO validation
   <name>.service.ts     use cases, transactions, audit and outbox writes
   <name>.repository.ts  Drizzle queries
+  <name>.schema.ts      the module's own tables (Drizzle); migrations live in packages/server-core/drizzle
+  <name>.seed.ts        the module's seed, when it has one
   domain/               pure logic (pricing, state machines); unit-tested
   jobs/                 BullMQ processors, registered only in the worker
 ```
 
-Modules: auth, catalog, customers, coupons, orders, payments, refunds, notifications, audit, admin.
+Modules: auth, catalog, customers, coupons, orders, payments, refunds, notifications (outbox and email templates), audit, admin. Spec 2 also adds the infrastructure modules config, logging, database (connection and `TransactionRunner`), redis, errors (problem details), security (rate limit and Origin check), health, queue (BullMQ wiring) and settings.
 Boundaries are enforced by lint (`eslint-plugin-boundaries`): no imports of another module's internals.
 
 ## Frontend layout
@@ -94,7 +96,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 
 ## Infrastructure (local)
 
-- `docker compose up`: Postgres, Redis, Mailpit.
+- `docker compose up -d`: Postgres, Redis, Mailpit (`docker-compose.yml`). Copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed`.
 - Redis runs with `--appendonly yes --maxmemory-policy noeviction`.
 - Postgres is the source of truth. Redis is a disposable to-do list; every job can be rebuilt from Postgres state.
 
@@ -159,6 +161,7 @@ Delivery is at least once, so every handler is idempotent.
 - Payment never waits for email; email failures never change payment or order status.
 - Failed emails (DLQ) are visible in admin with a Retry button, driven by outbox rows marked `failed`.
 - Built in spec 2, so magic links (spec 3) use the same path.
+- Business code writes a row with `OutboxService.enqueue` inside its transaction. The worker's `outbox-relay` (every 3 s) moves `pending` rows to the `email` queue and puts rows stuck in `queued` for 5 minutes back to `pending`. After the last attempt (5, backoff 5 s doubling) the row becomes `failed` and an entry goes to the `email-dlq` queue.
 - Templates: each email type has an admin editable template (subject plus Markdown with `{{variables}}`, a fixed variable list per type, values escaped, raw HTML off). An email is rendered once on first send and stored on its outbox row, so retries resend the same content.
 - Refund emails go out when a refund completes or is rejected; a failed attempt stays internal.
 
@@ -211,7 +214,7 @@ No secrets in metadata. Written explicitly in services, not by an HTTP intercept
 ## Seed data
 
 Re-runnable scripts (upsert by natural key) in `packages/server-core` (changed in spec 2: apps stay bootstrap only), added by each module in the spec that introduces it: `customers`, `products`, settings and templates (spec 2), `admins` (spec 3), `coupons` (spec 4). Settings and templates are inserted only when missing, so reseeding never overwrites admin edits.
-Commands: `pnpm db:seed`, `pnpm db:seed:<name>`, `pnpm db:reset`.
+Commands: `pnpm db:seed`, `pnpm db:seed:<name>` (`customers`, `products`, `settings`, `templates`), `pnpm db:reset`. An existing customer keeps its order counters and an existing product keeps its stock when reseeded.
 
 - Customers: `seed-customer-gb@example.com` (GB/GBP), `seed-customer-ie@example.com` (IE/EUR).
 - Admin: `seed-admin@example.com`.
@@ -223,15 +226,19 @@ Commands: `pnpm db:seed`, `pnpm db:seed:<name>`, `pnpm db:reset`.
 Env holds infrastructure and dev switches only. Business rules live in admin settings.
 
 ```
+NODE_ENV=development
+PORT=3000
+LOG_LEVEL=debug
 DATABASE_URL=
 REDIS_URL=
-SMTP_HOST=localhost
+SMTP_HOST=127.0.0.1
 SMTP_PORT=1025
+SMTP_FROM="Fena <no-reply@fena.local>"
 WEB_ORIGIN=http://localhost:5173
-AUTH_LOG_MAGIC_LINKS=true
 WORKER_QUEUES=all
-LOG_LEVEL=debug
 ```
+
+`.env.example` lists them with local values. `AUTH_LOG_MAGIC_LINKS=true` arrives with spec 3.
 
 All env vars are validated with zod at startup.
 
@@ -248,7 +255,7 @@ Business rules an admin can change at runtime on a Settings page.
 | `emailFailureRate` (simulation) | 0 | 0–1 |
 
 - Stored in a `settings` table (key, jsonb value, updated_at, updated_by), validated by a zod schema in `packages/shared`. Seeded with defaults.
-- Read through `SettingsService` with a short in-memory cache (about 10 s), so every API and worker instance picks up changes without a restart.
+- Read through `SettingsService` with a short in-memory cache (5 s, well inside the 15 s the spec allows), so every API and worker instance picks up changes without a restart.
 - Every change is audited with before/after values.
 - Changes apply to new orders only: an order stores its own `expires_at` and VAT rate when it is created.
 

@@ -1,7 +1,7 @@
 # 0002. Backend infrastructure
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 
@@ -74,4 +74,4 @@ A transactional outbox means an email exists only if the business change committ
 
 ## Follow-up
 
-- [ ] Update `docs/initial-decisions.md` (seed location, email pipeline in spec 2, templates) when this spec is built.
+- [x] Update `docs/initial-decisions.md` (seed location, email pipeline in spec 2, templates) when this spec is built.

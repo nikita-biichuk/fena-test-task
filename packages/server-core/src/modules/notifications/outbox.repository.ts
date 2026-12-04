@@ -1,0 +1,140 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { DatabaseService } from '../database';
+import { emailOutbox, type OutboxRow } from './notifications.schema';
+
+/**
+ * Outbox queries. Every status change is a guarded UPDATE (`WHERE status = ...`), so two
+ * workers racing on one row can never both win, and a `sent` row is never changed again.
+ */
+@Injectable()
+export class OutboxRepository {
+  constructor(private readonly database: DatabaseService) {}
+
+  async findById(id: string): Promise<OutboxRow | undefined> {
+    const [row] = await this.database.db.select().from(emailOutbox).where(eq(emailOutbox.id, id));
+    return row;
+  }
+
+  listByStatus(status: string, limit: number, offset: number): Promise<OutboxRow[]> {
+    return this.database.db
+      .select()
+      .from(emailOutbox)
+      .where(eq(emailOutbox.status, status))
+      .orderBy(desc(emailOutbox.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  /** Moves up to `limit` pending rows to `queued` and returns them. Concurrent relays skip locked rows. */
+  async claimPending(limit: number): Promise<{ id: string; requestId: string | null }[]> {
+    const claimed = this.database.db
+      .select({ id: emailOutbox.id })
+      .from(emailOutbox)
+      .where(eq(emailOutbox.status, 'pending'))
+      .orderBy(asc(emailOutbox.createdAt))
+      .limit(limit)
+      .for('update', { skipLocked: true });
+    return this.database.db
+      .update(emailOutbox)
+      .set({ status: 'queued', queuedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(and(eq(emailOutbox.status, 'pending'), inArray(emailOutbox.id, claimed)))
+      .returning({ id: emailOutbox.id, requestId: emailOutbox.requestId });
+  }
+
+  /** Puts rows back to `pending`, e.g. when adding their jobs to Redis failed. */
+  async revertToPending(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this.database.db
+      .update(emailOutbox)
+      .set({ status: 'pending', queuedAt: null, updatedAt: sql`now()` })
+      .where(and(inArray(emailOutbox.id, ids), eq(emailOutbox.status, 'queued')));
+  }
+
+  /** Puts rows stuck in `queued` for longer than `olderThanMs` back to `pending`. Returns how many. */
+  async requeueStuck(olderThanMs: number): Promise<number> {
+    const cutoff = new Date(Date.now() - olderThanMs);
+    const rows = await this.database.db
+      .update(emailOutbox)
+      .set({ status: 'pending', queuedAt: null, updatedAt: sql`now()` })
+      .where(and(eq(emailOutbox.status, 'queued'), lt(emailOutbox.queuedAt, cutoff)))
+      .returning({ id: emailOutbox.id });
+    return rows.length;
+  }
+
+  /**
+   * Counts a send attempt. Returns the row only if it is still `queued`, otherwise nothing is sent.
+   * Refreshes `queued_at`, so the stuck timeout measures inactivity, not the age of the row.
+   */
+  async startAttempt(id: string): Promise<OutboxRow | undefined> {
+    const [row] = await this.database.db
+      .update(emailOutbox)
+      .set({
+        attempts: sql`${emailOutbox.attempts} + 1`,
+        queuedAt: sql`now()`,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'queued')))
+      .returning();
+    return row;
+  }
+
+  /** Stores the rendered email once. Returns nothing if another attempt already rendered it. */
+  async storeRendering(
+    id: string,
+    rendered: { subject: string; bodyHtml: string; bodyText: string },
+  ): Promise<OutboxRow | undefined> {
+    const [row] = await this.database.db
+      .update(emailOutbox)
+      .set({ ...rendered, renderedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(and(eq(emailOutbox.id, id), sql`${emailOutbox.renderedAt} is null`))
+      .returning();
+    return row;
+  }
+
+  /**
+   * `queued` (or `pending`, if the relay requeued the row mid send) to `sent`. `sent` is final,
+   * so only `failed` blocks it. Returns false if the row was not in one of those states.
+   */
+  async markSent(id: string): Promise<boolean> {
+    const rows = await this.database.db
+      .update(emailOutbox)
+      .set({ status: 'sent', sentAt: sql`now()`, lastError: null, updatedAt: sql`now()` })
+      .where(and(eq(emailOutbox.id, id), inArray(emailOutbox.status, ['queued', 'pending'])))
+      .returning({ id: emailOutbox.id });
+    return rows.length > 0;
+  }
+
+  async recordError(id: string, error: string): Promise<void> {
+    await this.database.db
+      .update(emailOutbox)
+      .set({ lastError: error, updatedAt: sql`now()` })
+      .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'queued')));
+  }
+
+  /** `queued` to `failed` after the last attempt. Returns the row, or nothing if it was not `queued`. */
+  async markFailed(id: string, error: string): Promise<OutboxRow | undefined> {
+    const [row] = await this.database.db
+      .update(emailOutbox)
+      .set({ status: 'failed', failedAt: sql`now()`, lastError: error, updatedAt: sql`now()` })
+      .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'queued')))
+      .returning();
+    return row;
+  }
+
+  /** `failed` to `pending`, with the attempt counter reset. Returns nothing if the row was not `failed`. */
+  async resetFailed(id: string): Promise<OutboxRow | undefined> {
+    const [row] = await this.database.db
+      .update(emailOutbox)
+      .set({
+        status: 'pending',
+        attempts: 0,
+        failedAt: null,
+        queuedAt: null,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'failed')))
+      .returning();
+    return row;
+  }
+}

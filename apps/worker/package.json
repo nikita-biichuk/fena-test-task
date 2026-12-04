@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node ../../scripts/backend.mjs dev",
     "build": "node ../../scripts/backend.mjs build",
-    "start": "node --enable-source-maps dist/apps/worker/src/main.js",
+    "start": "node --env-file-if-exists=../../.env --enable-source-maps dist/apps/worker/src/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
@@ -14,9 +14,22 @@
     "@fena-test-task/shared": "workspace:*",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
+    "@nestjs/throttler": "catalog:",
+    "bullmq": "catalog:",
+    "drizzle-orm": "catalog:",
+    "helmet": "catalog:",
+    "ioredis": "catalog:",
+    "markdown-it": "catalog:",
+    "nestjs-pino": "catalog:",
     "nestjs-zod": "catalog:",
+    "nodemailer": "catalog:",
+    "pg": "catalog:",
+    "pino": "catalog:",
+    "pino-http": "catalog:",
+    "pino-pretty": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
+    "sanitize-html": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

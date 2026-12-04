@@ -1,12 +1,8 @@
-import { registerGracefulShutdown } from '@fena-test-task/server-core';
+import { AppConfig, registerGracefulShutdown, runMain } from '@fena-test-task/server-core';
 import { createApp } from './app';
 
-const PORT = Number(process.env['PORT'] ?? 3000);
-
-async function bootstrap(): Promise<void> {
+runMain(async () => {
   const app = await createApp();
   registerGracefulShutdown(app);
-  await app.listen(PORT);
-}
-
-void bootstrap();
+  await app.listen(app.get(AppConfig).port);
+});

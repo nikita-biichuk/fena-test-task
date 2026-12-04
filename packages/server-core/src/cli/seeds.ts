@@ -1,0 +1,25 @@
+import { seedProducts } from '../modules/catalog';
+import { seedCustomers } from '../modules/customers';
+import type { Database } from '../modules/database';
+import { seedEmailTemplates } from '../modules/notifications';
+import { seedSettings } from '../modules/settings';
+
+/** Every seed by name. They touch independent tables, so the order does not matter. */
+export const SEEDS: Record<string, (db: Database) => Promise<void>> = {
+  customers: seedCustomers,
+  products: seedProducts,
+  settings: seedSettings,
+  templates: seedEmailTemplates,
+};
+
+/** Runs the named seeds (all of them by default) with one database handle, reporting each as it finishes. */
+export async function runSeeds(
+  db: Database,
+  names: string[] = Object.keys(SEEDS),
+  onSeeded: (name: string) => void = () => undefined,
+): Promise<void> {
+  for (const name of names) {
+    await (SEEDS[name] as (db: Database) => Promise<void>)(db);
+    onSeeded(name);
+  }
+}

@@ -1,9 +1,7 @@
-import { registerGracefulShutdown } from '@fena-test-task/server-core';
+import { registerGracefulShutdown, runMain } from '@fena-test-task/server-core';
 import { createWorker } from './app';
 
-async function bootstrap(): Promise<void> {
+runMain(async () => {
   const app = await createWorker();
   registerGracefulShutdown(app);
-}
-
-void bootstrap();
+});
