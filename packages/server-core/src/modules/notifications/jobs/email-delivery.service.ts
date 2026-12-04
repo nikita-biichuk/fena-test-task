@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../database';
 import { scrubEmails } from '../../logging';
 import { QueuesService } from '../../queue';
 import { SettingsService } from '../../settings';
+import { secretVariableNames } from '../domain/email-variables';
 import { renderEmail } from '../domain/render-email';
 import type { OutboxRow } from '../notifications.schema';
 import { outboxTargetOf } from '../outbox-target';
@@ -58,7 +59,7 @@ export class EmailDeliveryService {
     });
 
     await this.transactions.run(async () => {
-      if (!(await this.outbox.markSent(row.id))) {
+      if (!(await this.outbox.markSent(row.id, secretVariableNames(row.type as EmailType)))) {
         this.logger.warn(`Email ${row.id} was sent but its row is no longer queued or pending`);
         return;
       }

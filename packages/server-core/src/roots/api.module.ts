@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { AdminsModule } from '../modules/admins';
 import { AuditModule } from '../modules/audit';
+import { AuthModule } from '../modules/auth';
 import { CatalogModule } from '../modules/catalog';
 import { ConfigModule } from '../modules/config';
 import { CustomersModule } from '../modules/customers';
@@ -26,6 +28,8 @@ import { SettingsModule } from '../modules/settings';
     SettingsModule,
     NotificationsModule,
     CustomersModule,
+    AdminsModule,
+    AuthModule,
     CatalogModule,
   ],
 })

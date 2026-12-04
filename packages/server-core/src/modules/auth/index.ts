@@ -1,0 +1,22 @@
+// Public surface of the auth module.
+
+/** Auth module: magic link login, sessions and guards. Import it to use the guards. */
+export { AuthModule } from './auth.module';
+
+/** Guard for customer endpoints: 401 without a session, 403 with an admin session. */
+export { CustomerGuard } from './auth.guards';
+
+/** Guard for admin endpoints: 401 without a session, 403 with a customer session. */
+export { AdminGuard } from './auth.guards';
+
+/** Parameter decorator: who the guard let in, as a `Principal`. */
+export { CurrentPrincipal } from './auth.guards';
+
+/** Who a session belongs to: a customer or an admin, by ID. */
+export type { Principal } from './session.service';
+
+/** Returns a record that belongs to the logged in customer, else throws 404. */
+export { assertOwnedBy } from './ownership';
+
+/** Name of the session cookie. */
+export { SESSION_COOKIE_NAME } from './session-cookie';

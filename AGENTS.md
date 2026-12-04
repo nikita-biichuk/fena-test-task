@@ -4,7 +4,7 @@
 
 - **Language / Runtime**: TypeScript 6 (strict, `noUncheckedIndexedAccess`), Node 24 LTS
 - **Framework**: NestJS 11 modular monolith (api + worker), React 19 + Vite SPA (FSD)
-- **Key dependencies**: zod 4 + `nestjs-zod` (contracts), PostgreSQL + Drizzle ORM, Redis + BullMQ, pino (`nestjs-pino`), Nodemailer, Tailwind + shadcn/ui; planned, not installed yet: TanStack Query
+- **Key dependencies**: zod 4 + `nestjs-zod` (contracts), PostgreSQL + Drizzle ORM, Redis + BullMQ, pino (`nestjs-pino`), Nodemailer, Tailwind + shadcn/ui, TanStack Query
 - **Package manager**: pnpm 10 workspaces, shared versions in the `catalog:` of `pnpm-workspace.yaml`
 - **Tooling**: ESLint flat config (+ `eslint-plugin-boundaries`), Steiger (FSD), Prettier, Vitest + Supertest, husky + lint-staged + commitlint, GitHub Actions
 
@@ -19,7 +19,7 @@ pnpm install                 # install, sets up git hooks
 cp .env.example .env         # once; local values for the compose services
 docker compose up -d         # Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
 pnpm db:migrate              # apply SQL migrations (apps never migrate on startup)
-pnpm db:seed                 # re-runnable; also db:seed:customers|products|settings|templates
+pnpm db:seed                 # re-runnable; also db:seed:admins|customers|products|settings|templates
 pnpm db:reset                # drop, migrate, seed (refuses NODE_ENV=production)
 pnpm db:generate             # new migration from the *.schema.ts files (add --custom for raw SQL)
 pnpm email:test [address]    # queue a test email; shows up in Mailpit when the worker runs
@@ -52,6 +52,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
 - Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else (lint enforced), except `src/testing` and `*.test.ts`, which set it on purpose.
 - One transaction spans modules through `TransactionRunner.run`; repositories query through `DatabaseService.db`, which is the open transaction. Audit rows and outbox rows are written inside it. Business code never talks to SMTP: it calls `OutboxService.enqueue`.
+- Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena_session` cookie; never store a login token or session ID unhashed.
 - Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` module.
 
 ## Git

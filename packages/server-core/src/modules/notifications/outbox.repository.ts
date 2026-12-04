@@ -3,6 +3,8 @@ import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { emailOutbox, type OutboxRow } from './notifications.schema';
 
+const SECRET_REMOVED = '[removed after sending]';
+
 /**
  * Outbox queries. Every status change is a guarded UPDATE (`WHERE status = ...`), so two
  * workers racing on one row can never both win, and a `sent` row is never changed again.
@@ -94,15 +96,32 @@ export class OutboxRepository {
 
   /**
    * `queued` (or `pending`, if the relay requeued the row mid send) to `sent`. `sent` is final,
-   * so only `failed` blocks it. Returns false if the row was not in one of those states.
+   * so only `failed` blocks it. Returns false if the row was not in one of those states. The
+   * values of `secretVariables` and the rendered body are removed from the row.
    */
-  async markSent(id: string): Promise<boolean> {
+  async markSent(id: string, secretVariables: readonly string[] = []): Promise<boolean> {
     const rows = await this.database.db
       .update(emailOutbox)
-      .set({ status: 'sent', sentAt: sql`now()`, lastError: null, updatedAt: sql`now()` })
+      .set({
+        status: 'sent',
+        sentAt: sql`now()`,
+        lastError: null,
+        updatedAt: sql`now()`,
+        // A sent email is never resent, so a secret it held (a login link) is removed from the row.
+        ...(secretVariables.length > 0 ? this.withoutSecrets(secretVariables) : {}),
+      })
       .where(and(eq(emailOutbox.id, id), inArray(emailOutbox.status, ['queued', 'pending'])))
       .returning({ id: emailOutbox.id });
     return rows.length > 0;
+  }
+
+  private withoutSecrets(names: readonly string[]) {
+    const removed = Object.fromEntries(names.map((name) => [name, SECRET_REMOVED]));
+    return {
+      variables: sql`${emailOutbox.variables} || ${JSON.stringify(removed)}::jsonb`,
+      bodyHtml: SECRET_REMOVED,
+      bodyText: SECRET_REMOVED,
+    };
   }
 
   async recordError(id: string, error: string): Promise<void> {

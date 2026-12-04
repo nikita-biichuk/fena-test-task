@@ -3,7 +3,7 @@ import { ArgumentsHost, Catch, HttpException, Logger, type ExceptionFilter } fro
 import { ZodValidationException } from 'nestjs-zod';
 import type { ProblemDetails, ProblemFieldError } from '@fena-test-task/shared';
 import { RequestContext } from '../logging';
-import { DomainError, ValidationError } from './domain-errors';
+import { DomainError, RateLimitedError, ValidationError } from './domain-errors';
 import { zodFieldErrors } from './zod-field-errors';
 
 const HTTP_CODES: Record<number, string> = {
@@ -26,6 +26,7 @@ interface HttpRequest {
 /** The few members of the Express response this filter uses. */
 interface HttpResponse {
   headersSent: boolean;
+  setHeader(name: string, value: string | number): unknown;
   status(code: number): HttpResponse;
   type(contentType: string): HttpResponse;
   json(body: unknown): void;
@@ -55,6 +56,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
 
     if (response.headersSent) return;
+    if (exception instanceof RateLimitedError) {
+      response.setHeader('Retry-After', Math.max(1, exception.retryAfterSeconds));
+    }
     response
       .status(problem.status)
       .type('application/problem+json')

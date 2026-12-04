@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
+import { AccountMenu } from './account-menu';
 
 export function StorefrontLayout() {
   return (
@@ -10,25 +11,31 @@ export function StorefrontLayout() {
           <NavLink to={routePaths.storefront} className="text-xl font-semibold tracking-tight">
             Fena<span className="text-muted-foreground"> shop</span>
           </NavLink>
-          <nav aria-label="Main" className="flex items-center gap-1">
-            <Button asChild variant="ghost" size="sm">
-              <NavLink to={routePaths.storefront} end>
-                Products
-              </NavLink>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <NavLink to={routePaths.admin}>Admin</NavLink>
-            </Button>
-          </nav>
+          <div className="flex items-center gap-1">
+            <nav aria-label="Main" className="flex items-center gap-1">
+              <Button asChild variant="ghost" size="sm">
+                <NavLink to={routePaths.storefront} end>
+                  Products
+                </NavLink>
+              </Button>
+            </nav>
+            <AccountMenu />
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-12">
         <Outlet />
       </main>
       <footer className="border-t">
-        <p className="mx-auto w-full max-w-5xl px-4 py-6 text-sm text-muted-foreground">
-          Fena storefront. Prices exclude VAT.
-        </p>
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted-foreground">
+          <p>Fena storefront. Prices exclude VAT.</p>
+          <NavLink
+            to={routePaths.adminLogin}
+            className="rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            Admin login
+          </NavLink>
+        </div>
       </footer>
     </div>
   );

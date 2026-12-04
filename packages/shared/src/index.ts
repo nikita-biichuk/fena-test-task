@@ -122,3 +122,45 @@ export type { EmailTemplateDefinition } from './email';
 export type { TemplateIssue } from './email';
 /** Type of the editable part of a template. */
 export type { EmailTemplateInput } from './email';
+/** Minutes a login link stays valid. */
+export { LOGIN_LINK_TTL_MINUTES } from './auth';
+/** Days a session lasts after its last use. */
+export { SESSION_TTL_DAYS } from './auth';
+/** The kinds of people who log in. */
+export { AUTH_KINDS } from './auth';
+/** Error codes of a refused login link. */
+export { LOGIN_LINK_ERROR_CODES } from './auth';
+/** True for a path inside this site that is safe to redirect to after login. */
+export { isSafeRedirectPath } from './auth';
+/** Schema of a login link request. */
+export { loginLinkRequestSchema } from './auth';
+/** Schema of the login link answer. */
+export { loginLinkResponseSchema } from './auth';
+/** Schema that trades a login token for a session. */
+export { createSessionRequestSchema } from './auth';
+/** Schema of the logged in customer. */
+export { customerSessionUserSchema } from './auth';
+/** Schema of the logged in admin. */
+export { adminSessionUserSchema } from './auth';
+/** Schema of whoever owns the current session. */
+export { sessionUserSchema } from './auth';
+/** Schema of the `GET /api/auth/me` answer. */
+export { meResponseSchema } from './auth';
+/** One kind of login: customer or admin. */
+export type { AuthKind } from './auth';
+/** One reason a login link was refused. */
+export type { LoginLinkErrorCode } from './auth';
+/** Type of a login link request. */
+export type { LoginLinkRequest } from './auth';
+/** Type of the login link answer. */
+export type { LoginLinkResponse } from './auth';
+/** Type of the create session request. */
+export type { CreateSessionRequest } from './auth';
+/** Type of the logged in customer. */
+export type { CustomerSessionUser } from './auth';
+/** Type of the logged in admin. */
+export type { AdminSessionUser } from './auth';
+/** Type of whoever owns the current session. */
+export type { SessionUser } from './auth';
+/** Type of the `me` answer. */
+export type { MeResponse } from './auth';

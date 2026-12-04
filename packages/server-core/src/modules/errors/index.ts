@@ -19,6 +19,9 @@ export { NotFoundError } from './domain-errors';
 export { ConflictError } from './domain-errors';
 /** 422, breaks a business rule. */
 export { UnprocessableError } from './domain-errors';
+/** 429, too many requests, with a `Retry-After` header. */
+export { RateLimitedError } from './domain-errors';
+
 /** 503, a dependency is down. */
 export { DependencyUnavailableError } from './domain-errors';
 /** Maps the issues of a zod error to the field errors of a problem details body. */

@@ -83,6 +83,15 @@ describe('loadConfig', () => {
     expect(problemsOf({ ...VALID, WEB_ORIGIN: 'not a url' })[0]).toMatch(/^WEB_ORIGIN /);
   });
 
+  it('parses AUTH_LOG_MAGIC_LINKS as a strict boolean that is off by default', () => {
+    expect(loadConfig(VALID).authLogMagicLinks).toBe(false);
+    expect(loadConfig({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'true' }).authLogMagicLinks).toBe(true);
+    expect(loadConfig({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'false' }).authLogMagicLinks).toBe(false);
+    expect(problemsOf({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'yes' })[0]).toMatch(
+      /^AUTH_LOG_MAGIC_LINKS must be true or false/,
+    );
+  });
+
   it('parses TRUST_PROXY as a hop count, a boolean or an address list, and trusts nothing by default', () => {
     expect(loadConfig(VALID).trustProxy).toBe(false);
     expect(loadConfig({ ...VALID, TRUST_PROXY: '1' }).trustProxy).toBe(1);

@@ -1,3 +1,4 @@
+import { seedAdmins } from '../modules/admins';
 import { seedProducts } from '../modules/catalog';
 import { seedCustomers } from '../modules/customers';
 import type { Database } from '../modules/database';
@@ -6,6 +7,7 @@ import { seedSettings } from '../modules/settings';
 
 /** Every seed by name. They touch independent tables, so the order does not matter. */
 export const SEEDS: Record<string, (db: Database) => Promise<void>> = {
+  admins: seedAdmins,
   customers: seedCustomers,
   products: seedProducts,
   settings: seedSettings,

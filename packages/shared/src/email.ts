@@ -17,6 +17,8 @@ export interface EmailVariable {
   name: string;
   required: boolean;
   description: string;
+  /** Holds a secret such as a login link. It is removed from the outbox row once the email is sent. */
+  secret?: boolean;
 }
 
 /** Everything fixed about one email type: its variables and its default wording. */
@@ -40,7 +42,7 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
     description: 'Login link for customers and admins.',
     variables: [
       { name: 'name', required: true, description: 'Recipient name' },
-      { name: 'link', required: true, description: 'One time login link' },
+      { name: 'link', required: true, description: 'One time login link', secret: true },
       { name: 'expiresInMinutes', required: true, description: 'Minutes until the link expires' },
     ],
     defaultSubject: 'Your Fena login link',

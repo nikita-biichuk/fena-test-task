@@ -6,13 +6,13 @@ The React SPA: storefront, customer account and `/admin`. Built with Vite, React
 
 ## Key files
 
-| File                        | Owns                                                   |
-| --------------------------- | ------------------------------------------------------ |
-| `src/main.tsx`              | mounts the app                                         |
-| `src/app/routes/router.tsx` | route table, layouts per area                          |
-| `src/app/styles/index.css`  | Tailwind and shadcn theme tokens                       |
-| `steiger.config.ts`         | FSD lint config                                        |
-| `components.json`           | shadcn generator config (outputs into `src/shared/ui`) |
+| File                        | Owns                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `src/main.tsx`              | mounts the app                                                               |
+| `src/app/routes/router.tsx` | route table, layouts per area, session guards (`require-session.ts` loaders) |
+| `src/app/styles/index.css`  | Tailwind and shadcn theme tokens                                             |
+| `steiger.config.ts`         | FSD lint config                                                              |
+| `components.json`           | shadcn generator config (outputs into `src/shared/ui`)                       |
 
 ## Commands
 
@@ -34,6 +34,8 @@ Full table in `docs/initial-decisions.md` (Frontend layout). The short version:
 - Reads live in `entities/<x>/api`: `<x>-keys.ts` (query key factory) and `<x>-queries.ts` (`queryOptions(...)`).
 - Writes live in `features/<action>/api/<action>-mutation.ts`, one `useMutation` per user action, invalidating the entity keys it affects. Features are named for the action (`pay-order`), not the entity.
 - Entities never import each other; compose them in a widget or feature.
+- Auth: `entities/session` reads who is logged in (`GET /api/auth/me`, never an error for a visitor); the `fena_session` cookie is httpOnly and same origin, so the client never touches a token. Guarded routes use the `requireSession` loader, which redirects to `/login` or `/admin/login` with `?next=`; always pass `next` through `safeNext`. Login link tokens arrive in the URL fragment and are POSTed by the page.
+- A feature used by only one page lives in that page's `api`/`model`/`ui` segments (Steiger's `insignificant-slice` fails CI otherwise); the login mutations are in `pages/login`. Features with two or more users (`log-out`) stay features.
 - `shared/ui` is shadcn components only, `shared/config` holds env (read once from `import.meta.env`) and route paths.
 - The `@/` alias points at `src/`.
 - Colors come only from theme tokens (`bg-primary`, `text-muted-foreground`, `border-border`). No literal colors (`text-[#4535]`) and no palette classes (`bg-blue-500`); lint enforced. Change the palette in `src/app/styles/index.css`.
@@ -41,6 +43,8 @@ Full table in `docs/initial-decisions.md` (Frontend layout). The short version:
 ## Gotchas
 
 - Steiger runs with `--fail-on-warnings`, so FSD warnings fail CI.
+- Component tests fake the API with `mockApi` (`src/app/routes/test-api.ts`), which replaces `fetch`.
+- The shadcn CLI may install an npm package named `cn` and rewrite imports to it; use `@/shared/lib/utils` instead and remove the package.
 - Test files are ignored by Steiger; `shared/config/test-setup.ts` is the Vitest setup.
 
 ## Agent skills
@@ -59,5 +63,6 @@ UI pages are designed with the user level `ui-ux-pro-max` and `frontend-design` 
 ## Related specs
 
 - `ai-tasks/_root/0001-scaffold/spec.md`
+- `ai-tasks/_root/0003-auth/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
