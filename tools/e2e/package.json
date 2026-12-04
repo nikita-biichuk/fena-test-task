@@ -1,0 +1,16 @@
+{
+  "name": "@fena-test-task/e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "e2e": "playwright test --project=headless",
+    "e2e:headed": "playwright test --project=headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

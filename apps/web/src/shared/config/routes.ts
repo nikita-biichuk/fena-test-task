@@ -11,6 +11,7 @@ export const routePaths = {
   account: '/account',
   accountInfo: '/account/info',
   accountOrders: '/account/orders',
+  accountPayments: '/account/payments',
   admin: '/admin',
   adminLogin: '/admin/login',
   adminLoginVerify: LOGIN_VERIFY_PATHS.admin,

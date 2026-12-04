@@ -68,4 +68,18 @@ export class CouponsRepository {
   }): Promise<void> {
     await this.database.db.insert(couponRedemptions).values({ ...values, status: 'reserved' });
   }
+
+  /**
+   * Moves the order's redemption from `reserved` to `consumed` (the order was paid) or to
+   * `released` (it expired). Guarded on `reserved`, so repeating it changes nothing. Returns
+   * whether a redemption changed.
+   */
+  async settleReserved(orderId: string, status: 'consumed' | 'released'): Promise<boolean> {
+    const rows = await this.database.db
+      .update(couponRedemptions)
+      .set({ status, updatedAt: sql`now()` })
+      .where(and(eq(couponRedemptions.orderId, orderId), eq(couponRedemptions.status, 'reserved')))
+      .returning({ id: couponRedemptions.id });
+    return rows.length > 0;
+  }
 }

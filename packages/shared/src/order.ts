@@ -30,6 +30,7 @@ export const ORDER_ERROR_CODES = [
   'PRICE_UNAVAILABLE',
   'OUT_OF_STOCK',
   'QUOTE_CHANGED',
+  'ORDER_NOT_EXPIRED',
   ...COUPON_ERROR_CODES,
 ] as const;
 
@@ -214,3 +215,13 @@ export const COUPON_REDEMPTION_STATUSES = ['reserved', 'consumed', 'released'] a
 
 /** One coupon redemption status. */
 export type CouponRedemptionStatus = (typeof COUPON_REDEMPTION_STATUSES)[number];
+
+/** A short, readable order number: the first 8 characters of its ID. Shown on screen and in emails. */
+export function orderReference(orderId: string): string {
+  return orderId.slice(0, 8).toUpperCase();
+}
+
+/** An amount of minor units as plain decimal text with two places, such as `129.00` (no currency sign). */
+export function formatMinorAmount(minor: number): string {
+  return `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
+}

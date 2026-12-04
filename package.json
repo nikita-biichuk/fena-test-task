@@ -14,6 +14,8 @@
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run",
+    "e2e": "pnpm --filter @fena-test-task/e2e e2e",
+    "e2e:headed": "pnpm --filter @fena-test-task/e2e e2e:headed",
     "lint": "pnpm lint:eslint && pnpm lint:fsd",
     "lint:eslint": "eslint . --max-warnings 0",
     "lint:fsd": "pnpm --filter @fena-test-task/web lint:fsd",

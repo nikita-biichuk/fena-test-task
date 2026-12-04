@@ -1,5 +1,6 @@
 import {
   ChevronDownIcon,
+  CreditCardIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   PackageIcon,
@@ -80,6 +81,12 @@ export function AccountMenu() {
               <NavLink to={routePaths.accountOrders}>
                 <PackageIcon aria-hidden="true" />
                 My orders
+              </NavLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <NavLink to={routePaths.accountPayments}>
+                <CreditCardIcon aria-hidden="true" />
+                My payments
               </NavLink>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

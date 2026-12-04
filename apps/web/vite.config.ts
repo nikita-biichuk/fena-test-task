@@ -13,6 +13,7 @@ export default defineConfig({
     strictPort: true,
     // Browser and API share one origin in development, so the SameSite=Lax cookies of the
     // auth spec work without CORS credentials.
-    proxy: { '/api': 'http://localhost:3000' },
+    // The Playwright run points it at its own api (tools/e2e); everywhere else it is port 3000.
+    proxy: { '/api': process.env['API_PROXY_TARGET'] ?? 'http://localhost:3000' },
   },
 });

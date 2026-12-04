@@ -21,6 +21,8 @@ interface DetailsCardProps {
   customerName: string | null;
   /** The account the guest looked up, `null` before that. */
   identity: Identity | null;
+  /** An email to fill in for a guest, such as the one of a reordered order. */
+  initialEmail?: string | undefined;
   onFound: (identity: Identity) => void;
   /** The guest wants to enter a different email. */
   onReset: () => void;
@@ -34,6 +36,7 @@ export function DetailsCard({
   currency,
   customerName,
   identity,
+  initialEmail,
   onFound,
   onReset,
 }: DetailsCardProps) {
@@ -81,7 +84,7 @@ export function DetailsCard({
               </NavLink>
               .
             </p>
-            <EmailStep onFound={onFound} />
+            <EmailStep initialEmail={initialEmail} onFound={onFound} />
           </div>
         )}
       </CardContent>

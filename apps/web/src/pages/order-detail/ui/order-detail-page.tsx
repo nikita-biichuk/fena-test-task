@@ -4,6 +4,7 @@ import { NavLink, useLocation, useParams } from 'react-router';
 import {
   OrderStatusBadge,
   orderQueries,
+  OrderTimeline,
   orderReference,
   PriceBreakdown,
   PriceLines,
@@ -17,7 +18,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { orderTokenFromHash } from '../lib/order-token';
-import { OrderTimer } from './order-timer';
+import { PaymentStatus } from './payment-status';
 import { PrivateLinkCard } from './private-link-card';
 
 /**
@@ -31,6 +32,10 @@ export function OrderDetailPage() {
   const token = orderTokenFromHash(location.hash);
   const { user } = useSessionUser();
   const order = useQuery(orderQueries.detail(orderId, token));
+  const timeline = useQuery({
+    ...orderQueries.timeline(orderId, token),
+    enabled: order.isSuccess,
+  });
   const data = order.data;
   const notFound = isApiError(order.error, 'NOT_FOUND');
 
@@ -127,7 +132,39 @@ export function OrderDetailPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <OrderTimer order={data} receivedAt={order.dataUpdatedAt} />
+                  <PaymentStatus order={data} receivedAt={order.dataUpdatedAt} token={token} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">
+                    <h2>Activity</h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {timeline.isPending ? (
+                    <div
+                      aria-busy="true"
+                      aria-label="Loading the activity"
+                      className="flex flex-col gap-3"
+                    >
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  ) : null}
+                  {timeline.isError ? (
+                    <p className="text-sm text-muted-foreground">
+                      We could not load the activity.{' '}
+                      <button
+                        type="button"
+                        onClick={() => void timeline.refetch()}
+                        className="rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        Try again
+                      </button>
+                    </p>
+                  ) : null}
+                  {timeline.data ? <OrderTimeline entries={timeline.data.entries} /> : null}
                 </CardContent>
               </Card>
               {token ? (

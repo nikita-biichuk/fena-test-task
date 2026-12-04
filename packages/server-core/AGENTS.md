@@ -6,18 +6,18 @@ Every backend module lives here. `apps/api` and `apps/worker` are thin shells th
 
 ## Key files
 
-| File                         | Owns                                                                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/index.ts`               | public entry: root modules, `configureApi`, `runMain`, `AppConfig`, shutdown                                                                         |
-| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                                                                                                   |
-| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules                                                                     |
-| `src/bootstrap.ts`           | `configureApi` (prefix, Helmet, CORS, body limit, logger), `runMain` (exit 1)                                                                        |
-| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                                                                                            |
-| `src/modules/`               | config, logging, database, redis, errors, security, health, queue, audit, settings, notifications, customers, catalog, admins, auth, coupons, orders |
-| `drizzle/`                   | generated SQL migrations (committed) and `drizzle.config.ts` beside it                                                                               |
-| `src/cli/`                   | `db:migrate`, `db:seed`, `db:reset`, `email:test`, run with `tsx`, Nest free                                                                         |
-| `src/testing/`               | Testcontainers global setup, per file test environment, app and Mailpit helpers                                                                      |
-| `src/integration/`           | tests that span modules (HTTP, transactions, email pipeline, scripts)                                                                                |
+| File                         | Owns                                                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`               | public entry: root modules, `configureApi`, `runMain`, `AppConfig`, shutdown                                                                                                |
+| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                                                                                                                          |
+| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules                                                                                            |
+| `src/bootstrap.ts`           | `configureApi` (prefix, Helmet, CORS, body limit, logger), `runMain` (exit 1)                                                                                               |
+| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                                                                                                                   |
+| `src/modules/`               | config, logging, database, redis, errors, security, health, queue, audit, settings, notifications, customers, catalog, admins, auth, coupons, orders, idempotency, payments |
+| `drizzle/`                   | generated SQL migrations (committed) and `drizzle.config.ts` beside it                                                                                                      |
+| `src/cli/`                   | `db:migrate`, `db:seed`, `db:reset`, `email:test`, run with `tsx`, Nest free                                                                                                |
+| `src/testing/`               | Testcontainers global setup, per file test environment, app, Mailpit and shop (`createShopHarness`) helpers                                                                 |
+| `src/integration/`           | tests that span modules (HTTP, transactions, email pipeline, scripts)                                                                                                       |
 
 ## Commands
 
@@ -60,6 +60,9 @@ src/modules/<name>/
 - A route open to guests and customers uses `OptionalSessionGuard` with `@OptionalPrincipal()` (never refuses). A guest reads an order with its private token (`X-Order-Token` header, only the SHA-256 hash is stored on `orders.access_token_hash`); a wrong token or another customer's order is 404.
 - Guest checkout email checks (lookup, guest quote, guest order) are rate limited per IP in `orders/domain/checkout-limits.ts`; an unknown email always costs the strict 10 a minute budget.
 - Seeds that need another module's IDs take them as arguments (the coupon seed gets customer IDs from `findCustomerIdsByEmail`, wired in `src/cli/seeds.ts`); `customers` must be seeded before `coupons`.
+- Payments and lifecycle (spec 5): `orders/OrderLifecycleService` owns the status changes. `PaymentsService.pay` checks access (404), then the rate limit (10 per order per minute), then `IdempotencyService.execute` claims the key (committed first; duplicate in flight 409, same key other body 422, a claim older than its 60 s lease runs again, keys live 24 hours, an error frees the key), and runs one transaction: `lockForPayment` (`FOR UPDATE` on the order row, kept through the `PaymentProvider` call), then `handleResult` (the one path for every provider result: attempt row, audit, and on success `markPaid`, coupon `consumed`, `completedOrdersCount`, confirmation outbox row). `payment_attempts` has a partial unique index, so an order has one `succeeded` attempt.
+- Expiry (spec 5): `OrderExpiryScheduler` adds the delayed `order-expiry` job after `place` commits (`jobId` = order ID, delay from the database clock). `expire()` is a guarded update on `pending` past `expires_at`, then stock back, redemption `released`, `abandonedOrdersCount`, audit, no email. The `expiry-sweeper` queue (every 60 s) catches lost jobs and deletes expired idempotency keys. Lock order for a flow on an existing order: the order row, products in ascending ID order, the redemption, the customer.
+- The order timeline is built from audit rows by `orders/domain/timeline.ts` from a whitelist of fields; an audit action that should appear there needs a case in it. `notification.email_sent` rows carry `emailType` so the confirmation can be told from other emails about an order. Reorder (`OrderReorderService`) only answers a cart plan; checkout places the order.
 - Domain events and names follow the business language in `docs/initial-decisions.md` (`OrderPlaced`, `RefundRequested`).
 
 ## Gotchas
@@ -84,5 +87,6 @@ MCP servers: Redis (recommended), Postgres (recommended).
 - `ai-tasks/_root/0002-infrastructure/spec.md`
 - `ai-tasks/_root/0003-auth/spec.md`
 - `ai-tasks/_root/0004-catalog-and-ordering/spec.md`
+- `ai-tasks/_root/0005-payments-and-lifecycle/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

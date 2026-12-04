@@ -10,8 +10,11 @@ import { DatabaseModule } from '../modules/database';
 import { ErrorsModule } from '../modules/errors';
 import { HealthModule } from '../modules/health';
 import { LoggingModule } from '../modules/logging';
+import { IdempotencyModule } from '../modules/idempotency';
 import { NotificationsModule } from '../modules/notifications';
 import { OrdersModule } from '../modules/orders';
+import { PaymentsModule } from '../modules/payments';
+import { QueueModule } from '../modules/queue';
 import { RedisModule } from '../modules/redis';
 import { SecurityModule } from '../modules/security';
 import { SettingsModule } from '../modules/settings';
@@ -23,6 +26,7 @@ import { SettingsModule } from '../modules/settings';
     LoggingModule,
     DatabaseModule,
     RedisModule,
+    QueueModule,
     ErrorsModule,
     SecurityModule,
     HealthModule,
@@ -35,7 +39,9 @@ import { SettingsModule } from '../modules/settings';
     CatalogModule,
     CatalogHttpModule,
     CouponsModule,
+    IdempotencyModule,
     OrdersModule,
+    PaymentsModule,
   ],
 })
 export class ApiModule {}

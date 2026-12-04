@@ -1,7 +1,7 @@
 # 0005. Payments, expiry and order confirmation
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

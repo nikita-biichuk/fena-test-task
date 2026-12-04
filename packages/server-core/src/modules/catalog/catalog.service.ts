@@ -49,6 +49,17 @@ export class CatalogService {
     return this.repository.reserveStock(productId, quantity);
   }
 
+  /**
+   * Puts the units of an expired or refunded order back into stock. Locks the products in
+   * ascending ID order first (like `lockForOrder`), so it cannot deadlock with an order being
+   * placed. Only call it inside `TransactionRunner.run`.
+   */
+  async releaseStock(items: readonly { productId: string; quantity: number }[]): Promise<void> {
+    const sorted = [...items].sort((a, b) => (a.productId < b.productId ? -1 : 1));
+    await this.lockForOrder(sorted.map((item) => item.productId));
+    for (const item of sorted) await this.repository.releaseStock(item.productId, item.quantity);
+  }
+
   /** Creates the product, or updates the descriptive fields of the one with this name. */
   async upsertByName(input: ProductInput): Promise<Product> {
     return toProduct(await this.repository.upsertByName(toRow(input)));

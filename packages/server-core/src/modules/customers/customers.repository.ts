@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { customers, type CustomerRow } from './customers.schema';
 
@@ -34,5 +34,17 @@ export class CustomersRepository {
       })
       .returning();
     return row as CustomerRow;
+  }
+
+  /** Adds 1 to a counter in one atomic statement, so concurrent payments never lose an update. */
+  async incrementCounter(
+    id: string,
+    counter: 'completedOrdersCount' | 'abandonedOrdersCount',
+  ): Promise<void> {
+    const column = customers[counter];
+    await this.database.db
+      .update(customers)
+      .set({ [counter]: sql`${column} + 1`, updatedAt: sql`now()` })
+      .where(eq(customers.id, id));
   }
 }

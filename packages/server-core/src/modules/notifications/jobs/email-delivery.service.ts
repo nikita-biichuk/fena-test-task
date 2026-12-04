@@ -67,7 +67,7 @@ export class EmailDeliveryService {
         action: 'notification.email_sent',
         actor: { type: 'system' },
         target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
-        metadata: { attempt: row.attempts },
+        metadata: { attempt: row.attempts, emailType: row.type },
       });
     });
     this.logger.log(`Email ${row.id} (${row.type}) sent`);

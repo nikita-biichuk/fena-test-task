@@ -19,8 +19,10 @@ import {
   type CustomerLookupResponse,
   type Order,
   type OrderListResponse,
+  type OrderTimelineResponse,
   type PlaceOrderResponse,
   type Quote,
+  type ReorderResponse,
 } from '@fena-test-task/shared';
 import { originOf, type OriginRequest } from '../audit';
 import {
@@ -30,6 +32,8 @@ import {
   OptionalSessionGuard,
   type Principal,
 } from '../auth';
+import { OrderReorderService } from './order-reorder.service';
+import { OrderTimelineService } from './order-timeline.service';
 import { OrdersService } from './orders.service';
 import { ShopperService } from './shopper.service';
 
@@ -60,7 +64,11 @@ export class CheckoutController {
 /** Quotes, order creation and reading orders under `/api/orders`. */
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly timeline: OrderTimelineService,
+    private readonly reorders: OrderReorderService,
+  ) {}
 
   /** Prices a cart. Logged in customers send items; guests add an email (or just a country for a preview). */
   @Post('quote')
@@ -106,5 +114,36 @@ export class OrdersController {
     @OptionalPrincipal() principal: Principal | undefined,
   ): Promise<Order> {
     return this.orders.get(id, { principal, token });
+  }
+
+  /**
+   * The order's timeline (created, each payment attempt, paid or expired, confirmation email
+   * sent), built from audit rows with whitelisted fields only. Same access as the order itself.
+   */
+  @Get(':id/timeline')
+  @UseGuards(OptionalSessionGuard)
+  @Header('Cache-Control', 'no-store')
+  getTimeline(
+    @Param('id') id: string,
+    @Headers(ORDER_TOKEN_HEADER) token: string | undefined,
+    @OptionalPrincipal() principal: Principal | undefined,
+  ): Promise<OrderTimelineResponse> {
+    return this.timeline.timeline(id, { principal, token });
+  }
+
+  /**
+   * Reorder of an expired order: the cart to fill (what can still be bought, the coupon if still
+   * eligible, and what changed). It places nothing: checkout quotes the cart fresh.
+   */
+  @Post(':id/reorder')
+  @HttpCode(200)
+  @UseGuards(OptionalSessionGuard)
+  @Header('Cache-Control', 'no-store')
+  reorder(
+    @Param('id') id: string,
+    @Headers(ORDER_TOKEN_HEADER) token: string | undefined,
+    @OptionalPrincipal() principal: Principal | undefined,
+  ): Promise<ReorderResponse> {
+    return this.reorders.reorder(id, { principal, token });
   }
 }
