@@ -7,7 +7,7 @@ By: develop
 ### D-2 Login tokens and sessions: two tables, `kind` plus a plain `subject_id`
 Chosen: `login_tokens` and `sessions` in the `auth` module, each with `kind` (`customer` or `admin`, a CHECK constraint) and `subject_id uuid` with no foreign key. Both store only SHA-256 hex hashes (`token_hash`, `session_hash`, unique). Tokens carry `expires_at` and `consumed_at`; sessions carry `last_used_at`, `expires_at` and `revoked_at`. The raw session ID is 32 random bytes, like the token.
 Alternative: one table per kind with a real foreign key, or `customer_id` and `admin_id` columns.
-Why: a foreign key would make `auth` import the schema of `customers` and `admins`, which the module boundary forbids. One shape for both kinds keeps the guards and the atomic consume query identical. Customers and admins are never deleted yet; spec 7 can add cleanup if that changes. No index on `expires_at`: nothing queries by it until a purge job exists.
+Why: a foreign key would make `auth` import the schema of `customers` and `admins`, which the module boundary forbids. One shape for both kinds keeps the guards and the atomic consume query identical. Customers and admins are never deleted yet; spec 7 can add cleanup if that changes. No index on `expires_at`: nothing queries by it until a purge job exists. Follow-up for a later spec: expired `login_tokens` and `sessions` rows are never purged, so both tables grow without bound.
 By: develop
 
 ### D-3 The link keeps the token in the URL fragment
@@ -61,7 +61,7 @@ By: develop
 ### D-11 A sent login email loses its link in the outbox
 Chosen: `EmailVariable` got an optional `secret` flag (set on `link` of `magic_link`). When an outbox row is marked `sent`, the values of its secret variables and the rendered HTML and text are replaced with `[removed after sending]`. A row that is not sent yet keeps its content, so retries still resend the same email.
 Alternative: leave the link in the outbox row.
-Why: the constraint says only the token hash is stored. The outbox necessarily holds the link until the email goes out, but a sent email is never resent, so keeping it after that is pointless. Until sending (and for a `failed` row) the link sits in the outbox for at most its 15 minute life; that is accepted.
+Why: the constraint says only the token hash is stored. The outbox necessarily holds the link until the email goes out, but a sent email is never resent, so keeping it after that is pointless. Until sending the link sits in the outbox. A `failed` row keeps the link and the rendered body indefinitely; the token inside is inert after its 15 minutes, so this is accepted, but the row is not scrubbed.
 By: develop
 
 ### D-12 Audit actions
@@ -110,4 +110,10 @@ By: develop
 Chosen: the `AUTH_LOG_MAGIC_LINKS=true` test has its own file, and every extra app in `auth.int.test.ts` writes to the same log capture.
 Alternative: two apps with different log captures in one file.
 Why: Nest and nestjs-pino keep one static logger per process, so the second app took over the first one's output and the "never logged" assertion would have been empty. `packages/server-core/AGENTS.md` notes it.
+By: develop
+
+### D-20 The login link request is padded to a fixed minimum time
+Chosen: `requestLoginLink` waits until at least 400 ms have passed (`LOGIN_LINK_MIN_DURATION_MS`, helper `atLeast`) before it returns, for known and unknown emails alike. Work that is slower than 400 ms adds no wait. A refused (429) request is not padded: the limit does not depend on whether the account exists.
+Alternative: accept the timing difference and record it.
+Why: the spec says nobody can learn whether an email has an account from the login page, and the known path does two extra writes. A floor well above the known path's normal time hides the gap for the cost of 400 ms on a page where people wait for an email anyway. Review r1 finding 1.
 By: develop

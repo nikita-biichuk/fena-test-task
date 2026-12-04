@@ -77,6 +77,23 @@ describe('the header (AC-8)', () => {
     expect(requests.some((r) => r.method === 'DELETE' && r.path === '/auth/session')).toBe(true);
   });
 
+  it('keeps the person logged in and says so when logging out fails', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: { 'DELETE /auth/session': problem(503, 'UNAVAILABLE', 'Down for a moment') },
+    });
+    renderAt('/');
+    fireEvent.keyDown(await screen.findByRole('button', { name: /Account menu/ }), {
+      key: 'Enter',
+    });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not log you out');
+    expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
+    // The open menu hides the rest of the page from the accessibility tree.
+    expect(screen.getByRole('button', { name: /Account menu/, hidden: true })).toBeInTheDocument();
+  });
+
   it('shows an admin the admin console link instead of account info', async () => {
     mockApi({ user: ADMIN });
     renderAt('/');
@@ -148,6 +165,19 @@ describe('protected areas (AC-8)', () => {
     expect(document.querySelector('[data-layout="admin"]')).toBeInTheDocument();
     expect(screen.getByText('Seed Admin')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+  });
+
+  it('says so when the admin log out fails, and stays in the console', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: { 'DELETE /auth/session': { networkError: true } },
+    });
+    renderAt('/admin');
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not log you out');
+    expect(await heading(1, 'Admin dashboard')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled();
   });
 
   it('shows a not found page under /account and /admin for an unknown path', async () => {

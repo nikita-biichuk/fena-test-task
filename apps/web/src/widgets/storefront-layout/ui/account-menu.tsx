@@ -1,7 +1,7 @@
 import { ChevronDownIcon, LogOutIcon, UserRoundIcon, LayoutDashboardIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { initialsOf, useSessionUser } from '@/entities/session';
-import { useLogOut } from '@/features/log-out';
+import { LogOutFailure, useLogOut } from '@/features/log-out';
 import { routePaths } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Badge } from '@/shared/ui/badge';
@@ -85,13 +85,16 @@ export function AccountMenu() {
         )}
         <DropdownMenuItem
           disabled={logOut.isPending}
-          onSelect={() => {
+          onSelect={(event) => {
+            // Keep the menu open so a failure can be shown right where the person clicked.
+            event.preventDefault();
             logOut.mutate();
           }}
         >
           <LogOutIcon aria-hidden="true" />
           Log out
         </DropdownMenuItem>
+        {logOut.isError ? <LogOutFailure className="px-1.5 py-1 text-xs text-destructive" /> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

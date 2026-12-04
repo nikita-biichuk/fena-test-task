@@ -15,7 +15,9 @@ import { UnauthorizedError } from '../errors';
 import { OutboxService } from '../notifications';
 import { AuthRepository } from './auth.repository';
 import { buildLoginLink } from './domain/login-link';
+import { LOGIN_LINK_MIN_DURATION_MS } from './domain/login-limits';
 import { generateSecret, hashSecret, loginTokenExpiry, refusalReason } from './domain/secrets';
+import { atLeast } from './min-duration';
 import { SessionService, type OpenedSession, type Principal } from './session.service';
 
 /** Where a request came from, for the audit log. */
@@ -55,9 +57,19 @@ export class AuthService {
 
   /**
    * Sends a login link when the email belongs to an account of this kind, and does nothing visible
-   * when it does not: the caller answers the same either way. Both outcomes are audited.
+   * when it does not: the caller answers the same either way, and not before a fixed minimum
+   * time has passed, so the response time does not reveal whether the account exists. Both
+   * outcomes are audited.
    */
-  async requestLoginLink(
+  requestLoginLink(
+    kind: AuthKind,
+    input: { email: string; next?: string },
+    origin: RequestOrigin,
+  ): Promise<void> {
+    return atLeast(LOGIN_LINK_MIN_DURATION_MS, () => this.issueLoginLink(kind, input, origin));
+  }
+
+  private async issueLoginLink(
     kind: AuthKind,
     input: { email: string; next?: string },
     origin: RequestOrigin,

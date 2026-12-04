@@ -9,7 +9,7 @@ import { RedisThrottlerStorage } from './redis-throttler.storage';
 export interface RateLimit {
   /** Name of the rule, part of the Redis key, such as `login-link-email`. */
   name: string;
-  /** Who is limited (an IP, an email). Hashed before it reaches Redis, so no personal data is stored there. */
+  /** Who is limited (an IP, an email). Hashed before it reaches Redis, so keys do not show it in plain text (a guessable value can still be matched by hashing guesses; keys live one window). */
   subject: string;
   limit: number;
   windowMs: number;

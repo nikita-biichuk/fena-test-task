@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { createZodDto } from 'nestjs-zod';
 import {
   createSessionRequestSchema,
   loginLinkRequestSchema,
+  normalizeEmail,
   type AuthKind,
   type LoginLinkResponse,
   type MeResponse,
@@ -68,6 +69,7 @@ export class AuthController {
 
   /** Trades a customer login token for a session cookie. */
   @Post('customer/session')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   customerSession(
@@ -80,6 +82,7 @@ export class AuthController {
 
   /** Trades an admin login token for a session cookie. */
   @Post('admin/session')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   adminSession(
@@ -92,6 +95,7 @@ export class AuthController {
 
   /** Who is logged in, or `{ user: null }` for a visitor. A visitor is not an error, so no 401 shows in the browser. */
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   async me(
     @Req() request: HttpRequest,
     @Res({ passthrough: true }) response: CookieResponse,
@@ -107,6 +111,7 @@ export class AuthController {
 
   /** Ends the session at once and clears the cookie. Safe to call when already logged out. */
   @Delete('session')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(204)
   async logout(
     @Req() request: HttpRequest,
@@ -134,7 +139,7 @@ export class AuthController {
         },
         {
           name: `login-link-${kind}-email`,
-          subject: body.email.toLowerCase(),
+          subject: normalizeEmail(body.email),
           ...LOGIN_LINK_LIMITS.perEmail,
         },
       ],

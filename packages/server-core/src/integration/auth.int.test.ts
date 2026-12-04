@@ -52,6 +52,9 @@ class ProbeController {
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
+// The floor of the link request (LOGIN_LINK_MIN_DURATION_MS in the auth module).
+const MIN_LINK_DURATION_MS = 400;
+
 describe('auth: magic links, sessions and guards', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
@@ -210,6 +213,19 @@ describe('auth: magic links, sessions and guards', () => {
       expect(JSON.stringify(failures)).not.toContain(unknown);
     });
 
+    it('answers known and unknown emails no sooner than the fixed minimum, so timing tells nothing', async () => {
+      const known = await newCustomer();
+      const durations: number[] = [];
+      for (const email of [known.email, `nobody-${randomUUID()}@example.com`]) {
+        const startedAt = performance.now();
+        await askForLink('customer', email).expect(202);
+        durations.push(performance.now() - startedAt);
+      }
+      for (const duration of durations) {
+        expect(duration).toBeGreaterThanOrEqual(MIN_LINK_DURATION_MS - 10);
+      }
+    });
+
     it('ignores the case of the email and carries a safe redirect target into the link', async () => {
       const customer = await newCustomer();
       const { link } = await receiveLink('customer', customer.email.toUpperCase(), '/account/info');
@@ -230,6 +246,7 @@ describe('auth: magic links, sessions and guards', () => {
       const customer = await newCustomer('IE');
       const { token } = await receiveLink('customer', customer.email);
       const response = await openSession('customer', token).expect(200);
+      expect(response.headers['cache-control']).toBe('no-store');
 
       expect(response.body).toEqual({
         kind: 'customer',
@@ -464,6 +481,7 @@ describe('auth: magic links, sessions and guards', () => {
     it('reports a visitor as logged out without an error', async () => {
       const response = await http().get('/api/auth/me').expect(200);
       expect(response.body).toEqual({ user: null });
+      expect(response.headers['cache-control']).toBe('no-store');
       const junk = await http()
         .get('/api/auth/me')
         .set('Cookie', `${SESSION_COOKIE_NAME}=nonsense`)

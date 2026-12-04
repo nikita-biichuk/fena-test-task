@@ -30,7 +30,7 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
       ? refusalFor(mutation.error)
       : null;
 
-  // Announce a refusal by moving focus to its heading.
+  // Announce a refusal by moving focus to its heading (no role="alert" as well: it would be read twice).
   useEffect(() => {
     if (refusal) heading.current?.focus();
   }, [refusal]);
@@ -46,7 +46,7 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
 
   if (refusal) {
     return (
-      <div role="alert" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <TriangleAlertIcon className="size-5" aria-hidden="true" />
         </div>
