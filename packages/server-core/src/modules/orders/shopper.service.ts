@@ -7,18 +7,12 @@ import {
   type CustomerLookupResponse,
 } from '@fena-test-task/shared';
 import type { Principal } from '../auth';
-import { AuditService } from '../audit';
+import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import { CustomersService } from '../customers';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../errors';
 import { RateLimiter } from '../security';
 import { CHECKOUT_LIMITS, type CheckoutStep } from './domain/checkout-limits';
 import { CustomerNotFoundError } from './orders.errors';
-
-/** Where a request came from, for rate limits and the audit log. */
-export interface RequestOrigin {
-  ip?: string;
-  userAgent?: string;
-}
 
 /** Who a quote is for: an existing customer, or an anonymous visitor asking for a price preview. */
 export interface QuoteShopper {
@@ -128,8 +122,7 @@ export class ShopperService {
       actor: { type: 'anonymous' },
       metadata: {
         step,
-        ...(origin.ip ? { ip: origin.ip } : {}),
-        ...(origin.userAgent ? { userAgent: origin.userAgent.slice(0, 200) } : {}),
+        ...originMetadata(origin),
       },
     });
     throw new CustomerNotFoundError();

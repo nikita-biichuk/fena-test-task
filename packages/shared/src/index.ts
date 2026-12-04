@@ -185,6 +185,8 @@ export { STOCK_STATUSES } from './catalog';
 export { UNAVAILABLE_REASONS } from './catalog';
 /** Schema of a product in the shop list, with its VAT inclusive unit price. */
 export { productListItemSchema } from './catalog';
+/** Schema of the product list query: the picked country, GB by default. */
+export { productListQuerySchema } from './catalog';
 /** Schema of the shop product list answer. */
 export { productListResponseSchema } from './catalog';
 /** One stock status. */

@@ -12,7 +12,7 @@ import {
   type QuoteRequest,
   type Settings,
 } from '@fena-test-task/shared';
-import { AuditService } from '../audit';
+import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import { assertOwnedBy, type Principal } from '../auth';
 import { CatalogService, hasStockFor } from '../catalog';
 import { CouponsService, type UsableCoupon } from '../coupons';
@@ -20,8 +20,9 @@ import { TransactionRunner } from '../database';
 import { NotFoundError, ValidationError } from '../errors';
 import { SettingsService } from '../settings';
 import { generateAccessToken, hashAccessToken, tokenMatches } from './domain/access-token';
-import { quoteFingerprint } from './domain/fingerprint';
+import { firstLineQuantityIssue } from './domain/line-quantity';
 import { priceOrder } from './domain/pricing';
+import { buildQuote } from './domain/quote';
 import {
   OutOfStockError,
   PriceUnavailableError,
@@ -30,7 +31,9 @@ import {
 } from './orders.errors';
 import { toOrder, toOrderSummary } from './orders.mapper';
 import { OrdersRepository } from './orders.repository';
-import { ShopperService, type QuoteShopper, type RequestOrigin } from './shopper.service';
+import { ShopperService, type QuoteShopper } from './shopper.service';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** How many orders "My orders" returns at most. */
 export const ORDER_LIST_LIMIT = 50;
@@ -179,8 +182,7 @@ export class OrdersService {
           currency: quote.currency,
           placedBy: principal ? 'customer' : 'guest',
           ...(coupon ? { couponCode: coupon.code } : {}),
-          ...(origin.ip ? { ip: origin.ip } : {}),
-          ...(origin.userAgent ? { userAgent: origin.userAgent.slice(0, 200) } : {}),
+          ...originMetadata(origin),
         },
       });
       return { order, lines };
@@ -198,13 +200,13 @@ export class OrdersService {
    */
   async get(orderId: string, viewer: OrderViewer): Promise<Order> {
     const found = UUID.test(orderId) ? await this.repository.findById(orderId) : undefined;
-    const tokenOk =
-      found && viewer.token ? tokenMatches(viewer.token, found.order.accessTokenHash) : false;
+    if (!found) throw new NotFoundError('Order not found.');
+    const tokenOk = viewer.token ? tokenMatches(viewer.token, found.order.accessTokenHash) : false;
     if (!tokenOk) {
       if (!viewer.principal) throw new NotFoundError('Order not found.');
-      assertOwnedBy(found?.order, viewer.principal, 'Order not found.');
+      assertOwnedBy(found.order, viewer.principal, 'Order not found.');
     }
-    const { order, serverTime } = found as NonNullable<typeof found>;
+    const { order, serverTime } = found;
     return toOrder(order, await this.repository.findLines(order.id), serverTime);
   }
 
@@ -229,16 +231,8 @@ export class OrdersService {
     lock: boolean,
     settings: Settings,
   ): Promise<PreparedOrder> {
-    items.forEach((item, index) => {
-      if (item.quantity > settings.maxQuantityPerLine) {
-        throw new ValidationError([
-          {
-            path: `items.${index}.quantity`,
-            message: `You can order at most ${settings.maxQuantityPerLine} of one product.`,
-          },
-        ]);
-      }
-    });
+    const quantityIssue = firstLineQuantityIssue(items, settings.maxQuantityPerLine);
+    if (quantityIssue) throw new ValidationError([quantityIssue]);
 
     const ids = items.map((item) => item.productId);
     const products = lock
@@ -281,31 +275,14 @@ export class OrdersService {
       vatRatePercent,
       coupon,
     });
-    const quote: Quote = {
+    const quote = buildQuote({
       currency: shopper.currency,
       country: shopper.country,
       vatRatePercent,
-      coupon: coupon
-        ? {
-            code: coupon.code,
-            discountPercentage: coupon.discountPercentage,
-            category: coupon.category,
-          }
-        : null,
+      coupon,
       lines,
-      ...totals,
-      fingerprint: quoteFingerprint({
-        currency: shopper.currency,
-        country: shopper.country,
-        vatRatePercent,
-        couponCode: coupon?.code ?? null,
-        lines,
-        discountMinor: totals.discountMinor,
-        totalMinor: totals.totalMinor,
-      }),
-    };
+      totals,
+    });
     return { quote, products, coupon };
   }
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -14,23 +14,6 @@ export const MAX_ORDER_LINES = 50;
 /** Name of the header that carries the private order token (never put it in a query string). */
 export const ORDER_TOKEN_HEADER = 'x-order-token';
 
-/** Stable error codes of the ordering flow. Web and tests depend on them. */
-export const ORDER_ERROR_CODES = [
-  'CUSTOMER_NOT_FOUND',
-  'PRODUCT_NOT_FOUND',
-  'PRICE_UNAVAILABLE',
-  'OUT_OF_STOCK',
-  'QUOTE_CHANGED',
-  'COUPON_UNKNOWN',
-  'COUPON_EXPIRED',
-  'COUPON_NOT_ASSIGNED',
-  'COUPON_NO_MATCHING_LINES',
-  'COUPON_EXHAUSTED',
-] as const;
-
-/** One error code of the ordering flow. */
-export type OrderErrorCode = (typeof ORDER_ERROR_CODES)[number];
-
 /** The coupon error codes, which the checkout shows next to the coupon field. */
 export const COUPON_ERROR_CODES = [
   'COUPON_UNKNOWN',
@@ -38,7 +21,20 @@ export const COUPON_ERROR_CODES = [
   'COUPON_NOT_ASSIGNED',
   'COUPON_NO_MATCHING_LINES',
   'COUPON_EXHAUSTED',
-] as const satisfies readonly OrderErrorCode[];
+] as const;
+
+/** Stable error codes of the ordering flow. Web and tests depend on them. */
+export const ORDER_ERROR_CODES = [
+  'CUSTOMER_NOT_FOUND',
+  'PRODUCT_NOT_FOUND',
+  'PRICE_UNAVAILABLE',
+  'OUT_OF_STOCK',
+  'QUOTE_CHANGED',
+  ...COUPON_ERROR_CODES,
+] as const;
+
+/** One error code of the ordering flow. */
+export type OrderErrorCode = (typeof ORDER_ERROR_CODES)[number];
 
 /** One reason a coupon was refused. */
 export type CouponErrorCode = (typeof COUPON_ERROR_CODES)[number];
@@ -148,13 +144,16 @@ export const appliedCouponSchema = z.object({
 /** Type of the coupon an order used. */
 export type AppliedCoupon = z.infer<typeof appliedCouponSchema>;
 
-/** A priced cart: what the customer confirms before an order is placed. */
-export const quoteSchema = orderTotalsSchema.extend({
+const pricedOrderSchema = orderTotalsSchema.extend({
   currency: z.enum(CURRENCIES),
   country: z.enum(COUNTRIES),
   vatRatePercent: z.number().min(0).max(100),
   coupon: appliedCouponSchema.nullable(),
   lines: z.array(pricedLineSchema),
+});
+
+/** A priced cart: what the customer confirms before an order is placed. */
+export const quoteSchema = pricedOrderSchema.extend({
   /** Hash of the lines, quantities, unit prices, VAT rate, coupon, discount and total. */
   fingerprint: z.string().length(64),
 });
@@ -163,15 +162,10 @@ export const quoteSchema = orderTotalsSchema.extend({
 export type Quote = z.infer<typeof quoteSchema>;
 
 /** A stored order with its snapshots, as the customer sees it. */
-export const orderSchema = orderTotalsSchema.extend({
+export const orderSchema = pricedOrderSchema.extend({
   id: z.string(),
   status: z.enum(ORDER_PAYMENT_STATUSES),
   email: z.string(),
-  currency: z.enum(CURRENCIES),
-  country: z.enum(COUNTRIES),
-  vatRatePercent: z.number().min(0).max(100),
-  coupon: appliedCouponSchema.nullable(),
-  lines: z.array(pricedLineSchema),
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
   /** The server's clock when the answer was made, so the countdown never trusts the browser clock. */

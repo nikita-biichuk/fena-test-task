@@ -1,11 +1,11 @@
-import type { Quote } from '@fena-test-task/shared';
+import type { OrderErrorCode, Quote } from '@fena-test-task/shared';
 import { ConflictError, NotFoundError, UnprocessableError } from '../errors';
 
 /** 404 `CUSTOMER_NOT_FOUND`: nobody registered this email, so no order can be placed for it. */
 export class CustomerNotFoundError extends NotFoundError {
   constructor() {
     super('No account found for this email. Use the email registered with your account.', {
-      code: 'CUSTOMER_NOT_FOUND',
+      code: 'CUSTOMER_NOT_FOUND' satisfies OrderErrorCode,
     });
   }
 }
@@ -14,7 +14,7 @@ export class CustomerNotFoundError extends NotFoundError {
 export class ProductNotFoundError extends UnprocessableError {
   constructor(productId: string) {
     super('A product in your cart is no longer sold.', {
-      code: 'PRODUCT_NOT_FOUND',
+      code: 'PRODUCT_NOT_FOUND' satisfies OrderErrorCode,
       extensions: { productId },
     });
   }
@@ -24,7 +24,7 @@ export class ProductNotFoundError extends UnprocessableError {
 export class PriceUnavailableError extends UnprocessableError {
   constructor(productId: string, productName: string, currency: string) {
     super(`"${productName}" is not sold in ${currency}.`, {
-      code: 'PRICE_UNAVAILABLE',
+      code: 'PRICE_UNAVAILABLE' satisfies OrderErrorCode,
       extensions: { productId, productName },
     });
   }
@@ -34,7 +34,7 @@ export class PriceUnavailableError extends UnprocessableError {
 export class OutOfStockError extends ConflictError {
   constructor(productId: string, productName: string) {
     super(`"${productName}" does not have enough stock.`, {
-      code: 'OUT_OF_STOCK',
+      code: 'OUT_OF_STOCK' satisfies OrderErrorCode,
       extensions: { productId, productName },
     });
   }
@@ -44,7 +44,7 @@ export class OutOfStockError extends ConflictError {
 export class QuoteChangedError extends ConflictError {
   constructor(quote: Quote) {
     super('The prices or the cart changed since you last checked. Review the new total.', {
-      code: 'QUOTE_CHANGED',
+      code: 'QUOTE_CHANGED' satisfies OrderErrorCode,
       extensions: { quote },
     });
   }

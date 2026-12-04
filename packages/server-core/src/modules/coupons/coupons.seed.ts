@@ -1,4 +1,5 @@
 import type { ProductCategory } from '@fena-test-task/shared';
+import { SEED_CUSTOMER_EMAILS } from '../customers';
 import type { Database } from '../database';
 import { coupons, customerCoupons } from './coupons.schema';
 
@@ -12,8 +13,7 @@ interface SeedCoupon {
   customerEmails: string[];
 }
 
-const GB = 'seed-customer-gb@example.com';
-const IE = 'seed-customer-ie@example.com';
+const { GB, IE } = SEED_CUSTOMER_EMAILS;
 
 /** The seed emails the coupon seed needs customer IDs for. */
 export const COUPON_SEED_CUSTOMER_EMAILS = [GB, IE] as const;

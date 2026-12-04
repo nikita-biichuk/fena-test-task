@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown, orderReference, remainingMs } from './countdown';
+import { formatCountdown, remainingMs } from './countdown';
 
 describe('remainingMs', () => {
   const expiresAt = '2026-12-04T10:10:00.000Z';
@@ -18,15 +18,11 @@ describe('remainingMs', () => {
   });
 });
 
-describe('formatCountdown and orderReference', () => {
+describe('formatCountdown', () => {
   it('formats minutes and seconds, rounding up', () => {
     expect(formatCountdown(600_000)).toBe('10:00');
     expect(formatCountdown(61_000)).toBe('01:01');
     expect(formatCountdown(1)).toBe('00:01');
     expect(formatCountdown(0)).toBe('00:00');
-  });
-
-  it('shortens an order ID', () => {
-    expect(orderReference('3f2a9c1b-aaaa-bbbb-cccc-111122223333')).toBe('3F2A9C1B');
   });
 });

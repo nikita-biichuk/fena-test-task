@@ -34,6 +34,11 @@ export const productListItemSchema = z.object({
 /** Type of a product in the shop list. */
 export type ProductListItem = z.infer<typeof productListItemSchema>;
 
+/** Query of the product list: the country a guest picked, GB by default. */
+export const productListQuerySchema = z.object({
+  country: z.enum(COUNTRIES).default('GB'),
+});
+
 /** The shop's product list with the context its prices were worked out in. */
 export const productListResponseSchema = z.object({
   country: z.enum(COUNTRIES),

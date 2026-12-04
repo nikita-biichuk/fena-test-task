@@ -1,16 +1,22 @@
 import type { Database } from '../database';
 import { customers } from './customers.schema';
 
+/** Emails of the two seed customers, for seeds of other modules that refer to them. */
+export const SEED_CUSTOMER_EMAILS = {
+  GB: 'seed-customer-gb@example.com',
+  IE: 'seed-customer-ie@example.com',
+} as const;
+
 const SEED_CUSTOMERS = [
   {
     name: 'Grace Thompson',
-    email: 'seed-customer-gb@example.com',
+    email: SEED_CUSTOMER_EMAILS.GB,
     deliveryCountry: 'GB',
     orderCurrency: 'GBP',
   },
   {
     name: 'Aoife Murphy',
-    email: 'seed-customer-ie@example.com',
+    email: SEED_CUSTOMER_EMAILS.IE,
     deliveryCountry: 'IE',
     orderCurrency: 'EUR',
   },

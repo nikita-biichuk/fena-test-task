@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { InfoIcon, Loader2Icon, TriangleAlertIcon, UserRoundCheckIcon } from 'lucide-react';
+import { InfoIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { NavLink, useNavigate } from 'react-router';
-import type { CustomerLookupResponse } from '@fena-test-task/shared';
 import { useCart } from '@/entities/cart';
 import {
   COUPON_ERROR_CODES,
@@ -14,8 +13,8 @@ import {
   type QuoteRequest,
 } from '@/entities/order';
 import { useSessionUser, useShopper } from '@/entities/session';
-import { ApiError, isApiError } from '@/shared/api';
-import { COUNTRY_LABELS, CURRENCY_LABELS, orderPath, routePaths } from '@/shared/config';
+import { isApiError } from '@/shared/api';
+import { COUNTRY_LABELS, orderPath, routePaths } from '@/shared/config';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -23,10 +22,9 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { useApplyCoupon } from '../api/apply-coupon-mutation';
 import { usePlaceOrder } from '../api/place-order-mutation';
 import { checkoutErrorMessage } from '../model/messages';
+import { CheckoutErrorAlert } from './checkout-error-alert';
 import { CouponForm } from './coupon-form';
-import { EmailStep } from './email-step';
-
-type Identity = CustomerLookupResponse & { email: string };
+import { DetailsCard, type Identity } from './details-card';
 
 const isCouponError = (error: unknown): boolean =>
   isApiError(error) &&
@@ -66,7 +64,7 @@ export function CheckoutPage() {
 
   // A coupon that stops working after it was applied (used up meanwhile) is dropped, with the reason.
   if (couponCode && isCouponError(quote.error)) {
-    setCouponError(quote.error instanceof ApiError ? quote.error.message : null);
+    setCouponError(checkoutErrorMessage(quote.error));
     setCouponCode(null);
   }
 
@@ -146,63 +144,20 @@ export function CheckoutPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">
-                <h2>Your details</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {shopper.status === 'loading' ? (
-                <Skeleton className="h-10 w-full" aria-label="Loading your details" />
-              ) : isCustomer ? (
-                <p className="flex items-center gap-2 text-sm">
-                  <UserRoundCheckIcon className="size-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    Ordering as <strong>{customerName}</strong>. Prices are in {shopper.currency}{' '}
-                    for {COUNTRY_LABELS[shopper.country]}.
-                  </span>
-                </p>
-              ) : identity ? (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="flex min-w-0 items-center gap-2 text-sm">
-                    <UserRoundCheckIcon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0">
-                      Ordering for <strong className="break-all">{identity.email}</strong>.{' '}
-                      {CURRENCY_LABELS[identity.orderCurrency]}, delivered to{' '}
-                      {COUNTRY_LABELS[identity.deliveryCountry]}.
-                    </span>
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setIdentity(null);
-                      setCouponCode(null);
-                      setCouponError(null);
-                    }}
-                  >
-                    Use a different email
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  <p className="text-sm text-muted-foreground">
-                    Enter the email of your account to see your price. Already have a login link?{' '}
-                    <NavLink
-                      to={`${routePaths.login}?next=${encodeURIComponent(routePaths.checkout)}`}
-                      className="underline underline-offset-4 hover:text-foreground"
-                    >
-                      Log in instead
-                    </NavLink>
-                    .
-                  </p>
-                  <EmailStep onFound={setIdentity} />
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <DetailsCard
+            status={shopper.status}
+            isCustomer={isCustomer}
+            country={shopper.country}
+            currency={shopper.currency}
+            customerName={customerName}
+            identity={identity}
+            onFound={setIdentity}
+            onReset={() => {
+              setIdentity(null);
+              setCouponCode(null);
+              setCouponError(null);
+            }}
+          />
 
           {regionChanged && identity ? (
             <Alert>
@@ -264,17 +219,7 @@ export function CheckoutPage() {
               </Alert>
             ) : null}
 
-            {stuck ? (
-              <Alert variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertDescription className="flex flex-col gap-2">
-                  {checkoutErrorMessage(quote.error)}
-                  <NavLink to={routePaths.cart} className="w-fit underline underline-offset-4">
-                    Back to your cart
-                  </NavLink>
-                </AlertDescription>
-              </Alert>
-            ) : null}
+            {stuck ? <CheckoutErrorAlert message={checkoutErrorMessage(quote.error)} /> : null}
 
             {ready && quote.isPending && !stuck ? (
               <div
@@ -300,17 +245,7 @@ export function CheckoutPage() {
               </>
             ) : null}
 
-            {placeError ? (
-              <Alert variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertDescription className="flex flex-col gap-2">
-                  {placeError}
-                  <NavLink to={routePaths.cart} className="w-fit underline underline-offset-4">
-                    Back to your cart
-                  </NavLink>
-                </AlertDescription>
-              </Alert>
-            ) : null}
+            {placeError ? <CheckoutErrorAlert message={placeError} /> : null}
 
             <Button
               type="button"

@@ -59,7 +59,6 @@ async function toApiError(response: Response): Promise<ApiError> {
       response.status,
       problem.data.code,
       problem.data.detail,
-      problem.data,
       retryAfterSeconds,
       body as Record<string, unknown>,
     );
@@ -68,7 +67,6 @@ async function toApiError(response: Response): Promise<ApiError> {
     response.status,
     response.status >= 500 ? 'INTERNAL_ERROR' : 'BAD_REQUEST',
     'Something went wrong. Try again.',
-    null,
     retryAfterSeconds,
   );
 }

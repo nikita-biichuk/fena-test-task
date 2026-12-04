@@ -14,10 +14,7 @@ interface ProductCardProps {
   onAdd: () => void;
 }
 
-const UNAVAILABLE_LABELS = {
-  no_price: 'Not sold in this currency',
-  out_of_stock: 'Out of stock',
-} as const;
+const NO_PRICE_LABEL = 'Not sold in this currency';
 
 /** One product: category icon, name, short description, stock, the price with VAT and an add button. */
 export function ProductCard({
@@ -47,12 +44,11 @@ export function ProductCard({
             {product.name}
           </h2>
           <div className="flex flex-wrap items-center gap-1.5">
-            {product.unavailableReason === 'no_price' ? null : <StockBadge product={product} />}
             {product.unavailableReason === 'no_price' ? (
-              <span className="text-xs font-medium text-muted-foreground">
-                {UNAVAILABLE_LABELS.no_price}
-              </span>
-            ) : null}
+              <span className="text-xs font-medium text-muted-foreground">{NO_PRICE_LABEL}</span>
+            ) : (
+              <StockBadge product={product} />
+            )}
           </div>
         </div>
       </div>

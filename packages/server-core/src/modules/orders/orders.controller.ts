@@ -22,6 +22,7 @@ import {
   type PlaceOrderResponse,
   type Quote,
 } from '@fena-test-task/shared';
+import { originOf, type OriginRequest } from '../audit';
 import {
   CurrentPrincipal,
   CustomerGuard,
@@ -30,22 +31,11 @@ import {
   type Principal,
 } from '../auth';
 import { OrdersService } from './orders.service';
-import { ShopperService, type RequestOrigin } from './shopper.service';
+import { ShopperService } from './shopper.service';
 
 class CustomerLookupDto extends createZodDto(customerLookupRequestSchema) {}
 class QuoteRequestDto extends createZodDto(quoteRequestSchema) {}
 class PlaceOrderDto extends createZodDto(placeOrderRequestSchema) {}
-
-/** The members of the Express request this controller reads. */
-interface HttpRequest {
-  ip?: string;
-  headers: { 'user-agent'?: string };
-}
-
-const originOf = (request: HttpRequest): RequestOrigin => ({
-  ...(request.ip ? { ip: request.ip } : {}),
-  ...(request.headers['user-agent'] ? { userAgent: request.headers['user-agent'] } : {}),
-});
 
 /** The guest checkout's email step under `/api/checkout`. */
 @Controller('checkout')
@@ -61,7 +51,7 @@ export class CheckoutController {
   @Header('Cache-Control', 'no-store')
   lookup(
     @Body() body: CustomerLookupDto,
-    @Req() request: HttpRequest,
+    @Req() request: OriginRequest,
   ): Promise<CustomerLookupResponse> {
     return this.shoppers.lookup(body.email, originOf(request));
   }
@@ -80,7 +70,7 @@ export class OrdersController {
   quote(
     @Body() body: QuoteRequestDto,
     @OptionalPrincipal() principal: Principal | undefined,
-    @Req() request: HttpRequest,
+    @Req() request: OriginRequest,
   ): Promise<Quote> {
     return this.orders.quote(principal, body, originOf(request));
   }
@@ -93,7 +83,7 @@ export class OrdersController {
   place(
     @Body() body: PlaceOrderDto,
     @OptionalPrincipal() principal: Principal | undefined,
-    @Req() request: HttpRequest,
+    @Req() request: OriginRequest,
   ): Promise<PlaceOrderResponse> {
     return this.orders.place(principal, body, originOf(request));
   }

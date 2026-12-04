@@ -6,7 +6,7 @@ import {
   type SessionUser,
 } from '@fena-test-task/shared';
 import { AdminsService } from '../admins';
-import { AuditService } from '../audit';
+import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import { AppConfig } from '../config';
 import { CustomersService } from '../customers';
 import { TransactionRunner } from '../database';
@@ -18,12 +18,6 @@ import { LOGIN_LINK_MIN_DURATION_MS } from './domain/login-limits';
 import { generateSecret, hashSecret, refusalReason } from './domain/secrets';
 import { atLeast } from './min-duration';
 import { SessionService, type OpenedSession, type Principal } from './session.service';
-
-/** Where a request came from, for the audit log. */
-export interface RequestOrigin {
-  ip?: string;
-  userAgent?: string;
-}
 
 /** A person who can log in: what the login needs to address and greet them. */
 interface LoginSubject {
@@ -196,10 +190,6 @@ export class AuthService {
   }
 
   private originMetadata(kind: AuthKind, origin: RequestOrigin) {
-    return {
-      kind,
-      ...(origin.ip ? { ip: origin.ip } : {}),
-      ...(origin.userAgent ? { userAgent: origin.userAgent.slice(0, 200) } : {}),
-    };
+    return { kind, ...originMetadata(origin) };
   }
 }

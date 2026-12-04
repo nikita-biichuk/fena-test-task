@@ -2,7 +2,7 @@
 
 ## Overview
 
-Code that the backend and the web app both use: zod 4 schemas and their inferred types: problem details and error codes, audit categories and typed actions, settings with their bounds, email types with their variables and default templates, queue names, customers and products, and the auth contracts (login link request, session user, `isSafeRedirectPath`). the catalog list, quote and order contracts (`catalog.ts`, `order.ts`: payment status enum, error codes, fingerprint carrying quote, private token header), and the money helpers (`money.ts`: integer `mulDivHalfUp`, `vatOf`, `addVat`, `priceIn`, `formatMoney`). The web app only formats money; it never computes prices. One entry point, `src/index.ts`, consumed as TypeScript source.
+Code that the backend and the web app both use: zod 4 schemas and their inferred types: problem details and error codes, audit categories and typed actions, settings with their bounds, email types with their variables and default templates, queue names, customers and products, and the auth contracts (login link request, session user, `isSafeRedirectPath`), the catalog list, quote and order contracts (`catalog.ts`, `order.ts`: payment status enum, error codes, fingerprint carrying quote, private token header), and the money helpers (`money.ts`: integer `mulDivHalfUp`, `vatOf`, `addVat`, `priceIn`, `formatMoney`). The web app only formats money; it never computes prices. One entry point, `src/index.ts`, consumed as TypeScript source.
 
 ## Commands
 
@@ -14,7 +14,7 @@ pnpm --filter @fena-test-task/shared typecheck
 ## Conventions
 
 - Define each contract once as a zod schema and export its type with `z.infer`. Neither side redefines it.
-- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (one export per symbol in `src/index.ts`, each with a one line JSDoc). A more specific code set per error with `DomainErrorOptions.code` is not listed here.
+- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (one export per symbol in `src/index.ts`, each with a one line JSDoc). A more specific code set per error with `DomainErrorOptions.code` is not listed here, except the ordering and coupon codes (`ORDER_ERROR_CODES`, `COUPON_ERROR_CODES` in `order.ts`), which `orders.errors.ts` is typed against.
 - Pure TypeScript only: no Node APIs (its tsconfig has no Node types, so typecheck fails), no NestJS, no React.
 - Imports nothing from `apps/` or `packages/server-core` (lint enforced).
 - Consumers import only `@fena-test-task/shared`, never a subpath.
