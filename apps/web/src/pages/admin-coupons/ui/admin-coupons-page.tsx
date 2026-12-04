@@ -3,7 +3,7 @@ import { TicketPercentIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import type { AdminCoupon } from '@fena-test-task/shared';
+import type { AdminCoupon, ProductCategory } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
@@ -11,9 +11,9 @@ import {
   ListFilters,
   SearchField,
 } from '@/widgets/admin-layout';
-import { adminCouponPath } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { PRODUCT_CATEGORY_LABELS, adminCouponPath } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
+import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
@@ -22,11 +22,6 @@ import { CouponStatusBadge } from './coupon-status-badge';
 import { CreateCouponDialog } from './create-coupon-dialog';
 
 const column = createColumnHelper<AdminCoupon>();
-
-const CATEGORY_LABELS: Record<string, string> = {
-  furniture: 'Furniture',
-  electronics: 'Electronics',
-};
 
 /**
  * `/admin/coupons`: every coupon with how many customers hold it and how often it was used. Create a
@@ -59,7 +54,9 @@ export function AdminCouponsPage() {
       column.accessor('category', {
         header: 'Applies to',
         cell: (info) =>
-          info.getValue() ? CATEGORY_LABELS[info.getValue() as string] : 'All items',
+          info.getValue()
+            ? PRODUCT_CATEGORY_LABELS[info.getValue() as ProductCategory]
+            : 'All items',
       }),
       column.accessor('expired', {
         header: 'Status',
@@ -70,9 +67,7 @@ export function AdminCouponsPage() {
         enableSorting: true,
         cell: (info) =>
           info.getValue() ? (
-            <time dateTime={info.getValue() ?? ''} className="whitespace-nowrap tabular-nums">
-              {formatDateTime(info.getValue() ?? '')}
-            </time>
+            <DateTime value={info.getValue() ?? ''} />
           ) : (
             <span className="text-muted-foreground">Never</span>
           ),
@@ -98,11 +93,7 @@ export function AdminCouponsPage() {
       column.accessor('createdAt', {
         header: 'Created',
         enableSorting: true,
-        cell: (info) => (
-          <time dateTime={info.getValue()} className="whitespace-nowrap tabular-nums">
-            {formatDateTime(info.getValue())}
-          </time>
-        ),
+        cell: (info) => <DateTime value={info.getValue()} />,
       }),
     ],
     [],

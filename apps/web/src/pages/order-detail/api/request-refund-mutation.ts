@@ -1,9 +1,9 @@
-import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IDEMPOTENCY_KEY_HEADER } from '@fena-test-task/shared';
 import { orderKeys } from '@/entities/order';
 import { refundKeys, refundResponseSchema } from '@/entities/refund';
-import { apiRequest, isApiError } from '@/shared/api';
+import { apiRequest } from '@/shared/api';
+import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
 /**
  * Asks for a full refund of the order. Like paying, every request carries an Idempotency-Key. The
@@ -14,15 +14,14 @@ import { apiRequest, isApiError } from '@/shared/api';
  */
 export function useRequestRefund(orderId: string) {
   const queryClient = useQueryClient();
-  const pendingKey = useRef<string | null>(null);
+  const idempotency = useIdempotencyKey();
 
   return useMutation({
     mutationFn: () => {
-      pendingKey.current ??= crypto.randomUUID();
       return apiRequest(`/orders/${orderId}/refund`, {
         method: 'POST',
         body: {},
-        headers: { [IDEMPOTENCY_KEY_HEADER]: pendingKey.current },
+        headers: { [IDEMPOTENCY_KEY_HEADER]: idempotency.key() },
         parse: (data) => refundResponseSchema.parse(data),
       });
     },
@@ -30,8 +29,7 @@ export function useRequestRefund(orderId: string) {
       queryClient.setQueryData(refundKeys.order(orderId), { refund });
     },
     onSettled: (_data, error) => {
-      // Only an unanswered request (no connection) may be retried with the same key.
-      if (!isApiError(error, 'NETWORK_ERROR')) pendingKey.current = null;
+      idempotency.settle(error);
       void queryClient.invalidateQueries({ queryKey: refundKeys.all });
       void queryClient.invalidateQueries({ queryKey: orderKeys.timeline(orderId) });
     },

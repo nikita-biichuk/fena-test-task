@@ -26,12 +26,7 @@ describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
   let adminId: string;
 
   const get = (path: string, query: Record<string, string | number> = {}) =>
-    shop
-      .http()
-      .get(path)
-      .query(query)
-      .set('Cookie', adminCookie)
-      .set('X-Forwarded-For', shop.freshIp());
+    shop.asAdmin(adminCookie)('get', path).query(query);
   const orderList = async (query: Record<string, string | number> = {}) =>
     adminOrderListResponseSchema.parse((await get('/api/admin/orders', query).expect(200)).body);
   const transactionList = async (query: Record<string, string | number> = {}) =>
@@ -57,9 +52,7 @@ describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
     const db = createDatabase(shop.database.pool);
     await seedSettings(db);
     await seedAdmins(db);
-    adminId = (await shop.query(`select id from admins where email = 'seed-admin@example.com'`))[0]
-      .id;
-    adminCookie = await shop.sessionCookie('admin', adminId);
+    ({ id: adminId, cookie: adminCookie } = await shop.adminSession());
   });
 
   afterAll(async () => {

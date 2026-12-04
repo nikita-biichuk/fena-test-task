@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Loader2Icon, TriangleAlertIcon } from 'lucide-react';
+import { TriangleAlertIcon } from 'lucide-react';
 import { REFUND_REASON_MAX_LENGTH } from '@fena-test-task/shared';
+import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import {
@@ -13,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
+import { DialogSubmit } from '@/shared/ui/dialog-submit';
 import { Field, FieldDescription, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
 import { useRejectRefund } from '../api/reject-refund-mutation';
@@ -29,21 +31,13 @@ interface RejectRefundDialogProps {
  * page, so the dialog says so. The reject button stays off until the reason has text.
  */
 export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps) {
-  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const reject = useRejectRefund(refundId);
+  const dialog = useMutationDialog(reject, () => setReason(''));
   const trimmed = reason.trim();
 
-  function change(next: boolean) {
-    setOpen(next);
-    if (!next) {
-      setReason('');
-      reject.reset();
-    }
-  }
-
   return (
-    <Dialog open={open} onOpenChange={change}>
+    <Dialog open={dialog.open} onOpenChange={dialog.change}>
       <DialogTrigger asChild>
         <Button
           type="button"
@@ -60,7 +54,7 @@ export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps)
           onSubmit={(event) => {
             event.preventDefault();
             if (trimmed && !reject.isPending) {
-              reject.mutate(trimmed, { onSuccess: () => change(false) });
+              reject.mutate(trimmed, { onSuccess: dialog.close });
             }
           }}
         >
@@ -96,12 +90,9 @@ export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps)
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" variant="destructive" disabled={!trimmed || reject.isPending}>
-              {reject.isPending ? (
-                <Loader2Icon className="animate-spin" aria-hidden="true" />
-              ) : null}
+            <DialogSubmit variant="destructive" disabled={!trimmed} pending={reject.isPending}>
               Reject refund
-            </Button>
+            </DialogSubmit>
           </DialogFooter>
         </form>
       </DialogContent>

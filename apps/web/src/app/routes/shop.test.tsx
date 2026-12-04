@@ -1,11 +1,7 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Order, OrderListResponse, ProductListResponse, Quote } from '@fena-test-task/shared';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { CUSTOMER, mockApi, problem, type FakeResponse } from './test-api';
+import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
 const DESK = '5f0f3a52-0000-4000-8000-000000000002';
@@ -118,17 +114,6 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
   serverTime: new Date().toISOString(),
   ...overrides,
 });
-
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 const ok = (body: unknown): FakeResponse => ({ body });
 const putInCart = (...lines: { productId: string; quantity: number }[]) =>

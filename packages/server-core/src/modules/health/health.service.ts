@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { DatabaseService } from '../database';
-import { REDIS_CLIENT } from '../redis';
+import { REDIS_CLIENT, withTimeout } from '../redis';
 
 const CHECK_TIMEOUT_MS = 2000;
 
@@ -33,18 +33,10 @@ export class HealthService {
 }
 
 async function probe(fn: () => Promise<unknown>): Promise<DependencyStatus> {
-  let timer: NodeJS.Timeout | undefined;
   try {
-    await Promise.race([
-      fn(),
-      new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), CHECK_TIMEOUT_MS);
-      }),
-    ]);
+    await withTimeout(fn(), CHECK_TIMEOUT_MS, 'timeout');
     return 'up';
   } catch {
     return 'down';
-  } finally {
-    clearTimeout(timer);
   }
 }

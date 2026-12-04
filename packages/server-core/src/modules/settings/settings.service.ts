@@ -66,7 +66,9 @@ export class SettingsService {
   }
 
   /**
-   * Changes one setting. The value is checked against the shared schema, the change is audited
+   * Changes one setting. No production route calls it (the admin page goes through `updateMany`);
+   * it is the entry point of the integration tests and scripts that set a single setting. The value
+   * is checked against the shared schema, the change is audited
    * with its before and after values in the same transaction, and this instance's cache is dropped
    * once the outermost transaction commits.
    */

@@ -1,12 +1,12 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
+import { SESSION_COOKIE_NAME } from '@fena-test-task/shared';
 import { AppConfig } from '../config';
 import { ForbiddenError } from '../errors';
 
 const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-// The cookie is named in the auth module; the security module cannot import it (auth imports security).
-const SESSION_COOKIE = /(?:^|;\s*)fena_session=/;
+const SESSION_COOKIE = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=`);
 
 /**
  * CSRF defence for cookie sessions, a second layer next to the `SameSite=Lax` cookie. A browser

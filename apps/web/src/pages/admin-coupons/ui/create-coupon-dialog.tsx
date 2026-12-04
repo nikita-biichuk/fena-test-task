@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { PRODUCT_CATEGORIES, createCouponRequestSchema } from '@fena-test-task/shared';
+import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
+import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { isApiError } from '@/shared/api';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -15,6 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
+import { DialogSubmit } from '@/shared/ui/dialog-submit';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
@@ -25,16 +28,11 @@ type FieldName = 'code' | 'discountPercentage' | 'maxRedemptions' | 'expiresAt';
 
 /** Create a coupon: a code, the percentage, and optionally a category, an expiry and a limit on redemptions. */
 export function CreateCouponDialog() {
-  const [open, setOpen] = useState(false);
   const create = useCreateCoupon();
-
-  function change(next: boolean) {
-    setOpen(next);
-    if (!next) create.reset();
-  }
+  const dialog = useMutationDialog(create);
 
   return (
-    <Dialog open={open} onOpenChange={change}>
+    <Dialog open={dialog.open} onOpenChange={dialog.change}>
       <DialogTrigger asChild>
         <Button type="button">
           <PlusIcon aria-hidden="true" />
@@ -43,7 +41,7 @@ export function CreateCouponDialog() {
       </DialogTrigger>
       <DialogContent>
         {/* Mounted only while open, so it starts empty each time. */}
-        <CreateCouponForm create={create} onDone={() => change(false)} />
+        <CreateCouponForm create={create} onDone={dialog.close} />
       </DialogContent>
     </Dialog>
   );
@@ -140,7 +138,7 @@ function CreateCouponForm({
             <option value="">All items</option>
             {PRODUCT_CATEGORIES.map((value) => (
               <option key={value} value={value}>
-                {value === 'furniture' ? 'Furniture only' : 'Electronics only'}
+                {PRODUCT_CATEGORY_LABELS[value]} only
               </option>
             ))}
           </NativeSelect>
@@ -186,10 +184,7 @@ function CreateCouponForm({
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={create.isPending}>
-          {create.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
-          Create coupon
-        </Button>
+        <DialogSubmit pending={create.isPending}>Create coupon</DialogSubmit>
       </DialogFooter>
     </form>
   );

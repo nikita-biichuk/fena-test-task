@@ -1,7 +1,7 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { Queue, type JobsOptions } from 'bullmq';
 import { AppConfig } from '../config';
-import { redisConnectionOptions } from '../redis';
+import { redisConnectionOptions, withTimeout } from '../redis';
 import { ADD_TIMEOUT_MS } from './queue.constants';
 
 /** Hands out one BullMQ producer per queue name. Producers are created on first use. */
@@ -37,18 +37,7 @@ export class QueuesService implements OnModuleDestroy {
     const added = this.get(queueName).add(jobName, data, options);
     // Whoever loses the race below must not leave an unhandled rejection behind.
     added.catch(() => undefined);
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new Error(`Redis did not answer within ${timeoutMs} ms`)),
-        timeoutMs,
-      );
-    });
-    try {
-      await Promise.race([added, timeout]);
-    } finally {
-      clearTimeout(timer);
-    }
+    await withTimeout(added, timeoutMs, `Redis did not answer within ${timeoutMs} ms`);
   }
 
   /**

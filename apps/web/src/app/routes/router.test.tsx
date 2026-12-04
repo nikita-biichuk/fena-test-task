@@ -1,21 +1,6 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { ADMIN, CUSTOMER, mockApi, problem } from './test-api';
-
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
+import { ADMIN, CUSTOMER, mockApi, problem, renderAt } from './test-api';
 
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });

@@ -6,6 +6,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -60,17 +61,7 @@ export function AdminListView<D extends Paged>({
   }
 
   if (query.isError && !data) {
-    return (
-      <Alert variant="destructive">
-        <TriangleAlertIcon aria-hidden="true" />
-        <AlertDescription className="flex flex-wrap items-center gap-3">
-          We could not load the {noun}.
-          <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    return <LoadErrorAlert text={`We could not load the ${noun}.`} onRetry={query.refetch} />;
   }
 
   if (!data) return null;

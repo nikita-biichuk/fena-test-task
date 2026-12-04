@@ -22,17 +22,26 @@ export function isApiError(error: unknown, code?: string): error is ApiError {
   return error instanceof ApiError && (code === undefined || error.code === code);
 }
 
+/** What to tell someone whose request never got an answer. */
+export const NETWORK_ERROR_MESSAGE =
+  'We could not reach the server. Check your connection and try again.';
+
+/** What to tell an admin whose session ended (401 or 403). */
+export const ADMIN_SESSION_ENDED_MESSAGE = 'Your admin session ended. Log in again.';
+
 /**
  * What to tell an admin for the failures every admin action shares: the session ended (401 or
- * 403), the server was unreachable, or anything else unexpected. Call it last, after the checks
- * that are specific to one page.
+ * 403), the record is gone (404, when the page names it in `notFound`, such as "This coupon no
+ * longer exists."), the server was unreachable, or anything else unexpected. Call it last, after
+ * the checks that are specific to one page.
  */
-export function commonApiErrorMessage(error: unknown): string {
+export function commonApiErrorMessage(error: unknown, options: { notFound?: string } = {}): string {
   if (isApiError(error) && (error.status === 401 || error.status === 403)) {
-    return 'Your admin session ended. Log in again.';
+    return ADMIN_SESSION_ENDED_MESSAGE;
   }
+  if (options.notFound && isApiError(error) && error.status === 404) return options.notFound;
   if (isApiError(error, 'NETWORK_ERROR')) {
-    return 'We could not reach the server. Check your connection and try again.';
+    return NETWORK_ERROR_MESSAGE;
   }
   return 'Something went wrong on our side. Try again in a moment.';
 }

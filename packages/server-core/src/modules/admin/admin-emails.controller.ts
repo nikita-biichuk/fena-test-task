@@ -2,15 +2,11 @@ import { Controller, Get, Header, HttpCode, Param, Post, Query, UseGuards } from
 import { createZodDto } from 'nestjs-zod';
 import {
   adminEmailListQuerySchema,
-  isUuid,
   type AdminEmailListResponse,
   type AdminEmailRetryResponse,
-  type AdminFailedEmail,
 } from '@fena-test-task/shared';
-import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
-import { NotFoundError } from '../errors';
-import { OutboxService, type OutboxEntry } from '../notifications';
-import { adminActor } from './admin-actor';
+import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../auth';
+import { AdminEmailsService } from './admin-emails.service';
 
 class EmailListQueryDto extends createZodDto(adminEmailListQuerySchema) {}
 
@@ -21,19 +17,13 @@ class EmailListQueryDto extends createZodDto(adminEmailListQuerySchema) {}
 @Controller('admin/emails')
 @UseGuards(AdminGuard)
 export class AdminEmailsController {
-  constructor(private readonly outbox: OutboxService) {}
+  constructor(private readonly emails: AdminEmailsService) {}
 
   /** One page of outbox rows with status `failed` and their last error. */
   @Get()
   @Header('Cache-Control', 'no-store')
-  async list(@Query() query: EmailListQueryDto): Promise<AdminEmailListResponse> {
-    const { emails, total } = await this.outbox.pageFailed(query);
-    return {
-      emails: emails.map(toFailedEmail),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
-    };
+  list(@Query() query: EmailListQueryDto): Promise<AdminEmailListResponse> {
+    return this.emails.list(query);
   }
 
   /**
@@ -43,25 +33,10 @@ export class AdminEmailsController {
   @Post(':id/retry')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  async retry(
+  retry(
     @Param('id') id: string,
     @CurrentPrincipal() principal: Principal,
   ): Promise<AdminEmailRetryResponse> {
-    if (!isUuid(id)) throw new NotFoundError('Email not found.');
-    const email = await this.outbox.retry(id, adminActor(principal));
-    return { email: { id: email.id, status: email.status } };
+    return this.emails.retry(id, adminActor(principal));
   }
-}
-
-function toFailedEmail(entry: OutboxEntry): AdminFailedEmail {
-  return {
-    id: entry.id,
-    type: entry.type,
-    to: entry.to,
-    attempts: entry.attempts,
-    lastError: entry.lastError,
-    target: entry.target,
-    createdAt: entry.createdAt.toISOString(),
-    failedAt: entry.failedAt?.toISOString() ?? null,
-  };
 }

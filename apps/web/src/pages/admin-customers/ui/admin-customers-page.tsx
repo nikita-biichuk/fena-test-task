@@ -11,8 +11,8 @@ import {
   SearchField,
 } from '@/widgets/admin-layout';
 import { COUNTRY_LABELS } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
+import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
@@ -78,11 +78,7 @@ export function AdminCustomersPage() {
       column.accessor('createdAt', {
         header: 'Joined',
         enableSorting: true,
-        cell: (info) => (
-          <time dateTime={info.getValue()} className="whitespace-nowrap tabular-nums">
-            {formatDateTime(info.getValue())}
-          </time>
-        ),
+        cell: (info) => <DateTime value={info.getValue()} />,
       }),
       column.display({
         id: 'actions',

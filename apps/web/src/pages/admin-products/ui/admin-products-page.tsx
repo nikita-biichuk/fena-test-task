@@ -2,7 +2,12 @@ import { useMemo } from 'react';
 import { PackageIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { PRODUCT_CATEGORIES, formatMoney, type AdminProduct } from '@fena-test-task/shared';
+import {
+  PRODUCT_CATEGORIES,
+  formatMoney,
+  type AdminProduct,
+  type ProductCategory,
+} from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
@@ -10,8 +15,9 @@ import {
   ListFilters,
   SearchField,
 } from '@/widgets/admin-layout';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
+import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
@@ -20,11 +26,6 @@ import { PRODUCT_LIST } from '../model/list-config';
 import { EditProductDialog } from './edit-product-dialog';
 
 const column = createColumnHelper<AdminProduct>();
-
-const CATEGORY_LABELS: Record<string, string> = {
-  furniture: 'Furniture',
-  electronics: 'Electronics',
-};
 
 /**
  * `/admin/products`: the catalog and its stock. Search by name, filter by category and by what is out of
@@ -54,7 +55,7 @@ export function AdminProductsPage() {
         enableSorting: true,
         cell: (info) =>
           info.getValue() ? (
-            CATEGORY_LABELS[info.getValue() as string]
+            PRODUCT_CATEGORY_LABELS[info.getValue() as ProductCategory]
           ) : (
             <span className="text-muted-foreground">None</span>
           ),
@@ -98,11 +99,7 @@ export function AdminProductsPage() {
       column.accessor('updatedAt', {
         header: 'Updated',
         enableSorting: true,
-        cell: (info) => (
-          <time dateTime={info.getValue()} className="whitespace-nowrap tabular-nums">
-            {formatDateTime(info.getValue())}
-          </time>
-        ),
+        cell: (info) => <DateTime value={info.getValue()} />,
       }),
       column.display({
         id: 'actions',
@@ -137,7 +134,7 @@ export function AdminProductsPage() {
               <option value="">Any category</option>
               {PRODUCT_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
-                  {CATEGORY_LABELS[category]}
+                  {PRODUCT_CATEGORY_LABELS[category]}
                 </option>
               ))}
               <option value="none">No category</option>

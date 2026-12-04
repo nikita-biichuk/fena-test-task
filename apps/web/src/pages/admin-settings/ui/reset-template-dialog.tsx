@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Loader2Icon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
+import { RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import type { AdminTemplate } from '@fena-test-task/shared';
+import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import {
@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
+import { DialogSubmit } from '@/shared/ui/dialog-submit';
 import { useResetTemplate } from '../api/reset-template-mutation';
 
 interface ResetTemplateDialogProps {
@@ -23,19 +24,13 @@ interface ResetTemplateDialogProps {
 
 /** "Reset to default" with a confirmation: it replaces the saved subject and body with the default wording. */
 export function ResetTemplateDialog({ template, dirty }: ResetTemplateDialogProps) {
-  const [open, setOpen] = useState(false);
   const reset = useResetTemplate(template.type);
+  const dialog = useMutationDialog(reset);
   // Nothing to reset when the saved text already is the default and the editor has no unsaved edits.
   const nothingToReset = !template.isCustomized && !dirty;
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) reset.reset();
-      }}
-    >
+    <Dialog open={dialog.open} onOpenChange={dialog.change}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" disabled={nothingToReset}>
           <RotateCcwIcon aria-hidden="true" />
@@ -64,15 +59,14 @@ export function ResetTemplateDialog({ template, dirty }: ResetTemplateDialogProp
               Keep my text
             </Button>
           </DialogClose>
-          <Button
+          <DialogSubmit
             type="button"
             variant="destructive"
-            disabled={reset.isPending}
-            onClick={() => reset.mutate(undefined, { onSuccess: () => setOpen(false) })}
+            pending={reset.isPending}
+            onClick={() => reset.mutate(undefined, { onSuccess: dialog.close })}
           >
-            {reset.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
             Reset to default
-          </Button>
+          </DialogSubmit>
         </DialogFooter>
       </DialogContent>
     </Dialog>

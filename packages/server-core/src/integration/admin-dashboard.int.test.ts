@@ -94,10 +94,7 @@ describe('admin dashboard (AC-1)', () => {
     const db = createDatabase(shop.database.pool);
     await seedSettings(db);
     await seedAdmins(db);
-    const adminId = (
-      await shop.query(`select id from admins where email = 'seed-admin@example.com'`)
-    )[0].id;
-    adminCookie = await shop.sessionCookie('admin', adminId);
+    adminCookie = (await shop.adminSession()).cookie;
   });
 
   afterAll(async () => {

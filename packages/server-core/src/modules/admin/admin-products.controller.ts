@@ -6,9 +6,8 @@ import {
   type AdminProductListResponse,
   type AdminProductResponse,
 } from '@fena-test-task/shared';
-import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
+import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../auth';
 import { AdminProductsService } from './admin-products.service';
-import { adminActor } from './admin-actor';
 
 class ProductListQueryDto extends createZodDto(adminProductListQuerySchema) {}
 class UpdateProductDto extends createZodDto(updateProductRequestSchema) {}

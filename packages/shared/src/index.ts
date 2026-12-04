@@ -1,11 +1,4 @@
 // Public entry of shared. Both the backend and the web app import only from here.
-/** Placeholder contract kept for the web shell. */
-export { appInfoSchema } from './app-info';
-/** Type of the placeholder contract. */
-export type { AppInfo } from './app-info';
-/** Product name shared by the backend and the web app. */
-export { APP_NAME } from './app-info';
-
 /** Stable machine readable error codes. */
 export { ERROR_CODES } from './problem';
 /** One of the stable error codes. */
@@ -102,8 +95,6 @@ export { EMAIL_TYPES } from './email';
 export { EMAIL_TEMPLATE_DEFINITIONS } from './email';
 /** Type guard for an email type. */
 export { isEmailType } from './email';
-/** Names of the variables a template text uses. */
-export { extractTemplateVariables } from './email';
 /** Replaces the variables of a template text, using the same placeholder rule as validation. */
 export { replaceTemplateVariables } from './email';
 /** Checks a template against its email type's declared variables. */
@@ -128,6 +119,8 @@ export { LOGIN_LINK_TTL_MINUTES } from './auth';
 export { SESSION_TTL_DAYS } from './auth';
 /** The kinds of people who log in. */
 export { AUTH_KINDS } from './auth';
+/** Name of the session cookie (the auth and security modules both read it). */
+export { SESSION_COOKIE_NAME } from './auth';
 /** The web page a login link opens, per kind of login. */
 export { LOGIN_VERIFY_PATHS } from './auth';
 /** Error codes of a refused login link. */
@@ -135,7 +128,7 @@ export { LOGIN_LINK_ERROR_CODES } from './auth';
 /** True for a path inside this site that is safe to redirect to after login. */
 export { isSafeRedirectPath } from './auth';
 /** True for a well formed UUID. */
-export { isUuid } from './auth';
+export { isUuid } from './ids';
 /** Schema of a login link request. */
 export { loginLinkRequestSchema } from './auth';
 /** Schema of the login link answer. */
@@ -235,6 +228,10 @@ export { placeOrderResponseSchema } from './order';
 export { orderSummarySchema } from './order';
 /** Schema of the My orders answer. */
 export { orderListResponseSchema } from './order';
+/** How many rows one page of a customer's own list holds. */
+export { CUSTOMER_LIST_PAGE_SIZE } from './order';
+/** Cuts the rows read for a customer list page (one extra) to the page and says whether older rows exist. */
+export { takePage } from './order';
 /** Schema of the query (a page) of the customer's own lists: orders, payments and refund requests. */
 export { customerListQuerySchema } from './order';
 /** Type of the query of the customer's own lists. */
@@ -375,8 +372,6 @@ export { refundListResponseSchema } from './refund';
 export { adminRefundSchema } from './refund';
 /** The values of the admin queue filter: open, or one status. */
 export { ADMIN_REFUND_FILTERS } from './refund';
-/** Largest page of the admin refunds queue. */
-export { ADMIN_REFUND_MAX_PAGE_SIZE } from './refund';
 /** Schema of the admin queue query (filter and page). */
 export { adminRefundListQuerySchema } from './refund';
 /** Schema of the admin queue answer. */
@@ -461,17 +456,19 @@ export { templatePreviewResponseSchema } from './email';
 /** Type of the preview answer. */
 export type { TemplatePreviewResponse } from './email';
 /** Largest page any admin list returns. */
-export { ADMIN_MAX_PAGE_SIZE } from './admin';
+export { ADMIN_MAX_PAGE_SIZE } from './paging';
 /** Page size of an admin list when the request names none. */
-export { ADMIN_DEFAULT_PAGE_SIZE } from './admin';
+export { ADMIN_DEFAULT_PAGE_SIZE } from './paging';
 /** Which way an admin list is sorted. */
-export { SORT_DIRECTIONS } from './admin';
+export { SORT_DIRECTIONS } from './paging';
 /** One sort direction. */
-export type { SortDirection } from './admin';
+export type { SortDirection } from './paging';
 /** The query members every admin list shares: the page, its size and the sort direction. */
-export { pagingQueryShape } from './admin';
+export { pagingQueryShape } from './paging';
 /** The page members every admin list answer carries. `total` counts every row the filters match. */
-export { pageInfoShape } from './admin';
+export { pageInfoShape } from './paging';
+/** The `page`, `pageSize` and `total` of an admin list answer. */
+export { pageOf } from './paging';
 /** The windows the dashboard can look at: the last 7 days, the last 30 days, or all time. */
 export { DASHBOARD_RANGES } from './admin';
 /** One dashboard window. */

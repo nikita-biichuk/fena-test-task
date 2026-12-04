@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { ReceiptTextIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
 import {
   CURRENCIES,
   ORDER_PAYMENT_STATUSES,
@@ -11,7 +10,7 @@ import {
   type Currency,
   type OrderPaymentStatus,
 } from '@fena-test-task/shared';
-import { ORDER_STATUS_LABELS, OrderStatusBadge, orderReference } from '@/entities/order';
+import { ORDER_STATUS_LABELS, OrderLink, OrderStatusBadge } from '@/entities/order';
 import {
   AdminListView,
   AdminPageHeader,
@@ -20,9 +19,8 @@ import {
   ListFilters,
   SearchField,
 } from '@/widgets/admin-layout';
-import { adminOrderPath } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
+import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { adminOrderQueries } from '../api/admin-orders-queries';
@@ -43,15 +41,7 @@ export function AdminOrdersPage() {
     () => [
       column.accessor('id', {
         header: 'Order',
-        cell: (info) => (
-          <Link
-            to={adminOrderPath(info.getValue())}
-            className="font-medium underline-offset-4 hover:underline focus-visible:underline"
-            aria-label={`Open order ${orderReference(info.getValue())}`}
-          >
-            {orderReference(info.getValue())}
-          </Link>
-        ),
+        cell: (info) => <OrderLink orderId={info.getValue()} />,
       }),
       column.accessor('customerEmail', {
         header: 'Customer email',
@@ -76,11 +66,7 @@ export function AdminOrdersPage() {
       column.accessor('createdAt', {
         header: 'Created',
         enableSorting: true,
-        cell: (info) => (
-          <time dateTime={info.getValue()} className="whitespace-nowrap tabular-nums">
-            {formatDateTime(info.getValue())}
-          </time>
-        ),
+        cell: (info) => <DateTime value={info.getValue()} />,
       }),
     ],
     [],

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CUSTOMER_LIST_PAGE_SIZE,
+  takePage,
   type Currency,
   type PayOrderRequest,
   type PayOrderResponse,
@@ -10,7 +12,7 @@ import {
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
-import { CustomersService } from '../customers';
+import { CustomersService, greetingNameOf } from '../customers';
 import { TransactionRunner } from '../database';
 import { NotFoundError } from '../errors';
 import { IdempotencyService, type IdempotentResult } from '../idempotency';
@@ -30,9 +32,6 @@ import { PaymentProvider, type ChargeResult } from './provider/payment-provider'
 
 /** The endpoint name pay idempotency keys are scoped to (together with the order). */
 export const PAY_ENDPOINT = 'orders.pay';
-
-/** How many attempts "My payments" returns at most. */
-export const PAYMENT_LIST_LIMIT = 50;
 
 /** The stored answer of a pay request that found the order past its deadline and expired it. */
 interface ExpiredOnPay {
@@ -189,7 +188,7 @@ export class PaymentsService {
     await this.outbox.enqueue({
       type: 'order_confirmation',
       to: paid.order.email,
-      variables: confirmationEmailVariables(paid.order, customer?.name ?? 'customer'),
+      variables: confirmationEmailVariables(paid.order, greetingNameOf(customer)),
       target: { type: 'order', id: order.id },
     });
     return { outcome: 'succeeded', reason: null, order: paid.order };
@@ -200,13 +199,11 @@ export class PaymentsService {
     if (principal.kind !== 'customer') throw new NotFoundError('Not found.');
     const rows = await this.repository.listForCustomer(
       principal.id,
-      PAYMENT_LIST_LIMIT + 1,
-      (page - 1) * PAYMENT_LIST_LIMIT,
+      CUSTOMER_LIST_PAGE_SIZE + 1,
+      (page - 1) * CUSTOMER_LIST_PAGE_SIZE,
     );
-    return {
-      payments: rows.slice(0, PAYMENT_LIST_LIMIT).map(toPaymentAttempt),
-      hasMore: rows.length > PAYMENT_LIST_LIMIT,
-    };
+    const { items, hasMore } = takePage(rows);
+    return { payments: items.map(toPaymentAttempt), hasMore };
   }
 }
 

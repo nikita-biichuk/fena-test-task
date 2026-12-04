@@ -18,9 +18,8 @@ import {
   type AdminCouponDetail,
   type AdminCouponListResponse,
 } from '@fena-test-task/shared';
-import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
+import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../auth';
 import { AdminCouponsService } from './admin-coupons.service';
-import { adminActor } from './admin-actor';
 
 class CouponListQueryDto extends createZodDto(adminCouponListQuerySchema) {}
 class CreateCouponDto extends createZodDto(createCouponRequestSchema) {}

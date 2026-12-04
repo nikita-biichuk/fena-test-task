@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CURRENCIES } from './customer';
+import { pageInfoShape, pagingQueryShape } from './paging';
 
 /** Every status of a refund. `rejected` and `refunded` are final. */
 export const REFUND_STATUSES = [
@@ -154,14 +155,11 @@ export const ADMIN_REFUND_FILTERS = ['open', ...REFUND_STATUSES] as const;
 /** One value of the admin queue filter. */
 export type AdminRefundFilter = (typeof ADMIN_REFUND_FILTERS)[number];
 
-/** Largest page of the admin queue. */
-export const ADMIN_REFUND_MAX_PAGE_SIZE = 100;
-
 /** Query of the admin queue: an optional filter and the page. No filter lists every refund. */
 export const adminRefundListQuerySchema = z.object({
   status: z.enum(ADMIN_REFUND_FILTERS).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(ADMIN_REFUND_MAX_PAGE_SIZE).default(20),
+  page: pagingQueryShape.page,
+  pageSize: pagingQueryShape.pageSize,
 });
 
 /** Type of the admin queue query, after defaults. */
@@ -170,9 +168,7 @@ export type AdminRefundListQuery = z.infer<typeof adminRefundListQuerySchema>;
 /** Answer of the admin queue. `total` counts every refund the filter matches. */
 export const adminRefundListResponseSchema = z.object({
   refunds: z.array(adminRefundSchema),
-  page: z.number().int().min(1),
-  pageSize: z.number().int().min(1),
-  total: z.number().int().min(0),
+  ...pageInfoShape,
 });
 
 /** Type of the admin queue answer. */

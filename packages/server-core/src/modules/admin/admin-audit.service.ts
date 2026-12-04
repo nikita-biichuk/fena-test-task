@@ -4,6 +4,7 @@ import {
   type AdminAuditEntry,
   type AdminAuditListQuery,
   type AdminAuditListResponse,
+  pageOf,
 } from '@fena-test-task/shared';
 import { AdminsService } from '../admins';
 import { AuditService, type AuditRecord } from '../audit';
@@ -27,9 +28,7 @@ export class AdminAuditService {
     const { records, total } = await this.audit.list(query);
     return {
       entries: await this.toEntries(records),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
+      ...pageOf(query, total),
     };
   }
 

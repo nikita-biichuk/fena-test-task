@@ -1,17 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import {
-  isUuid,
   normalizeEmail,
   type AdminCoupon,
   type AdminCouponDetail,
   type AdminCouponListQuery,
   type AdminCouponListResponse,
   type CreateCouponRequest,
+  pageOf,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../audit';
 import { CouponsService, type CouponDetail, type CouponRecord } from '../coupons';
 import { CustomersService } from '../customers';
-import { NotFoundError, ValidationError } from '../errors';
+import { ValidationError, requireUuid } from '../errors';
 import { toPerson } from './person';
 
 /**
@@ -30,15 +30,13 @@ export class AdminCouponsService {
     const { coupons, total } = await this.coupons.listForAdmin(query);
     return {
       coupons: coupons.map(toAdminCoupon),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
+      ...pageOf(query, total),
     };
   }
 
   /** One coupon with the customers who hold it and its redemptions. */
   async detail(id: string): Promise<AdminCouponDetail> {
-    if (!isUuid(id)) throw new NotFoundError('Coupon not found.');
+    requireUuid(id, 'Coupon not found.');
     return this.toDetail(await this.coupons.detailForAdmin(id));
   }
 
@@ -49,7 +47,7 @@ export class AdminCouponsService {
 
   /** Expires a coupon now. */
   async expire(id: string, actor: AuditActor): Promise<AdminCoupon> {
-    if (!isUuid(id)) throw new NotFoundError('Coupon not found.');
+    requireUuid(id, 'Coupon not found.');
     return toAdminCoupon(await this.coupons.expireByAdmin(id, actor));
   }
 
@@ -58,7 +56,7 @@ export class AdminCouponsService {
    * 400 naming it, and nothing is assigned. Customers who hold the coupon already are skipped.
    */
   async assign(id: string, emails: string[], actor: AuditActor): Promise<AdminCouponDetail> {
-    if (!isUuid(id)) throw new NotFoundError('Coupon not found.');
+    requireUuid(id, 'Coupon not found.');
     const found = await this.customers.findManyByEmails(emails);
     const known = new Set(found.map((customer) => customer.email));
     const unknown = [...new Set(emails.map(normalizeEmail))].filter((email) => !known.has(email));

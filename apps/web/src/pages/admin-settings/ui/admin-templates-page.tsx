@@ -1,18 +1,14 @@
-import { TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
-import { EMAIL_TYPES, type EmailType } from '@fena-test-task/shared';
+import { EMAIL_TYPES, isEmailType, type EmailType } from '@fena-test-task/shared';
 import { AdminPageHeader } from '@/widgets/admin-layout';
 import { EMAIL_TYPE_LABELS } from '@/shared/config';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { templateQueries } from '../api/templates-queries';
 import { TemplateEditor } from './template-editor';
-
-const isEmailType = (value: string | null): value is EmailType =>
-  (EMAIL_TYPES as readonly string[]).includes(value ?? '');
 
 /**
  * `/admin/templates`: the wording of every email the shop sends. Pick a type, edit its subject and
@@ -22,7 +18,8 @@ const isEmailType = (value: string | null): value is EmailType =>
 export function AdminTemplatesPage() {
   const [params] = useSearchParams();
   const requested = params.get('type');
-  const type: EmailType = isEmailType(requested) ? requested : (EMAIL_TYPES[0] as EmailType);
+  const type: EmailType =
+    requested !== null && isEmailType(requested) ? requested : (EMAIL_TYPES[0] as EmailType);
   const templates = useQuery(templateQueries.list());
   const selected = templates.data?.templates.find((template) => template.type === type);
 
@@ -65,20 +62,7 @@ export function AdminTemplatesPage() {
         </div>
       ) : null}
       {templates.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            We could not load the templates.
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void templates.refetch()}
-            >
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadErrorAlert text="We could not load the templates." onRetry={templates.refetch} />
       ) : null}
       {selected ? (
         // Keyed by what is stored, so after a save or a reset the editor starts from the stored text.

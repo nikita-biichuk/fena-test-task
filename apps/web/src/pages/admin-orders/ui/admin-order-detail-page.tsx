@@ -1,15 +1,12 @@
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { formatMoney, type AdminOrderDetail } from '@fena-test-task/shared';
 import { OrderStatusBadge, PriceBreakdown, PriceLines, orderReference } from '@/entities/order';
 import { AdminRefundStatusBadge, REFUND_FAILURE_LABELS } from '@/entities/refund';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment';
-import { AdminPageHeader } from '@/widgets/admin-layout';
+import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
-import { isApiError } from '@/shared/api';
 import { formatDateTime } from '@/shared/lib/format-date';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -26,53 +23,23 @@ export function AdminOrderDetailPage() {
   const { orderId = '' } = useParams();
   const query = useQuery(adminOrderQueries.detail(orderId));
 
-  const back = (
-    <Button asChild variant="outline" size="sm">
-      <Link to={routePaths.adminOrders}>
-        <ArrowLeftIcon aria-hidden="true" />
-        All orders
-      </Link>
-    </Button>
+  return (
+    <AdminDetailFrame
+      query={query}
+      title="Order"
+      back={{ to: routePaths.adminOrders, label: 'All orders' }}
+      skeleton={
+        <>
+          <Skeleton className="h-48 rounded-xl" />
+          <Skeleton className="h-64 rounded-xl" />
+        </>
+      }
+      missingText="No order has this ID. It may have been mistyped."
+      errorText="We could not load this order."
+    >
+      {(detail, back) => <OrderDetail detail={detail} back={back} />}
+    </AdminDetailFrame>
   );
-
-  if (query.isPending) {
-    return (
-      <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading the order">
-        <AdminPageHeader title="Order" actions={back} />
-        <Skeleton className="h-48 rounded-xl" />
-        <Skeleton className="h-64 rounded-xl" />
-      </div>
-    );
-  }
-
-  if (query.isError) {
-    const missing = isApiError(query.error) && query.error.status === 404;
-    return (
-      <div className="flex flex-col gap-6">
-        <AdminPageHeader title={missing ? 'Order not found' : 'Order'} actions={back} />
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            {missing
-              ? 'No order has this ID. It may have been mistyped.'
-              : 'We could not load this order.'}
-            {missing ? null : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void query.refetch()}
-              >
-                Try again
-              </Button>
-            )}
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-
-  return <OrderDetail detail={query.data} back={back} />;
 }
 
 function OrderDetail({ detail, back }: { detail: AdminOrderDetail; back: React.ReactNode }) {

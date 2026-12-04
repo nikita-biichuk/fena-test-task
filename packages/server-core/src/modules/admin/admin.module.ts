@@ -17,11 +17,14 @@ import { AdminCouponsService } from './admin-coupons.service';
 import { AdminCustomersController } from './admin-customers.controller';
 import { AdminCustomersService } from './admin-customers.service';
 import { AdminEmailsController } from './admin-emails.controller';
+import { AdminEmailsService } from './admin-emails.service';
 import { AdminOrdersController, AdminTransactionsController } from './admin-orders.controller';
 import { AdminOrdersService } from './admin-orders.service';
 import { AdminProductsController } from './admin-products.controller';
 import { AdminProductsService } from './admin-products.service';
 import { AdminSettingsController, AdminTemplatesController } from './admin-settings.controller';
+import { AdminSettingsService } from './admin-settings.service';
+import { AdminTemplatesService } from './admin-templates.service';
 import { DashboardController } from './dashboard.controller';
 import { DashboardService } from './dashboard.service';
 import { QueuesBoardController } from './queues-board.controller';
@@ -67,6 +70,9 @@ import { QueuesBoard } from './queues-board';
     AdminCustomersService,
     AdminProductsService,
     AdminCouponsService,
+    AdminEmailsService,
+    AdminSettingsService,
+    AdminTemplatesService,
     QueuesBoard,
   ],
 })

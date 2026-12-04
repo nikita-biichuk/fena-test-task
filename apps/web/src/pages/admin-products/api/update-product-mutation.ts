@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminProductResponseSchema, type UpdateProductRequest } from '@fena-test-task/shared';
 import { auditKeys } from '@/entities/audit';
 import { apiRequest } from '@/shared/api';
-import { productKeys } from './admin-products-queries';
+import { adminProductKeys } from './admin-products-queries';
 
 /** Edits a product. Stock is sent as the new absolute number. */
 export function useUpdateProduct(productId: string) {
@@ -15,7 +15,7 @@ export function useUpdateProduct(productId: string) {
         parse: (data) => adminProductResponseSchema.parse(data),
       }),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: productKeys.all });
+      void queryClient.invalidateQueries({ queryKey: adminProductKeys.all });
       void queryClient.invalidateQueries({ queryKey: auditKeys.all });
     },
   });

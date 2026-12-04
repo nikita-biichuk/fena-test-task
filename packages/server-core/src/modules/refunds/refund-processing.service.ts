@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { formatMinorAmount, orderReference } from '@fena-test-task/shared';
 import { AuditService } from '../audit';
-import { CustomersService } from '../customers';
+import { CustomersService, greetingNameOf } from '../customers';
 import { TransactionRunner } from '../database';
 import { ConflictError } from '../errors';
 import { OutboxService } from '../notifications';
@@ -110,7 +110,7 @@ export class RefundProcessingService {
       type: 'refund_completed',
       to: await this.lifecycle.findEmail(refund.orderId),
       variables: {
-        name: customer?.name ?? 'customer',
+        name: greetingNameOf(customer),
         orderId: orderReference(refund.orderId),
         amount: `${formatMinorAmount(refund.amountMinor)} ${refund.currency}`,
       },

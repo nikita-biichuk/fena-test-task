@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { auditKeys } from '@/entities/audit';
 import { adminRefundResponseSchema, refundKeys } from '@/entities/refund';
 import { apiRequest } from '@/shared/api';
 
@@ -13,6 +14,9 @@ export function useApproveRefund(refundId: string) {
         parse: (data) => adminRefundResponseSchema.parse(data),
       }),
     // A refused action (the refund moved on) also leaves the list stale, so it is read again.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: refundKeys.all }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: refundKeys.all });
+      void queryClient.invalidateQueries({ queryKey: auditKeys.all });
+    },
   });
 }

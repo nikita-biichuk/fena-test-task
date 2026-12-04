@@ -15,6 +15,9 @@ import {
 } from '../database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
+/** The number of items on an order: the sum of its line quantities, for the order lists. */
+const ITEM_COUNT = sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`;
+
 /**
  * What an admin search text matches. A full order ID is an equality on the primary key, and the 8
  * character order number is a range of it (the first 8 hex digits of a UUID are its first bytes),
@@ -125,7 +128,7 @@ export class OrdersRepository {
         currency: orders.currency,
         totalMinor: orders.totalMinor,
         // Written with explicit table names: Drizzle leaves columns unqualified inside a subquery.
-        itemCount: sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`,
+        itemCount: ITEM_COUNT,
         createdAt: orders.createdAt,
         expiresAt: orders.expiresAt,
       })
@@ -261,7 +264,7 @@ export class OrdersRepository {
         paymentStatus: orders.paymentStatus,
         currency: orders.currency,
         totalMinor: orders.totalMinor,
-        itemCount: sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`,
+        itemCount: ITEM_COUNT,
         createdAt: orders.createdAt,
         paidAt: orders.paidAt,
       })

@@ -5,3 +5,5 @@ export { RedisModule } from './redis.module';
 export { REDIS_CLIENT } from './redis.constants';
 /** Turns a Redis URL into ioredis connection options. */
 export { redisConnectionOptions } from './connection';
+/** Rejects when a promise does not settle in time, so a hung dependency cannot hang a request. */
+export { withTimeout } from './with-timeout';

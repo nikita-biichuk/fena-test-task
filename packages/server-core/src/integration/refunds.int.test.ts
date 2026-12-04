@@ -175,9 +175,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     await seedSettings(db);
     await seedEmailTemplates(db);
     await seedAdmins(db);
-    adminId = (await shop.query(`select id from admins where email = 'seed-admin@example.com'`))[0]
-      .id;
-    adminCookie = await shop.sessionCookie('admin', adminId);
+    ({ id: adminId, cookie: adminCookie } = await shop.adminSession());
   });
 
   afterEach(async () => {
@@ -1024,6 +1022,40 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
         'refund_rejected',
       ]);
       expect(JSON.stringify(timeline)).not.toContain('Outside the policy');
+    });
+
+    it('records the status before and after on every admin step, and the reason on a rejection', async () => {
+      const scenario = await paidOrder();
+      const refund = await approved(scenario);
+      await adminAction(refund.id, 'simulate', { outcome: 'failure' }).expect(200);
+      await waitForStatus(refund.id, 'refund_failed');
+      await adminAction(refund.id, 'simulate', { outcome: 'success' }).expect(200);
+      await waitForStatus(refund.id, 'refunded');
+      const processing = await shop.query(
+        `select metadata->'changes' c from audit_logs where target_id = $1 and action = 'refund.processing' order by id`,
+        [scenario.id],
+      );
+      expect(processing.map((row) => row.c)).toEqual([
+        { status: { from: 'approved', to: 'processing' } },
+        { status: { from: 'refund_failed', to: 'processing' } },
+      ]);
+      const approvedRow = await shop.query(
+        `select metadata->'changes' c from audit_logs where target_id = $1 and action = 'refund.approved'`,
+        [scenario.id],
+      );
+      expect(approvedRow[0].c).toEqual({ status: { from: 'requested', to: 'approved' } });
+
+      const other = await paidOrder();
+      const pending = await requested(other);
+      await adminAction(pending.id, 'reject', { reason: 'Outside the policy' }).expect(200);
+      const rejected = await shop.query(
+        `select metadata->'changes' c from audit_logs where target_id = $1 and action = 'refund.rejected'`,
+        [other.id],
+      );
+      expect(rejected[0].c).toEqual({
+        status: { from: 'requested', to: 'rejected' },
+        rejectionReason: { from: null, to: 'Outside the policy' },
+      });
     });
 
     it('a refused request writes no refund and no audit row', async () => {

@@ -3,8 +3,6 @@
 export { ErrorsModule } from './errors.module';
 /** Base class of every error a service throws on purpose. */
 export { DomainError } from './domain-errors';
-/** Options of a domain error: a specific code and extra response fields. */
-export type { DomainErrorOptions } from './domain-errors';
 /** 400 with no field list. */
 export { BadRequestError } from './domain-errors';
 /** 400 with a list of invalid fields. */
@@ -24,5 +22,7 @@ export { RateLimitedError } from './domain-errors';
 
 /** 503, a dependency is down. */
 export { DependencyUnavailableError } from './domain-errors';
+/** Throws a 404 for an ID that is not a UUID. */
+export { requireUuid } from './require-uuid';
 /** Maps the issues of a zod error to the field errors of a problem details body. */
 export { zodFieldErrors } from './zod-field-errors';

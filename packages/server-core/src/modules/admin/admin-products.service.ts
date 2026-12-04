@@ -5,10 +5,11 @@ import {
   type AdminProductListQuery,
   type AdminProductListResponse,
   type UpdateProductRequest,
+  pageOf,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../audit';
 import { CatalogService, type ProductRecord } from '../catalog';
-import { NotFoundError } from '../errors';
+import { NotFoundError, requireUuid } from '../errors';
 import { OrdersAdminService } from '../orders';
 
 /**
@@ -28,9 +29,7 @@ export class AdminProductsService {
     const held = await this.orders.pendingUnitsByProduct(products.map((product) => product.id));
     return {
       products: products.map((product) => toAdminProduct(product, held.get(product.id) ?? 0)),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
+      ...pageOf(query, total),
     };
   }
 
@@ -43,7 +42,7 @@ export class AdminProductsService {
 
   /** Edits a product. Absolute stock is set under the row lock orders use; the edit is audited. */
   async update(id: string, patch: UpdateProductRequest, actor: AuditActor): Promise<AdminProduct> {
-    if (!isUuid(id)) throw new NotFoundError('Product not found.');
+    requireUuid(id, 'Product not found.');
     return this.withHeld(await this.catalog.updateByAdmin(id, patch, actor));
   }
 

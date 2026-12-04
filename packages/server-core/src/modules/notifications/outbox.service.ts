@@ -49,12 +49,6 @@ export class OutboxService {
     return toEntry(row);
   }
 
-  /** Finds one outbox row by ID. */
-  async findById(id: string): Promise<OutboxEntry | null> {
-    const row = await this.repository.findById(id);
-    return row ? toEntry(row) : null;
-  }
-
   /** One page of failed emails for the admin page (sorted and filtered here), and how many there are in all. */
   async pageFailed(query: AdminEmailListQuery): Promise<{ emails: OutboxEntry[]; total: number }> {
     const { rows, total } = await this.repository.pageFailed(query);

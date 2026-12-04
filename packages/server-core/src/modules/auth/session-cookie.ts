@@ -1,8 +1,8 @@
+import { SESSION_COOKIE_NAME } from '@fena-test-task/shared';
 import { AppConfig } from '../config';
 import { SESSION_MAX_AGE_SECONDS } from './domain/secrets';
 
-/** Name of the session cookie. Its value is the raw session ID; only a hash of it is stored. */
-export const SESSION_COOKIE_NAME = 'fena_session';
+export { SESSION_COOKIE_NAME };
 
 /** The few members of the Express response used to set and clear the cookie. */
 export interface CookieResponse {

@@ -2,14 +2,13 @@ import { useMemo } from 'react';
 import { ArrowLeftRightIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
 import {
   CURRENCIES,
   PAYMENT_OUTCOMES,
   formatMoney,
   type AdminPaymentAttempt,
 } from '@fena-test-task/shared';
-import { orderReference } from '@/entities/order';
+import { OrderLink } from '@/entities/order';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment';
 import {
   AdminListView,
@@ -19,9 +18,8 @@ import {
   ListFilters,
   SearchField,
 } from '@/widgets/admin-layout';
-import { adminOrderPath } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
+import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { adminOrderQueries } from '../api/admin-orders-queries';
@@ -42,23 +40,11 @@ export function AdminTransactionsPage() {
       column.accessor('createdAt', {
         header: 'Time',
         enableSorting: true,
-        cell: (info) => (
-          <time dateTime={info.getValue()} className="whitespace-nowrap tabular-nums">
-            {formatDateTime(info.getValue())}
-          </time>
-        ),
+        cell: (info) => <DateTime value={info.getValue()} />,
       }),
       column.accessor('orderId', {
         header: 'Order',
-        cell: (info) => (
-          <Link
-            to={adminOrderPath(info.getValue())}
-            className="font-medium underline-offset-4 hover:underline focus-visible:underline"
-            aria-label={`Open order ${orderReference(info.getValue())}`}
-          >
-            {orderReference(info.getValue())}
-          </Link>
-        ),
+        cell: (info) => <OrderLink orderId={info.getValue()} />,
       }),
       column.display({
         id: 'customer',

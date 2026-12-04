@@ -1,6 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type {
   Order,
@@ -10,9 +8,7 @@ import type {
   Quote,
   ReorderResponse,
 } from '@fena-test-task/shared';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { CUSTOMER, mockApi, problem, type FakeResponse } from './test-api';
+import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
@@ -54,17 +50,6 @@ const ok = (body: unknown): FakeResponse => ({ body });
 const timeline = (...kinds: OrderTimelineResponse['entries']): FakeResponse =>
   ok({ entries: kinds } satisfies OrderTimelineResponse);
 const at = '2026-12-04T10:00:00.000Z';
-
-function renderAt(path: string, state?: unknown) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [state ? { pathname: path, state } : path] as never);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 describe('paying on the order page (AC-1, AC-2, AC-3, AC-9)', () => {
   it('shows both simulation buttons while the order is pending, and Pay (success) sends one idempotency key', async () => {

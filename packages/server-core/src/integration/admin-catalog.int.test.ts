@@ -36,7 +36,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
   let adminId: string;
 
   const call = (verb: 'get' | 'post' | 'patch', path: string) =>
-    shop.http()[verb](path).set('Cookie', adminCookie).set('X-Forwarded-For', shop.freshIp());
+    shop.asAdmin(adminCookie)(verb, path);
   const problem = (response: { body: unknown }): ProblemDetails =>
     problemDetailsSchema.parse(response.body);
   const changesOf = async (type: 'customer' | 'product' | 'coupon', id: string, action: string) =>
@@ -55,9 +55,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
     const db = createDatabase(shop.database.pool);
     await seedSettings(db);
     await seedAdmins(db);
-    adminId = (await shop.query(`select id from admins where email = 'seed-admin@example.com'`))[0]
-      .id;
-    adminCookie = await shop.sessionCookie('admin', adminId);
+    ({ id: adminId, cookie: adminCookie } = await shop.adminSession());
   });
 
   afterAll(async () => {

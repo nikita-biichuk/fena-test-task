@@ -1,5 +1,5 @@
 import type { Database } from '../database';
-import { customers } from './customers.schema';
+import { customers, customerUpsertSet } from './customers.schema';
 
 /** Emails of the two seed customers, for seeds of other modules that refer to them. */
 export const SEED_CUSTOMER_EMAILS = {
@@ -31,13 +31,6 @@ export async function seedCustomers(db: Database): Promise<void> {
     await db
       .insert(customers)
       .values(customer)
-      .onConflictDoUpdate({
-        target: customers.email,
-        set: {
-          name: customer.name,
-          deliveryCountry: customer.deliveryCountry,
-          orderCurrency: customer.orderCurrency,
-        },
-      });
+      .onConflictDoUpdate({ target: customers.email, set: customerUpsertSet(customer) });
   }
 }

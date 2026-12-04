@@ -10,38 +10,8 @@ import { CURRENCIES } from './customer';
 import { EMAIL_TYPES } from './email';
 import { orderSchema, ORDER_PAYMENT_STATUSES } from './order';
 import { PAYMENT_FAILURE_REASONS, PAYMENT_OUTCOMES } from './payment';
+import { pageInfoShape, pagingQueryShape } from './paging';
 import { adminRefundSchema } from './refund';
-
-/** Largest page any admin list returns. */
-export const ADMIN_MAX_PAGE_SIZE = 100;
-
-/** Page size of an admin list when the request names none. */
-export const ADMIN_DEFAULT_PAGE_SIZE = 20;
-
-/** Which way an admin list is sorted. */
-export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
-
-/** One sort direction. */
-export type SortDirection = (typeof SORT_DIRECTIONS)[number];
-
-/** The query members every admin list shares: the page, its size and the sort direction. */
-export const pagingQueryShape = {
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(ADMIN_MAX_PAGE_SIZE)
-    .default(ADMIN_DEFAULT_PAGE_SIZE),
-  dir: z.enum(SORT_DIRECTIONS).default('desc'),
-};
-
-/** The page members every admin list answer carries. `total` counts every row the filters match. */
-export const pageInfoShape = {
-  page: z.number().int().min(1),
-  pageSize: z.number().int().min(1),
-  total: z.number().int().min(0),
-};
 
 /** Who an admin screen shows for a customer: the ID, the name and the email. */
 export const adminPersonSchema = z.object({ id: z.string(), name: z.string(), email: z.string() });

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CUSTOMER_LIST_PAGE_SIZE,
+  takePage,
   orderReference,
   type Currency,
   type AdminRefund,
@@ -9,11 +11,13 @@ import {
   type RefundListResponse,
   type RefundResponse,
   type RefundSimulatedOutcome,
+  pageOf,
 } from '@fena-test-task/shared';
-import { AuditService, originMetadata, type RequestOrigin } from '../audit';
+import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
-import { CustomersService } from '../customers';
+import { CustomersService, greetingNameOf } from '../customers';
 import { TransactionRunner } from '../database';
+import { ForbiddenError, requireUuid } from '../errors';
 import { IdempotencyService, type IdempotentResult } from '../idempotency';
 import { OutboxService } from '../notifications';
 import { OrderLifecycleService } from '../orders';
@@ -31,9 +35,6 @@ import type { RefundRow } from './refunds.schema';
 
 /** The endpoint name refund request idempotency keys are scoped to (together with the order). */
 export const REFUND_REQUEST_ENDPOINT = 'orders.refund';
-
-/** How many refunds "My refund requests" returns at most. */
-export const REFUND_LIST_LIMIT = 50;
 
 /** What `RefundsService.request` needs to know about the request. */
 export interface RefundRequestContext {
@@ -124,13 +125,11 @@ export class RefundsService {
     const customerId = this.customerIdOf(principal);
     const rows = await this.repository.listForCustomer(
       customerId,
-      REFUND_LIST_LIMIT + 1,
-      (page - 1) * REFUND_LIST_LIMIT,
+      CUSTOMER_LIST_PAGE_SIZE + 1,
+      (page - 1) * CUSTOMER_LIST_PAGE_SIZE,
     );
-    return {
-      refunds: rows.slice(0, REFUND_LIST_LIMIT).map(toCustomerRefund),
-      hasMore: rows.length > REFUND_LIST_LIMIT,
-    };
+    const { items, hasMore } = takePage(rows);
+    return { refunds: items.map(toCustomerRefund), hasMore };
   }
 
   /** The refund to show on the order page of the customer's own order: its open or completed one, else the latest rejected, else none. */
@@ -153,31 +152,31 @@ export class RefundsService {
 
   /** One page of the admin queue with each refund's customer. */
   async listForAdmin(query: AdminRefundListQuery): Promise<AdminRefundListResponse> {
-    const { rows, total } = await this.repository.listForAdmin(
-      query.status,
-      query.page,
-      query.pageSize,
-    );
+    const { rows, total } = await this.repository.listForAdmin(query);
     const customers = await this.customers.findManyByIds(rows.map((row) => row.customerId));
     const byId = new Map(customers.map((customer) => [customer.id, customer]));
     return {
       refunds: rows.map((row) => toAdminRefund(row, byId.get(row.customerId))),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
+      ...pageOf(query, total),
     };
   }
 
   /** An admin approves a requested refund. Nothing is sent to the provider yet. */
-  async approve(id: string, adminId: string, origin: RequestOrigin): Promise<AdminRefund> {
+  async approve(id: string, actor: AuditActor, origin: RequestOrigin): Promise<AdminRefund> {
+    const adminId = this.adminIdOf(actor);
+    requireUuid(id, () => new RefundNotFoundError());
     const row = await this.transactions.run(async () => {
       const approved = await this.repository.approve(id, adminId);
       if (!approved) throw await this.refusalFor(id, 'approved');
       await this.audit.record({
         action: 'refund.approved',
-        actor: { type: 'admin', id: adminId },
+        actor,
         target: { type: 'order', id: approved.orderId },
-        metadata: { refundId: approved.id, ...originMetadata(origin) },
+        metadata: {
+          refundId: approved.id,
+          changes: { status: { from: 'requested', to: 'approved' } },
+          ...originMetadata(origin),
+        },
       });
       return approved;
     });
@@ -191,24 +190,34 @@ export class RefundsService {
   async reject(
     id: string,
     reason: string,
-    adminId: string,
+    actor: AuditActor,
     origin: RequestOrigin,
   ): Promise<AdminRefund> {
+    const adminId = this.adminIdOf(actor);
+    requireUuid(id, () => new RefundNotFoundError());
     const row = await this.transactions.run(async () => {
       const rejected = await this.repository.reject(id, adminId, reason);
       if (!rejected) throw await this.refusalFor(id, 'rejected');
       await this.audit.record({
         action: 'refund.rejected',
-        actor: { type: 'admin', id: adminId },
+        actor,
         target: { type: 'order', id: rejected.orderId },
-        metadata: { refundId: rejected.id, reason, ...originMetadata(origin) },
+        metadata: {
+          refundId: rejected.id,
+          reason,
+          changes: {
+            status: { from: 'requested', to: 'rejected' },
+            rejectionReason: { from: null, to: reason },
+          },
+          ...originMetadata(origin),
+        },
       });
       const customer = await this.customers.findById(rejected.customerId);
       await this.outbox.enqueue({
         type: 'refund_rejected',
         to: await this.lifecycle.findEmail(rejected.orderId),
         variables: {
-          name: customer?.name ?? 'customer',
+          name: greetingNameOf(customer),
           orderId: orderReference(rejected.orderId),
           reason,
         },
@@ -228,20 +237,29 @@ export class RefundsService {
   async simulate(
     id: string,
     outcome: RefundSimulatedOutcome,
-    adminId: string,
+    actor: AuditActor,
     origin: RequestOrigin,
   ): Promise<AdminRefund> {
+    this.adminIdOf(actor);
+    requireUuid(id, () => new RefundNotFoundError());
     const row = await this.transactions.run(async () => {
       const processing = await this.repository.startProcessing(id, outcome);
       if (!processing) throw await this.refusalFor(id, 'simulated');
       await this.audit.record({
         action: 'refund.processing',
-        actor: { type: 'admin', id: adminId },
+        actor,
         target: { type: 'order', id: processing.orderId },
         metadata: {
           refundId: processing.id,
           simulate: outcome,
           attempt: processing.attempts,
+          // A refund enters `processing` from `approved` (first attempt) or `refund_failed` (a retry).
+          changes: {
+            status: {
+              from: processing.attempts > 1 ? 'refund_failed' : 'approved',
+              to: 'processing',
+            },
+          },
           ...originMetadata(origin),
         },
       });
@@ -260,6 +278,12 @@ export class RefundsService {
 
   private async toAdmin(row: RefundRow): Promise<AdminRefund> {
     return toAdminRefund(row, (await this.customers.findById(row.customerId)) ?? undefined);
+  }
+
+  private adminIdOf(actor: AuditActor): string {
+    // The controllers use `AdminGuard`, so this only fails for a wiring mistake.
+    if (actor.type !== 'admin' || !actor.id) throw new ForbiddenError('Admins only.');
+    return actor.id;
   }
 
   private customerIdOf(principal: Principal): string {

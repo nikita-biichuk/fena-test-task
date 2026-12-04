@@ -37,3 +37,15 @@ export const customers = pgTable(
 
 /** A stored customer row. */
 export type CustomerRow = typeof customers.$inferSelect;
+
+/**
+ * The columns an upsert by email refreshes. The order counters are left out, so an existing
+ * customer's history is never reset. The seed and the repository use it.
+ */
+export function customerUpsertSet(values: typeof customers.$inferInsert) {
+  return {
+    name: values.name,
+    deliveryCountry: values.deliveryCountry,
+    orderCurrency: values.orderCurrency,
+  };
+}

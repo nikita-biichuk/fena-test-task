@@ -90,6 +90,17 @@ export function createShopHarness(api: NestExpressApplication) {
     return `${SESSION_COOKIE_NAME}=${raw}`;
   };
 
+  /** The seeded admin (run `seedAdmins` first) and a real session cookie for them. */
+  const adminSession = async (): Promise<{ id: string; cookie: string }> => {
+    const [row] = await query(`select id from admins where email = 'seed-admin@example.com'`);
+    return { id: row.id, cookie: await sessionCookie('admin', row.id) };
+  };
+
+  /** Starts a request to the API as the admin who owns the cookie, from a fresh client IP. */
+  const asAdmin =
+    (cookie: string) => (verb: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string) =>
+      http()[verb](path).set('Cookie', cookie).set('X-Forwarded-For', freshIp());
+
   /** Quotes the cart, then posts the order with that quote's fingerprint and answers whatever came back. */
   const postOrder = async (customer: Customer, items: CartItem[], couponCode?: string) => {
     const body = { email: customer.email, items, ...(couponCode ? { couponCode } : {}) };
@@ -146,6 +157,8 @@ export function createShopHarness(api: NestExpressApplication) {
     newCoupon,
     stockOf,
     sessionCookie,
+    adminSession,
+    asAdmin,
     placeOrder,
     postOrder,
     payWithToken,

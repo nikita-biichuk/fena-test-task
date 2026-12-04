@@ -1,6 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type {
   AdminRefund,
@@ -13,8 +11,7 @@ import type {
 } from '@fena-test-task/shared';
 import { refundKeys } from '@/entities/refund';
 import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { ADMIN, CUSTOMER, mockApi, problem, type FakeResponse } from './test-api';
+import { ADMIN, CUSTOMER, mockApi, problem, renderAt, type FakeResponse } from './test-api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const REFUND_ID = '9d1e0b7c-1111-4222-8333-444455556666';
@@ -78,16 +75,6 @@ const queue = (...refunds: AdminRefund[]): FakeResponse =>
     pageSize: 20,
     total: refunds.length,
   } satisfies AdminRefundListResponse);
-
-function renderAt(path: string, queryClient = createQueryClient()) {
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 const timelineRoute = {
   [`GET /orders/${ORDER_ID}/timeline`]: ok({
@@ -539,7 +526,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     await screen.findByRole('table');
     expect(screen.getByRole('button', { name: 'Open' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Refunded' }));
-    expect(await screen.findByText('No refunds match this filter')).toBeInTheDocument();
+    expect(await screen.findByText('No refunds match these filters')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?status=refunded');
     expect(screen.getByRole('button', { name: 'Refunded' })).toHaveAttribute(
       'aria-pressed',

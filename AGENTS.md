@@ -10,7 +10,7 @@
 
 ## Build approach
 
-<TBD, set by /scope>
+One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each is built from its spec, checked, tidied and merged before the next starts.
 
 ## Commands
 

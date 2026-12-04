@@ -6,6 +6,7 @@ import {
   type AdminPaymentAttempt,
   type AdminTransactionListQuery,
   type AdminTransactionListResponse,
+  pageOf,
 } from '@fena-test-task/shared';
 import { CustomersService } from '../customers';
 import { OrdersAdminService } from '../orders';
@@ -34,9 +35,7 @@ export class AdminOrdersService {
         createdAt: order.createdAt.toISOString(),
         paidAt: order.paidAt?.toISOString() ?? null,
       })),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
+      ...pageOf(query, total),
     };
   }
 
@@ -71,9 +70,7 @@ export class AdminOrdersService {
       transactions: attempts.map((attempt) =>
         toAttempt(attempt, byId.get(attempt.customerId) ?? null),
       ),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
+      ...pageOf(query, total),
     };
   }
 }

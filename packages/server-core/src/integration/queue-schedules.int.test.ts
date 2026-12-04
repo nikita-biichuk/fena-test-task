@@ -66,10 +66,7 @@ describe('repeat schedules survive Redis losing its data', () => {
     await shop.payWithToken(placed).expect(200);
     const orderId = placed.order.id;
     const customerCookie = await shop.sessionCookie('customer', customer.id);
-    const adminId = (
-      await shop.query(`select id from admins where email = 'seed-admin@example.com'`)
-    )[0].id;
-    const adminCookie = await shop.sessionCookie('admin', adminId);
+    const { cookie: adminCookie } = await shop.adminSession();
 
     const refund = refundResponseSchema.parse(
       (

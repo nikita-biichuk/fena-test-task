@@ -6,11 +6,12 @@ import {
   type AdminCustomerListQuery,
   type AdminCustomerListResponse,
   type UpdateCustomerRequest,
+  pageOf,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../audit';
 import { CustomersService, type CustomerRecord } from '../customers';
 import { TransactionRunner } from '../database';
-import { ConflictError, NotFoundError } from '../errors';
+import { ConflictError, NotFoundError, requireUuid } from '../errors';
 import { OrdersAdminService } from '../orders';
 
 /**
@@ -32,9 +33,7 @@ export class AdminCustomersService {
     const pending = await this.orders.customersWithPendingOrder(customers.map((c) => c.id));
     return {
       customers: customers.map((customer) => toAdminCustomer(customer, pending.has(customer.id))),
-      page: query.page,
-      pageSize: query.pageSize,
-      total,
+      ...pageOf(query, total),
     };
   }
 
@@ -56,7 +55,7 @@ export class AdminCustomersService {
     patch: UpdateCustomerRequest,
     actor: AuditActor,
   ): Promise<AdminCustomer> {
-    if (!isUuid(id)) throw new NotFoundError('Customer not found.');
+    requireUuid(id, 'Customer not found.');
     return this.transactions.run(async () => {
       const current = await this.customers.lockForEdit(id);
       const regionChanges =

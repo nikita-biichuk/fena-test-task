@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Loader2Icon, PencilIcon, TriangleAlertIcon } from 'lucide-react';
+import { PencilIcon, TriangleAlertIcon } from 'lucide-react';
+import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
+import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import {
   MAX_PRODUCT_STOCK,
@@ -21,6 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
+import { DialogSubmit } from '@/shared/ui/dialog-submit';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -34,16 +37,11 @@ type FieldName = 'name' | 'shortDescription' | 'gbp' | 'eur' | 'inStock' | 'pric
 
 /** Edit a product: its details, its prices in each currency, and its stock as an absolute number. */
 export function EditProductDialog({ product }: { product: AdminProduct }) {
-  const [open, setOpen] = useState(false);
   const update = useUpdateProduct(product.id);
-
-  function change(next: boolean) {
-    setOpen(next);
-    if (!next) update.reset();
-  }
+  const dialog = useMutationDialog(update);
 
   return (
-    <Dialog open={open} onOpenChange={change}>
+    <Dialog open={dialog.open} onOpenChange={dialog.change}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" aria-label={`Edit ${product.name}`}>
           <PencilIcon aria-hidden="true" />
@@ -52,7 +50,7 @@ export function EditProductDialog({ product }: { product: AdminProduct }) {
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-xl">
         {/* Mounted only while open, so it starts from the product's current values each time. */}
-        <EditProductForm product={product} update={update} onDone={() => change(false)} />
+        <EditProductForm product={product} update={update} onDone={dialog.close} />
       </DialogContent>
     </Dialog>
   );
@@ -170,7 +168,7 @@ function EditProductForm({
           <option value="">No category</option>
           {PRODUCT_CATEGORIES.map((value) => (
             <option key={value} value={value}>
-              {value === 'furniture' ? 'Furniture' : 'Electronics'}
+              {PRODUCT_CATEGORY_LABELS[value]}
             </option>
           ))}
         </NativeSelect>
@@ -257,10 +255,9 @@ function EditProductForm({
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={!dirty || update.isPending}>
-          {update.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+        <DialogSubmit disabled={!dirty} pending={update.isPending}>
           Save product
-        </Button>
+        </DialogSubmit>
       </DialogFooter>
     </form>
   );

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { auditKeys } from '@/entities/audit';
 import {
   adminRefundResponseSchema,
   refundKeys,
@@ -20,6 +21,9 @@ export function useSimulateRefund(refundId: string) {
         body: { outcome },
         parse: (data) => adminRefundResponseSchema.parse(data),
       }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: refundKeys.all }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: refundKeys.all });
+      void queryClient.invalidateQueries({ queryKey: auditKeys.all });
+    },
   });
 }

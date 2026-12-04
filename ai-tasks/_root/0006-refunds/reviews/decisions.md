@@ -111,3 +111,10 @@ Chosen: The refund completed and refund rejected emails go to the email snapshot
 Alternative: The customer's current email for all three emails.
 Why: One rule for "where does this order's mail go" with no extra lookup, and the receipt, the refund and the rejection reach the same inbox even if an admin corrected the customer's address meanwhile. A customer who changed address can still read the order by login.
 By: develop (whole app review fix)
+
+### D-20 Refund admin writes carry before and after values
+Chosen: `refund.approved`, `refund.rejected` and `refund.processing` audit rows now carry `changes: { status: { from, to } }` (`processing` says `approved` or `refund_failed` as the source), and a rejection also `changes.rejectionReason: { from: null, to: reason }` next to the existing `reason`. The three service methods take an `AuditActor` (`adminActor(principal)`, moved from the admin module to `auth`) and check the refund ID is a UUID themselves, and the repository list takes the query, like every spec 7 admin list. The queue contract reuses `pagingQueryShape.page`, `pagingQueryShape.pageSize` and `pageInfoShape` (now in `paging.ts`, so `refund.ts` can import them without a cycle with `admin.ts`). An integration test reads the three rows.
+Not done: `sort` and `dir` on the queue (a default `dir: 'desc'` would break "open refunds oldest first") and `customer` as `adminPersonSchema.nullable()` (changes the wire shape); both stay for /develop with their own decision.
+Alternative: soften the root `AGENTS.md` sentence "audits each write with before and after values".
+Why: the root rule is the intended one, and the admin audit page shows what changed for every other admin write.
+By: develop (whole app tidy)

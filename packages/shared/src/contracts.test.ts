@@ -13,7 +13,6 @@ import {
   auditMetadataSchema,
   customerRefundSchema,
   emailTemplateSchemaFor,
-  extractTemplateVariables,
   isSafeRedirectPath,
   loginLinkRequestSchema,
   meResponseSchema,
@@ -26,6 +25,7 @@ import {
   simulateRefundRequestSchema,
   validateEmailTemplate,
 } from './index';
+import { extractTemplateVariables } from './email';
 
 describe('settings contract', () => {
   it('has a default for every key and each default passes its own schema', () => {

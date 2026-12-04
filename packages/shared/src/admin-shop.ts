@@ -1,13 +1,8 @@
 import { z } from 'zod';
-import {
-  SORT_DIRECTIONS,
-  adminPersonSchema,
-  pageInfoShape,
-  pagingQueryShape,
-  searchText,
-} from './admin';
+import { adminPersonSchema, searchText } from './admin';
 import { COUNTRIES, CURRENCIES } from './customer';
 import { COUPON_REDEMPTION_STATUSES } from './order';
+import { SORT_DIRECTIONS, pageInfoShape, pagingQueryShape } from './paging';
 import { PRODUCT_CATEGORIES } from './product';
 
 // ---------------------------------------------------------------------------------------------

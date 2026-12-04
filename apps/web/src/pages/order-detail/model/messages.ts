@@ -1,4 +1,4 @@
-import { isApiError } from '@/shared/api';
+import { NETWORK_ERROR_MESSAGE, isApiError } from '@/shared/api';
 
 /** What to tell someone when paying failed before the provider answered. */
 export function payErrorMessage(error: unknown): string {
@@ -15,7 +15,7 @@ export function payErrorMessage(error: unknown): string {
       : 'Too many payment attempts. Try again in a minute.';
   }
   if (isApiError(error, 'NETWORK_ERROR')) {
-    return 'We could not reach the server. Check your connection and try again. Pressing the button again never charges twice.';
+    return `${NETWORK_ERROR_MESSAGE} Pressing the button again never charges twice.`;
   }
   if (isApiError(error) && error.status === 404) {
     return 'We could not find this order. Open it with its private link or log in.';
@@ -39,7 +39,7 @@ export function refundErrorMessage(error: unknown): string {
   }
   if (isApiError(error, 'RATE_LIMITED')) return 'Too many requests. Try again in a minute.';
   if (isApiError(error, 'NETWORK_ERROR')) {
-    return 'We could not reach the server. Check your connection and try again. Pressing the button again never creates a second request.';
+    return `${NETWORK_ERROR_MESSAGE} Pressing the button again never creates a second request.`;
   }
   if (isApiError(error) && (error.status === 401 || error.status === 403)) {
     return 'Log in with the account that placed this order to request a refund.';

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CUSTOMER_LIST_PAGE_SIZE,
   priceIn,
+  takePage,
   type Customer,
   type Order,
   type OrderItemInput,
@@ -14,7 +16,7 @@ import {
   type Settings,
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type RequestOrigin } from '../audit';
-import type { Principal } from '../auth';
+import { generateSecret, hashSecret, type Principal } from '../auth';
 import { CatalogService, hasStockFor } from '../catalog';
 import { CouponsService, type UsableCoupon } from '../coupons';
 import { CustomersService } from '../customers';
@@ -22,7 +24,6 @@ import { TransactionRunner } from '../database';
 import { ValidationError } from '../errors';
 import { IdempotencyService, type IdempotentResult } from '../idempotency';
 import { SettingsService } from '../settings';
-import { generateAccessToken, hashAccessToken } from './domain/access-token';
 import { firstLineQuantityIssue } from './domain/line-quantity';
 import { priceOrder } from './domain/pricing';
 import { buildQuote } from './domain/quote';
@@ -53,9 +54,6 @@ export interface PlaceOrderContext {
   idempotencyKey: string;
   origin: RequestOrigin;
 }
-
-/** How many orders one page of "My orders" holds. */
-export const ORDER_LIST_LIMIT = 50;
 
 /** A priced cart together with the locked products it was priced from. */
 interface PreparedOrder {
@@ -131,7 +129,7 @@ export class OrdersService {
     };
     // Read before the transaction opens: a settings reload needs a pool connection of its own.
     const settings = await this.settings.getAll();
-    const accessToken = generateAccessToken();
+    const accessToken = generateSecret();
 
     const result = await this.idempotency.execute<StoredPlacement>(
       {
@@ -155,11 +153,8 @@ export class OrdersService {
     );
 
     if (result.replayed) {
-      const replayToken = generateAccessToken();
-      await this.repository.replaceAccessTokenHash(
-        result.body.order.id,
-        hashAccessToken(replayToken),
-      );
+      const replayToken = generateSecret();
+      await this.repository.replaceAccessTokenHash(result.body.order.id, hashSecret(replayToken));
       const order = await this.access.readOrder(result.body.order.id);
       return { ...result, body: { order, accessToken: replayToken } };
     }
@@ -231,7 +226,7 @@ export class OrdersService {
           netMinor: quote.netMinor,
           vatMinor: quote.vatMinor,
           totalMinor: quote.totalMinor,
-          accessTokenHash: hashAccessToken(accessToken),
+          accessTokenHash: hashSecret(accessToken),
         },
         settings.orderExpiryMinutes,
       );
@@ -289,12 +284,13 @@ export class OrdersService {
   async listMine(principal: Principal, page = 1): Promise<OrderListResponse> {
     const rows = await this.repository.listForCustomer(
       principal.id,
-      ORDER_LIST_LIMIT + 1,
-      (page - 1) * ORDER_LIST_LIMIT,
+      CUSTOMER_LIST_PAGE_SIZE + 1,
+      (page - 1) * CUSTOMER_LIST_PAGE_SIZE,
     );
+    const { items, hasMore } = takePage(rows);
     return {
-      orders: rows.slice(0, ORDER_LIST_LIMIT).map(toOrderSummary),
-      hasMore: rows.length > ORDER_LIST_LIMIT,
+      orders: items.map(toOrderSummary),
+      hasMore,
       serverTime: (await this.repository.databaseNow()).toISOString(),
     };
   }

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, lte, ne, sql, type SQL } from 'drizzle-orm';
 import type {
-  AdminRefundFilter,
+  AdminRefundListQuery,
   Currency,
   RefundFailureReason,
   RefundSimulatedOutcome,
@@ -97,11 +97,8 @@ export class RefundsRepository {
   }
 
   /** One page of the admin queue. Open refunds come oldest first (the oldest waits longest), the rest newest first. */
-  async listForAdmin(
-    filter: AdminRefundFilter | undefined,
-    page: number,
-    pageSize: number,
-  ): Promise<RefundPage> {
+  async listForAdmin(query: AdminRefundListQuery): Promise<RefundPage> {
+    const { status: filter, page, pageSize } = query;
     const where =
       filter === undefined
         ? undefined

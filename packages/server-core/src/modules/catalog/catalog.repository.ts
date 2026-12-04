@@ -16,6 +16,7 @@ import {
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { AdminProductListQuery } from '@fena-test-task/shared';
 import { containsPattern, DatabaseService } from '../database';
+import { productUpsertSet } from './catalog.mapper';
 import { products, type ProductRow } from './catalog.schema';
 
 /** Product queries. Only this module's service and seed touch the `products` table. */
@@ -83,15 +84,7 @@ export class CatalogRepository {
       .values(values)
       .onConflictDoUpdate({
         target: products.name,
-        // Stock is runtime state (orders reserve it), so an existing product keeps its own.
-        set: {
-          shortDescription: values.shortDescription,
-          allowSellingWhenOutOfStock: values.allowSellingWhenOutOfStock,
-          category: values.category,
-          priceGbpMinor: values.priceGbpMinor,
-          priceEurMinor: values.priceEurMinor,
-          updatedAt: new Date(),
-        },
+        set: { ...productUpsertSet(values), updatedAt: new Date() },
       })
       .returning();
     return row as ProductRow;

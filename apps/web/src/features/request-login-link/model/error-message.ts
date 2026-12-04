@@ -1,4 +1,4 @@
-import { isApiError } from '@/shared/api';
+import { NETWORK_ERROR_MESSAGE, isApiError } from '@/shared/api';
 
 /** What to tell someone whose login link request failed. */
 export function requestErrorMessage(error: unknown): string {
@@ -11,7 +11,7 @@ export function requestErrorMessage(error: unknown): string {
       : 'Too many attempts. Try again later.';
   }
   if (isApiError(error, 'NETWORK_ERROR')) {
-    return 'We could not reach the server. Check your connection and try again.';
+    return NETWORK_ERROR_MESSAGE;
   }
   return 'We could not send the link. Try again in a moment.';
 }

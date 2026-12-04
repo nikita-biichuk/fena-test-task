@@ -66,10 +66,7 @@ describe('every admin endpoint needs an admin session (AC-12), and Bull Board to
     await seedSettings(db);
     await seedEmailTemplates(db);
     await seedAdmins(db);
-    const adminId = (
-      await shop.query(`select id from admins where email = 'seed-admin@example.com'`)
-    )[0].id;
-    adminCookie = await shop.sessionCookie('admin', adminId);
+    adminCookie = (await shop.adminSession()).cookie;
     customerCookie = await shop.sessionCookie('customer', (await shop.newCustomer()).id);
   });
 

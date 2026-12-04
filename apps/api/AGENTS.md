@@ -18,6 +18,7 @@ pnpm --filter @fena-test-task/api test
 - Imports only `@fena-test-task/server-core` and `@fena-test-task/shared` public entries, never `apps/worker` (lint enforced).
 - Never reads `process.env` (lint enforced): the port comes from `AppConfig`. `createApp` applies `configureApi` (the `/api` prefix, Helmet, CORS, body limit, pino), the same setup the integration tests use.
 - HTTP tests go through Supertest against the real Nest app. Its tests need Docker (Testcontainers), and `startup.test.ts` builds the app and runs it as a separate process.
+- `src/startup.test.ts` and `src/vitest.d.ts` are the same in `apps/api` and `apps/worker` on purpose: the lint boundary lets an app import only the server-core public entry, so test helpers cannot be shared between them.
 
 ## Gotchas
 

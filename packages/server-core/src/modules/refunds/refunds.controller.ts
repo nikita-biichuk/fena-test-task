@@ -17,7 +17,6 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   adminRefundListQuerySchema,
   customerListQuerySchema,
-  isUuid,
   rejectRefundRequestSchema,
   requestRefundBodySchema,
   simulateRefundRequestSchema,
@@ -28,13 +27,12 @@ import {
   type RefundResponse,
 } from '@fena-test-task/shared';
 import { originOf, type OriginRequest } from '../audit';
-import { AdminGuard, CurrentPrincipal, CustomerGuard, type Principal } from '../auth';
+import { AdminGuard, CurrentPrincipal, CustomerGuard, adminActor, type Principal } from '../auth';
 import {
   IDEMPOTENT_REPLAYED_HEADER,
   IdempotencyService,
   type ReplayResponse,
 } from '../idempotency';
-import { RefundNotFoundError } from './refunds.errors';
 import { RefundsService } from './refunds.service';
 
 class RequestRefundDto extends createZodDto(requestRefundBodySchema) {}
@@ -42,12 +40,6 @@ class RejectRefundDto extends createZodDto(rejectRefundRequestSchema) {}
 class SimulateRefundDto extends createZodDto(simulateRefundRequestSchema) {}
 class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 class AdminRefundListQueryDto extends createZodDto(adminRefundListQuerySchema) {}
-
-/** A refund ID from the URL: anything that is not a UUID is simply not found. */
-function refundIdOf(value: string): string {
-  if (!isUuid(value)) throw new RefundNotFoundError();
-  return value;
-}
 
 /** A customer's refund routes under `/api/orders/:id/refund`, next to the order routes. */
 @Controller('orders')
@@ -134,7 +126,7 @@ export class AdminRefundsController {
     @CurrentPrincipal() principal: Principal,
     @Req() request: OriginRequest,
   ): Promise<AdminRefundResponse> {
-    return { refund: await this.refunds.approve(refundIdOf(id), principal.id, originOf(request)) };
+    return { refund: await this.refunds.approve(id, adminActor(principal), originOf(request)) };
   }
 
   /** Rejects a requested refund. The reason is required and is emailed to the customer. */
@@ -148,12 +140,7 @@ export class AdminRefundsController {
     @Req() request: OriginRequest,
   ): Promise<AdminRefundResponse> {
     return {
-      refund: await this.refunds.reject(
-        refundIdOf(id),
-        body.reason,
-        principal.id,
-        originOf(request),
-      ),
+      refund: await this.refunds.reject(id, body.reason, adminActor(principal), originOf(request)),
     };
   }
 
@@ -172,9 +159,9 @@ export class AdminRefundsController {
   ): Promise<AdminRefundResponse> {
     return {
       refund: await this.refunds.simulate(
-        refundIdOf(id),
+        id,
         body.outcome,
-        principal.id,
+        adminActor(principal),
         originOf(request),
       ),
     };

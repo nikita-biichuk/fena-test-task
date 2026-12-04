@@ -6,7 +6,6 @@ export function couponErrorMessage(error: unknown): string {
   if (isApiError(error, 'COUPON_ALREADY_EXPIRED')) {
     return 'This coupon has already expired. The page was refreshed.';
   }
-  if (isApiError(error) && error.status === 404) return 'This coupon no longer exists.';
   if (isApiError(error, 'VALIDATION_FAILED')) return error.message;
-  return commonApiErrorMessage(error);
+  return commonApiErrorMessage(error, { notFound: 'This coupon no longer exists.' });
 }

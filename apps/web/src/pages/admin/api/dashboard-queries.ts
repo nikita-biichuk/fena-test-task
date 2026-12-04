@@ -5,12 +5,18 @@ import { apiRequest } from '@/shared/api';
 /** How often the dashboard reads its numbers again while the page is open. */
 const REFETCH_MS = 30_000;
 
+/** Query keys of the admin dashboard. */
+export const dashboardKeys = {
+  all: ['admin', 'dashboard'] as const,
+  range: (range: DashboardRange) => [...dashboardKeys.all, range] as const,
+};
+
 /** Reads of the admin dashboard. */
 export const dashboardQueries = {
   /** The numbers for a window: the last 7 days, the last 30 days or all time. */
   get: (range: DashboardRange) =>
     queryOptions({
-      queryKey: ['admin', 'dashboard', range] as const,
+      queryKey: dashboardKeys.range(range),
       queryFn: ({ signal }) =>
         apiRequest(`/admin/dashboard?range=${range}`, {
           signal,

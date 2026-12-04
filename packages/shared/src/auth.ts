@@ -7,6 +7,9 @@ export const LOGIN_LINK_TTL_MINUTES = 15;
 /** Days a session lasts after its last use. */
 export const SESSION_TTL_DAYS = 7;
 
+/** Name of the session cookie. Its value is the raw session ID; only a hash of it is stored. */
+export const SESSION_COOKIE_NAME = 'fena_session';
+
 /** The two kinds of people who log in. Their sessions and login links never mix. */
 export const AUTH_KINDS = ['customer', 'admin'] as const;
 
@@ -45,11 +48,6 @@ export function isSafeRedirectPath(path: string): boolean {
     // eslint-disable-next-line no-control-regex
     !/[\u0000-\u001f\u007f]/.test(path)
   );
-}
-
-/** True for a well formed UUID, so a bad ID in a URL can be answered as not found without asking the database. */
-export function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
 const redirectPath = z

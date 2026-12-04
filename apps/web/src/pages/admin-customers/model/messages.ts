@@ -6,7 +6,6 @@ export function customerErrorMessage(error: unknown): string {
     return 'This customer has a pending order, so the delivery country and currency cannot change yet. Wait until the order is paid or expires, or change only the name or email.';
   }
   if (isApiError(error, 'CUSTOMER_EMAIL_TAKEN')) return 'Another customer already has this email.';
-  if (isApiError(error) && error.status === 404) return 'This customer no longer exists.';
   if (isApiError(error, 'VALIDATION_FAILED')) return 'Check the highlighted fields and try again.';
-  return commonApiErrorMessage(error);
+  return commonApiErrorMessage(error, { notFound: 'This customer no longer exists.' });
 }

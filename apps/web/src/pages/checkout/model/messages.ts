@@ -1,4 +1,4 @@
-import { isApiError } from '@/shared/api';
+import { NETWORK_ERROR_MESSAGE, isApiError } from '@/shared/api';
 
 /** What to tell someone when a checkout call failed. Server messages that name a product are kept. */
 export function checkoutErrorMessage(error: unknown): string {
@@ -8,7 +8,7 @@ export function checkoutErrorMessage(error: unknown): string {
       : 'Too many attempts. Try again in a minute.';
   }
   if (isApiError(error, 'NETWORK_ERROR')) {
-    return 'We could not reach the server. Check your connection and try again.';
+    return NETWORK_ERROR_MESSAGE;
   }
   if (isApiError(error) && error.status < 500) return error.message;
   return 'Something went wrong on our side. Try again in a moment.';

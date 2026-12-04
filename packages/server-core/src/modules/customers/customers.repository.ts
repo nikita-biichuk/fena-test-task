@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import type { AdminCustomerListQuery } from '@fena-test-task/shared';
 import { containsPattern, DatabaseService } from '../database';
-import { customers, type CustomerRow } from './customers.schema';
+import { customers, customerUpsertSet, type CustomerRow } from './customers.schema';
 
 /** Customer queries. Only this module's service and seed touch the `customers` table. */
 @Injectable()
@@ -41,13 +41,7 @@ export class CustomersRepository {
       .values(values)
       .onConflictDoUpdate({
         target: customers.email,
-        // Never reset the order counters of an existing customer.
-        set: {
-          name: values.name,
-          deliveryCountry: values.deliveryCountry,
-          orderCurrency: values.orderCurrency,
-          updatedAt: new Date(),
-        },
+        set: { ...customerUpsertSet(values), updatedAt: new Date() },
       })
       .returning();
     return row as CustomerRow;

@@ -6,9 +6,8 @@ import {
   type AdminCustomerListResponse,
   type AdminCustomerResponse,
 } from '@fena-test-task/shared';
-import { AdminGuard, CurrentPrincipal, type Principal } from '../auth';
+import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../auth';
 import { AdminCustomersService } from './admin-customers.service';
-import { adminActor } from './admin-actor';
 
 class CustomerListQueryDto extends createZodDto(adminCustomerListQuerySchema) {}
 class UpdateCustomerDto extends createZodDto(updateCustomerRequestSchema) {}

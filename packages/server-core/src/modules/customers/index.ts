@@ -5,8 +5,8 @@ export { CustomersModule } from './customers.module';
 export { CustomersService } from './customers.service';
 /** A customer with the times the admin page shows. */
 export type { CustomerRecord } from './customers.service';
-/** Input to upsert a customer. */
-export type { CustomerInput } from './customers.service';
+/** The name an email greets a customer with, with a fallback when the customer row is gone. */
+export { greetingNameOf } from './greeting-name';
 /** Upserts the seed customers. */
 export { seedCustomers } from './customers.seed';
 /** Emails of the seed customers, for seeds of other modules. */

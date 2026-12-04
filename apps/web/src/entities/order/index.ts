@@ -20,6 +20,7 @@ export {
   type ReorderResponse,
 } from './model/types';
 export { OrderTimeline } from './ui/order-timeline';
+export { OrderLink } from './ui/order-link';
 export { OrderStatusBadge } from './ui/order-status-badge';
 export { PriceBreakdown } from './ui/price-breakdown';
 export { PriceLines } from './ui/price-lines';

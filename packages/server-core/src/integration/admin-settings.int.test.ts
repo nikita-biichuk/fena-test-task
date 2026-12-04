@@ -59,7 +59,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
   let audit: AuditService;
 
   const call = (verb: 'get' | 'post' | 'put' | 'patch', path: string) =>
-    shop.http()[verb](path).set('Cookie', adminCookie).set('X-Forwarded-For', shop.freshIp());
+    shop.asAdmin(adminCookie)(verb, path);
   const problem = (response: { body: unknown }): ProblemDetails =>
     problemDetailsSchema.parse(response.body);
   const settingsNow = async () =>
@@ -111,9 +111,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
     await seedSettings(db);
     await seedEmailTemplates(db);
     await seedAdmins(db);
-    adminId = (await shop.query(`select id from admins where email = 'seed-admin@example.com'`))[0]
-      .id;
-    adminCookie = await shop.sessionCookie('admin', adminId);
+    ({ id: adminId, cookie: adminCookie } = await shop.adminSession());
   });
 
   afterEach(async () => {

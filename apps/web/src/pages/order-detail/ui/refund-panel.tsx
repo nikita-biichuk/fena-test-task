@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2Icon, TriangleAlertIcon, Undo2Icon } from 'lucide-react';
+import { TriangleAlertIcon, Undo2Icon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { formatMoney } from '@fena-test-task/shared';
 import { orderKeys, type Order } from '@/entities/order';
@@ -9,6 +9,7 @@ import { useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
 import { routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
+import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import {
@@ -20,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog';
+import { DialogSubmit } from '@/shared/ui/dialog-submit';
 import { Separator } from '@/shared/ui/separator';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { useRequestRefund } from '../api/request-refund-mutation';
@@ -67,7 +69,7 @@ export function RefundPanel({ order }: RefundPanelProps) {
   const isCustomer = user?.kind === 'customer';
   const refund = useQuery({ ...refundQueries.forOrder(order.id), enabled: isCustomer });
   const request = useRequestRefund(order.id);
-  const [confirming, setConfirming] = useState(false);
+  const dialog = useMutationDialog(request);
   const queryClient = useQueryClient();
   const refundStatus = refund.data?.refund?.status;
 
@@ -158,10 +160,7 @@ export function RefundPanel({ order }: RefundPanelProps) {
               type="button"
               variant="outline"
               className="w-fit"
-              onClick={() => {
-                request.reset();
-                setConfirming(true);
-              }}
+              onClick={() => dialog.change(true)}
             >
               <Undo2Icon aria-hidden="true" />
               {current ? 'Request a refund again' : 'Request a refund'}
@@ -174,7 +173,7 @@ export function RefundPanel({ order }: RefundPanelProps) {
           </div>
         ) : null}
 
-        <Dialog open={confirming} onOpenChange={setConfirming}>
+        <Dialog open={dialog.open} onOpenChange={dialog.change}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Request a full refund?</DialogTitle>
@@ -196,20 +195,13 @@ export function RefundPanel({ order }: RefundPanelProps) {
                   {request.isError ? 'Close' : 'Cancel'}
                 </Button>
               </DialogClose>
-              <Button
+              <DialogSubmit
                 type="button"
-                disabled={request.isPending}
-                onClick={() =>
-                  request.mutate(undefined, {
-                    onSuccess: () => setConfirming(false),
-                  })
-                }
+                pending={request.isPending}
+                onClick={() => request.mutate(undefined, { onSuccess: dialog.close })}
               >
-                {request.isPending ? (
-                  <Loader2Icon className="animate-spin" aria-hidden="true" />
-                ) : null}
                 Request refund
-              </Button>
+              </DialogSubmit>
             </DialogFooter>
           </DialogContent>
         </Dialog>

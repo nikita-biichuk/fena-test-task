@@ -1,5 +1,11 @@
+import { createElement } from 'react';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
 import type { SessionUser } from '@fena-test-task/shared';
+import { createQueryClient } from '@/shared/api';
+import { createTestRouter } from './router';
 
 /** A canned answer of the fake API: a status, a JSON body and optional headers. */
 export interface FakeResponse {
@@ -103,3 +109,19 @@ export const ADMIN: SessionUser = {
   name: 'Seed Admin',
   email: 'seed-admin@example.com',
 };
+
+/**
+ * Renders the app at `path` with a memory router and returns the router, so a test can read the
+ * location. Pass a `queryClient` to look at or seed the cache.
+ */
+export function renderAt(path: string, queryClient: QueryClient = createQueryClient()) {
+  const router = createTestRouter(queryClient, [path]);
+  render(
+    createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      createElement(RouterProvider, { router }),
+    ),
+  );
+  return router;
+}

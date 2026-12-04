@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2Icon, LockIcon, PencilIcon, TriangleAlertIcon } from 'lucide-react';
+import { LockIcon, PencilIcon, TriangleAlertIcon } from 'lucide-react';
 import {
   COUNTRIES,
   CURRENCIES,
@@ -7,6 +7,7 @@ import {
   type AdminCustomer,
   type UpdateCustomerRequest,
 } from '@fena-test-task/shared';
+import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { COUNTRY_LABELS, CURRENCY_LABELS } from '@/shared/config';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -21,6 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
+import { DialogSubmit } from '@/shared/ui/dialog-submit';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
@@ -32,16 +34,11 @@ import { customerErrorMessage } from '../model/messages';
  * order the country and currency are locked (and the server refuses them), and the dialog says why.
  */
 export function EditCustomerDialog({ customer }: { customer: AdminCustomer }) {
-  const [open, setOpen] = useState(false);
   const update = useUpdateCustomer(customer.id);
-
-  function change(next: boolean) {
-    setOpen(next);
-    if (!next) update.reset();
-  }
+  const dialog = useMutationDialog(update);
 
   return (
-    <Dialog open={open} onOpenChange={change}>
+    <Dialog open={dialog.open} onOpenChange={dialog.change}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" aria-label={`Edit ${customer.name}`}>
           <PencilIcon aria-hidden="true" />
@@ -50,7 +47,7 @@ export function EditCustomerDialog({ customer }: { customer: AdminCustomer }) {
       </DialogTrigger>
       <DialogContent>
         {/* Mounted only while open, so it starts from the customer's current values each time. */}
-        <EditCustomerForm customer={customer} update={update} onDone={() => change(false)} />
+        <EditCustomerForm customer={customer} update={update} onDone={dialog.close} />
       </DialogContent>
     </Dialog>
   );
@@ -177,10 +174,9 @@ function EditCustomerForm({
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={!dirty || update.isPending}>
-          {update.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+        <DialogSubmit disabled={!dirty} pending={update.isPending}>
           Save customer
-        </Button>
+        </DialogSubmit>
       </DialogFooter>
     </form>
   );

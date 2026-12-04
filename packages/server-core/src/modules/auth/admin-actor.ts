@@ -1,5 +1,5 @@
 import type { AuditActor } from '../audit';
-import type { Principal } from '../auth';
+import type { Principal } from './session.service';
 
 /** The audit actor for a request an admin made. */
 export function adminActor(principal: Principal): AuditActor {

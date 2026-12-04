@@ -200,6 +200,17 @@ export const orderSummarySchema = z.object({
 /** Type of one row of "My orders". */
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
+/** How many rows one page of a customer's own list (My orders, My payments, My refunds) holds. */
+export const CUSTOMER_LIST_PAGE_SIZE = 50;
+
+/**
+ * Cuts the rows read for one page of a customer's own list (the repository reads one more than
+ * the page size) down to the page, and says whether older rows exist beyond it.
+ */
+export function takePage<T>(rows: readonly T[], size = CUSTOMER_LIST_PAGE_SIZE) {
+  return { items: rows.slice(0, size), hasMore: rows.length > size };
+}
+
 /**
  * Query of the customer's own lists (My orders, My payments, My refund requests): the page, 50
  * rows each, newest first. No `page` is the first.

@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import { ClipboardListIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
-import { orderReference } from '@/entities/order';
+import { OrderLink } from '@/entities/order';
 import {
   AUDIT_ACTOR_LABELS,
   AUDIT_ACTOR_TYPES,
@@ -23,9 +22,8 @@ import {
   FilterField,
   ListFilters,
 } from '@/widgets/admin-layout';
-import { adminOrderPath } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
 import { useListParams } from '@/shared/lib/use-list-params';
+import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { Input } from '@/shared/ui/input';
@@ -50,11 +48,7 @@ export function AdminAuditPage() {
       column.accessor('occurredAt', {
         header: 'Time',
         enableSorting: true,
-        cell: (info) => (
-          <time dateTime={info.getValue()} className="whitespace-nowrap tabular-nums">
-            {formatDateTime(info.getValue())}
-          </time>
-        ),
+        cell: (info) => <DateTime value={info.getValue()} />,
       }),
       column.accessor('action', {
         header: 'Action',
@@ -103,13 +97,10 @@ export function AdminAuditPage() {
             <div className="flex flex-col">
               <span>{AUDIT_TARGET_LABELS[target.type]}</span>
               {target.type === 'order' ? (
-                <Link
-                  to={adminOrderPath(target.id)}
+                <OrderLink
+                  orderId={target.id}
                   className="w-fit text-xs underline-offset-4 hover:underline focus-visible:underline"
-                  aria-label={`Open order ${orderReference(target.id)}`}
-                >
-                  {orderReference(target.id)}
-                </Link>
+                />
               ) : (
                 <span className="font-mono text-xs break-all text-muted-foreground">
                   {target.id.slice(0, 18)}

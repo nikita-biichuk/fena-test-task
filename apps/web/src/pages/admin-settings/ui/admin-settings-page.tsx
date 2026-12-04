@@ -9,8 +9,9 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { SETTING_KEYS, SETTING_META, type AdminSettingsResponse } from '@fena-test-task/shared';
 import { AdminPageHeader } from '@/widgets/admin-layout';
-import { isApiError, serverFieldErrors } from '@/shared/api';
+import { ADMIN_SESSION_ENDED_MESSAGE, isApiError, serverFieldErrors } from '@/shared/api';
 import { formatDateTime } from '@/shared/lib/format-date';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -84,20 +85,7 @@ export function AdminSettingsPage() {
         </div>
       ) : null}
       {settings.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            We could not load the settings.
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void settings.refetch()}
-            >
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadErrorAlert text="We could not load the settings." onRetry={settings.refetch} />
       ) : null}
       {/* Keyed by what was stored last, so after a save the form starts again from the stored values. */}
       {settings.data ? (
@@ -158,7 +146,7 @@ function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
             <TriangleAlertIcon aria-hidden="true" />
             <AlertDescription>
               {isApiError(save.error) && (save.error.status === 401 || save.error.status === 403)
-                ? 'Your admin session ended. Log in again.'
+                ? ADMIN_SESSION_ENDED_MESSAGE
                 : 'The settings could not be saved. Nothing was changed. Try again in a moment.'}
             </AlertDescription>
           </Alert>

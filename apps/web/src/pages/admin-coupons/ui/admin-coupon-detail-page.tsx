@@ -1,15 +1,11 @@
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { AdminCouponDetail } from '@fena-test-task/shared';
-import { orderReference } from '@/entities/order';
-import { AdminPageHeader } from '@/widgets/admin-layout';
-import { isApiError } from '@/shared/api';
-import { adminOrderPath, routePaths } from '@/shared/config';
+import { OrderLink } from '@/entities/order';
+import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
+import { routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
-import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
@@ -32,48 +28,18 @@ export function AdminCouponDetailPage() {
   const { couponId = '' } = useParams();
   const query = useQuery(adminCouponQueries.detail(couponId));
 
-  const back = (
-    <Button asChild variant="outline" size="sm">
-      <Link to={routePaths.adminCoupons}>
-        <ArrowLeftIcon aria-hidden="true" />
-        All coupons
-      </Link>
-    </Button>
+  return (
+    <AdminDetailFrame
+      query={query}
+      title="Coupon"
+      back={{ to: routePaths.adminCoupons, label: 'All coupons' }}
+      skeleton={<Skeleton className="h-48 rounded-xl" />}
+      missingText="No coupon has this ID."
+      errorText="We could not load this coupon."
+    >
+      {(detail, back) => <CouponDetail detail={detail} back={back} />}
+    </AdminDetailFrame>
   );
-
-  if (query.isPending) {
-    return (
-      <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading the coupon">
-        <AdminPageHeader title="Coupon" actions={back} />
-        <Skeleton className="h-48 rounded-xl" />
-      </div>
-    );
-  }
-  if (query.isError) {
-    const missing = isApiError(query.error) && query.error.status === 404;
-    return (
-      <div className="flex flex-col gap-6">
-        <AdminPageHeader title={missing ? 'Coupon not found' : 'Coupon'} actions={back} />
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            {missing ? 'No coupon has this ID.' : 'We could not load this coupon.'}
-            {missing ? null : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void query.refetch()}
-              >
-                Try again
-              </Button>
-            )}
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-  return <CouponDetail detail={query.data} back={back} />;
 }
 
 function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React.ReactNode }) {
@@ -198,13 +164,7 @@ function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React
                       {redemption.customer?.email ?? 'Unknown customer'}
                     </TableCell>
                     <TableCell>
-                      <Link
-                        to={adminOrderPath(redemption.orderId)}
-                        className="font-medium underline-offset-4 hover:underline focus-visible:underline"
-                        aria-label={`Open order ${orderReference(redemption.orderId)}`}
-                      >
-                        {orderReference(redemption.orderId)}
-                      </Link>
+                      <OrderLink orderId={redemption.orderId} />
                     </TableCell>
                     <TableCell>
                       <Badge variant={redemption.status === 'consumed' ? 'default' : 'secondary'}>

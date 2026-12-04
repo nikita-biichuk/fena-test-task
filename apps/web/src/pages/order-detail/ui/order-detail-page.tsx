@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation, useParams } from 'react-router';
 import {
@@ -12,7 +12,7 @@ import { useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -72,15 +72,7 @@ export function OrderDetailPage() {
       ) : null}
 
       {order.isError && !notFound ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            We could not load this order.
-            <Button type="button" variant="outline" size="sm" onClick={() => void order.refetch()}>
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadErrorAlert text="We could not load this order." onRetry={order.refetch} />
       ) : null}
 
       {data ? (

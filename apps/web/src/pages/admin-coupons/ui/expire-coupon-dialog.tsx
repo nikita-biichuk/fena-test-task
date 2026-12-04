@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Loader2Icon, TimerOffIcon, TriangleAlertIcon } from 'lucide-react';
+import { TimerOffIcon, TriangleAlertIcon } from 'lucide-react';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -12,22 +12,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
+import { DialogSubmit } from '@/shared/ui/dialog-submit';
 import { useExpireCoupon } from '../api/expire-coupon-mutation';
 import { couponErrorMessage } from '../model/messages';
 
 /** Expire a coupon now, after a confirmation. Orders that already hold it keep it. */
 export function ExpireCouponDialog({ couponId, code }: { couponId: string; code: string }) {
-  const [open, setOpen] = useState(false);
   const expire = useExpireCoupon(couponId);
+  const dialog = useMutationDialog(expire);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) expire.reset();
-      }}
-    >
+    <Dialog open={dialog.open} onOpenChange={dialog.change}>
       <DialogTrigger asChild>
         <Button type="button" variant="destructive">
           <TimerOffIcon aria-hidden="true" />
@@ -54,15 +49,14 @@ export function ExpireCouponDialog({ couponId, code }: { couponId: string; code:
               Keep it active
             </Button>
           </DialogClose>
-          <Button
+          <DialogSubmit
             type="button"
             variant="destructive"
-            disabled={expire.isPending}
-            onClick={() => expire.mutate(undefined, { onSuccess: () => setOpen(false) })}
+            pending={expire.isPending}
+            onClick={() => expire.mutate(undefined, { onSuccess: dialog.close })}
           >
-            {expire.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
             Expire now
-          </Button>
+          </DialogSubmit>
         </DialogFooter>
       </DialogContent>
     </Dialog>

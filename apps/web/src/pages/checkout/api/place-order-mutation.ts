@@ -1,9 +1,9 @@
-import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IDEMPOTENCY_KEY_HEADER, type PlaceOrderRequest } from '@fena-test-task/shared';
 import { orderKeys, orderQueries, placeOrderResponseSchema } from '@/entities/order';
 import { sessionKeys } from '@/entities/session';
 import { apiRequest, isApiError } from '@/shared/api';
+import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
 /**
  * Places the order with the fingerprint of the quote the customer confirmed. Every attempt carries
@@ -16,22 +16,19 @@ import { apiRequest, isApiError } from '@/shared/api';
  */
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
-  const pending = useRef<{ body: string; key: string } | null>(null);
+  const idempotency = useIdempotencyKey();
 
   return useMutation({
     mutationFn: (request: PlaceOrderRequest) => {
-      const body = JSON.stringify(request);
-      if (pending.current?.body !== body) pending.current = { body, key: crypto.randomUUID() };
       return apiRequest('/orders', {
         method: 'POST',
         body: request,
-        headers: { [IDEMPOTENCY_KEY_HEADER]: pending.current.key },
+        headers: { [IDEMPOTENCY_KEY_HEADER]: idempotency.key(JSON.stringify(request)) },
         parse: (data) => placeOrderResponseSchema.parse(data),
       });
     },
     onSettled: (_data, error) => {
-      // Only an unanswered request (no connection) may be retried with the same key.
-      if (!isApiError(error, 'NETWORK_ERROR')) pending.current = null;
+      idempotency.settle(error);
     },
     onSuccess: ({ order }) => {
       queryClient.setQueryData(orderQueries.detail(order.id).queryKey, order);

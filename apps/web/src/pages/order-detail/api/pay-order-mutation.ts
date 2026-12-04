@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   IDEMPOTENCY_KEY_HEADER,
@@ -7,7 +6,8 @@ import {
 } from '@fena-test-task/shared';
 import { orderKeys, orderQueries, payOrderResponseSchema } from '@/entities/order';
 import { paymentKeys } from '@/entities/payment';
-import { apiRequest, isApiError } from '@/shared/api';
+import { apiRequest } from '@/shared/api';
+import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
 /**
  * Pays the order, or records a failed attempt (`simulate` picks the result). Every request carries
@@ -18,18 +18,15 @@ import { apiRequest, isApiError } from '@/shared/api';
  */
 export function usePayOrder(orderId: string, token: string | undefined) {
   const queryClient = useQueryClient();
-  const pending = useRef<{ simulate: PayOrderRequest['simulate']; key: string } | null>(null);
+  const idempotency = useIdempotencyKey();
 
   return useMutation({
     mutationFn: (simulate: PayOrderRequest['simulate']) => {
-      if (pending.current?.simulate !== simulate) {
-        pending.current = { simulate, key: crypto.randomUUID() };
-      }
       return apiRequest(`/orders/${orderId}/pay`, {
         method: 'POST',
         body: { simulate } satisfies PayOrderRequest,
         headers: {
-          [IDEMPOTENCY_KEY_HEADER]: pending.current.key,
+          [IDEMPOTENCY_KEY_HEADER]: idempotency.key(simulate),
           ...(token ? { [ORDER_TOKEN_HEADER]: token } : {}),
         },
         parse: (data) => payOrderResponseSchema.parse(data),
@@ -39,8 +36,7 @@ export function usePayOrder(orderId: string, token: string | undefined) {
       queryClient.setQueryData(orderQueries.detail(orderId).queryKey, order);
     },
     onSettled: (_data, error) => {
-      // Only an unanswered request (no connection) may be retried with the same key.
-      if (!isApiError(error, 'NETWORK_ERROR')) pending.current = null;
+      idempotency.settle(error);
       void queryClient.invalidateQueries({ queryKey: orderKeys.timeline(orderId) });
       void queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderId) });
       void queryClient.invalidateQueries({ queryKey: orderKeys.list() });

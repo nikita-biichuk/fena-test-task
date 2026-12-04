@@ -1,4 +1,4 @@
-import { ActivityIcon, MailWarningIcon, TriangleAlertIcon, UndoIcon } from 'lucide-react';
+import { ActivityIcon, MailWarningIcon, UndoIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -10,7 +10,8 @@ import {
 import { ORDER_STATUS_LABELS } from '@/entities/order';
 import { AdminPageHeader } from '@/widgets/admin-layout';
 import { queuesBoardUrl, routePaths } from '@/shared/config';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { isOneOf } from '@/shared/lib/is-one-of';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -29,8 +30,7 @@ const RANGE_PHRASES: Record<DashboardRange, string> = {
   all: 'since the shop opened',
 };
 
-const isRange = (value: string | null): value is DashboardRange =>
-  (DASHBOARD_RANGES as readonly string[]).includes(value ?? '');
+const isRange = isOneOf(DASHBOARD_RANGES);
 
 const STATUS_ORDER = ['pending', 'paid', 'expired', 'refunded'] as const;
 
@@ -82,20 +82,7 @@ export function AdminPage() {
       ) : null}
 
       {dashboard.isError && !data ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            We could not load the dashboard.
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void dashboard.refetch()}
-            >
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadErrorAlert text="We could not load the dashboard." onRetry={dashboard.refetch} />
       ) : null}
 
       {data ? (
