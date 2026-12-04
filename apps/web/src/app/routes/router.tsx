@@ -2,7 +2,14 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router';
 import { AccountInfoPage } from '@/pages/account';
 import { AdminPage } from '@/pages/admin';
+import { AdminAuditPage } from '@/pages/admin-audit';
+import { AdminCouponDetailPage, AdminCouponsPage } from '@/pages/admin-coupons';
+import { AdminCustomersPage } from '@/pages/admin-customers';
+import { AdminEmailsPage } from '@/pages/admin-emails';
+import { AdminOrderDetailPage, AdminOrdersPage, AdminTransactionsPage } from '@/pages/admin-orders';
+import { AdminProductsPage } from '@/pages/admin-products';
 import { AdminRefundsPage } from '@/pages/admin-refunds';
+import { AdminSettingsPage, AdminTemplatesPage } from '@/pages/admin-settings';
 import { CartPage } from '@/pages/cart';
 import { CheckoutPage } from '@/pages/checkout';
 import { LoginPage, LoginVerifyPage } from '@/pages/login';
@@ -52,7 +59,18 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
       element: <AdminLayout />,
       children: [
         { index: true, element: <AdminPage /> },
+        { path: 'orders', element: <AdminOrdersPage /> },
+        { path: 'orders/:orderId', element: <AdminOrderDetailPage /> },
+        { path: 'transactions', element: <AdminTransactionsPage /> },
         { path: 'refunds', element: <AdminRefundsPage /> },
+        { path: 'customers', element: <AdminCustomersPage /> },
+        { path: 'products', element: <AdminProductsPage /> },
+        { path: 'coupons', element: <AdminCouponsPage /> },
+        { path: 'coupons/:couponId', element: <AdminCouponDetailPage /> },
+        { path: 'emails', element: <AdminEmailsPage /> },
+        { path: 'audit', element: <AdminAuditPage /> },
+        { path: 'settings', element: <AdminSettingsPage /> },
+        { path: 'templates', element: <AdminTemplatesPage /> },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

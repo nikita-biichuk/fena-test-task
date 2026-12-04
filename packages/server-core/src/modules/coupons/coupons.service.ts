@@ -1,7 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import type { CouponErrorCode, ProductCategory } from '@fena-test-task/shared';
-import { UnprocessableError } from '../errors';
-import { CouponsRepository } from './coupons.repository';
+import {
+  COUPON_DETAIL_REDEMPTION_LIMIT,
+  type AdminCouponListQuery,
+  type AuditMetadata,
+  type CouponErrorCode,
+  type CouponRedemptionStatus,
+  type CreateCouponRequest,
+  type ProductCategory,
+} from '@fena-test-task/shared';
+import { AuditService, type AuditActor } from '../audit';
+import { isUniqueViolation, TransactionRunner } from '../database';
+import { ConflictError, NotFoundError, UnprocessableError } from '../errors';
+import { CouponsRepository, type CouponListRow } from './coupons.repository';
 import { couponRefusal, normalizeCouponCode } from './domain/coupon-rules';
 
 /** A coupon that may be used for an order: what pricing needs, and what the order snapshots. */
@@ -37,10 +47,178 @@ export class CouponRejectedError extends UnprocessableError {
   }
 }
 
+/** A coupon as the admin page shows it. */
+export interface CouponRecord {
+  id: string;
+  code: string;
+  discountPercentage: number;
+  category: ProductCategory | null;
+  expiresAt: Date | null;
+  /** Judged by the database clock. */
+  expired: boolean;
+  maxRedemptions: number | null;
+  assignedCount: number;
+  redemptions: { reserved: number; consumed: number; released: number };
+  createdAt: Date;
+}
+
+/** A coupon with who holds it and its latest redemptions, customers and orders by ID. */
+export interface CouponDetail {
+  coupon: CouponRecord;
+  assigned: { customerId: string; assignedAt: Date }[];
+  redemptions: {
+    id: string;
+    customerId: string;
+    orderId: string;
+    status: CouponRedemptionStatus;
+    createdAt: Date;
+    updatedAt: Date;
+  }[];
+}
+
 /** Coupons, who may use them and how often they were used. */
 @Injectable()
 export class CouponsService {
-  constructor(private readonly repository: CouponsRepository) {}
+  constructor(
+    private readonly repository: CouponsRepository,
+    private readonly transactions: TransactionRunner,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** One page of coupons for the admin page, and how many match in all. */
+  async listForAdmin(
+    query: AdminCouponListQuery,
+  ): Promise<{ coupons: CouponRecord[]; total: number }> {
+    const { rows, total } = await this.repository.listForAdmin(query);
+    return { coupons: rows.map(toRecord), total };
+  }
+
+  /** One coupon with the customers who hold it and its latest redemptions, or 404. */
+  async detailForAdmin(id: string): Promise<CouponDetail> {
+    const row = await this.repository.findForAdmin(id);
+    if (!row) throw new NotFoundError('Coupon not found.');
+    const [assigned, redemptions] = await Promise.all([
+      this.repository.listAssigned(id),
+      this.repository.listRedemptions(id, COUPON_DETAIL_REDEMPTION_LIMIT),
+    ]);
+    return {
+      coupon: toRecord(row),
+      assigned,
+      redemptions: redemptions.map((redemption) => ({
+        id: redemption.id,
+        customerId: redemption.customerId,
+        orderId: redemption.orderId,
+        status: redemption.status as CouponRedemptionStatus,
+        createdAt: redemption.createdAt,
+        updatedAt: redemption.updatedAt,
+      })),
+    };
+  }
+
+  /** An admin creates a coupon. The code is kept upper case and is unique (409 `COUPON_CODE_TAKEN`). Audited in the same transaction. */
+  async createByAdmin(input: CreateCouponRequest, actor: AuditActor): Promise<CouponRecord> {
+    return this.transactions.run(async () => {
+      let row;
+      try {
+        row = await this.repository.insert({
+          code: normalizeCouponCode(input.code),
+          discountPercentage: input.discountPercentage,
+          category: input.category,
+          expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+          maxRedemptions: input.maxRedemptions,
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new ConflictError('A coupon with this code already exists.', {
+            code: 'COUPON_CODE_TAKEN',
+          });
+        }
+        throw error;
+      }
+      await this.audit.record({
+        action: 'coupon.created',
+        actor,
+        target: { type: 'coupon', id: row.id },
+        metadata: {
+          changes: {
+            code: { from: null, to: row.code },
+            discountPercentage: { from: null, to: row.discountPercentage },
+            category: { from: null, to: row.category },
+            expiresAt: { from: null, to: row.expiresAt?.toISOString() ?? null },
+            maxRedemptions: { from: null, to: row.maxRedemptions },
+          },
+        },
+      });
+      return (await this.requireForAdmin(row.id)) as CouponRecord;
+    });
+  }
+
+  /**
+   * An admin expires a coupon now: its expiry becomes the database clock's now, so it is refused from
+   * the next check on. Orders that already reserved it keep their reservation. The coupon row is
+   * locked, so this cannot interleave with an order counting its redemptions. 409
+   * `COUPON_ALREADY_EXPIRED` if it expired already. Audited in the same transaction.
+   */
+  async expireByAdmin(id: string, actor: AuditActor): Promise<CouponRecord> {
+    return this.transactions.run(async () => {
+      const current = await this.repository.findForAdmin(id, true);
+      if (!current) throw new NotFoundError('Coupon not found.');
+      const row = await this.repository.expireNow(id);
+      if (!row) {
+        throw new ConflictError('This coupon has already expired.', {
+          code: 'COUPON_ALREADY_EXPIRED',
+        });
+      }
+      await this.audit.record({
+        action: 'coupon.expired',
+        actor,
+        target: { type: 'coupon', id },
+        metadata: {
+          changes: {
+            expiresAt: {
+              from: current.expiresAt?.toISOString() ?? null,
+              to: row.expiresAt?.toISOString() ?? null,
+            },
+          },
+        },
+      });
+      return (await this.requireForAdmin(id)) as CouponRecord;
+    });
+  }
+
+  /**
+   * An admin lets customers (by ID) use a coupon. Customers who hold it already are skipped. Returns
+   * the IDs that were newly assigned. Audited in the same transaction when anything was added.
+   */
+  async assignByAdmin(
+    id: string,
+    customerIds: string[],
+    actor: AuditActor,
+  ): Promise<{ added: string[]; coupon: CouponRecord }> {
+    return this.transactions.run(async () => {
+      const current = await this.repository.findForAdmin(id, true);
+      if (!current) throw new NotFoundError('Coupon not found.');
+      const added = await this.repository.assign(id, [...new Set(customerIds)]);
+      if (added.length > 0) {
+        const changes: NonNullable<AuditMetadata['changes']> = {
+          assignedCount: { from: current.assignedCount, to: current.assignedCount + added.length },
+        };
+        await this.audit.record({
+          action: 'coupon.assigned',
+          actor,
+          target: { type: 'coupon', id },
+          metadata: { changes, customerIds: added },
+        });
+      }
+      return { added, coupon: (await this.requireForAdmin(id)) as CouponRecord };
+    });
+  }
+
+  private async requireForAdmin(id: string): Promise<CouponRecord> {
+    const row = await this.repository.findForAdmin(id);
+    if (!row) throw new NotFoundError('Coupon not found.');
+    return toRecord(row);
+  }
 
   /**
    * Checks that this customer may use this coupon on this cart and returns it, or throws
@@ -86,4 +264,19 @@ export class CouponsService {
   releaseForOrder(orderId: string): Promise<boolean> {
     return this.repository.settleReserved(orderId, 'released');
   }
+}
+
+function toRecord(row: CouponListRow): CouponRecord {
+  return {
+    id: row.id,
+    code: row.code,
+    discountPercentage: row.discountPercentage,
+    category: row.category as ProductCategory | null,
+    expiresAt: row.expiresAt,
+    expired: row.expired,
+    maxRedemptions: row.maxRedemptions,
+    assignedCount: row.assignedCount,
+    redemptions: row.redemptions,
+    createdAt: row.createdAt,
+  };
 }

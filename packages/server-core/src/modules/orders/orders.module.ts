@@ -8,6 +8,7 @@ import { SecurityModule } from '../security';
 import { SettingsModule } from '../settings';
 import { OrderExpiryScheduler } from './order-expiry.scheduler';
 import { OrderLifecycleModule } from './order-lifecycle.module';
+import { OrdersAdminService } from './orders-admin.service';
 import { OrderReorderService } from './order-reorder.service';
 import { OrderTimelineService } from './order-timeline.service';
 import { CheckoutController, OrdersController } from './orders.controller';
@@ -35,7 +36,8 @@ import { ShopperService } from './shopper.service';
     OrderExpiryScheduler,
     OrderTimelineService,
     OrderReorderService,
+    OrdersAdminService,
   ],
-  exports: [OrdersService],
+  exports: [OrdersService, OrdersAdminService],
 })
 export class OrdersModule {}

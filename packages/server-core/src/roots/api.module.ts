@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdminModule } from '../modules/admin';
 import { AdminsModule } from '../modules/admins';
 import { AuditModule } from '../modules/audit';
 import { AuthModule } from '../modules/auth';
@@ -44,6 +45,7 @@ import { SettingsModule } from '../modules/settings';
     OrdersModule,
     PaymentsModule,
     RefundsModule,
+    AdminModule,
   ],
 })
 export class ApiModule {}

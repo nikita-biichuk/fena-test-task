@@ -75,6 +75,9 @@ export const AUDIT_ACTION_CATEGORY = {
   'notification.template_reset': 'notification',
   'customer.updated': 'customer',
   'product.updated': 'product',
+  'coupon.created': 'coupon',
+  'coupon.expired': 'coupon',
+  'coupon.assigned': 'coupon',
 } as const satisfies Record<string, AuditCategory>;
 
 /** A typed audit action such as `notification.email_sent`. */

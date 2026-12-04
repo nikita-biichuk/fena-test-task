@@ -74,3 +74,15 @@ export class OrderNotExpiredError extends ConflictError {
     });
   }
 }
+
+/** 409 `CUSTOMER_CHANGED`: an admin changed the customer's country or currency while the order was being placed. */
+export class CustomerChangedError extends ConflictError {
+  constructor() {
+    super(
+      'Your account details changed while you were ordering. Review your order and try again.',
+      {
+        code: 'CUSTOMER_CHANGED' satisfies OrderErrorCode,
+      },
+    );
+  }
+}

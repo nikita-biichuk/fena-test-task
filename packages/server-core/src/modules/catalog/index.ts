@@ -5,6 +5,8 @@ export { CatalogModule } from './catalog.module';
 export { CatalogHttpModule } from './catalog-http.module';
 /** Lists, finds, locks and reserves stock of products. */
 export { CatalogService } from './catalog.service';
+/** A product with the time the admin page shows. */
+export type { ProductRecord } from './catalog.service';
 /** Input to upsert a product. */
 export type { ProductInput } from './catalog.mapper';
 /** Upserts the seed products. */

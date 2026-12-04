@@ -11,3 +11,7 @@ export { seedCoupons } from './coupons.seed';
 export { COUPON_SEED_CUSTOMER_EMAILS } from './coupons.seed';
 /** The 422 a coupon refusal throws, with its reason. */
 export { CouponRejectedError } from './coupons.service';
+/** A coupon as the admin page shows it. */
+export type { CouponRecord } from './coupons.service';
+/** A coupon with who holds it and its latest redemptions. */
+export type { CouponDetail } from './coupons.service';

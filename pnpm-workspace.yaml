@@ -5,6 +5,8 @@ packages:
 
 # Versions shared by more than one workspace live here so they cannot drift.
 catalog:
+  '@bull-board/api': 9.14.0
+  '@bull-board/express': 9.14.0
   '@nestjs/common': 11.2.12
   '@nestjs/core': 11.2.12
   '@nestjs/platform-express': 11.2.12

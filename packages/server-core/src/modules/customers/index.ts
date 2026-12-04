@@ -3,6 +3,8 @@
 export { CustomersModule } from './customers.module';
 /** Finds and upserts customers. */
 export { CustomersService } from './customers.service';
+/** A customer with the times the admin page shows. */
+export type { CustomerRecord } from './customers.service';
 /** Input to upsert a customer. */
 export type { CustomerInput } from './customers.service';
 /** Upserts the seed customers. */

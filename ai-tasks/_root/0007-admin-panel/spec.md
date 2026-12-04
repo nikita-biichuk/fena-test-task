@@ -1,7 +1,7 @@
 # 0007. Admin panel
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

@@ -22,7 +22,7 @@ type Handler = FakeResponse | ((request: RecordedRequest) => FakeResponse);
 
 /**
  * Replaces `fetch` with a fake API for a test. `routes` maps `"METHOD /path"` (without `/api`) to
- * an answer. The logged in user is what `GET /auth/me` returns. Returns the list of requests made.
+ * an answer (a key ending in `*` matches by prefix, such as `GET /admin/orders?*`). The logged in user is what `GET /auth/me` returns. Returns the list of requests made.
  */
 export function mockApi(
   options: { user?: SessionUser | null; routes?: Record<string, Handler> } = {},
@@ -53,7 +53,13 @@ export function mockApi(
         ),
       };
       requests.push(request);
-      const handler = routes[`${request.method} ${request.path}`];
+      const requested = `${request.method} ${request.path}`;
+      // An exact key wins; a key ending in `*` matches every request that starts with the text before it.
+      const handler =
+        routes[requested] ??
+        Object.entries(routes).find(
+          ([key]) => key.endsWith('*') && requested.startsWith(key.slice(0, -1)),
+        )?.[1];
       if (!handler)
         return Promise.reject(new Error(`Unexpected request ${request.method} ${request.path}`));
       const answer = typeof handler === 'function' ? handler(request) : handler;

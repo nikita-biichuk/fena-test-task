@@ -411,3 +411,240 @@ export type { AdminRefundListQuery } from './refund';
 export type { AdminRefundListResponse } from './refund';
 /** Type of the answer of an admin action on a refund. */
 export type { AdminRefundResponse } from './refund';
+
+/** When a changed setting takes effect: `frozen` is copied onto each order when it is placed, `live` applies the next time it is checked. */
+export { SETTING_APPLIES } from './settings';
+/** One timing of a setting change. */
+export type { SettingApplies } from './settings';
+/** What the admin settings page says about each setting. The bounds themselves come from `settingSchemas`. */
+export { SETTING_META } from './settings';
+/** The inclusive bounds of a numeric setting field, read from its zod schema so they are written once. */
+export type { SettingBounds } from './settings';
+/** The bounds of every number the settings page edits, keyed by the field it edits: a plain setting key, or `vatRates.GB` and `vatRates.IE`. Read from `settingSchemas`, never repeated. / */
+export { SETTING_BOUNDS } from './settings';
+/** Body of the admin settings change: any subset of the settings, each checked by its own schema. */
+export { updateSettingsRequestSchema } from './settings';
+/** Type of the admin settings change body. */
+export type { UpdateSettingsRequest } from './settings';
+/** One setting as the admin page shows it, with who last changed it. */
+export { adminSettingEntrySchema } from './settings';
+/** Type of one admin setting entry. */
+export type { AdminSettingEntry } from './settings';
+/** Answer of the admin settings read and change: every value, and when each was last changed. */
+export { adminSettingsResponseSchema } from './settings';
+/** Type of the admin settings answer. */
+export type { AdminSettingsResponse } from './settings';
+/** Sample values for the template preview, one per declared variable of each email type. Never real customer data. */
+export { EMAIL_SAMPLE_VARIABLES } from './email';
+/** One template as the admin page shows it: the text, the default, and the fixed variables. */
+export { adminTemplateSchema } from './email';
+/** Type of one template on the admin page. */
+export type { AdminTemplate } from './email';
+/** Answer of the template list. */
+export { adminTemplateListResponseSchema } from './email';
+/** Type of the template list answer. */
+export type { AdminTemplateListResponse } from './email';
+/** Answer of a template save or reset. */
+export { adminTemplateResponseSchema } from './email';
+/** Type of the template save or reset answer. */
+export type { AdminTemplateResponse } from './email';
+/** Body of the live preview: the text being edited, which is not saved. Lenient, so a half typed template still previews. */
+export { templatePreviewRequestSchema } from './email';
+/** Type of the preview body. */
+export type { TemplatePreviewRequest } from './email';
+/** Answer of the live preview: the email as it would be sent with the sample data, and what is wrong with the text. */
+export { templatePreviewResponseSchema } from './email';
+/** Type of the preview answer. */
+export type { TemplatePreviewResponse } from './email';
+/** Largest page any admin list returns. */
+export { ADMIN_MAX_PAGE_SIZE } from './admin';
+/** Page size of an admin list when the request names none. */
+export { ADMIN_DEFAULT_PAGE_SIZE } from './admin';
+/** Which way an admin list is sorted. */
+export { SORT_DIRECTIONS } from './admin';
+/** One sort direction. */
+export type { SortDirection } from './admin';
+/** The query members every admin list shares: the page, its size and the sort direction. */
+export { pagingQueryShape } from './admin';
+/** The page members every admin list answer carries. `total` counts every row the filters match. */
+export { pageInfoShape } from './admin';
+/** The windows the dashboard can look at: the last 7 days, the last 30 days, or all time. */
+export { DASHBOARD_RANGES } from './admin';
+/** One dashboard window. */
+export type { DashboardRange } from './admin';
+/** Query of the dashboard. */
+export { dashboardQuerySchema } from './admin';
+/** Type of the dashboard query, after defaults. */
+export type { DashboardQuery } from './admin';
+/** The dashboard numbers. `ordersByStatus` counts orders created in the window. `conversion` is orders paid divided by orders paid plus expired, among orders created in the window (a refunded order was paid). `refundRate` is orders refunded divided by orders paid, among orders paid in the window. `failedEmails` is the outbox rows failed now. `revenue` is, per currency, the totals of orders paid in the window minus the totals refunded in the window, VAT included, never summed across currencies. A rate with nothing to divide by is `null`. / */
+export { dashboardResponseSchema } from './admin';
+/** Type of the dashboard answer. */
+export type { DashboardResponse } from './admin';
+/** The columns the admin orders list can sort by. */
+export { ADMIN_ORDER_SORTS } from './admin';
+/** One sort column of the orders list. */
+export type { AdminOrderSort } from './admin';
+/** Query of the admin orders list: filters by status, currency and created date (both days inclusive), a search by order ID (or its first characters) or by the customer email on the order, a sort and a page. The server does all of it. / */
+export { adminOrderListQuerySchema } from './admin';
+/** Type of the admin orders query, after defaults. */
+export type { AdminOrderListQuery } from './admin';
+/** One row of the admin orders list. */
+export { adminOrderListItemSchema } from './admin';
+/** Type of one row of the admin orders list. */
+export type { AdminOrderListItem } from './admin';
+/** Answer of the admin orders list. */
+export { adminOrderListResponseSchema } from './admin';
+/** Type of the admin orders list answer. */
+export type { AdminOrderListResponse } from './admin';
+/** One payment attempt as an admin sees it, with the provider details. */
+export { adminPaymentAttemptSchema } from './admin';
+/** Type of one payment attempt for admins. */
+export type { AdminPaymentAttempt } from './admin';
+/** One audit row as an admin sees it. The actor carries a readable label when one is known. */
+export { adminAuditEntrySchema } from './admin';
+/** Type of one audit row for admins. */
+export type { AdminAuditEntry } from './admin';
+/** Everything about one order for an admin: lines and totals, payment attempts, refund and the full timeline. */
+export { adminOrderDetailSchema } from './admin';
+/** Type of the admin order detail. */
+export type { AdminOrderDetail } from './admin';
+/** The columns the transactions list can sort by. */
+export { ADMIN_TRANSACTION_SORTS } from './admin';
+/** One sort column of the transactions list. */
+export type { AdminTransactionSort } from './admin';
+/** Query of the transactions page: filters by outcome, currency and date, a search by order, a sort and a page. */
+export { adminTransactionListQuerySchema } from './admin';
+/** Type of the transactions query, after defaults. */
+export type { AdminTransactionListQuery } from './admin';
+/** Answer of the transactions list. */
+export { adminTransactionListResponseSchema } from './admin';
+/** Type of the transactions list answer. */
+export type { AdminTransactionListResponse } from './admin';
+/** The columns the failed emails list can sort by. */
+export { ADMIN_EMAIL_SORTS } from './admin';
+/** One sort column of the failed emails list. */
+export type { AdminEmailSort } from './admin';
+/** Query of the failed emails page: an optional type filter, a sort and a page. */
+export { adminEmailListQuerySchema } from './admin';
+/** Type of the failed emails query, after defaults. */
+export type { AdminEmailListQuery } from './admin';
+/** One failed email: the outbox row without its rendered body. */
+export { adminFailedEmailSchema } from './admin';
+/** Type of one failed email. */
+export type { AdminFailedEmail } from './admin';
+/** Answer of the failed emails list. */
+export { adminEmailListResponseSchema } from './admin';
+/** Type of the failed emails answer. */
+export type { AdminEmailListResponse } from './admin';
+/** Answer of a retry: the row after it went back to `pending`. */
+export { adminEmailRetryResponseSchema } from './admin';
+/** Type of the retry answer. */
+export type { AdminEmailRetryResponse } from './admin';
+/** Query of the audit log page: filters by category, actor, target and date, the sort direction (by time) and a page. */
+export { adminAuditListQuerySchema } from './admin';
+/** Type of the audit log query, after defaults. */
+export type { AdminAuditListQuery } from './admin';
+/** Answer of the audit log list. */
+export { adminAuditListResponseSchema } from './admin';
+/** Type of the audit log answer. */
+export type { AdminAuditListResponse } from './admin';
+/** Stable error codes of the admin customer edit. */
+export { ADMIN_CUSTOMER_ERROR_CODES } from './admin-shop';
+/** One error code of the admin customer edit. */
+export type { AdminCustomerErrorCode } from './admin-shop';
+/** The columns the customers list can sort by. */
+export { ADMIN_CUSTOMER_SORTS } from './admin-shop';
+/** One sort column of the customers list. */
+export type { AdminCustomerSort } from './admin-shop';
+/** Query of the customers page: a search by name or email, filters by country and currency, a sort and a page. */
+export { adminCustomerListQuerySchema } from './admin-shop';
+/** Type of the customers query, after defaults. */
+export type { AdminCustomerListQuery } from './admin-shop';
+/** A customer as an admin sees it. `hasPendingOrder` is why country and currency may be locked. */
+export { adminCustomerSchema } from './admin-shop';
+/** Type of a customer for admins. */
+export type { AdminCustomer } from './admin-shop';
+/** Answer of the customers list. */
+export { adminCustomerListResponseSchema } from './admin-shop';
+/** Type of the customers list answer. */
+export type { AdminCustomerListResponse } from './admin-shop';
+/** Body of a customer edit: name, email, delivery country and currency, any of them. */
+export { updateCustomerRequestSchema } from './admin-shop';
+/** Type of the customer edit body. */
+export type { UpdateCustomerRequest } from './admin-shop';
+/** Answer of a customer read or edit. */
+export { adminCustomerResponseSchema } from './admin-shop';
+/** Type of the customer answer. */
+export type { AdminCustomerResponse } from './admin-shop';
+/** The columns the products list can sort by. */
+export { ADMIN_PRODUCT_SORTS } from './admin-shop';
+/** One sort column of the products list. */
+export type { AdminProductSort } from './admin-shop';
+/** The category filter of the products list: a category, or `none` for products with no category. */
+export { ADMIN_PRODUCT_CATEGORY_FILTERS } from './admin-shop';
+/** Query of the products page: a search by name, a category filter, a stock filter, a sort and a page. */
+export { adminProductListQuerySchema } from './admin-shop';
+/** Type of the products query, after defaults. */
+export type { AdminProductListQuery } from './admin-shop';
+/** A product as an admin sees it. `inStock` is what can still be sold: units held by pending orders are already taken out of it. `heldByPendingOrders` only shows how many those are. / */
+export { adminProductSchema } from './admin-shop';
+/** Type of a product for admins. */
+export type { AdminProduct } from './admin-shop';
+/** Answer of the products list. */
+export { adminProductListResponseSchema } from './admin-shop';
+/** Type of the products list answer. */
+export type { AdminProductListResponse } from './admin-shop';
+/** Largest stock an admin may set. */
+export { MAX_PRODUCT_STOCK } from './admin-shop';
+/** Body of a product edit, any of: name, description, category, prices (`null` removes a price, so the product is not sold in that currency), the absolute stock, and `allowSellingWhenOutOfStock`. / */
+export { updateProductRequestSchema } from './admin-shop';
+/** Type of the product edit body. */
+export type { UpdateProductRequest } from './admin-shop';
+/** Answer of a product read or edit. */
+export { adminProductResponseSchema } from './admin-shop';
+/** Type of the product answer. */
+export type { AdminProductResponse } from './admin-shop';
+/** Stable error codes of the admin coupon actions. */
+export { ADMIN_COUPON_ERROR_CODES } from './admin-shop';
+/** One error code of the admin coupon actions. */
+export type { AdminCouponErrorCode } from './admin-shop';
+/** The columns the coupons list can sort by. */
+export { ADMIN_COUPON_SORTS } from './admin-shop';
+/** One sort column of the coupons list. */
+export type { AdminCouponSort } from './admin-shop';
+/** Query of the coupons page: a search by code, an active or expired filter, a sort and a page. */
+export { adminCouponListQuerySchema } from './admin-shop';
+/** Type of the coupons query, after defaults. */
+export type { AdminCouponListQuery } from './admin-shop';
+/** A coupon as an admin sees it, with how many customers hold it and how its redemptions stand. */
+export { adminCouponSchema } from './admin-shop';
+/** Type of a coupon for admins. */
+export type { AdminCoupon } from './admin-shop';
+/** Answer of the coupons list. */
+export { adminCouponListResponseSchema } from './admin-shop';
+/** Type of the coupons list answer. */
+export type { AdminCouponListResponse } from './admin-shop';
+/** Body of a coupon create: a code (kept upper case), the percentage, and optionally a category, an expiry and a redemption limit. */
+export { createCouponRequestSchema } from './admin-shop';
+/** Type of the coupon create body, after defaults. */
+export type { CreateCouponRequest } from './admin-shop';
+/** Most customers one assign request may name. */
+export { MAX_COUPON_ASSIGN_BATCH } from './admin-shop';
+/** Body of a coupon assignment: the emails of the customers who may use it. */
+export { assignCouponRequestSchema } from './admin-shop';
+/** Type of the coupon assignment body. */
+export type { AssignCouponRequest } from './admin-shop';
+/** One use of a coupon, with who and which order. */
+export { adminCouponRedemptionSchema } from './admin-shop';
+/** Type of one coupon redemption for admins. */
+export type { AdminCouponRedemption } from './admin-shop';
+/** A coupon with the customers who hold it and its latest redemptions. */
+export { adminCouponDetailSchema } from './admin-shop';
+/** Type of a coupon detail. */
+export type { AdminCouponDetail } from './admin-shop';
+/** How many redemptions a coupon detail lists at most. */
+export { COUPON_DETAIL_REDEMPTION_LIMIT } from './admin-shop';
+/** Stable error codes of the admin product edit. */
+export { ADMIN_PRODUCT_ERROR_CODES } from './admin-shop';
+/** One error code of the admin product edit. */
+export type { AdminProductErrorCode } from './admin-shop';

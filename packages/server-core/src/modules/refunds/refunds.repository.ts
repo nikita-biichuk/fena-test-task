@@ -187,4 +187,27 @@ export class RefundsRepository {
       .returning();
     return row;
   }
+
+  /**
+   * The total refunded per currency: refunds completed within the last `days` days of the database
+   * clock (null is all time). Counts the refund amount, which is the order's total with VAT.
+   */
+  async refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+    const rows = await this.database.db
+      .select({
+        currency: refunds.currency,
+        totalMinor: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text`,
+      })
+      .from(refunds)
+      .where(
+        and(
+          eq(refunds.status, 'refunded'),
+          days === null
+            ? undefined
+            : sql`${refunds.completedAt} >= now() - make_interval(days => ${days})`,
+        ),
+      )
+      .groupBy(refunds.currency);
+    return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
+  }
 }

@@ -31,6 +31,7 @@ export const ORDER_ERROR_CODES = [
   'OUT_OF_STOCK',
   'QUOTE_CHANGED',
   'ORDER_NOT_EXPIRED',
+  'CUSTOMER_CHANGED',
   ...COUPON_ERROR_CODES,
 ] as const;
 

@@ -12,6 +12,8 @@
   "dependencies": {
     "@fena-test-task/server-core": "workspace:*",
     "@fena-test-task/shared": "workspace:*",
+    "@bull-board/api": "catalog:",
+    "@bull-board/express": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-express": "catalog:",

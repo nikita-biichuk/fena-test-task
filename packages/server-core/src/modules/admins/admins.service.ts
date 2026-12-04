@@ -26,6 +26,11 @@ export class AdminsService {
     const row = await this.repository.findById(id);
     return row ? toAdmin(row) : null;
   }
+
+  /** Finds several admins in one query, for labels in lists. Unknown IDs are left out. */
+  async findManyByIds(ids: readonly string[]): Promise<Admin[]> {
+    return (await this.repository.findByIds([...new Set(ids)])).map(toAdmin);
+  }
 }
 
 function toAdmin(row: AdminRow): Admin {

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   AUDIT_ACTION_CATEGORY,
   auditMetadataSchema,
+  type AdminAuditListQuery,
   type AuditAction,
   type AuditActorType,
   type AuditCategory,
@@ -75,6 +76,12 @@ export class AuditService {
       metadata,
     });
     return toRecord(row);
+  }
+
+  /** One page of the audit log for the admin page, filtered by category, action, outcome, actor, target and day. */
+  async list(query: AdminAuditListQuery): Promise<{ records: AuditRecord[]; total: number }> {
+    const { rows, total } = await this.repository.list(query);
+    return { records: rows.map(toRecord), total };
   }
 
   /** Every audit row about one target, oldest first, so the newest comes last. */

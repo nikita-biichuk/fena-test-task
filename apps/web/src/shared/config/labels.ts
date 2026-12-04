@@ -1,4 +1,4 @@
-import type { Country, Currency } from '@fena-test-task/shared';
+import type { Country, Currency, EmailType } from '@fena-test-task/shared';
 
 /** Readable names for the delivery countries a customer can have. */
 export const COUNTRY_LABELS: Record<Country, string> = {
@@ -16,4 +16,13 @@ export const CURRENCY_LABELS: Record<Currency, string> = {
 export const CURRENCY_SYMBOLS: Record<Currency, string> = {
   GBP: '£',
   EUR: '€',
+};
+
+/** What each email type is called on screen. */
+export const EMAIL_TYPE_LABELS: Record<EmailType, string> = {
+  test: 'Test email',
+  magic_link: 'Login link',
+  order_confirmation: 'Order confirmation',
+  refund_completed: 'Refund completed',
+  refund_rejected: 'Refund rejected',
 };

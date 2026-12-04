@@ -1,12 +1,27 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
-import { DatabaseService } from '../database';
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
+import type { AdminCouponListQuery } from '@fena-test-task/shared';
+import { containsPattern, DatabaseService } from '../database';
 import { couponRedemptions, coupons, customerCoupons, type CouponRow } from './coupons.schema';
 
 /** A coupon with the facts its rules need, read in one go. */
 export interface CouponFacts extends CouponRow {
   /** Judged by the database clock. */
   expired: boolean;
+}
+
+/** How a coupon's redemptions stand. */
+export interface RedemptionCounts {
+  reserved: number;
+  consumed: number;
+  released: number;
+}
+
+/** A coupon row with how many customers hold it and how its redemptions stand, for the admin page. */
+export interface CouponListRow extends CouponFacts {
+  assignedCount: number;
+  redemptions: RedemptionCounts;
 }
 
 /** Coupon queries. Only this module's service and seed touch these tables. */
@@ -20,17 +35,7 @@ export class CouponsRepository {
    */
   async findByCode(code: string, lock: boolean): Promise<CouponFacts | undefined> {
     const query = this.database.db
-      .select({
-        id: coupons.id,
-        code: coupons.code,
-        discountPercentage: coupons.discountPercentage,
-        category: coupons.category,
-        expiresAt: coupons.expiresAt,
-        maxRedemptions: coupons.maxRedemptions,
-        createdAt: coupons.createdAt,
-        updatedAt: coupons.updatedAt,
-        expired: sql<boolean>`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`,
-      })
+      .select(this.factsColumns())
       .from(coupons)
       .where(eq(coupons.code, code));
     const [row] = await (lock ? query.for('update') : query);
@@ -81,5 +86,163 @@ export class CouponsRepository {
       .where(and(eq(couponRedemptions.orderId, orderId), eq(couponRedemptions.status, 'reserved')))
       .returning({ id: couponRedemptions.id });
     return rows.length > 0;
+  }
+
+  /** The columns of a coupon with its clock-judged `expired` flag. */
+  private factsColumns() {
+    return {
+      id: coupons.id,
+      code: coupons.code,
+      discountPercentage: coupons.discountPercentage,
+      category: coupons.category,
+      expiresAt: coupons.expiresAt,
+      maxRedemptions: coupons.maxRedemptions,
+      createdAt: coupons.createdAt,
+      updatedAt: coupons.updatedAt,
+      expired: sql<boolean>`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`,
+    };
+  }
+
+  /** One page of coupons for the admin page: search by code, an active or expired filter, a sort. Ties break on the ID. */
+  async listForAdmin(
+    query: AdminCouponListQuery,
+  ): Promise<{ rows: CouponListRow[]; total: number }> {
+    const expiredSql = sql`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`;
+    const where = and(
+      query.search ? sql`${coupons.code} ilike ${containsPattern(query.search)}` : undefined,
+      query.status === 'expired' ? expiredSql : undefined,
+      query.status === 'active' ? sql`not (${expiredSql})` : undefined,
+    );
+    const direction = query.dir === 'asc' ? asc : desc;
+    const column: Record<AdminCouponListQuery['sort'], SQL | PgColumn> = {
+      code: coupons.code,
+      createdAt: coupons.createdAt,
+      discountPercentage: coupons.discountPercentage,
+      // Coupons that never expire sort after every dated one when ascending, like a far future date.
+      expiresAt: sql`coalesce(${coupons.expiresAt}, 'infinity'::timestamptz)`,
+    };
+    const rows = await this.database.db
+      .select(this.factsColumns())
+      .from(coupons)
+      .where(where)
+      .orderBy(direction(column[query.sort]), direction(coupons.id))
+      .limit(query.pageSize)
+      .offset((query.page - 1) * query.pageSize);
+    const [totals] = await this.database.db.select({ total: count() }).from(coupons).where(where);
+
+    const ids = rows.map((row) => row.id);
+    const [assigned, redeemed] = await Promise.all([
+      this.assignedCounts(ids),
+      this.redemptionCounts(ids),
+    ]);
+    return {
+      rows: rows.map((row) => ({
+        ...row,
+        assignedCount: assigned.get(row.id) ?? 0,
+        redemptions: redeemed.get(row.id) ?? { reserved: 0, consumed: 0, released: 0 },
+      })),
+      total: totals?.total ?? 0,
+    };
+  }
+
+  /** One coupon with the same counts, or nothing. With `lock` the coupon row is locked (`FOR UPDATE`) until the transaction ends. */
+  async findForAdmin(id: string, lock = false): Promise<CouponListRow | undefined> {
+    const query = this.database.db
+      .select(this.factsColumns())
+      .from(coupons)
+      .where(eq(coupons.id, id));
+    const [row] = await (lock ? query.for('update') : query);
+    if (!row) return undefined;
+    const [assigned, redeemed] = await Promise.all([
+      this.assignedCounts([id]),
+      this.redemptionCounts([id]),
+    ]);
+    return {
+      ...row,
+      assignedCount: assigned.get(id) ?? 0,
+      redemptions: redeemed.get(id) ?? { reserved: 0, consumed: 0, released: 0 },
+    };
+  }
+
+  private async assignedCounts(ids: string[]): Promise<Map<string, number>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.database.db
+      .select({ couponId: customerCoupons.couponId, n: count() })
+      .from(customerCoupons)
+      .where(inArray(customerCoupons.couponId, ids))
+      .groupBy(customerCoupons.couponId);
+    return new Map(rows.map((row) => [row.couponId, row.n]));
+  }
+
+  private async redemptionCounts(ids: string[]): Promise<Map<string, RedemptionCounts>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.database.db
+      .select({
+        couponId: couponRedemptions.couponId,
+        status: couponRedemptions.status,
+        n: count(),
+      })
+      .from(couponRedemptions)
+      .where(inArray(couponRedemptions.couponId, ids))
+      .groupBy(couponRedemptions.couponId, couponRedemptions.status);
+    const counts = new Map<string, RedemptionCounts>();
+    for (const row of rows) {
+      const entry = counts.get(row.couponId) ?? { reserved: 0, consumed: 0, released: 0 };
+      if (row.status === 'reserved' || row.status === 'consumed' || row.status === 'released') {
+        entry[row.status] = row.n;
+      }
+      counts.set(row.couponId, entry);
+    }
+    return counts;
+  }
+
+  async insert(values: typeof coupons.$inferInsert): Promise<CouponRow> {
+    const [row] = await this.database.db.insert(coupons).values(values).returning();
+    return row as CouponRow;
+  }
+
+  /** Sets the expiry to the database clock's now, only if the coupon is not expired already. */
+  async expireNow(id: string): Promise<CouponRow | undefined> {
+    const [row] = await this.database.db
+      .update(coupons)
+      .set({ expiresAt: sql`now()`, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(coupons.id, id),
+          sql`(${coupons.expiresAt} is null or ${coupons.expiresAt} > now())`,
+        ),
+      )
+      .returning();
+    return row;
+  }
+
+  /** Lets these customers use the coupon. Returns the IDs that were not assigned before. */
+  async assign(couponId: string, customerIds: string[]): Promise<string[]> {
+    if (customerIds.length === 0) return [];
+    const rows = await this.database.db
+      .insert(customerCoupons)
+      .values(customerIds.map((customerId) => ({ couponId, customerId })))
+      .onConflictDoNothing()
+      .returning({ customerId: customerCoupons.customerId });
+    return rows.map((row) => row.customerId);
+  }
+
+  /** The customers who may use the coupon, oldest assignment first. */
+  listAssigned(couponId: string): Promise<{ customerId: string; assignedAt: Date }[]> {
+    return this.database.db
+      .select({ customerId: customerCoupons.customerId, assignedAt: customerCoupons.createdAt })
+      .from(customerCoupons)
+      .where(eq(customerCoupons.couponId, couponId))
+      .orderBy(asc(customerCoupons.createdAt), asc(customerCoupons.customerId));
+  }
+
+  /** The newest redemptions of the coupon. */
+  listRedemptions(couponId: string, limit: number) {
+    return this.database.db
+      .select()
+      .from(couponRedemptions)
+      .where(eq(couponRedemptions.couponId, couponId))
+      .orderBy(desc(couponRedemptions.createdAt), desc(couponRedemptions.id))
+      .limit(limit);
   }
 }

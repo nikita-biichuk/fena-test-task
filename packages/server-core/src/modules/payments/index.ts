@@ -7,3 +7,7 @@ export { PaymentProvider } from './provider/payment-provider';
 export { PaymentProviderModule } from './provider/payment-provider.module';
 /** What a provider answers to a refund. */
 export type { RefundResult } from './provider/payment-provider';
+/** What an admin reads from payments: the transactions list and the attempts of one order. */
+export { PaymentsAdminService } from './payments-admin.service';
+/** One payment attempt as an admin sees it. */
+export type { PaymentAttemptRecord } from './payments-admin.service';

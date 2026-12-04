@@ -17,3 +17,13 @@ export type { PayableOrder } from './order-lifecycle.service';
 export type { OrderViewer } from './order-access';
 /** 409 `ORDER_EXPIRED`: the order expired, so it can no longer be paid. */
 export { OrderExpiredError } from './orders.errors';
+/** What an admin reads from orders: the list, one order, the dashboard numbers and a few facts for other screens. */
+export { OrdersAdminService } from './orders-admin.service';
+/** One row of the admin orders list. */
+export type { AdminOrderSummary } from './orders-admin.service';
+/** An order as an admin sees it. */
+export type { AdminOrderView } from './orders-admin.service';
+/** The order numbers behind the dashboard, for one window. */
+export type { OrderDashboardRows } from './orders.repository';
+/** How many days back a dashboard range reaches, or null for all time. */
+export { rangeDays } from './orders-admin.service';

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AuditTargetType, EmailType } from '@fena-test-task/shared';
+import type { AdminEmailListQuery, AuditTargetType, EmailType } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
 import { DatabaseService, TransactionRunner } from '../database';
 import { ConflictError, NotFoundError } from '../errors';
@@ -63,6 +63,17 @@ export class OutboxService {
       options.offset ?? 0,
     );
     return rows.map(toEntry);
+  }
+
+  /** One page of failed emails for the admin page (sorted and filtered here), and how many there are in all. */
+  async pageFailed(query: AdminEmailListQuery): Promise<{ emails: OutboxEntry[]; total: number }> {
+    const { rows, total } = await this.repository.pageFailed(query);
+    return { emails: rows.map(toEntry), total };
+  }
+
+  /** How many emails are `failed` right now, whatever their type. */
+  countFailed(): Promise<number> {
+    return this.repository.countByStatus('failed');
   }
 
   /**
