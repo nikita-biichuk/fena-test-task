@@ -11,6 +11,7 @@ import type {
   OrderSummary,
   RefundListResponse,
 } from '@fena-test-task/shared';
+import { refundKeys } from '@/entities/refund';
 import { createQueryClient } from '@/shared/api';
 import { createTestRouter } from './router';
 import { ADMIN, CUSTOMER, mockApi, problem, type FakeResponse } from './test-api';
@@ -78,8 +79,7 @@ const queue = (...refunds: AdminRefund[]): FakeResponse =>
     total: refunds.length,
   } satisfies AdminRefundListResponse);
 
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
+function renderAt(path: string, queryClient = createQueryClient()) {
   const router = createTestRouter(queryClient, [path]);
   render(
     <QueryClientProvider client={queryClient}>
@@ -216,6 +216,29 @@ describe('requesting a refund on the order page (AC-1, AC-2)', () => {
     expect(await screen.findByText('This order was refunded')).toBeInTheDocument();
     expect(screen.getAllByText('Refunded').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /Request a refund/ })).not.toBeInTheDocument();
+  });
+
+  it('moves the order from Paid to Refunded by itself when the refund completes', async () => {
+    let done = false;
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        [`GET /orders/${ORDER_ID}`]: () => ok(orderOf({ status: done ? 'refunded' : 'paid' })),
+        ...timelineRoute,
+        [`GET /orders/${ORDER_ID}/refund`]: () =>
+          ok({ refund: refundOf({ status: done ? 'refunded' : 'processing' }) }),
+      },
+    });
+    const queryClient = createQueryClient();
+    renderAt(`/orders/${ORDER_ID}`, queryClient);
+    const status = await screen.findByRole('status', { name: 'Refund status' });
+    expect(within(status).getByText('Refund processing')).toBeInTheDocument();
+    expect(screen.queryByText('This order was refunded')).not.toBeInTheDocument();
+
+    // Only the refund is read again (the page's own poll); the order must follow it.
+    done = true;
+    await queryClient.invalidateQueries({ queryKey: refundKeys.order(ORDER_ID) });
+    expect(await screen.findByText('This order was refunded')).toBeInTheDocument();
   });
 
   it('tells a guest that refunds are requested from the account, and asks nothing of the refund API', async () => {
@@ -382,7 +405,9 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
       },
     });
     renderAt('/admin/refunds');
-    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Approve the refund for order 3F2A9C1B' }),
+    );
     expect(await screen.findByRole('button', { name: 'Simulate refund success' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Simulate refund failure' })).toBeEnabled();
     expect(requests.filter((request) => request.path.endsWith('/approve'))).toHaveLength(1);
@@ -404,7 +429,9 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
       },
     });
     renderAt('/admin/refunds');
-    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Reject the refund for order 3F2A9C1B' }),
+    );
     const dialog = await screen.findByRole('dialog', {
       name: /Reject the refund for order 3F2A9C1B/,
     });
@@ -494,7 +521,9 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
       },
     });
     renderAt('/admin/refunds');
-    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Approve the refund for order 3F2A9C1B' }),
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent(/changed in the meantime/);
   });
 
@@ -540,6 +569,67 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('25 refunds · page 2 of 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('does not say the queue is empty when the page is past the end, and offers the way back', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/refunds?page=3&pageSize=20&status=open': ok({
+          refunds: [],
+          page: 3,
+          pageSize: 20,
+          total: 25,
+        } satisfies AdminRefundListResponse),
+        'GET /admin/refunds?page=2&pageSize=20&status=open': ok({
+          refunds: [adminRefundOf({ id: 'r2' })],
+          page: 2,
+          pageSize: 20,
+          total: 25,
+        } satisfies AdminRefundListResponse),
+      },
+    });
+    const router = renderAt('/admin/refunds?page=3');
+    expect(await screen.findByText(/There are no refunds on this page/)).toBeInTheDocument();
+    expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
+    expect(screen.getByText('25 refunds · page 3 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?page=2');
+  });
+
+  it('shows the empty state only when the queue has no refunds at all', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: { 'GET /admin/refunds?page=1&pageSize=20&status=open': queue() },
+    });
+    renderAt('/admin/refunds');
+    expect(await screen.findByText('Nothing waiting')).toBeInTheDocument();
+  });
+
+  it('gives every row its own accessible names for Approve and Reject', async () => {
+    const otherOrder = '7a7a7a7a-aaaa-4bbb-8ccc-111122223333';
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/refunds?page=1&pageSize=20&status=open': queue(
+          adminRefundOf(),
+          adminRefundOf({ id: 'r2', orderId: otherOrder }),
+        ),
+      },
+    });
+    renderAt('/admin/refunds');
+    const table = await screen.findByRole('table');
+    const names = within(table)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    expect(names).toEqual([
+      'Approve the refund for order 3F2A9C1B',
+      'Reject the refund for order 3F2A9C1B',
+      'Approve the refund for order 7A7A7A7A',
+      'Reject the refund for order 7A7A7A7A',
+    ]);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it('keeps a customer out of the admin pages', async () => {

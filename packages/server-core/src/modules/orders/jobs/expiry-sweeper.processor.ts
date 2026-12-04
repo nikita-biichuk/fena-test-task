@@ -27,7 +27,7 @@ export class ExpirySweeperProcessor implements QueueJobHandler {
     if (purged > 0) this.logger.log(`Deleted ${purged} expired idempotency keys`);
   }
 
-  /** Registers the repeating job. Safe on every worker start: the scheduler ID is fixed. */
+  /** Registers the repeating job. Safe on every worker start and on the runner's refresh timer: the scheduler ID is fixed. */
   async setup(): Promise<void> {
     const options: JobsOptions = { removeOnComplete: true, removeOnFail: 100 };
     await this.queues
@@ -37,6 +37,6 @@ export class ExpirySweeperProcessor implements QueueJobHandler {
         { every: EXPIRY_SWEEPER_INTERVAL_MS },
         { name: 'sweep', opts: options },
       );
-    this.logger.log(`Expiry sweeper scheduled every ${EXPIRY_SWEEPER_INTERVAL_MS} ms`);
+    this.logger.debug(`Expiry sweeper scheduled every ${EXPIRY_SWEEPER_INTERVAL_MS} ms`);
   }
 }

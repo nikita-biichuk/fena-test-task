@@ -23,7 +23,7 @@ export class RefundSweeperProcessor implements QueueJobHandler {
     await this.processing.sweepStuck();
   }
 
-  /** Registers the repeating job. Safe on every worker start: the scheduler ID is fixed. */
+  /** Registers the repeating job. Safe on every worker start and on the runner's refresh timer: the scheduler ID is fixed. */
   async setup(): Promise<void> {
     const options: JobsOptions = { removeOnComplete: true, removeOnFail: 100 };
     await this.queues
@@ -33,6 +33,6 @@ export class RefundSweeperProcessor implements QueueJobHandler {
         { every: REFUND_SWEEPER_INTERVAL_MS },
         { name: 'sweep', opts: options },
       );
-    this.logger.log(`Refund sweeper scheduled every ${REFUND_SWEEPER_INTERVAL_MS} ms`);
+    this.logger.debug(`Refund sweeper scheduled every ${REFUND_SWEEPER_INTERVAL_MS} ms`);
   }
 }

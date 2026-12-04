@@ -19,6 +19,14 @@ const PAST_DEADLINE_REFETCH_MS = 1000;
 /** How often the timeline is read again while it can still change (a payment, the email, the expiry). */
 const TIMELINE_REFETCH_MS = 4000;
 
+/** The last timeline entries after which nothing more is expected (a rejection ends it too: a new request restarts it). */
+const TIMELINE_ENDINGS: ReadonlySet<string> = new Set([
+  'confirmation_email_sent',
+  'expired',
+  'refunded',
+  'refund_rejected',
+]);
+
 /** Reads of the order entity. */
 export const orderQueries = {
   /** Prices a cart on the server. The quote is a read even though it is sent as a POST. */
@@ -74,9 +82,7 @@ export const orderQueries = {
       // Keep reading until the story has an ending the page can stop waiting for.
       refetchInterval: (query) => {
         const last = query.state.data?.entries.at(-1)?.kind;
-        return last === 'confirmation_email_sent' || last === 'expired' || last === 'refunded'
-          ? false
-          : TIMELINE_REFETCH_MS;
+        return last && TIMELINE_ENDINGS.has(last) ? false : TIMELINE_REFETCH_MS;
       },
     }),
 

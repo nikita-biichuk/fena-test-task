@@ -7,8 +7,11 @@ import {
 } from '../model/types';
 import { refundKeys, type AdminRefundParams } from './refund-keys';
 
-/** How often a refund that is still moving is read again, on the order page and in the queue. */
+/** How often a refund that is still moving is read again on the order page. */
 const MOVING_REFETCH_MS = 5000;
+
+/** How often the admin queue is read again while a refund in it is being processed. */
+const QUEUE_PROCESSING_REFETCH_MS = 3000;
 
 /** Reads of the refund entity. */
 export const refundQueries = {
@@ -55,6 +58,8 @@ export const refundQueries = {
       },
       placeholderData: keepPreviousData,
       refetchInterval: (query) =>
-        query.state.data?.refunds.some((refund) => refund.status === 'processing') ? 3000 : false,
+        query.state.data?.refunds.some((refund) => refund.status === 'processing')
+          ? QUEUE_PROCESSING_REFETCH_MS
+          : false,
     }),
 };

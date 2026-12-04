@@ -47,6 +47,7 @@ src/modules/<name>/
 - `index.ts` exports the module, plus the services and types other modules (or a test) actually use. It never exports the repository.
 - A module that needs another module's data calls that module's service and stores IDs, never joins its tables in its own repository.
 - Only `roots/worker.module.ts` loads `jobs/` submodules (each module's `index.ts` re-exports its jobs module for it), so the API never registers a processor.
+- A handler's `setup()` (the repeat schedule of a sweeper or the relay) runs after the worker starts and again every 15 s (`WorkerRunner`, token `QUEUE_SCHEDULE_REFRESH_MS`), so a schedule lost to a Redis flush comes back without a restart; keep it idempotent (fixed scheduler ID).
 - Job handlers are idempotent: delivery is at least once. A queue consumer is a provider with `@QueueProcessor('<queue>')` (queue module); it starts only when its queue is in `WORKER_QUEUES`. Queue names live in `@fena-test-task/shared`. BullMQ job IDs cannot contain `:`.
 - Database: tables live in `<name>.schema.ts` of the module that owns them; run `pnpm db:generate`, commit the SQL, apply with `pnpm db:migrate`. Never migrate on app startup. A module reads another module's data only through its service.
 - Transactions: wrap a use case in `TransactionRunner.run(fn)`; repositories use `DatabaseService.db`. Write the audit row (`AuditService.record`) and any outbox row (`OutboxService.enqueue`) inside it. Audit rows are append only (trigger).

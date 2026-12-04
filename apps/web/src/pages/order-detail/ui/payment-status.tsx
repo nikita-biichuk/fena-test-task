@@ -70,7 +70,7 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
     return (
       <div className="flex flex-col gap-4">
         <StatusLine icon={Undo2Icon} title="This order was refunded" role="status">
-          The full amount was returned and the items went back into stock.
+          The full amount was returned to you.
         </StatusLine>
         <RefundPanel order={order} />
       </div>

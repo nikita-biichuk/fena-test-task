@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2Icon, TriangleAlertIcon, Undo2Icon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { formatMoney } from '@fena-test-task/shared';
-import type { Order } from '@/entities/order';
+import { orderKeys, type Order } from '@/entities/order';
 import { RefundStatusBadge, refundQueries, type CustomerRefund } from '@/entities/refund';
 import { useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
@@ -39,7 +39,7 @@ function refundNote(refund: CustomerRefund): string {
     case 'processing':
       return 'We are sending the money back. This page updates by itself.';
     case 'refunded':
-      return 'The full amount was refunded and the items were put back into stock. A confirmation was emailed to you.';
+      return 'The full amount was refunded. A confirmation was emailed to you.';
     case 'rejected':
       return 'Your request was not approved.';
   }
@@ -68,6 +68,16 @@ export function RefundPanel({ order }: RefundPanelProps) {
   const refund = useQuery({ ...refundQueries.forOrder(order.id), enabled: isCustomer });
   const request = useRequestRefund(order.id);
   const [confirming, setConfirming] = useState(false);
+  const queryClient = useQueryClient();
+  const refundStatus = refund.data?.refund?.status;
+
+  // The refund finished while the order still reads "paid": read the order again, so the payment
+  // card and the refund badge agree without a reload.
+  useEffect(() => {
+    if (refundStatus === 'refunded' && order.status !== 'refunded') {
+      void queryClient.invalidateQueries({ queryKey: orderKeys.detail(order.id) });
+    }
+  }, [refundStatus, order.status, order.id, queryClient]);
 
   if (sessionStatus === 'loading') return null;
   if (!isCustomer) {

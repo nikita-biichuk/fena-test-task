@@ -132,6 +132,13 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       `select type, to_email from email_outbox where target_type = 'order' and target_id = $1 and type like 'refund_%' order by created_at`,
       [orderId],
     );
+  /** The refund email (not the payment confirmation, which may arrive first or last). */
+  const refundMessage = (address: string) =>
+    waitFor(
+      async () =>
+        (await mailpit.messagesTo(address)).find((message) => message.Subject.includes('refund')),
+      { what: `a refund email to ${address}` },
+    );
   const statusOf = async (refundId: string) => (await refundRow(refundId)).status as string;
   const waitForStatus = (refundId: string, status: string) =>
     waitFor(async () => ((await statusOf(refundId)) === status ? true : undefined), {
@@ -592,9 +599,9 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
 
       const rows = await refundEmails(scenario.id);
       expect(rows.map((row) => row.type)).toEqual(['refund_rejected']);
-      const [message] = await mailpit.waitForMessages(scenario.customer.email, 1);
-      expect(message?.Subject).toContain(orderReference(scenario.id));
-      const body = await mailpit.message(message!.ID);
+      const message = await refundMessage(scenario.customer.email);
+      expect(message.Subject).toContain(orderReference(scenario.id));
+      const body = await mailpit.message(message.ID);
       expect(body.Text).toContain('The item was worn out.');
 
       // The customer sees the reason, and the rejected refund no longer blocks a new request.
@@ -659,6 +666,33 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       expect((await refundRow(refund.id)).attempts).toBe(1);
       await adminAction(refund.id, 'simulate', { outcome: 'failure' }).expect(409);
     });
+
+    it('lets exactly one of an approve and a reject at the same time win, with one decision audit row and a matching email', async () => {
+      for (let round = 0; round < 3; round += 1) {
+        const scenario = await paidOrder();
+        const refund = await requested(scenario);
+        const [approve, reject] = await Promise.all([
+          adminAction(refund.id, 'approve'),
+          adminAction(refund.id, 'reject', { reason: 'Not eligible.' }),
+        ]);
+        expect([approve.status, reject.status].sort()).toEqual([200, 409]);
+        const loser = approve.status === 409 ? approve : reject;
+        expect(problem(loser).code).toBe('REFUND_INVALID_TRANSITION');
+
+        const approvedWon = approve.status === 200;
+        expect(await statusOf(refund.id)).toBe(approvedWon ? 'approved' : 'rejected');
+        const decisions = (await audits(scenario.id)).filter(
+          (row) => row.action === 'refund.approved' || row.action === 'refund.rejected',
+        );
+        expect(decisions.map((row) => row.action)).toEqual([
+          approvedWon ? 'refund.approved' : 'refund.rejected',
+        ]);
+        expect((await refundEmails(scenario.id)).map((row) => row.type)).toEqual(
+          approvedWon ? [] : ['refund_rejected'],
+        );
+        expect((await orderRow(scenario.id)).payment_status).toBe('paid');
+      }
+    });
   });
 
   describe('simulating the outcome and the worker (AC-4, AC-6)', () => {
@@ -697,9 +731,8 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
 
       const rows = await refundEmails(scenario.id);
       expect(rows.map((row) => row.type)).toEqual(['refund_completed']);
-      const messages = await mailpit.waitForMessages(scenario.customer.email, 1);
-      const refunded = messages.find((message) => message.Subject.includes('refund'));
-      const text = (await mailpit.message(refunded!.ID)).Text;
+      const refunded = await refundMessage(scenario.customer.email);
+      const text = (await mailpit.message(refunded.ID)).Text;
       expect(text).toContain(`${formatMinorAmount(scenario.placed.order.totalMinor)} GBP`);
       expect(text).toContain(orderReference(scenario.id));
     });
@@ -1063,6 +1096,26 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       await shop.query(`update orders set paid_at = null where id = $1`, [scenario.id]);
       await shop.query(backfill!);
       expect((await orderRow(scenario.id)).paid_at).toEqual(attempt.created_at);
+      await shop.query(
+        `alter table orders add constraint orders_paid_at_check check ((payment_status in ('paid', 'refunded')) = (paid_at is not null))`,
+      );
+    });
+
+    it('falls back to the last update of a paid order with no succeeded payment attempt', async () => {
+      const scenario = await paidOrder();
+      const migration = readFileSync(resolve(__dirname, '../../drizzle/0006_refunds.sql'), 'utf8');
+      const backfill = migration
+        .split('--> statement-breakpoint')
+        .map((statement) => statement.trim())
+        .find((statement) => statement.includes('UPDATE "orders" SET "paid_at"'));
+      expect(backfill).toBeDefined();
+
+      await shop.query('alter table orders drop constraint orders_paid_at_check');
+      await shop.query('delete from payment_attempts where order_id = $1', [scenario.id]);
+      await shop.query(`update orders set paid_at = null where id = $1`, [scenario.id]);
+      await shop.query(backfill!);
+      const row = await orderRow(scenario.id);
+      expect(row.paid_at).toEqual(row.updated_at);
       await shop.query(
         `alter table orders add constraint orders_paid_at_check check ((payment_status in ('paid', 'refunded')) = (paid_at is not null))`,
       );

@@ -23,7 +23,7 @@ Why: refunds would then depend on the payments module, and the order row is the 
 By: develop
 
 ### D-5 State machine and its guards
-Chosen: `refunds/domain/refund-state.ts` holds the transitions (requested to approved or rejected, approved to processing, processing to refunded or refund_failed, refund_failed to processing; rejected and refunded are final) and `allowedSources(to)`. Every change is one `UPDATE ... WHERE id = ? AND status IN (allowedSources(to)) RETURNING`, so a stale or repeated action changes nothing and the service answers 404 (no such refund) or 409 `REFUND_INVALID_TRANSITION`. Error codes for a request: `REFUND_ORDER_NOT_PAID`, `REFUND_ALREADY_EXISTS`, `REFUND_WINDOW_CLOSED`, checked in that order of importance (an existing refund is reported before a closed window, and an order that is already `refunded` answers "already exists").
+Chosen: `refunds/domain/refund-state.ts` holds the transitions (requested to approved or rejected, approved to processing, processing to refunded or refund_failed, refund_failed to processing; rejected and refunded are final) and `allowedSources(to)`. Every change is one `UPDATE ... WHERE id = ? AND status IN (allowedSources(to)) RETURNING`, so a stale or repeated action changes nothing and the service answers 404 (no such refund) or 409 `REFUND_INVALID_TRANSITION`. Error codes for a request: `REFUND_ORDER_NOT_PAID`, `REFUND_ALREADY_EXISTS`, `REFUND_WINDOW_CLOSED`, checked in this order: an existing refund (an order that is already `refunded` answers "already exists"), then not paid, then a closed window.
 Alternative: check the status in the service and then update.
 Why: two admins clicking at once, or a double click, must not both win; the database decides.
 By: develop
@@ -35,7 +35,7 @@ Why: the lock order of spec 5 (order row, then products, redemption, customer) k
 By: develop
 
 ### D-7 The job, its ID and the sweeper
-Chosen: the click commits the move to `processing` first, then `RefundJobScheduler` adds the job (raced against a 2 s timeout, a failure is only logged). The job carries only the refund ID: the processor reads the outcome from the row. The job ID is `refund-<refundId>-<attempts>` (no colon), so a retry is a new job and adding the same attempt twice is a no-op while it waits; jobs are removed on success and on failure so an old ID cannot make the sweeper's re-add a no-op. The `refund-sweeper` queue runs every 30 s and puts refunds that have been `processing` for more than 60 s (database clock, `processing_started_at`) back on the `refunds` queue; it does not process them inline. 5 attempts with exponential backoff on the job itself.
+Chosen: the click commits the move to `processing` first, then `RefundJobScheduler` adds the job (raced against a 2 s timeout, a failure is only logged). The job carries only the refund ID: the processor reads the outcome from the row. The job ID is `refund-<refundId>-<attempts>` (no colon), so a retry is a new job and adding the same attempt twice is a no-op while it waits; jobs are removed on success and on failure so an old ID cannot make the sweeper's re-add a no-op. The `refund-sweeper` queue runs every 30 s and puts refunds that have been `processing` for more than 60 s (database clock, `processing_started_at`) back on the `refunds` queue; it does not process them inline. 5 attempts with exponential backoff on the job itself. The `refund-sweeper` schedule lives in Redis, so it is re-registered with the other two sweepers by D-18.
 Alternative: process stuck refunds inside the sweeper.
 Why: `docs/initial-decisions.md` says the sweeper re-queues; one code path (the job) finishes a refund; tests drive the sweeper with a custom age.
 By: develop
@@ -47,7 +47,7 @@ Why: the spec says a failed attempt stays internal until an admin retries.
 By: develop
 
 ### D-9 The request endpoint and its idempotency
-Chosen: `POST /api/orders/:id/refund` for a customer session only (a guest with the private link gets 401, an admin 403, another customer's order 404), body `{}` (a strict empty object: an amount cannot be sent), answer 201 `{ refund }`. It needs an `Idempotency-Key` with the same service and rules as pay: endpoint `orders.refund` scoped to the order, 24 hours, 409 `REQUEST_IN_PROGRESS` while running, a repeat returns the stored answer with `Idempotent-Replayed: true`, refusals (409) are not stored and free the key. `refundWindowDays` is read just before the claim, so the window is the current setting at the moment of the request. The order row is locked inside the transaction, so two parallel requests with different keys give one 201 and one 409. A refund can be requested again after a rejection. Not rate limited (pay was, because of its provider call).
+Chosen: `POST /api/orders/:id/refund` for a customer session only (a guest with the private link gets 401, an admin 403, another customer's order 404), body `{}` (a strict empty object: an amount cannot be sent), answer 201 `{ refund }`. It needs an `Idempotency-Key` with the same service and rules as pay: endpoint `orders.refund` scoped to the order, 24 hours, 409 `REQUEST_IN_PROGRESS` while running, a repeat returns the stored answer with `Idempotent-Replayed: true`, refusals (409) are not stored and free the key. `refundWindowDays` is read just before the claim, so the window is the current setting at the moment of the request. The order row is locked inside the transaction, so two parallel requests with different keys give one 201 and one 409. `refundWindowDays` comes through the 5 s settings cache, so with several api instances "the current value" can be up to 5 s stale (the project's settings convention). A refund can be requested again after a rejection. Not rate limited (pay was, because of its provider call).
 Alternative: also allow the private link holder, or add a rate limit.
 Why: the spec says a logged in customer; the order lock and the unique index already stop repeats from doing harm.
 By: develop
@@ -89,7 +89,7 @@ Why: a refunded order was paid, and no new code is needed for the client to stop
 By: develop
 
 ### D-16 Order timeline entries
-Chosen: four new timeline kinds (`refund_requested`, `refund_approved`, `refund_rejected`, `refunded`) built by the same whitelist from `refund.requested`, `refund.approved`, `refund.rejected` and `order.refunded`. No reason, outcome or failed attempt reaches the timeline (tested). The page keeps polling the timeline until it ends in `refunded` (like `expired` and the confirmation).
+Chosen: four new timeline kinds (`refund_requested`, `refund_approved`, `refund_rejected`, `refunded`) built by the same whitelist from `refund.requested`, `refund.approved`, `refund.rejected` and `order.refunded`. No reason, outcome or failed attempt reaches the timeline (tested). The page keeps polling the timeline until it ends in `refunded`, `refund_rejected` (a new request restarts it, the request mutation invalidates the timeline), `expired` or the confirmation. The order page reads the order again when its refund query turns `refunded`, so the payment card never stays on "Paid" next to a "Refunded" badge.
 Alternative: leave the timeline alone.
 Why: the order page is where the customer looks, and the strict schema keeps it safe by construction.
 By: develop
@@ -98,4 +98,10 @@ By: develop
 Chosen: the existing journey is unchanged and still passes; I did not add a refund journey, because logging in as the customer needs the magic link from Mailpit and would add a slow second journey. The refund flow is covered by integration tests (real Postgres, Redis, Mailpit and the worker) and by web component tests; I also drove the pages in a real browser by hand with seeded sessions to look at them.
 Alternative: a second Playwright test.
 Why: the spec makes extending the journey optional.
+By: develop
+
+### D-18 Repeat schedules are registered again on a timer
+Chosen: `WorkerRunner` keeps the `setup()` of every consumer it started (the refund and expiry sweepers and the outbox relay) and runs them all again every 15 s (`QUEUE_SCHEDULE_REFRESH_MS`, a DI token a test overrides to 1 s) and not only once at start. `upsertJobScheduler` with a fixed scheduler ID is idempotent: a live schedule keeps its next run, a schedule Redis lost (a `FLUSHALL`, a restore without AOF) comes back within one interval, with no worker restart. One mechanism for all three sweepers; the setup log lines moved to debug so the timer is quiet. An integration test (`queue-schedules.int.test.ts`) flushes Redis under a running worker and proves all three schedules return and a refund stuck in `processing` ends `refunded`.
+Alternative: re-register on the Redis `ready` event (a flush keeps the connection, so it never fires), or narrow the JSDoc and log the gap as a known limitation.
+Why: the review's Redis flush finding; a timer covers a flush, a failover and a restore alike, and costs three cheap commands every 15 s.
 By: develop

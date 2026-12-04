@@ -45,7 +45,12 @@ export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps)
   return (
     <Dialog open={open} onOpenChange={change}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`Reject the refund for ${label}`}
+        >
           Reject
         </Button>
       </DialogTrigger>

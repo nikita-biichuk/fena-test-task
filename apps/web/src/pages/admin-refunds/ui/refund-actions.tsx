@@ -1,6 +1,6 @@
 import { CheckCircle2Icon, CircleXIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { orderReference } from '@/entities/order';
-import { REFUND_FAILURE_LABELS, type AdminRefund } from '@/entities/refund';
+import type { AdminRefund } from '@/entities/refund';
 import { Button } from '@/shared/ui/button';
 import { useApproveRefund } from '../api/approve-refund-mutation';
 import { useSimulateRefund } from '../api/simulate-refund-mutation';
@@ -24,6 +24,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
           <Button
             type="button"
             size="sm"
+            aria-label={`Approve the refund for order ${orderReference(refund.orderId)}`}
             disabled={approve.isPending}
             onClick={() => approve.mutate()}
           >
@@ -73,10 +74,9 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
         </div>
       ) : null}
 
-      {refund.status === 'refund_failed' && refund.failureReason ? (
+      {refund.status === 'refund_failed' ? (
         <p className="text-xs text-muted-foreground">
-          Last attempt failed: {REFUND_FAILURE_LABELS[refund.failureReason]}. The customer is not
-          told. Retry with the buttons above.
+          The last attempt failed, and the customer is not told. Retry with the buttons above.
         </p>
       ) : null}
 

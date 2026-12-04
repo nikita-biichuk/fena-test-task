@@ -30,8 +30,8 @@ export function isWithinRefundWindow(paidAt: Date, now: Date, windowDays: number
 
 /**
  * Why a refund cannot be requested, or `null` when it can. Checked in this order: the order must
- * be paid (an order that is already `refunded` has its refund, so it answers "already exists"),
- * it must not have an open or completed refund, and the payment must be inside the window.
+ * not have an open or completed refund (an order that is already `refunded` has its refund, so it
+ * answers "already exists"), it must be paid, and the payment must be inside the window.
  */
 export function refundRequestRefusal(facts: RefundRequestFacts): RefundRefusal | null {
   if (facts.hasActiveRefund || facts.orderStatus === 'refunded') return 'REFUND_ALREADY_EXISTS';

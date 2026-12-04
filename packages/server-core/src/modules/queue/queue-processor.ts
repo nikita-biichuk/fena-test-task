@@ -17,7 +17,10 @@ export interface QueueJobHandler {
    * on the job, which a handler needs to move its own job back to delayed.
    */
   process(job: Job, token?: string): Promise<unknown>;
-  /** Runs once after this worker starts consuming the queue, e.g. to register a repeatable job. */
+  /**
+   * Runs after this worker starts consuming the queue and then on the worker's refresh timer, to
+   * register a repeatable job. Must be idempotent: Redis may have lost the schedule meanwhile.
+   */
   setup?(): Promise<void>;
 }
 

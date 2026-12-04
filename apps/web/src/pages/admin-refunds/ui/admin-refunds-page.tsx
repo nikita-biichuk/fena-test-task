@@ -102,7 +102,7 @@ export function AdminRefundsPage() {
         </Alert>
       ) : null}
 
-      {data && data.refunds.length === 0 ? (
+      {data && data.total === 0 ? (
         <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">
           <Undo2Icon className="size-8 text-muted-foreground" aria-hidden="true" />
           <p className="text-lg font-medium">
@@ -116,9 +116,15 @@ export function AdminRefundsPage() {
         </div>
       ) : null}
 
-      {data && data.refunds.length > 0 ? (
+      {data && data.total > 0 ? (
         <>
-          <RefundsTable refunds={data.refunds} />
+          {data.refunds.length > 0 ? (
+            <RefundsTable refunds={data.refunds} />
+          ) : (
+            <p className="rounded-xl bg-muted p-6 text-muted-foreground">
+              There are no refunds on this page. Use Previous to go back to the last page.
+            </p>
+          )}
           <nav
             aria-label="Pages of refunds"
             className="flex flex-wrap items-center justify-between gap-3"
@@ -132,7 +138,7 @@ export function AdminRefundsPage() {
                 variant="outline"
                 size="sm"
                 disabled={page <= 1}
-                onClick={() => go(page - 1)}
+                onClick={() => go(Math.min(page - 1, pages))}
               >
                 <ChevronLeftIcon aria-hidden="true" />
                 Previous
