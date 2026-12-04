@@ -28,6 +28,16 @@ export class CustomersService {
     return row ? toCustomer(row) : null;
   }
 
+  /** Counts one more paid order for the customer. Call it in the transaction that marks the order paid. */
+  recordCompletedOrder(id: string): Promise<void> {
+    return this.repository.incrementCounter(id, 'completedOrdersCount');
+  }
+
+  /** Counts one more abandoned (expired) order. Call it in the transaction that expires the order. */
+  recordAbandonedOrder(id: string): Promise<void> {
+    return this.repository.incrementCounter(id, 'abandonedOrdersCount');
+  }
+
   /** Creates the customer, or updates name, country and currency of the one with this email. */
   async upsertByEmail(input: CustomerInput): Promise<Customer> {
     const row = await this.repository.upsertByEmail({

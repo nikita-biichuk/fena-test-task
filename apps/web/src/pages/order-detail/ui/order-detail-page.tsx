@@ -17,7 +17,8 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { orderTokenFromHash } from '../lib/order-token';
-import { OrderTimer } from './order-timer';
+import { ActivityCard } from './activity-card';
+import { PaymentStatus } from './payment-status';
 import { PrivateLinkCard } from './private-link-card';
 
 /**
@@ -127,9 +128,10 @@ export function OrderDetailPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <OrderTimer order={data} receivedAt={order.dataUpdatedAt} />
+                  <PaymentStatus order={data} receivedAt={order.dataUpdatedAt} token={token} />
                 </CardContent>
               </Card>
+              <ActivityCard orderId={orderId} token={token} enabled={order.isSuccess} />
               {token ? (
                 <Card>
                   <CardContent>

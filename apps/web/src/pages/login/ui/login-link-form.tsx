@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Loader2Icon, MailCheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { LOGIN_LINK_TTL_MINUTES } from '@fena-test-task/shared';
 import type { AuthKind } from '@/entities/session';
+import { requestErrorMessage, useRequestLoginLink } from '@/features/request-login-link';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
-import { useRequestLoginLink } from '../api/request-login-link-mutation';
 import { emailFormSchema } from '../model/email-form';
-import { requestErrorMessage } from '../model/error-message';
 
 interface LoginLinkFormProps {
   kind: AuthKind;

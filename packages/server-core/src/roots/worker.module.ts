@@ -4,6 +4,7 @@ import { ConfigModule } from '../modules/config';
 import { DatabaseModule } from '../modules/database';
 import { LoggingModule } from '../modules/logging';
 import { NotificationsJobsModule, NotificationsModule } from '../modules/notifications';
+import { OrdersJobsModule } from '../modules/orders';
 import { QueueModule } from '../modules/queue';
 import { SettingsModule } from '../modules/settings';
 
@@ -18,6 +19,7 @@ import { SettingsModule } from '../modules/settings';
     SettingsModule,
     NotificationsModule,
     NotificationsJobsModule,
+    OrdersJobsModule,
   ],
 })
 export class WorkerModule {}

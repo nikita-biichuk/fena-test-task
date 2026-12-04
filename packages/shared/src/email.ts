@@ -63,7 +63,7 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
     ],
     defaultSubject: 'Your Fena order {{orderId}} is confirmed',
     defaultBodyMarkdown:
-      'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\nTotal paid: **{{total}} {{currency}}**\n',
+      'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}} {{currency}}\n- Discount: {{discount}} {{currency}}\n- VAT: {{vat}} {{currency}}\n\nTotal paid: **{{total}} {{currency}}**\n',
   },
   refund_completed: {
     description: 'Sent when a refund has been completed.',

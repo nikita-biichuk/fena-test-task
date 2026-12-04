@@ -55,6 +55,10 @@ export const AUDIT_ACTION_CATEGORY = {
   'auth.login_failed': 'auth',
   'auth.logout': 'auth',
   'order.created': 'order',
+  'order.paid': 'order',
+  'order.expired': 'order',
+  'payment.attempt_succeeded': 'payment',
+  'payment.attempt_failed': 'payment',
   'customer.lookup_failed': 'customer',
   'system.setting_updated': 'system',
   'notification.email_sent': 'notification',
@@ -81,6 +85,13 @@ export const auditMetadataSchema = z.looseObject({
   attempt: z.number().int().optional(),
   amountMinor: z.number().int().optional(),
   error: z.string().max(500).optional(),
+  /** Why a payment attempt failed (a code from `PAYMENT_FAILURE_REASONS`). */
+  reason: z.string().optional(),
+  /** What triggered a system step, such as `job` or `sweeper` for an expiry. */
+  trigger: z.string().optional(),
+  /** The type of the email an email audit row is about. */
+  emailType: z.string().optional(),
+  currency: z.string().optional(),
 });
 
 /** Type of audit metadata. */

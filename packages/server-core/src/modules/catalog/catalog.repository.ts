@@ -54,6 +54,14 @@ export class CatalogRepository {
     return rows.length > 0;
   }
 
+  /** Puts `quantity` units back into stock, the exact reverse of `reserveStock`. */
+  async releaseStock(id: string, quantity: number): Promise<void> {
+    await this.database.db
+      .update(products)
+      .set({ inStock: sql`${products.inStock} + ${quantity}`, updatedAt: sql`now()` })
+      .where(eq(products.id, id));
+  }
+
   async upsertByName(values: typeof products.$inferInsert): Promise<ProductRow> {
     const [row] = await this.database.db
       .insert(products)

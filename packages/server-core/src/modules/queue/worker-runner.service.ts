@@ -69,7 +69,8 @@ export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private async start(meta: ProcessorMetadata, handler: QueueJobHandler): Promise<void> {
     const worker = new Worker(
       meta.queue,
-      (job: Job) => RequestContext.run(requestIdOf(job), () => handler.process(job)),
+      (job: Job, token?: string) =>
+        RequestContext.run(requestIdOf(job), () => handler.process(job, token)),
       {
         connection: redisConnectionOptions(this.config.redisUrl),
         concurrency: meta.options.concurrency ?? 1,

@@ -29,6 +29,20 @@
       "when": 1796406897565,
       "tag": "0003_catalog_and_ordering",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796410473501,
+      "tag": "0004_payments_and_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796412529541,
+      "tag": "0005_upgrade_confirmation_template",
+      "breakpoints": true
     }
   ]
 }

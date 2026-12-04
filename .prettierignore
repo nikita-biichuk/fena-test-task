@@ -12,3 +12,6 @@ docs
 .agents
 .claude
 skills-lock.json
+# Playwright output
+test-results
+playwright-report

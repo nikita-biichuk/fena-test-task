@@ -1,4 +1,4 @@
-import type { OrderErrorCode, Quote } from '@fena-test-task/shared';
+import type { OrderErrorCode, PaymentErrorCode, Quote } from '@fena-test-task/shared';
 import { ConflictError, NotFoundError, UnprocessableError } from '../errors';
 
 /** 404 `CUSTOMER_NOT_FOUND`: nobody registered this email, so no order can be placed for it. */
@@ -46,6 +46,31 @@ export class QuoteChangedError extends ConflictError {
     super('The prices or the cart changed since you last checked. Review the new total.', {
       code: 'QUOTE_CHANGED' satisfies OrderErrorCode,
       extensions: { quote },
+    });
+  }
+}
+
+/** 409 `ORDER_ALREADY_PAID`: the order is paid, so it cannot be paid again. */
+export class OrderAlreadyPaidError extends ConflictError {
+  constructor() {
+    super('This order is already paid.', { code: 'ORDER_ALREADY_PAID' satisfies PaymentErrorCode });
+  }
+}
+
+/** 409 `ORDER_EXPIRED`: the order expired, so it can no longer be paid. */
+export class OrderExpiredError extends ConflictError {
+  constructor() {
+    super('This order expired and can no longer be paid. You can reorder the items.', {
+      code: 'ORDER_EXPIRED' satisfies PaymentErrorCode,
+    });
+  }
+}
+
+/** 409 `ORDER_NOT_EXPIRED`: only an expired order can be reordered. */
+export class OrderNotExpiredError extends ConflictError {
+  constructor() {
+    super('Only an expired order can be reordered.', {
+      code: 'ORDER_NOT_EXPIRED' satisfies OrderErrorCode,
     });
   }
 }

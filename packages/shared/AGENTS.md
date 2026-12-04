@@ -2,7 +2,7 @@
 
 ## Overview
 
-Code that the backend and the web app both use: zod 4 schemas and their inferred types: problem details and error codes, audit categories and typed actions, settings with their bounds, email types with their variables and default templates, queue names, customers and products, and the auth contracts (login link request, session user, `isSafeRedirectPath`), the catalog list, quote and order contracts (`catalog.ts`, `order.ts`: payment status enum, error codes, fingerprint carrying quote, private token header), and the money helpers (`money.ts`: integer `mulDivHalfUp`, `vatOf`, `addVat`, `priceIn`, `formatMoney`). The web app only formats money; it never computes prices. One entry point, `src/index.ts`, consumed as TypeScript source.
+Code that the backend and the web app both use: zod 4 schemas and their inferred types: problem details and error codes, audit categories and typed actions, settings with their bounds, email types with their variables and default templates, queue names, customers and products, and the auth contracts (login link request, session user, `isSafeRedirectPath`), the catalog list, quote and order contracts (`catalog.ts`, `order.ts`: payment status enum, error codes, fingerprint carrying quote, private token header), the payment, timeline and reorder contracts (`payment.ts`: attempt outcomes and failure reasons, the idempotency header, pay request and answer, My payments, the strict timeline entry, the reorder plan), and the money helpers (`money.ts`: integer `mulDivHalfUp`, `vatOf`, `addVat`, `priceIn`, `formatMoney`). The web app only formats money; it never computes prices. One entry point, `src/index.ts`, consumed as TypeScript source.
 
 ## Commands
 
@@ -25,5 +25,6 @@ pnpm --filter @fena-test-task/shared typecheck
 - `ai-tasks/_root/0002-infrastructure/spec.md`
 - `ai-tasks/_root/0003-auth/spec.md`
 - `ai-tasks/_root/0004-catalog-and-ordering/spec.md`
+- `ai-tasks/_root/0005-payments-and-lifecycle/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

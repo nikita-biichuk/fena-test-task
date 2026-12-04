@@ -27,7 +27,12 @@ describe('loadConfig', () => {
       from: 'Fena <no-reply@fena.local>',
     });
     expect(config.webOrigins).toEqual(['http://localhost:5173']);
-    expect(config.workerQueues).toEqual(['email', 'outbox-relay']);
+    expect(config.workerQueues).toEqual([
+      'email',
+      'outbox-relay',
+      'order-expiry',
+      'expiry-sweeper',
+    ]);
     expect(config.isProduction).toBe(false);
   });
 
@@ -65,6 +70,8 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...VALID, WORKER_QUEUES: 'all' }).workerQueues).toEqual([
       'email',
       'outbox-relay',
+      'order-expiry',
+      'expiry-sweeper',
     ]);
     expect(problemsOf({ ...VALID, WORKER_QUEUES: 'email,nope' })[0]).toMatch(
       /^WORKER_QUEUES unknown queue nope/,

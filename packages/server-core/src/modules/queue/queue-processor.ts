@@ -12,8 +12,11 @@ export interface QueueProcessorOptions {
 
 /** What a class marked with `@QueueProcessor` implements. */
 export interface QueueJobHandler {
-  /** Handles one job. Must be idempotent: delivery is at least once. */
-  process(job: Job): Promise<unknown>;
+  /**
+   * Handles one job. Must be idempotent: delivery is at least once. `token` is the worker's lock
+   * on the job, which a handler needs to move its own job back to delayed.
+   */
+  process(job: Job, token?: string): Promise<unknown>;
   /** Runs once after this worker starts consuming the queue, e.g. to register a repeatable job. */
   setup?(): Promise<void>;
 }

@@ -38,7 +38,12 @@ describe('worker queue selection (WORKER_QUEUES)', () => {
 
   it('consumes every queue with all', async () => {
     const worker = await startWorker('all');
-    expect(worker.get(WorkerRunner).activeQueues.sort()).toEqual(['email', 'outbox-relay']);
+    expect(worker.get(WorkerRunner).activeQueues.sort()).toEqual([
+      'email',
+      'expiry-sweeper',
+      'order-expiry',
+      'outbox-relay',
+    ]);
   });
 
   it('does not run the relay when only the email queue is enabled, and does when all are', async () => {

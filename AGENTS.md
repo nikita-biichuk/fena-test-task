@@ -26,12 +26,14 @@ pnpm email:test [address]    # queue a test email; shows up in Mailpit when the 
 pnpm dev                     # api :3000 (/api), worker, web :5173 (proxies /api)
 pnpm build
 pnpm test                    # every Vitest project; integration tests start containers, Docker must be running
+pnpm e2e                     # the Playwright journey, headless; starts compose, its own database, api, worker and web
+pnpm e2e:headed              # the same in a visible browser with slowMo 400 ms (browser: playwright install chromium, once)
 pnpm lint                    # ESLint + Steiger
 pnpm typecheck
 pnpm format                  # pnpm format:check in CI
 ```
 
-Every change passes `format:check`, `lint`, `typecheck`, `test` and `build` (CI runs all five).
+Every change passes `format:check`, `lint`, `typecheck`, `test` and `build` (CI runs all five), and `pnpm e2e` when it touches a user flow (CI runs it as a separate `e2e` job).
 
 ## Specs
 
@@ -50,9 +52,10 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - UI meets WCAG AA: labelled controls, visible focus, full keyboard use, AA contrast.
 - No `any`. `verbatimModuleSyntax` stays off: type only imports of injected classes break Nest DI.
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
-- Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else (lint enforced), except `src/testing` and `*.test.ts`, which set it on purpose.
+- Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else in backend code (lint enforced), except `src/testing` and `*.test.ts`, which set it on purpose.
 - One transaction spans modules through `TransactionRunner.run`; repositories query through `DatabaseService.db`, which is the open transaction. Audit rows and outbox rows are written inside it. Business code never talks to SMTP: it calls `OutboxService.enqueue`.
 - Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena_session` cookie; never store a session ID unhashed; a login token is stored only as a hash, except the raw link on its unsent or failed `email_outbox` row, which is scrubbed once sent (D-11).
+- Payment status changes only through guarded updates on `pending`: pay locks the order row for the whole call, expiry waits for it, so exactly one wins; pay refuses an order past its deadline (database clock) and expires it itself. Pay needs an `Idempotency-Key` (claimed first, stored in Postgres for 24 hours per endpoint and order). Details in `packages/server-core/AGENTS.md`.
 - Money is integer minor units and only the server prices an order: discount before VAT, each line rounded half up, snapshots on the order, products locked in ascending ID order (`packages/server-core/AGENTS.md`).
 - Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` module.
 
@@ -78,5 +81,6 @@ Area skills are listed in each workspace's `AGENTS.md`. MCP servers: GitHub (rec
 - [packages/server-core/AGENTS.md](packages/server-core/AGENTS.md): every backend module, module layout
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): contracts and helpers for both sides
 - [tools/lint-tests/AGENTS.md](tools/lint-tests/AGENTS.md): proofs that the import and FSD rules fire
+- [tools/e2e/AGENTS.md](tools/e2e/AGENTS.md): the Playwright journey and the stack it starts
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

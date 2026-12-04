@@ -10,6 +10,8 @@ export interface Cart {
   add: (productId: string, max: number) => void;
   setQuantity: (productId: string, quantity: number, max: number) => void;
   remove: (productId: string) => void;
+  /** Replaces the whole cart, such as a reorder that refills it. */
+  replace: (lines: readonly CartLine[]) => void;
   clear: () => void;
 }
 
@@ -23,6 +25,7 @@ export function useCart(): Cart {
     setQuantity: (productId, quantity, max) =>
       cartStore.set(setLineQuantity(cartStore.get(), productId, quantity, max)),
     remove: (productId) => cartStore.set(removeLine(cartStore.get(), productId)),
+    replace: (next) => cartStore.set([...next]),
     clear: () => cartStore.set([]),
   };
 }

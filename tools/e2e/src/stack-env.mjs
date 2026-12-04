@@ -1,0 +1,54 @@
+// The environment of the Playwright stack: the repo's `.env` (or `.env.example` when there is none),
+// pointed at a database, a Redis database and ports of its own, so an end to end run never touches
+// the data or the servers of `pnpm dev`.
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** The repository root. */
+export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+
+/** Where the stack listens. Different from `pnpm dev` (3000 and 5173) so both can run together. */
+export const ports = { api: 3100, web: 5273 };
+
+/** Name of the Postgres database the end to end run owns. */
+export const e2eDatabase = 'fena_e2e';
+
+/** Number of the Redis database the end to end run owns. */
+export const e2eRedisDatabase = 14;
+
+function parseEnvFile(text) {
+  const values = {};
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (!match) continue;
+    const [, key, raw] = match;
+    values[key] = raw.replace(/^(['"])(.*)\1$/, '$2');
+  }
+  return values;
+}
+
+/** Environment variables for every process of the stack (and for the database scripts). */
+export function stackEnv() {
+  const file = ['.env', '.env.example'].map((name) => join(repoRoot, name)).find(existsSync);
+  const base = file ? parseEnvFile(readFileSync(file, 'utf8')) : {};
+
+  const database = new URL(base.DATABASE_URL ?? 'postgres://fena:fena@localhost:5432/fena');
+  database.pathname = `/${e2eDatabase}`;
+  const redis = new URL(base.REDIS_URL ?? 'redis://localhost:6379');
+  redis.pathname = `/${e2eRedisDatabase}`;
+
+  return {
+    ...process.env,
+    ...base,
+    NODE_ENV: 'development',
+    PORT: String(ports.api),
+    DATABASE_URL: database.toString(),
+    REDIS_URL: redis.toString(),
+    WEB_ORIGIN: `http://localhost:${ports.web}`,
+    WORKER_QUEUES: 'all',
+    LOG_LEVEL: 'warn',
+    AUTH_LOG_MAGIC_LINKS: 'false',
+    API_PROXY_TARGET: `http://localhost:${ports.api}`,
+  };
+}

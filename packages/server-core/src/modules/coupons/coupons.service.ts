@@ -76,4 +76,14 @@ export class CouponsService {
   async reserve(input: { couponId: string; customerId: string; orderId: string }): Promise<void> {
     await this.repository.insertReserved(input);
   }
+
+  /** Marks the order's reserved redemption as used, because the order was paid. Safe to repeat. */
+  consumeForOrder(orderId: string): Promise<boolean> {
+    return this.repository.settleReserved(orderId, 'consumed');
+  }
+
+  /** Gives the order's reserved redemption back, because the order expired. Safe to repeat. */
+  releaseForOrder(orderId: string): Promise<boolean> {
+    return this.repository.settleReserved(orderId, 'released');
+  }
 }

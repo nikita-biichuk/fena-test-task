@@ -6,6 +6,7 @@ import { CartPage } from '@/pages/cart';
 import { CheckoutPage } from '@/pages/checkout';
 import { LoginPage, LoginVerifyPage } from '@/pages/login';
 import { MyOrdersPage } from '@/pages/my-orders';
+import { MyPaymentsPage } from '@/pages/my-payments';
 import { NotFoundPage } from '@/pages/not-found';
 import { OrderDetailPage } from '@/pages/order-detail';
 import { ProductsPage } from '@/pages/products';
@@ -35,6 +36,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
             { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
             { path: 'info', element: <AccountInfoPage /> },
             { path: 'orders', element: <MyOrdersPage /> },
+            { path: 'payments', element: <MyPaymentsPage /> },
             { path: '*', element: <NotFoundPage /> },
           ],
         },

@@ -59,6 +59,10 @@ export const orders = pgTable(
   },
   (t) => [
     index('orders_customer_created_idx').on(t.customerId, t.createdAt),
+    // The sweeper looks for pending orders past their deadline, so it only needs those rows.
+    index('orders_pending_expiry_idx')
+      .on(t.expiresAt)
+      .where(sql`${t.paymentStatus} = 'pending'`),
     check('orders_currency_check', inList(t.currency, CURRENCIES)),
     check('orders_country_check', inList(t.deliveryCountry, COUNTRIES)),
     check('orders_status_check', inList(t.paymentStatus, ORDER_PAYMENT_STATUSES)),

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
@@ -83,5 +83,81 @@ export class OrdersRepository {
   async databaseNow(): Promise<Date> {
     const result = await this.database.db.execute<{ now: Date }>(sql`select now() as now`);
     return new Date((result.rows[0] as { now: Date }).now);
+  }
+
+  /**
+   * Locks the order row (`FOR UPDATE`) until the transaction ends, whatever its status. Paying
+   * takes this lock first and keeps it through the provider call, so the expiry, whose guarded
+   * update needs the same row, waits for the payment to finish and then finds the order paid.
+   */
+  async lockById(id: string): Promise<OrderRow | undefined> {
+    const [row] = await this.database.db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, id))
+      .for('update');
+    return row;
+  }
+
+  /** `pending` to `paid`. A guarded update, so it changes nothing unless the order is still pending. */
+  async markPaid(id: string): Promise<OrderRow | undefined> {
+    const [row] = await this.database.db
+      .update(orders)
+      .set({ paymentStatus: 'paid', updatedAt: sql`now()` })
+      .where(and(eq(orders.id, id), eq(orders.paymentStatus, 'pending')))
+      .returning();
+    return row;
+  }
+
+  /**
+   * `pending` to `expired`, only when the deadline has passed by the database clock (read at the
+   * moment of the update, not at the start of the transaction, so an order that was waiting on a
+   * lock is judged by the time it really got it). A guarded update: if a payment holds the row
+   * lock it waits, then finds the order paid and changes nothing.
+   */
+  async markExpired(id: string): Promise<OrderRow | undefined> {
+    const [row] = await this.database.db
+      .update(orders)
+      .set({ paymentStatus: 'expired', updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(orders.id, id),
+          eq(orders.paymentStatus, 'pending'),
+          lte(orders.expiresAt, sql`clock_timestamp()`),
+        ),
+      )
+      .returning();
+    return row;
+  }
+
+  /**
+   * Milliseconds the database clock still has to run before a pending order is due, rounded up.
+   * Nothing when the order is not pending or is already due.
+   */
+  async msUntilDue(id: string): Promise<number | undefined> {
+    const [row] = await this.database.db
+      .select({
+        ms: sql<number>`ceil(extract(epoch from (${orders.expiresAt} - clock_timestamp())) * 1000)::int`,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.id, id),
+          eq(orders.paymentStatus, 'pending'),
+          gt(orders.expiresAt, sql`clock_timestamp()`),
+        ),
+      );
+    return row?.ms;
+  }
+
+  /** IDs of pending orders past their deadline, oldest deadline first. */
+  async findOverdueIds(limit: number): Promise<string[]> {
+    const rows = await this.database.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(and(eq(orders.paymentStatus, 'pending'), lte(orders.expiresAt, sql`now()`)))
+      .orderBy(asc(orders.expiresAt))
+      .limit(limit);
+    return rows.map((row) => row.id);
   }
 }

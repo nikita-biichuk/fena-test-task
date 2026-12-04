@@ -37,6 +37,7 @@ Full table in `docs/initial-decisions.md` (Frontend layout). The short version:
 - Auth: `entities/session` reads who is logged in (`GET /api/auth/me`, never an error for a visitor); the `fena_session` cookie is httpOnly and same origin, so the client never touches a token. Guarded routes use the `requireSession` loader, which redirects to `/login` or `/admin/login` with `?next=`; always pass `next` through `safeNext`. Login link tokens arrive in the URL fragment and are POSTed by the page.
 - A feature used by only one page lives in that page's `api`/`model`/`ui` segments (Steiger's `insignificant-slice` fails CI otherwise); the login mutations are in `pages/login`. Features with two or more users (`log-out`) stay features.
 - Shopping (spec 4): `entities/cart` is the browser cart (`localStorage`, product and quantity only, via `shared/lib/local-store`); `entities/session` also owns the guest's region pick and `useShopper()` (a customer's own country and currency, else the pick, GB by default). Prices are only ever formatted here (`formatMoney`), the server quotes them. A guest's private order token lives in the URL fragment (`/orders/:id#token=...`) and is sent as the `X-Order-Token` header. Checkout, cart, order and "My orders" mutations stay in their pages (single user).
+- Payments (spec 5): the order page (`pages/order-detail`) owns the pay, reorder and "track your orders" mutations and the polling (5 s while pending, 1 s past the deadline); the pay mutation sends a random `Idempotency-Key` and keeps it only when no answer came. Reorder fills the cart (`useCart().replace`) and opens checkout with the plan in the router state (`reorderHandoffState` and `readReorderHandoff` in `entities/order/lib/reorder-handoff.ts`). `entities/payment` reads My payments (`/account/payments`); the timeline query and `OrderTimeline` live in `entities/order`. `features/request-login-link` is shared by the login pages and the order page.
 - `shared/ui` is shadcn components only, `shared/config` holds env (read once from `import.meta.env`), route paths and the country and currency display labels.
 - The `@/` alias points at `src/`.
 - Colors come only from theme tokens (`bg-primary`, `text-muted-foreground`, `border-border`). No literal colors (`text-[#4535]`) and no palette classes (`bg-blue-500`); lint enforced. Change the palette in `src/app/styles/index.css`.
@@ -66,5 +67,6 @@ UI pages are designed with the user level `ui-ux-pro-max` and `frontend-design` 
 - `ai-tasks/_root/0001-scaffold/spec.md`
 - `ai-tasks/_root/0003-auth/spec.md`
 - `ai-tasks/_root/0004-catalog-and-ordering/spec.md`
+- `ai-tasks/_root/0005-payments-and-lifecycle/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

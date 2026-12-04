@@ -13,16 +13,19 @@ import {
   type Settings,
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type RequestOrigin } from '../audit';
-import { assertOwnedBy, type Principal } from '../auth';
+import type { Principal } from '../auth';
 import { CatalogService, hasStockFor } from '../catalog';
 import { CouponsService, type UsableCoupon } from '../coupons';
 import { TransactionRunner } from '../database';
-import { NotFoundError, ValidationError } from '../errors';
+import { ValidationError } from '../errors';
 import { SettingsService } from '../settings';
-import { generateAccessToken, hashAccessToken, tokenMatches } from './domain/access-token';
+import { generateAccessToken, hashAccessToken } from './domain/access-token';
 import { firstLineQuantityIssue } from './domain/line-quantity';
 import { priceOrder } from './domain/pricing';
 import { buildQuote } from './domain/quote';
+import type { OrderViewer } from './order-access';
+import { OrderExpiryScheduler } from './order-expiry.scheduler';
+import { OrderAccessService } from './order-access.service';
 import {
   OutOfStockError,
   PriceUnavailableError,
@@ -33,8 +36,6 @@ import { toOrder, toOrderSummary } from './orders.mapper';
 import { OrdersRepository } from './orders.repository';
 import { ShopperService, type QuoteShopper } from './shopper.service';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** How many orders "My orders" returns at most. */
 export const ORDER_LIST_LIMIT = 50;
 
@@ -44,12 +45,6 @@ interface PreparedOrder {
   /** In ascending product ID order, as locked. */
   products: Product[];
   coupon: UsableCoupon | null;
-}
-
-/** What the viewer of an order brings: a session, a private token, or both. */
-export interface OrderViewer {
-  principal: Principal | undefined;
-  token: string | undefined;
 }
 
 /**
@@ -66,6 +61,8 @@ export class OrdersService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
+    private readonly access: OrderAccessService,
+    private readonly expiryScheduler: OrderExpiryScheduler,
   ) {}
 
   /** Prices a cart for who is shopping, without holding stock or a coupon. */
@@ -188,10 +185,12 @@ export class OrdersService {
       return { order, lines };
     });
 
-    return {
-      order: toOrder(order, lines, await this.repository.databaseNow()),
-      accessToken,
-    };
+    const databaseNow = await this.repository.databaseNow();
+    // After the commit: the job must never run before the order is visible. A failure here is
+    // logged and the sweeper covers it, so an order is never lost to Redis being down.
+    await this.expiryScheduler.schedule(order, databaseNow);
+
+    return { order: toOrder(order, lines, databaseNow), accessToken };
   }
 
   /**
@@ -199,14 +198,7 @@ export class OrdersService {
    * else, or a wrong token, gets 404, so an order's existence is never revealed.
    */
   async get(orderId: string, viewer: OrderViewer): Promise<Order> {
-    const found = UUID.test(orderId) ? await this.repository.findById(orderId) : undefined;
-    if (!found) throw new NotFoundError('Order not found.');
-    const tokenOk = viewer.token ? tokenMatches(viewer.token, found.order.accessTokenHash) : false;
-    if (!tokenOk) {
-      if (!viewer.principal) throw new NotFoundError('Order not found.');
-      assertOwnedBy(found.order, viewer.principal, 'Order not found.');
-    }
-    const { order, serverTime } = found;
+    const { order, serverTime } = await this.access.findViewable(orderId, viewer);
     return toOrder(order, await this.repository.findLines(order.id), serverTime);
   }
 

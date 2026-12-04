@@ -9,3 +9,5 @@ export type { UsableCoupon } from './coupons.service';
 export { seedCoupons } from './coupons.seed';
 /** Emails of the seed customers the coupon seed assigns coupons to. */
 export { COUPON_SEED_CUSTOMER_EMAILS } from './coupons.seed';
+/** The 422 a coupon refusal throws, with its reason. */
+export { CouponRejectedError } from './coupons.service';

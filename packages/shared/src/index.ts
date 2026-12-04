@@ -271,3 +271,68 @@ export { COUPON_REDEMPTION_STATUSES } from './order';
 export type { CouponRedemptionStatus } from './order';
 /** Schema of the cart the browser keeps (product and quantity only). */
 export { cartLinesSchema } from './order';
+
+/** How a payment attempt ended. */
+export { PAYMENT_OUTCOMES } from './payment';
+/** Why the mock provider can decline a payment. */
+export { PAYMENT_FAILURE_REASONS } from './payment';
+/** On screen names of the payment failure reasons. */
+export { PAYMENT_FAILURE_LABELS } from './payment';
+/** The results the simulated pay buttons can ask for. */
+export { SIMULATED_PAYMENT_RESULTS } from './payment';
+/** Name of the header that carries a pay request's idempotency key. */
+export { IDEMPOTENCY_KEY_HEADER } from './payment';
+/** The shape an idempotency key must have. */
+export { IDEMPOTENCY_KEY_PATTERN } from './payment';
+/** Stable error codes of the payment flow. */
+export { PAYMENT_ERROR_CODES } from './payment';
+/** Schema of the pay request body. */
+export { payOrderRequestSchema } from './payment';
+/** Schema of the pay answer. */
+export { payOrderResponseSchema } from './payment';
+/** Schema of one payment attempt in My payments. */
+export { paymentAttemptSchema } from './payment';
+/** Schema of the My payments answer. */
+export { paymentListResponseSchema } from './payment';
+/** Kinds of order timeline entries. */
+export { ORDER_TIMELINE_KINDS } from './payment';
+/** Schema of one order timeline entry (strict: time, label, attempt outcome and reason only). */
+export { orderTimelineEntrySchema } from './payment';
+/** Schema of the order timeline answer. */
+export { orderTimelineResponseSchema } from './payment';
+/** Reasons a reorder leaves a line out. */
+export { REORDER_REMOVED_REASONS } from './payment';
+/** Schema of one change a reorder made. */
+export { reorderChangeSchema } from './payment';
+/** Schema of the reorder answer. */
+export { reorderResponseSchema } from './payment';
+/** One payment attempt outcome. */
+export type { PaymentOutcome } from './payment';
+/** One payment failure reason. */
+export type { PaymentFailureReason } from './payment';
+/** One error code of the payment flow. */
+export type { PaymentErrorCode } from './payment';
+/** Type of the pay request body. */
+export type { PayOrderRequest } from './payment';
+/** Type of the pay answer. */
+export type { PayOrderResponse } from './payment';
+/** Type of one payment attempt. */
+export type { PaymentAttempt } from './payment';
+/** Type of the My payments answer. */
+export type { PaymentListResponse } from './payment';
+/** One kind of order timeline entry. */
+export type { OrderTimelineKind } from './payment';
+/** Type of one order timeline entry. */
+export type { OrderTimelineEntry } from './payment';
+/** Type of the order timeline answer. */
+export type { OrderTimelineResponse } from './payment';
+/** One reason a reorder left a line out. */
+export type { ReorderRemovedReason } from './payment';
+/** Type of one change a reorder made. */
+export type { ReorderChange } from './payment';
+/** Type of the reorder answer. */
+export type { ReorderResponse } from './payment';
+/** A short, readable order number (first 8 characters of the ID). */
+export { orderReference } from './order';
+/** Minor units as plain two place decimal text, such as `129.00`. */
+export { formatMinorAmount } from './money';

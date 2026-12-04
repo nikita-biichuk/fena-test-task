@@ -9,6 +9,7 @@ import { checkoutEmailSchema } from '../model/email-form';
 import { checkoutErrorMessage } from '../model/messages';
 
 interface EmailStepProps {
+  initialEmail?: string | undefined;
   onFound: (identity: CustomerLookupResponse & { email: string }) => void;
 }
 
@@ -16,8 +17,8 @@ interface EmailStepProps {
  * The guest's first checkout step: the email of an existing customer. An unknown email says so
  * plainly (the brief asks for it); the server limits how often anyone can ask.
  */
-export function EmailStep({ onFound }: EmailStepProps) {
-  const [email, setEmail] = useState('');
+export function EmailStep({ initialEmail, onFound }: EmailStepProps) {
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const lookup = useLookupCustomer();
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { InfoIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { NavLink, useNavigate } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 import { useCart } from '@/entities/cart';
 import {
   COUPON_ERROR_CODES,
@@ -9,6 +9,7 @@ import {
   PriceBreakdown,
   PriceLines,
   quoteSchema,
+  readReorderHandoff,
   type CouponErrorCode,
   type QuoteRequest,
 } from '@/entities/order';
@@ -25,6 +26,7 @@ import { checkoutErrorMessage } from '../model/messages';
 import { CheckoutErrorAlert } from './checkout-error-alert';
 import { CouponForm } from './coupon-form';
 import { DetailsCard, type Identity } from './details-card';
+import { ReorderNotice } from './reorder-notice';
 
 const isCouponError = (error: unknown): boolean =>
   isApiError(error) &&
@@ -44,9 +46,13 @@ export function CheckoutPage() {
   const queryClient = useQueryClient();
   const place = usePlaceOrder();
   const applyCoupon = useApplyCoupon();
+  const location = useLocation();
+  // Set when the customer came here from "Reorder" on an expired order.
+  const [reorder] = useState(() => readReorderHandoff(location.state));
 
   const [identity, setIdentity] = useState<Identity | null>(null);
-  const [couponCode, setCouponCode] = useState<string | null>(null);
+  // A reordered coupon was checked by the server a moment ago; the quote checks it again.
+  const [couponCode, setCouponCode] = useState<string | null>(reorder?.couponCode ?? null);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [changedNotice, setChangedNotice] = useState(false);
 
@@ -142,6 +148,8 @@ export function CheckoutPage() {
       <title>Checkout · Fena shop</title>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Checkout</h1>
 
+      {reorder ? <ReorderNotice reorder={reorder} /> : null}
+
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="flex flex-col gap-6">
           <DetailsCard
@@ -151,6 +159,7 @@ export function CheckoutPage() {
             currency={shopper.currency}
             customerName={customerName}
             identity={identity}
+            initialEmail={reorder?.email}
             onFound={setIdentity}
             onReset={() => {
               setIdentity(null);
