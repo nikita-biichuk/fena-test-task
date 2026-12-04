@@ -6,19 +6,25 @@ Every backend module lives here. `apps/api` and `apps/worker` are thin shells th
 
 ## Key files
 
-| File                         | Owns                                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `src/index.ts`               | public entry: `ApiModule`, `WorkerModule`, `registerGracefulShutdown`            |
-| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                               |
-| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules |
-| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                        |
-| `src/modules/status/`        | placeholder module that shows the layout                                         |
+| File                         | Owns                                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`               | public entry: root modules, `configureApi`, `runMain`, `AppConfig`, shutdown                                          |
+| `src/roots/api.module.ts`    | modules loaded by the HTTP process                                                                                    |
+| `src/roots/worker.module.ts` | modules loaded by the worker, the only root module that loads `jobs/` submodules                                      |
+| `src/bootstrap.ts`           | `configureApi` (prefix, Helmet, CORS, body limit, logger), `runMain` (exit 1)                                         |
+| `src/shutdown.ts`            | SIGTERM and SIGINT handling for both apps                                                                             |
+| `src/modules/`               | config, logging, database, redis, errors, security, health, queue, audit, settings, notifications, customers, catalog |
+| `drizzle/`                   | generated SQL migrations (committed) and `drizzle.config.ts` beside it                                                |
+| `src/cli/`                   | `db:migrate`, `db:seed`, `db:reset`, `email:test`, run with `tsx`, Nest free                                          |
+| `src/testing/`               | Testcontainers global setup, per file test environment, app and Mailpit helpers                                       |
+| `src/integration/`           | tests that span modules (HTTP, transactions, email pipeline, scripts)                                                 |
 
 ## Commands
 
 ```bash
-pnpm --filter @fena-test-task/server-core test
+pnpm --filter @fena-test-task/server-core test       # needs Docker (Testcontainers)
 pnpm --filter @fena-test-task/server-core typecheck
+pnpm --filter @fena-test-task/server-core db:generate   # also from the root: pnpm db:generate
 ```
 
 ## Conventions
@@ -32,6 +38,8 @@ src/modules/<name>/
   <name>.controller.ts  HTTP + zod DTO validation
   <name>.service.ts     use cases, transactions, audit and outbox writes
   <name>.repository.ts  Drizzle queries only
+  <name>.schema.ts      the module's own tables, picked up by drizzle-kit
+  <name>.seed.ts        optional seed, a plain function of a `Database`, exported from index.ts
   domain/               pure logic, no Nest or Drizzle imports, unit tested
   jobs/                 BullMQ processors, in their own submodule
 ```
@@ -39,13 +47,20 @@ src/modules/<name>/
 - `index.ts` exports the module, plus the services and types other modules actually use. It never exports the repository.
 - A module that needs another module's data calls that module's service and stores IDs, never joins its tables in its own repository.
 - Only `roots/worker.module.ts` loads `jobs/` submodules (each module's `index.ts` re-exports its jobs module for it), so the API never registers a processor.
-- Job handlers are idempotent: delivery is at least once.
+- Job handlers are idempotent: delivery is at least once. A queue consumer is a provider with `@QueueProcessor('<queue>')` (queue module); it starts only when its queue is in `WORKER_QUEUES`. Queue names live in `@fena-test-task/shared`. BullMQ job IDs cannot contain `:`.
+- Database: tables live in `<name>.schema.ts` of the module that owns them; run `pnpm db:generate`, commit the SQL, apply with `pnpm db:migrate`. Never migrate on app startup. A module reads another module's data only through its service.
+- Transactions: wrap a use case in `TransactionRunner.run(fn)`; repositories use `DatabaseService.db`. Write the audit row (`AuditService.record`) and any outbox row (`OutboxService.enqueue`) inside it. Audit rows are append only (trigger).
+- Email: add a type in `@fena-test-task/shared` (`EMAIL_TEMPLATE_DEFINITIONS`), then a seed inserts its template. Rendered once on first attempt, stored on the outbox row, retries resend that content.
+- Settings are read through `SettingsService` (5 s cache), never straight from the table. Errors: throw `DomainError` subclasses from the errors module; the one filter formats them.
+- Logs: use the Nest `Logger`; the request ID reaches every line, audit row and job automatically. Never log emails, tokens or cookies.
 - Domain events and names follow the business language in `docs/initial-decisions.md` (`OrderPlaced`, `RefundRequested`).
 
 ## Gotchas
 
 - A new runtime dependency here must also be added to `apps/api` and `apps/worker` (`tools/lint-tests/src/dependency-parity.test.ts` fails otherwise), because the compiled code resolves packages from each app's `node_modules`.
 - Tests use the SWC transform from `scripts/swc-options.mjs`; without it Nest DI by class type silently breaks.
+- `src/cli/` runs under `tsx`, which drops decorator metadata, so scripts must not use Nest DI: they take a plain `Database` (see the seed functions and `enqueueEmail`). `src/cli`, `src/testing` and `src/integration` are not compiled into the apps.
+- Integration tests share one Postgres, Redis and Mailpit container set per run. Each file gets its own database (copied from a migrated template) and Redis database number through `createTestEnvironment`, so a file must call its `cleanup`. A new migration is picked up automatically.
 
 ## Agent skills
 
@@ -58,5 +73,6 @@ MCP servers: Redis (recommended), Postgres (recommended).
 ## Related specs
 
 - `ai-tasks/_root/0001-scaffold/spec.md`
+- `ai-tasks/_root/0002-infrastructure/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

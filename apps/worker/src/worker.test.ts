@@ -1,8 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, inject, it } from 'vitest';
 import { createWorker } from './app';
 
 describe('worker', () => {
   let close: (() => Promise<void>) | undefined;
+
+  beforeEach(() => {
+    Object.assign(process.env, inject('infra').appEnv.worker);
+  });
 
   afterEach(async () => {
     await close?.();

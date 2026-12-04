@@ -2,6 +2,13 @@ import { defineConfig } from 'vitest/config';
 import { swcVitePlugin } from '../../scripts/swc-options.mjs';
 
 export default defineConfig({
-  test: { name: 'api', environment: 'node' },
+  test: {
+    name: 'api',
+    environment: 'node',
+    // Same Testcontainers setup as server-core: the apps boot against real Postgres and Redis.
+    globalSetup: ['../../packages/server-core/src/testing/global-setup.ts'],
+    testTimeout: 30_000,
+    hookTimeout: 120_000,
+  },
   plugins: [swcVitePlugin()],
 });

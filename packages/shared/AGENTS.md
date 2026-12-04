@@ -2,7 +2,7 @@
 
 ## Overview
 
-Code that the backend and the web app both use: zod 4 schemas and their inferred types; typed audit actions and money and VAT helpers are planned (today it holds one placeholder schema and a constant). One entry point, `src/index.ts`, consumed as TypeScript source.
+Code that the backend and the web app both use: zod 4 schemas and their inferred types: problem details and error codes, audit categories and typed actions, settings with their bounds, email types with their variables and default templates, queue names, customers and products. Money and VAT helpers arrive with spec 4. One entry point, `src/index.ts`, consumed as TypeScript source.
 
 ## Commands
 
@@ -14,6 +14,7 @@ pnpm --filter @fena-test-task/shared typecheck
 ## Conventions
 
 - Define each contract once as a zod schema and export its type with `z.infer`. Neither side redefines it.
+- Adding an audit action, an error code, a queue, an email type or a setting happens here first (one export per symbol in `src/index.ts`, each with a one line JSDoc).
 - Pure TypeScript only: no Node APIs (its tsconfig has no Node types, so typecheck fails), no NestJS, no React.
 - Imports nothing from `apps/` or `packages/server-core` (lint enforced).
 - Consumers import only `@fena-test-task/shared`, never a subpath.
@@ -21,5 +22,6 @@ pnpm --filter @fena-test-task/shared typecheck
 ## Related specs
 
 - `ai-tasks/_root/0001-scaffold/spec.md`
+- `ai-tasks/_root/0002-infrastructure/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

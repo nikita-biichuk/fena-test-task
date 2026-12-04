@@ -2,7 +2,7 @@
 
 ## Overview
 
-The HTTP process: bootstraps NestJS with `ApiModule` from `@fena-test-task/server-core`. Stateless and meant to run as several instances. Holds bootstrap code only; every controller and service lives in `packages/server-core`.
+The HTTP process: bootstraps NestJS with `ApiModule` from `@fena-test-task/server-core`. Stateless and meant to run as several instances. Holds bootstrap code only; every controller and service lives in `packages/server-core`. Needs Postgres and Redis (see root `AGENTS.md` for `docker compose` and `.env`); an invalid or missing env var makes it exit with code 1 and a message naming the variable.
 
 ## Commands
 
@@ -16,7 +16,8 @@ pnpm --filter @fena-test-task/api test
 ## Conventions
 
 - Imports only `@fena-test-task/server-core` and `@fena-test-task/shared` public entries, never `apps/worker` (lint enforced).
-- HTTP tests go through Supertest against the real Nest app.
+- Never reads `process.env` (lint enforced): the port comes from `AppConfig`. `createApp` applies `configureApi` (the `/api` prefix, Helmet, CORS, body limit, pino), the same setup the integration tests use.
+- HTTP tests go through Supertest against the real Nest app. Its tests need Docker (Testcontainers), and `startup.test.ts` builds the app and runs it as a separate process.
 
 ## Gotchas
 

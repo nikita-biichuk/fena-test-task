@@ -1,0 +1,80 @@
+import { z } from 'zod';
+
+/** Audit categories, as stored in `audit_logs.category`. */
+export const AUDIT_CATEGORIES = [
+  'auth',
+  'order',
+  'payment',
+  'refund',
+  'coupon',
+  'notification',
+  'customer',
+  'product',
+  'system',
+] as const;
+
+/** One audit category. */
+export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
+
+/** Whether the audited step worked. */
+export const AUDIT_OUTCOMES = ['success', 'failure'] as const;
+
+/** One audit outcome. */
+export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
+
+/** Who caused an audited step. */
+export const AUDIT_ACTOR_TYPES = ['customer', 'admin', 'system', 'anonymous'] as const;
+
+/** One audit actor type. */
+export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
+
+/** What an audit row is about. If an event relates to an order, the target is the order. */
+export const AUDIT_TARGET_TYPES = [
+  'order',
+  'customer',
+  'product',
+  'coupon',
+  'refund',
+  'payment',
+  'email',
+  'email_template',
+  'setting',
+] as const;
+
+/** One audit target type. */
+export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
+
+/**
+ * Every audited action and its category. Later specs add their actions here, so the union
+ * stays typed and the category can never disagree with the action.
+ */
+export const AUDIT_ACTION_CATEGORY = {
+  'system.setting_updated': 'system',
+  'notification.email_sent': 'notification',
+  'notification.email_failed': 'notification',
+  'notification.email_retried': 'notification',
+  'notification.template_updated': 'notification',
+  'notification.template_reset': 'notification',
+  'customer.updated': 'customer',
+  'product.updated': 'product',
+} as const satisfies Record<string, AuditCategory>;
+
+/** A typed audit action such as `notification.email_sent`. */
+export type AuditAction = keyof typeof AUDIT_ACTION_CATEGORY;
+
+/** Every audit action, for validation and filters. */
+export const AUDIT_ACTIONS = Object.keys(AUDIT_ACTION_CATEGORY) as AuditAction[];
+
+/** Metadata of an audit row: a free JSON object with a few documented keys. Never holds secrets. */
+export const auditMetadataSchema = z.looseObject({
+  changes: z.record(z.string(), z.object({ from: z.json(), to: z.json() })).optional(),
+  actorLabel: z.string().optional(),
+  ip: z.string().optional(),
+  userAgent: z.string().optional(),
+  attempt: z.number().int().optional(),
+  amountMinor: z.number().int().optional(),
+  error: z.string().max(500).optional(),
+});
+
+/** Type of audit metadata. */
+export type AuditMetadata = z.infer<typeof auditMetadataSchema>;

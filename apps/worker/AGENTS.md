@@ -17,11 +17,11 @@ pnpm --filter @fena-test-task/worker test
 
 - Never opens an HTTP port.
 - Imports only `@fena-test-task/server-core` and `@fena-test-task/shared` public entries, never `apps/api` (lint enforced).
-- Queues can be split across deployments with `WORKER_QUEUES` (arrives with BullMQ).
+- Queues can be split across deployments with `WORKER_QUEUES` (`all`, or a list such as `email`; see `CONSUMER_QUEUES` in shared). Never reads `process.env`: config comes from `AppConfig`.
 
 ## Gotchas
 
 - Runtime dependencies of `server-core` must be declared here too (see `packages/server-core/AGENTS.md`).
-- Until BullMQ arrives, a keep alive placeholder in the `status` module holds the process open.
+- Its BullMQ workers keep the process alive. Tests need Docker (Testcontainers).
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

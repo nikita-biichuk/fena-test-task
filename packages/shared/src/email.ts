@@ -1,0 +1,161 @@
+import { z } from 'zod';
+
+/** Every kind of email the system sends. Each has an admin editable template. */
+export const EMAIL_TYPES = [
+  'test',
+  'magic_link',
+  'order_confirmation',
+  'refund_completed',
+  'refund_rejected',
+] as const;
+
+/** One email type. */
+export type EmailType = (typeof EMAIL_TYPES)[number];
+
+/** A `{{variable}}` a template of one email type may use. */
+export interface EmailVariable {
+  name: string;
+  required: boolean;
+  description: string;
+}
+
+/** Everything fixed about one email type: its variables and its default wording. */
+export interface EmailTemplateDefinition {
+  description: string;
+  variables: readonly EmailVariable[];
+  defaultSubject: string;
+  defaultBodyMarkdown: string;
+}
+
+/** The variable list and default template of every email type. Admins can only change the text. */
+export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefinition> = {
+  test: {
+    description: 'Sent by the `email:test` command to check that email works.',
+    variables: [{ name: 'name', required: true, description: 'Recipient name' }],
+    defaultSubject: 'Test email from Fena',
+    defaultBodyMarkdown:
+      'Hello {{name}},\n\nThis is a **test email**. If you can read it, email delivery works.\n',
+  },
+  magic_link: {
+    description: 'Login link for customers and admins.',
+    variables: [
+      { name: 'name', required: true, description: 'Recipient name' },
+      { name: 'link', required: true, description: 'One time login link' },
+      { name: 'expiresInMinutes', required: true, description: 'Minutes until the link expires' },
+    ],
+    defaultSubject: 'Your Fena login link',
+    defaultBodyMarkdown:
+      'Hello {{name}},\n\n[Log in to Fena]({{link}})\n\nThis link works once and expires in {{expiresInMinutes}} minutes. If you did not ask for it, you can ignore this email.\n',
+  },
+  order_confirmation: {
+    description: 'Sent after a successful payment.',
+    variables: [
+      { name: 'name', required: true, description: 'Customer name' },
+      { name: 'orderId', required: true, description: 'Order number' },
+      { name: 'currency', required: true, description: 'Order currency code' },
+      { name: 'lines', required: true, description: 'Order lines, one per line of text' },
+      { name: 'subtotal', required: false, description: 'Subtotal before discount' },
+      { name: 'discount', required: false, description: 'Discount amount' },
+      { name: 'vat', required: false, description: 'VAT amount' },
+      { name: 'total', required: true, description: 'Total paid' },
+    ],
+    defaultSubject: 'Your Fena order {{orderId}} is confirmed',
+    defaultBodyMarkdown:
+      'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\nTotal paid: **{{total}} {{currency}}**\n',
+  },
+  refund_completed: {
+    description: 'Sent when a refund has been completed.',
+    variables: [
+      { name: 'name', required: true, description: 'Customer name' },
+      { name: 'orderId', required: true, description: 'Order number' },
+      { name: 'amount', required: true, description: 'Refunded amount with currency' },
+    ],
+    defaultSubject: 'Your refund for order {{orderId}}',
+    defaultBodyMarkdown:
+      'Hello {{name}},\n\nYour refund of **{{amount}}** for order {{orderId}} has been completed.\n',
+  },
+  refund_rejected: {
+    description: 'Sent when a refund request is rejected.',
+    variables: [
+      { name: 'name', required: true, description: 'Customer name' },
+      { name: 'orderId', required: true, description: 'Order number' },
+      { name: 'reason', required: true, description: 'Why the request was rejected' },
+    ],
+    defaultSubject: 'Your refund request for order {{orderId}}',
+    defaultBodyMarkdown:
+      'Hello {{name}},\n\nWe could not approve your refund request for order {{orderId}}.\n\nReason: {{reason}}\n',
+  },
+};
+
+/** Type guard for an email type received from outside. */
+export function isEmailType(value: string): value is EmailType {
+  return (EMAIL_TYPES as readonly string[]).includes(value);
+}
+
+const VARIABLE_PATTERN = /\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/g;
+
+/** Names of the `{{variables}}` a piece of template text uses, in order, without repeats. */
+export function extractTemplateVariables(text: string): string[] {
+  return [...new Set([...text.matchAll(VARIABLE_PATTERN)].map((match) => match[1] as string))];
+}
+
+/** One problem found in a template. */
+export interface TemplateIssue {
+  path: 'subject' | 'bodyMarkdown';
+  message: string;
+}
+
+/** Checks a template against the declared variables of its email type. Empty means valid. */
+export function validateEmailTemplate(
+  type: EmailType,
+  template: { subject: string; bodyMarkdown: string },
+): TemplateIssue[] {
+  const declared = EMAIL_TEMPLATE_DEFINITIONS[type].variables;
+  const declaredNames = new Set(declared.map((variable) => variable.name));
+  const issues: TemplateIssue[] = [];
+
+  for (const path of ['subject', 'bodyMarkdown'] as const) {
+    for (const name of extractTemplateVariables(template[path])) {
+      if (!declaredNames.has(name)) {
+        issues.push({ path, message: `Unknown variable {{${name}}} for ${type} emails.` });
+      }
+    }
+  }
+
+  const used = new Set([
+    ...extractTemplateVariables(template.subject),
+    ...extractTemplateVariables(template.bodyMarkdown),
+  ]);
+  for (const variable of declared) {
+    if (variable.required && !used.has(variable.name)) {
+      issues.push({
+        path: 'bodyMarkdown',
+        message: `Required variable {{${variable.name}}} is missing.`,
+      });
+    }
+  }
+  return issues;
+}
+
+/** Subject plus Markdown body: what an admin edits. */
+export const emailTemplateInputSchema = z.object({
+  subject: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((value) => !/[\r\n]/.test(value), 'The subject must be one line.'),
+  bodyMarkdown: z.string().trim().min(1).max(20_000),
+});
+
+/** Type of the editable part of a template. */
+export type EmailTemplateInput = z.infer<typeof emailTemplateInputSchema>;
+
+/** Template input schema for one email type: also rejects undeclared and dropped required variables. */
+export function emailTemplateSchemaFor(type: EmailType): z.ZodType<EmailTemplateInput> {
+  return emailTemplateInputSchema.superRefine((template, context) => {
+    for (const issue of validateEmailTemplate(type, template)) {
+      context.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
+    }
+  });
+}

@@ -1,0 +1,56 @@
+import { Injectable } from '@nestjs/common';
+import type { Country, Currency, Customer } from '@fena-test-task/shared';
+import { CustomersRepository } from './customers.repository';
+import type { CustomerRow } from './customers.schema';
+
+/** Input to create or update a customer by email. */
+export interface CustomerInput {
+  name: string;
+  email: string;
+  deliveryCountry: Country;
+  orderCurrency: Currency;
+}
+
+/** Customers as other modules see them. Other modules call this, never the table. */
+@Injectable()
+export class CustomersService {
+  constructor(private readonly repository: CustomersRepository) {}
+
+  /** Finds a customer by email, ignoring case and surrounding spaces. */
+  async findByEmail(email: string): Promise<Customer | null> {
+    const row = await this.repository.findByEmail(normalizeEmail(email));
+    return row ? toCustomer(row) : null;
+  }
+
+  /** Finds a customer by ID. */
+  async findById(id: string): Promise<Customer | null> {
+    const row = await this.repository.findById(id);
+    return row ? toCustomer(row) : null;
+  }
+
+  /** Creates the customer, or updates name, country and currency of the one with this email. */
+  async upsertByEmail(input: CustomerInput): Promise<Customer> {
+    const row = await this.repository.upsertByEmail({
+      ...input,
+      email: normalizeEmail(input.email),
+    });
+    return toCustomer(row);
+  }
+}
+
+/** Emails are stored and looked up trimmed and lower case. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+function toCustomer(row: CustomerRow): Customer {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    deliveryCountry: row.deliveryCountry as Country,
+    orderCurrency: row.orderCurrency as Currency,
+    completedOrdersCount: row.completedOrdersCount,
+    abandonedOrdersCount: row.abandonedOrdersCount,
+  };
+}

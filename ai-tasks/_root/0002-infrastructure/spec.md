@@ -1,7 +1,7 @@
 # 0002. Backend infrastructure
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
