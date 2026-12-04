@@ -1,0 +1,264 @@
+# Initial decisions
+
+**Status: initial.** Decisions agreed during planning on 2026-12-04, before any code was written. Every spec reads this file. When a decision changes during implementation, update it here and note the change in the spec that caused it.
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| Repo | pnpm workspaces monorepo |
+| Backend | NestJS (TypeScript, strict), modular monolith |
+| Database | PostgreSQL + Drizzle ORM |
+| Queues | Redis + BullMQ (Redis also backs rate limits and cache) |
+| Email (local) | Mailpit (local SMTP + web inbox), sent with Nodemailer |
+| Logger | pino via `nestjs-pino` (pretty in dev, JSON in prod) |
+| Validation and contracts | zod 4 schemas in `packages/shared`, used by Nest via `nestjs-zod` and by the web app; OpenAPI generated from them |
+| Frontend | React + Vite, Feature-Sliced Design |
+| UI | Tailwind CSS + shadcn/ui; admin tables with TanStack Table (shadcn data-table pattern) |
+| Data fetching | TanStack Query (polling for status changes and the expiry countdown) |
+| Routing | React Router |
+| Tests | Vitest, Supertest, Testcontainers (real Postgres and Redis) |
+| Tooling | ESLint flat config, Prettier, husky + lint-staged, GitHub Actions CI |
+
+## Repo layout
+
+```
+apps/
+  api/          thin shell: HTTP server bootstrap; stateless, scales horizontally
+  worker/       thin shell: Nest application context, no HTTP; queue consumers and scheduled jobs
+  web/          React SPA: storefront, customer account, /admin
+packages/
+  server-core/  all backend modules, shared by api and worker
+  shared/       zod schemas, DTO types, typed audit actions, money/VAT helpers
+docs/
+ai-tasks/       specs
+```
+
+API and worker load modules from `packages/server-core`; each app imports a different module set. Node 24 LTS, pnpm 10. Commits follow conventional commits, enforced by commitlint.
+
+## Backend module layout
+
+```
+packages/server-core/src/modules/<name>/
+  index.ts              public surface; other modules import only this
+  <name>.module.ts
+  <name>.controller.ts  HTTP + DTO validation
+  <name>.service.ts     use cases, transactions, audit and outbox writes
+  <name>.repository.ts  Drizzle queries
+  domain/               pure logic (pricing, state machines); unit-tested
+  jobs/                 BullMQ processors, registered only in the worker
+```
+
+Modules: auth, catalog, customers, coupons, orders, payments, refunds, notifications, audit, admin.
+Boundaries are enforced by lint (`eslint-plugin-boundaries`): no imports of another module's internals.
+
+## Frontend layout
+
+FSD layers `app / pages / widgets / features / entities / shared`, enforced by Steiger.
+
+## Infrastructure (local)
+
+- `docker compose up`: Postgres, Redis, Mailpit.
+- Redis runs with `--appendonly yes --maxmemory-policy noeviction`.
+- Postgres is the source of truth. Redis is a disposable to-do list; every job can be rebuilt from Postgres state.
+
+## Workers
+
+One worker app; queues can be split across deployments with `WORKER_QUEUES`.
+
+| Job | Trigger | Responsibility |
+|---|---|---|
+| `order-expiry` | Delayed job until the order's `expires_at`, `jobId = orderId` | Expire the order if still pending; release stock and coupon; audit |
+| `expiry-sweeper` | Repeatable, every minute | Expire pending orders past `expires_at` whose job was lost |
+| `outbox-relay` | Repeatable, every few seconds | Move pending outbox rows to the email queue; re-queue rows stuck in `queued` |
+| `email` | Queue | Send via SMTP; retry with exponential backoff; dead-letter queue after the last attempt; mark outbox row `sent` |
+| `refunds` | Queue, after admin approval and simulated outcome | Call the mock provider; complete or fail the refund; queue refund email; a sweeper re-queues refunds stuck in `processing` |
+
+Delivery is at least once, so every handler is idempotent.
+
+## Customer flow
+
+1. Products page with cart (multiple products, quantities).
+2. Guests choose GB/£ or IE/€ in the header (default GB). Logged-in customers always see their own currency.
+3. Checkout: guests enter email first. Unknown email: "No account found for this email. Use the email registered with your account." Then coupon, then a live price breakdown from a quote endpoint. If the customer's currency differs from the one shown, prices are re-quoted with a notice.
+4. Place order: order created as pending payment.
+5. Order page: countdown to the order's `expires_at` (10 minutes by default), **Pay (success)** and **Pay (fail)** buttons. A failed attempt keeps the order payable until expiry.
+6. After payment a guest is offered "Log in to track your orders", which sends a magic link.
+7. Account area (logged in): my orders, my payments, account info (read-only), refund requests.
+8. Expired orders stay visible with an Expired badge. No expiry email. **Reorder** creates a new order with the same items, re-priced and re-validated.
+
+## Business rules and assumptions
+
+- **Currency** comes from `customer.orderCurrency`. A product with no price in that currency cannot be bought.
+- **VAT**: GB 20%, IE 23%, from `customer.deliveryCountry`. The order stores the VAT rate and its totals (subtotal, discount, net, VAT, total); each line stores its net, VAT and total. Stored values are never recalculated, so receipts and refunds always match what was charged.
+- **Pricing**: prices are excluding VAT, in minor units, integers only. Discount is applied before VAT. Calculation is per line with half-up rounding, then summed. The server always recalculates; the client never sends prices.
+- **Snapshots**: product name, unit price, VAT rate and discount are copied onto the order lines.
+- **Coupons**: one coupon per order. `category: null` applies to all lines, otherwise only to lines in that category. Expired coupons and coupons not assigned to the customer are rejected.
+- **Stock**: reserved at order creation (`SELECT … FOR UPDATE`), released on expiry and refund. `allowSellingWhenOutOfStock` allows stock to go negative.
+- **Customer counters**: `completedOrdersCount` +1 on payment, `abandonedOrdersCount` +1 on expiry. A refund does not change counters.
+- **Expiry vs payment**: both use a guarded `UPDATE … WHERE payment_status = 'pending'`; exactly one wins.
+- **Idempotency**: pay and refund endpoints take an `Idempotency-Key`; the stored response is returned on repeat.
+- **One successful payment per order**, enforced by a partial unique index.
+- **Refunds**: full refunds only, within `refundWindowDays` of payment (30 by default).
+- Exact status enum names are finalised in spec 4 and 5.
+
+## Coupons (extended data model)
+
+- `coupons`: code, discount percentage, category, expiry, `maxRedemptions` (null = unlimited).
+- `customer_coupons`: which customer may use which coupon.
+- `coupon_redemptions`: coupon, customer, order, status `reserved → consumed | released`.
+- The seed converts the provided per-customer coupons into these tables. Documented as an extension of the provided structures.
+
+## Payments and refunds (simulated)
+
+- `PaymentProvider` interface with `MockPaymentProvider`. All results go through one `payments.handleResult()`, so a webhook handler could be added later.
+- Each payment attempt is its own row.
+- Simulation controls (pay success/fail, refund success/failure) are always shown. In production they would be removed along with the mock provider.
+- Refund flow: customer requests (`requested`) → admin approves or rejects → admin clicks **Simulate refund success** or **Simulate refund failure** → refund job runs in the worker → `refunded` or `refund_failed`. After failure the admin can retry with the same buttons.
+
+## Email and outbox
+
+- Payment success and the outbox row are written in one transaction.
+- Outbox row status: `pending → queued → sent`.
+- Payment never waits for email; email failures never change payment or order status.
+- Failed emails (DLQ) are visible in admin with a Retry button.
+
+## Auth
+
+- Magic-link login for customers and admins (passwordless).
+- Token: 32 random bytes, only a SHA-256 hash is stored, single use, 15-minute expiry.
+- Session: httpOnly, Secure, SameSite=Lax cookie; sessions in Postgres so logout revokes them.
+- Guards: `CustomerGuard`, `AdminGuard`, and ownership checks on every customer read.
+- Login page always says "If an account exists, we've sent a link". Checkout must reveal unknown emails (brief requirement), mitigated by rate limiting and audit rows.
+- `AUTH_LOG_MAGIC_LINKS=true` also prints links to the console.
+
+## Admin
+
+- Separate `admins` table. Admins cannot buy.
+- First admin (`seed-admin@example.com`) is created by the seed script. No bootstrap endpoint.
+- Pages: dashboard (orders by status, conversion, refund rate, failed emails, revenue **per currency**), orders with detail and timeline, transactions (payment attempts), refunds queue (approve/reject + simulate outcome), customers (editable), products (editable), coupons (create, expire, assign, usage), audit log, failed emails with retry, settings, link to Bull Board.
+- Customer edit guard: currency and country cannot change while the customer has a pending order. Every edit is audited with before/after values.
+- Product edit guard: stock edits account for stock reserved by pending orders.
+- Customer and product editing go beyond the brief on purpose; admin is the last spec so it can be trimmed.
+
+## Audit log
+
+Append-only `audit_logs` table, written in the same transaction as the change.
+
+| Column | Notes |
+|---|---|
+| `id`, `occurred_at` | |
+| `category` | `auth`, `order`, `payment`, `refund`, `coupon`, `notification`, `customer`, `product`, `system` |
+| `action` | e.g. `order.created`, `auth.login_link_requested`; typed union in `packages/shared` |
+| `outcome` | `success`, `failure` |
+| `actor_type`, `actor_id` | `customer`, `admin`, `system`, `anonymous` |
+| `target_type`, `target_id` | Convention: if the event relates to an order, the target is the order |
+| `request_id` | Same ID as pino logs |
+| `metadata` | jsonb, typed per action: `changes`, `actorLabel`, `ip`, `userAgent`, attempt, amounts, errors |
+
+Indexes: `(target_type, target_id, occurred_at)`, `(category, occurred_at)`, `(actor_type, actor_id, occurred_at)`.
+No secrets in metadata. Written explicitly in services, not by an HTTP interceptor.
+
+## Protection
+
+- Rate limiting: `@nestjs/throttler` with Redis storage; stricter limits on magic-link requests, checkout email lookup and pay.
+- zod validation on every input, Helmet, CORS allowlist, body size limit, SameSite cookies + Origin check for CSRF.
+
+## Logging and observability
+
+- pino JSON logs; `x-request-id` on every request, passed into job data; redaction of emails, tokens and cookies.
+- Production only (documented, not built): OpenTelemetry tracing, Prometheus metrics (latency, error rate, queue depth, job failures, outbox lag), alerts (DLQ not empty, outbox lag > 1 min), liveness and readiness probes.
+
+## Seed data
+
+Re-runnable scripts (upsert by natural key) in `apps/api/src/db/seeds/`: `admins`, `customers`, `products`, `coupons`, plus `index.ts` running them in that order.
+Commands: `pnpm db:seed`, `pnpm db:seed:<name>`, `pnpm db:reset`.
+
+- Customers: `seed-customer-gb@example.com` (GB/GBP), `seed-customer-ie@example.com` (IE/EUR).
+- Admin: `seed-admin@example.com`.
+- Products cover: GBP-only price, EUR-only price, out of stock with and without `allowSellingWhenOutOfStock`, stock of 1, `category: null`, furniture, electronics.
+- Coupons: `WELCOME10` (10%, any, both), `FURNITURE20` (furniture, GB), `ELECTRO15` (electronics, IE), `ONCE50` (single use, GB), `OLD25` (expired, GB).
+
+## Environment flags
+
+Env holds infrastructure and dev switches only. Business rules live in admin settings.
+
+```
+DATABASE_URL=
+REDIS_URL=
+SMTP_HOST=localhost
+SMTP_PORT=1025
+WEB_ORIGIN=http://localhost:5173
+AUTH_LOG_MAGIC_LINKS=true
+WORKER_QUEUES=all
+LOG_LEVEL=debug
+```
+
+All env vars are validated with zod at startup.
+
+## Admin settings
+
+Business rules an admin can change at runtime on a Settings page.
+
+| Setting | Default | Bounds |
+|---|---|---|
+| `orderExpiryMinutes` | 10 | 1–60 |
+| `refundWindowDays` | 30 | 1–365 |
+| `vatRates` | GB 20, IE 23 | 0–100 |
+| `maxQuantityPerLine` | 99 | 1–999 |
+| `emailFailureRate` (simulation) | 0 | 0–1 |
+
+- Stored in a `settings` table (key, jsonb value, updated_at, updated_by), validated by a zod schema in `packages/shared`. Seeded with defaults.
+- Read through `SettingsService` with a short in-memory cache (about 10 s), so every API and worker instance picks up changes without a restart.
+- Every change is audited with before/after values.
+- Changes apply to new orders only: an order stores its own `expires_at` and VAT rate when it is created.
+
+## Spec plan
+
+1. **Scaffold**: monorepo, apps, shared package, tooling, lint rules (boundaries + Steiger), Tailwind + shadcn, router shell, CI. No DB, no Redis, no logic.
+2. **Infrastructure**: docker compose, env validation, logger, error format, Drizzle schema + migrations + seeds, BullMQ wiring, health, audit log.
+3. **Auth**: magic link for customers and admins, sessions, guards, login UI.
+4. **Catalog and ordering**: products, currency switch, cart, quote, checkout, order creation, order page, my orders.
+5. **Payments and lifecycle**: mock payments, idempotency, expiry job + sweeper, outbox + email worker + DLQ, reorder, timeline.
+6. **Refunds**: request, admin approval, simulated outcome, refund worker, emails.
+7. **Admin panel**: dashboard, orders, transactions, customers, products, coupons, refunds queue, audit log, failed emails.
+
+Then docs: README, architecture diagram, decisions, AI usage.
+
+## Testing
+
+| Layer | Type | Scope |
+|---|---|---|
+| `domain/` (pure logic) | Unit (Vitest) | Many, fast |
+| API and workers | Integration (Supertest + Testcontainers with real Postgres and Redis) | Most of the value |
+| Full app in a browser | E2E (Playwright) | 1–2 tests |
+| Web | Component (Vitest + Testing Library) | Checkout form and price breakdown only |
+
+No unit tests of controllers or repositories with mocks. Worker tests call job handlers directly against the real database; one test checks the delayed expiry job is scheduled.
+
+**Unit scenarios**
+- Pricing: GBP vs EUR, GB 20% vs IE 23% VAT, discount before VAT, half-up rounding, category coupon only on matching lines.
+- Coupon rules: expired, not assigned to the customer, wrong category, single use already used.
+- Status machine: allowed and forbidden transitions (e.g. no refund of an expired order).
+
+**Integration scenarios**
+- Unknown email returns 404 "no account found".
+- Product with no price in the customer's currency is rejected.
+- Last item in stock: two parallel orders, exactly one succeeds.
+- Expiry vs payment race: exactly one wins.
+- Paying twice with the same idempotency key returns the same result and creates one payment.
+- Email failure: order stays paid, job retries, outbox row ends `sent`.
+- Expiry job releases stock and coupon and increments `abandonedOrdersCount`; the sweeper catches an order whose job is missing.
+- Refunds: a customer cannot refund another customer's order; approval is required; failure then retry ends `refunded`.
+- A customer cannot read another customer's order.
+
+**E2E scenario**
+- Browse → cart → checkout → pay → see the paid order.
+
+## Not doing
+
+Microservices, Kafka, event sourcing, CQRS, GraphQL, Kubernetes manifests, real payment or email providers, partial refunds, expiry emails.
+
+## Seed data source
+
+No seed data file was provided. Seed data is written by hand to match the data structures in the brief (sections 6.1 and 6.2) and to cover every business rule listed under Seed data.
