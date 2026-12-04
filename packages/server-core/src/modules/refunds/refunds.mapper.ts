@@ -1,12 +1,4 @@
-import type {
-  AdminRefund,
-  CustomerRefund,
-  Currency,
-  Customer,
-  RefundFailureReason,
-  RefundSimulatedOutcome,
-  RefundStatus,
-} from '@fena-test-task/shared';
+import type { AdminRefund, CustomerRefund, Customer } from '@fena-test-task/shared';
 import { customerStatusOf } from './domain/refund-state';
 import type { RefundRow } from './refunds.schema';
 
@@ -16,8 +8,8 @@ export function toCustomerRefund(row: RefundRow): CustomerRefund {
     id: row.id,
     orderId: row.orderId,
     amountMinor: row.amountMinor,
-    currency: row.currency as Currency,
-    status: customerStatusOf(row.status as RefundStatus),
+    currency: row.currency,
+    status: customerStatusOf(row.status),
     rejectionReason: row.rejectionReason,
     requestedAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -35,11 +27,11 @@ export function toAdminRefund(row: RefundRow, customer: Customer | undefined): A
       email: customer?.email ?? '',
     },
     amountMinor: row.amountMinor,
-    currency: row.currency as Currency,
-    status: row.status as RefundStatus,
+    currency: row.currency,
+    status: row.status,
     rejectionReason: row.rejectionReason,
-    simulatedOutcome: row.simulatedOutcome as RefundSimulatedOutcome | null,
-    failureReason: row.failureReason as RefundFailureReason | null,
+    simulatedOutcome: row.simulatedOutcome,
+    failureReason: row.failureReason,
     attempts: row.attempts,
     requestedAt: row.createdAt.toISOString(),
     decidedAt: row.decidedAt?.toISOString() ?? null,

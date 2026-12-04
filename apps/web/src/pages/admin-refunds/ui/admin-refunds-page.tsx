@@ -24,9 +24,8 @@ const isFilter = (value: string | null): value is AdminRefundFilter =>
  */
 export function AdminRefundsPage() {
   const [params, setParams] = useSearchParams();
-  const filter = isFilter(params.get('status'))
-    ? (params.get('status') as AdminRefundFilter)
-    : 'open';
+  const rawFilter = params.get('status');
+  const filter = isFilter(rawFilter) ? rawFilter : 'open';
   const page = Math.max(1, Number(params.get('page')) || 1);
   const refunds = useQuery(refundQueries.admin({ status: filter, page, pageSize: PAGE_SIZE }));
   const data = refunds.data;

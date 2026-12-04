@@ -15,6 +15,10 @@ import {
   REFUND_FAILURE_REASONS,
   REFUND_SIMULATED_OUTCOMES,
   REFUND_STATUSES,
+  type Currency,
+  type RefundFailureReason,
+  type RefundSimulatedOutcome,
+  type RefundStatus,
 } from '@fena-test-task/shared';
 import { inList } from '../database';
 
@@ -35,17 +39,17 @@ export const refunds = pgTable(
     orderId: uuid('order_id').notNull(),
     customerId: uuid('customer_id').notNull(),
     amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
-    currency: text('currency').notNull(),
-    status: text('status').notNull().default('requested'),
+    currency: text('currency').$type<Currency>().notNull(),
+    status: text('status').$type<RefundStatus>().notNull().default('requested'),
     // Why an admin rejected it: set exactly when the status is `rejected`.
     rejectionReason: text('rejection_reason'),
     // The admin who approved or rejected it, and when.
     decidedBy: uuid('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true }),
     // The outcome the admin picked for the current or last attempt: set from `processing` on.
-    simulatedOutcome: text('simulated_outcome'),
+    simulatedOutcome: text('simulated_outcome').$type<RefundSimulatedOutcome>(),
     // Why the last attempt failed: set exactly while the status is `refund_failed`.
-    failureReason: text('failure_reason'),
+    failureReason: text('failure_reason').$type<RefundFailureReason>(),
     // The provider's own ID of the refund, set when it succeeded.
     providerReference: text('provider_reference'),
     // How many times the refund went to `processing` (each retry adds one).

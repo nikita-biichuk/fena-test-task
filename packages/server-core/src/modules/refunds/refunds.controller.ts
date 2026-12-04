@@ -16,6 +16,7 @@ import { createZodDto } from 'nestjs-zod';
 import {
   IDEMPOTENCY_KEY_HEADER,
   adminRefundListQuerySchema,
+  isUuid,
   rejectRefundRequestSchema,
   requestRefundBodySchema,
   simulateRefundRequestSchema,
@@ -27,7 +28,11 @@ import {
 } from '@fena-test-task/shared';
 import { originOf, type OriginRequest } from '../audit';
 import { AdminGuard, CurrentPrincipal, CustomerGuard, type Principal } from '../auth';
-import { IdempotencyService } from '../idempotency';
+import {
+  IDEMPOTENT_REPLAYED_HEADER,
+  IdempotencyService,
+  type ReplayResponse,
+} from '../idempotency';
 import { RefundNotFoundError } from './refunds.errors';
 import { RefundsService } from './refunds.service';
 
@@ -36,16 +41,9 @@ class RejectRefundDto extends createZodDto(rejectRefundRequestSchema) {}
 class SimulateRefundDto extends createZodDto(simulateRefundRequestSchema) {}
 class AdminRefundListQueryDto extends createZodDto(adminRefundListQuerySchema) {}
 
-/** The members of the Express response the request route sets. */
-interface ReplayResponse {
-  setHeader(name: string, value: string): unknown;
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** A refund ID from the URL: anything that is not a UUID is simply not found. */
 function refundIdOf(value: string): string {
-  if (!UUID.test(value)) throw new RefundNotFoundError();
+  if (!isUuid(value)) throw new RefundNotFoundError();
   return value;
 }
 
@@ -80,7 +78,7 @@ export class OrderRefundController {
       idempotencyKey,
       origin: originOf(request),
     });
-    if (result.replayed) response.setHeader('Idempotent-Replayed', 'true');
+    if (result.replayed) response.setHeader(IDEMPOTENT_REPLAYED_HEADER, 'true');
     return result.body;
   }
 

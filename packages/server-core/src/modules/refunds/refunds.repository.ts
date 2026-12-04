@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, lte, ne, sql, type SQL } from 'drizzle-orm';
 import type {
   AdminRefundFilter,
+  Currency,
   RefundFailureReason,
   RefundSimulatedOutcome,
   RefundStatus,
@@ -15,7 +16,7 @@ export interface NewRefund {
   orderId: string;
   customerId: string;
   amountMinor: number;
-  currency: string;
+  currency: Currency;
 }
 
 /** Columns a guarded update may set, each a value or an SQL expression such as `now()`. */

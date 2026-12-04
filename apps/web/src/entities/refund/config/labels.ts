@@ -1,4 +1,4 @@
-import type { CustomerRefundStatus, RefundStatus } from '../model/types';
+import type { AdminRefundFilter, CustomerRefundStatus, RefundStatus } from '../model/types';
 
 /** What each refund status is called for the customer. */
 export const CUSTOMER_REFUND_LABELS: Record<CustomerRefundStatus, string> = {
@@ -19,13 +19,8 @@ export const ADMIN_REFUND_LABELS: Record<RefundStatus, string> = {
   refund_failed: 'Failed',
 };
 
-/** What each admin queue filter is called. */
-export const ADMIN_FILTER_LABELS: Record<string, string> = {
+/** What each admin queue filter is called: the open queue, then each status as an admin names it. */
+export const ADMIN_FILTER_LABELS = {
   open: 'Open',
-  requested: 'Requested',
-  approved: 'Approved',
-  processing: 'Processing',
-  refund_failed: 'Failed',
-  refunded: 'Refunded',
-  rejected: 'Rejected',
-};
+  ...ADMIN_REFUND_LABELS,
+} satisfies Record<AdminRefundFilter, string>;

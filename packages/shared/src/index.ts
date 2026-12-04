@@ -134,6 +134,8 @@ export { LOGIN_VERIFY_PATHS } from './auth';
 export { LOGIN_LINK_ERROR_CODES } from './auth';
 /** True for a path inside this site that is safe to redirect to after login. */
 export { isSafeRedirectPath } from './auth';
+/** True for a well formed UUID. */
+export { isUuid } from './auth';
 /** Schema of a login link request. */
 export { loginLinkRequestSchema } from './auth';
 /** Schema of the login link answer. */

@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { refundKeys, type RefundSimulatedOutcome } from '@/entities/refund';
+import {
+  adminRefundResponseSchema,
+  refundKeys,
+  type RefundSimulatedOutcome,
+} from '@/entities/refund';
 import { apiRequest } from '@/shared/api';
-import { adminRefundResponseSchema } from '../model/types';
 
 /**
  * Simulate refund success or failure on an approved refund, or on one whose attempt failed (the

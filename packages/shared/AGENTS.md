@@ -14,7 +14,7 @@ pnpm --filter @fena-test-task/shared typecheck
 ## Conventions
 
 - Define each contract once as a zod schema and export its type with `z.infer`. Neither side redefines it.
-- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (one export per symbol in `src/index.ts`, each with a one line JSDoc). A more specific code set per error with `DomainErrorOptions.code` is not listed here, except the ordering and coupon codes (`ORDER_ERROR_CODES`, `COUPON_ERROR_CODES` in `order.ts`), which `orders.errors.ts` is typed against.
+- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (one export per symbol in `src/index.ts`, each with a one line JSDoc). A more specific code set per error with `DomainErrorOptions.code` is not listed here, except the code sets a module's errors file is typed against (`ORDER_ERROR_CODES` and `COUPON_ERROR_CODES` in `order.ts`, `PAYMENT_ERROR_CODES`, `REFUND_ERROR_CODES`, `LOGIN_LINK_ERROR_CODES`).
 - Pure TypeScript only: no Node APIs (its tsconfig has no Node types, so typecheck fails), no NestJS, no React.
 - Imports nothing from `apps/` or `packages/server-core` (lint enforced).
 - Consumers import only `@fena-test-task/shared`, never a subpath.

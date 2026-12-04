@@ -1,5 +1,4 @@
 import { Logger } from '@nestjs/common';
-import type { JobsOptions } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../queue';
 import { REFUND_SWEEPER_INTERVAL_MS } from '../domain/refund-timing';
@@ -25,14 +24,12 @@ export class RefundSweeperProcessor implements QueueJobHandler {
 
   /** Registers the repeating job. Safe on every worker start and on the runner's refresh timer: the scheduler ID is fixed. */
   async setup(): Promise<void> {
-    const options: JobsOptions = { removeOnComplete: true, removeOnFail: 100 };
-    await this.queues
-      .get(QUEUE_NAMES.refundSweeper)
-      .upsertJobScheduler(
-        'refund-sweeper',
-        { every: REFUND_SWEEPER_INTERVAL_MS },
-        { name: 'sweep', opts: options },
-      );
+    await this.queues.upsertRepeat(
+      QUEUE_NAMES.refundSweeper,
+      'refund-sweeper',
+      REFUND_SWEEPER_INTERVAL_MS,
+      'sweep',
+    );
     this.logger.debug(`Refund sweeper scheduled every ${REFUND_SWEEPER_INTERVAL_MS} ms`);
   }
 }

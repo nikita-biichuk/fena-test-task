@@ -19,9 +19,6 @@ export const REFUND_JOB_OPTIONS = {
   removeOnFail: true,
 } as const;
 
-/** The longest a request waits for Redis to take the job. The sweeper covers a slow or lost one. */
-export const REFUND_SCHEDULE_TIMEOUT_MS = 2000;
-
 /**
  * Puts the job that processes a refund on the `refunds` queue. The job ID names the refund and
  * its attempt, so adding it twice (the admin's click and the sweeper) is harmless. Postgres is
@@ -41,27 +38,12 @@ export class RefundJobScheduler {
   async enqueue(refund: { id: string; attempts: number }): Promise<boolean> {
     const requestId = RequestContext.requestId();
     try {
-      const added = this.queues
-        .get(QUEUE_NAMES.refunds)
-        .add(
-          REFUND_JOB_NAME,
-          { refundId: refund.id, ...(requestId ? { requestId } : {}) } satisfies RefundJobData,
-          { ...REFUND_JOB_OPTIONS, jobId: refundJobId(refund.id, refund.attempts) },
-        );
-      // With Redis down the client queues the command and waits. The admin must not wait for that.
-      added.catch(() => undefined);
-      let timer: NodeJS.Timeout | undefined;
-      const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error(`Redis did not answer within ${REFUND_SCHEDULE_TIMEOUT_MS} ms`)),
-          REFUND_SCHEDULE_TIMEOUT_MS,
-        );
-      });
-      try {
-        await Promise.race([added, timeout]);
-      } finally {
-        clearTimeout(timer);
-      }
+      await this.queues.addWithin(
+        QUEUE_NAMES.refunds,
+        REFUND_JOB_NAME,
+        { refundId: refund.id, ...(requestId ? { requestId } : {}) } satisfies RefundJobData,
+        { ...REFUND_JOB_OPTIONS, jobId: refundJobId(refund.id, refund.attempts) },
+      );
       return true;
     } catch (error) {
       this.logger.error(

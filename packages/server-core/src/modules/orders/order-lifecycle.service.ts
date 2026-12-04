@@ -22,8 +22,8 @@ export interface PayableOrder {
   totalMinor: number;
 }
 
-/** The order a payer may pay: who owns it, nothing else. Never the stored row. */
-export interface PayTarget {
+/** The order a payer or refund requester may act on: who owns it, nothing else. Never the stored row. */
+export interface OrderTarget {
   id: string;
   customerId: string;
 }
@@ -90,13 +90,13 @@ export class OrderLifecycleService {
   ) {}
 
   /** The order a viewer may pay (its owner, or the holder of its token), else 404. Answers who owns it, not the row. */
-  async findPayTarget(orderId: string, viewer: OrderViewer): Promise<PayTarget> {
+  async findPayTarget(orderId: string, viewer: OrderViewer): Promise<OrderTarget> {
     const { order } = await this.access.findViewable(orderId, viewer);
     return { id: order.id, customerId: order.customerId };
   }
 
   /** The order a customer may ask a refund for (its owner only: a private link is not enough), else 404. */
-  async findRefundTarget(orderId: string, principal: Principal | undefined): Promise<PayTarget> {
+  async findRefundTarget(orderId: string, principal: Principal | undefined): Promise<OrderTarget> {
     const { order } = await this.access.findViewable(orderId, { principal, token: undefined });
     return { id: order.id, customerId: order.customerId };
   }

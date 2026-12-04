@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { refundKeys } from '@/entities/refund';
-import { adminRefundResponseSchema } from '../model/types';
+import { adminRefundResponseSchema, refundKeys } from '@/entities/refund';
 import { apiRequest } from '@/shared/api';
 
 /** Approves a requested refund. Nothing is sent to the provider until an outcome is simulated. */

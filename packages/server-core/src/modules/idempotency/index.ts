@@ -5,3 +5,7 @@ export { IdempotencyModule } from './idempotency.module';
 export { IdempotencyService } from './idempotency.service';
 /** The answer of `execute`, with a flag for a stored response. */
 export type { IdempotentResult } from './idempotency.service';
+/** The response header that marks a replayed answer. */
+export { IDEMPOTENT_REPLAYED_HEADER } from './idempotency.service';
+/** The member of the response a controller sets that header on. */
+export type { ReplayResponse } from './idempotency.service';

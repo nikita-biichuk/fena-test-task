@@ -8,7 +8,6 @@ import {
   type RefundListResponse,
   type RefundResponse,
   type RefundSimulatedOutcome,
-  type RefundStatus,
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
@@ -238,11 +237,11 @@ export class RefundsService {
   private async refusalFor(id: string, action: string): Promise<Error> {
     const current = await this.repository.findById(id);
     if (!current) return new RefundNotFoundError();
-    return new RefundInvalidTransitionError(current.status as RefundStatus, action);
+    return new RefundInvalidTransitionError(current.status, action);
   }
 
   private async toAdmin(row: RefundRow): Promise<AdminRefund> {
-    return toAdminRefund(row, (await this.customers.findManyByIds([row.customerId]))[0]);
+    return toAdminRefund(row, (await this.customers.findById(row.customerId)) ?? undefined);
   }
 
   private customerIdOf(principal: Principal): string {

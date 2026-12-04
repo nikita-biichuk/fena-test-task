@@ -1,6 +1,8 @@
+import type { AdminRefundFilter } from '../model/types';
+
 /** The admin queue page: a filter and a page number. */
 export interface AdminRefundParams {
-  status: string | undefined;
+  status: AdminRefundFilter | undefined;
   page: number;
   pageSize: number;
 }

@@ -5,6 +5,7 @@ import {
   orderRefundResponseSchema,
   refundListResponseSchema,
 } from '../model/types';
+import { isOpenRefund } from '../model/open-refund';
 import { refundKeys, type AdminRefundParams } from './refund-keys';
 
 /** How often a refund that is still moving is read again on the order page. */
@@ -35,9 +36,7 @@ export const refundQueries = {
       // The page keeps itself true while the refund is on its way: requested, approved, processing.
       refetchInterval: (query) => {
         const status = query.state.data?.refund?.status;
-        return status === 'requested' || status === 'approved' || status === 'processing'
-          ? MOVING_REFETCH_MS
-          : false;
+        return status && isOpenRefund(status) ? MOVING_REFETCH_MS : false;
       },
     }),
 

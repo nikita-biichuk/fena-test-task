@@ -18,9 +18,6 @@ export const ORDER_EXPIRY_JOB_OPTIONS = {
   removeOnFail: 100,
 } as const;
 
-/** The longest the order request waits for Redis to take the job. The sweeper covers a slow or lost one. */
-export const SCHEDULE_TIMEOUT_MS = 2000;
-
 /**
  * Adds the delayed job that expires an order at its deadline, with no browser involved. The job
  * ID is the order ID, so adding it twice is harmless. Postgres is the source of truth: if Redis
@@ -36,31 +33,16 @@ export class OrderExpiryScheduler {
   async schedule(order: { id: string; expiresAt: Date }, databaseNow: Date): Promise<void> {
     const requestId = RequestContext.requestId();
     try {
-      const added = this.queues
-        .get(QUEUE_NAMES.orderExpiry)
-        .add(
-          ORDER_EXPIRY_JOB_NAME,
-          { orderId: order.id, ...(requestId ? { requestId } : {}) } satisfies OrderExpiryJobData,
-          {
-            ...ORDER_EXPIRY_JOB_OPTIONS,
-            jobId: expiryJobId(order.id),
-            delay: expiryDelayMs(order.expiresAt, databaseNow),
-          },
-        );
-      // With Redis down the client queues the command and waits. An order must not wait for that.
-      added.catch(() => undefined);
-      let timer: NodeJS.Timeout | undefined;
-      const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error(`Redis did not answer within ${SCHEDULE_TIMEOUT_MS} ms`)),
-          SCHEDULE_TIMEOUT_MS,
-        );
-      });
-      try {
-        await Promise.race([added, timeout]);
-      } finally {
-        clearTimeout(timer);
-      }
+      await this.queues.addWithin(
+        QUEUE_NAMES.orderExpiry,
+        ORDER_EXPIRY_JOB_NAME,
+        { orderId: order.id, ...(requestId ? { requestId } : {}) } satisfies OrderExpiryJobData,
+        {
+          ...ORDER_EXPIRY_JOB_OPTIONS,
+          jobId: expiryJobId(order.id),
+          delay: expiryDelayMs(order.expiresAt, databaseNow),
+        },
+      );
     } catch (error) {
       this.logger.error(
         `Could not schedule the expiry of order ${order.id}; the sweeper will expire it: ${(error as Error).message}`,

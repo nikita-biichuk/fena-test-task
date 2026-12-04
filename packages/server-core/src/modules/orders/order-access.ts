@@ -9,10 +9,6 @@ export interface OrderViewer {
   token: string | undefined;
 }
 
-/** True for a well formed UUID, so a bad ID is answered as not found without asking the database. */
-export const isUuid = (value: string): boolean =>
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-
 /**
  * The one rule for who may use an order: its owner (a customer session) or the holder of its
  * private token. Anyone else, or a wrong token, gets 404, so an order's existence is never

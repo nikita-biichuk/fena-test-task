@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { formatMinorAmount, orderReference, type Currency } from '@fena-test-task/shared';
+import { formatMinorAmount, orderReference } from '@fena-test-task/shared';
 import { AuditService } from '../audit';
 import { CustomersService } from '../customers';
 import { TransactionRunner } from '../database';
@@ -59,8 +59,8 @@ export class RefundProcessingService {
         refundId: refund.id,
         orderId: refund.orderId,
         amountMinor: refund.amountMinor,
-        currency: refund.currency as Currency,
-        simulate: refund.simulatedOutcome as 'success' | 'failure',
+        currency: refund.currency,
+        simulate: refund.simulatedOutcome,
         attemptNumber: refund.attempts,
       });
       return this.handleResult(refund, result);
