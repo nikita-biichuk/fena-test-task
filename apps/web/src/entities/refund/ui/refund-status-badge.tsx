@@ -11,14 +11,14 @@ import { Badge } from '@/shared/ui/badge';
 import { ADMIN_REFUND_LABELS, CUSTOMER_REFUND_LABELS } from '../config/labels';
 import type { CustomerRefundStatus, RefundStatus } from '../model/types';
 
-type Variant = 'default' | 'secondary' | 'destructive' | 'outline';
+type Variant = 'success' | 'warning' | 'secondary' | 'destructive';
 
 const CUSTOMER_LOOK: Record<CustomerRefundStatus, { icon: LucideIcon; variant: Variant }> = {
-  requested: { icon: ClockIcon, variant: 'secondary' },
+  requested: { icon: ClockIcon, variant: 'warning' },
   approved: { icon: ThumbsUpIcon, variant: 'secondary' },
   rejected: { icon: BanIcon, variant: 'destructive' },
   processing: { icon: Loader2Icon, variant: 'secondary' },
-  refunded: { icon: CheckCircle2Icon, variant: 'default' },
+  refunded: { icon: CheckCircle2Icon, variant: 'success' },
 };
 
 const ADMIN_LOOK: Record<RefundStatus, { icon: LucideIcon; variant: Variant }> = {

@@ -77,7 +77,7 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
                         <OrderLink orderId={redemption.orderId} />
                       </TableCell>
                       <TableCell>
-                        <Badge variant={redemption.status === 'consumed' ? 'default' : 'secondary'}>
+                        <Badge variant={redemption.status === 'consumed' ? 'success' : 'secondary'}>
                           {REDEMPTION_LABELS[redemption.status]}
                         </Badge>
                       </TableCell>

@@ -8,7 +8,7 @@ export function CouponStatusBadge({ expired }: { expired: boolean }) {
       Expired
     </Badge>
   ) : (
-    <Badge>
+    <Badge variant="success">
       <CheckCircle2Icon aria-hidden="true" />
       Active
     </Badge>

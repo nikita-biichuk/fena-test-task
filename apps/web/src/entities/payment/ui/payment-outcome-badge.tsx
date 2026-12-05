@@ -10,7 +10,7 @@ interface PaymentOutcomeBadgeProps {
 export function PaymentOutcomeBadge({ outcome }: PaymentOutcomeBadgeProps) {
   if (outcome === 'succeeded') {
     return (
-      <Badge>
+      <Badge variant="success">
         <CheckCircle2Icon aria-hidden="true" />
         Succeeded
       </Badge>

@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { checkContrast, contrastRatio, readThemes } from './contrast';
+
+describe('theme contrast', () => {
+  it('computes the WCAG ratio', () => {
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
+    expect(contrastRatio('#777777', '#777777')).toBe(1);
+  });
+
+  it('reads both themes from the stylesheet, the dark one over the light', () => {
+    const { light, dark } = readThemes(
+      ':root { --background: #ffffff; --ring: #111111; }\n.dark { --background: #000000; }',
+    );
+    expect(light.background).toBe('#ffffff');
+    expect(dark.background).toBe('#000000');
+    expect(dark.ring).toBe('#111111');
+  });
+
+  it('refuses a token that is not a 6 digit hex color', () => {
+    const { light } = readThemes(':root { --background: oklch(1 0 0); }\n.dark { --ring: #fff; }');
+    expect(() => checkContrast({ light, dark: light })).toThrow(/must be a 6 digit hex color/);
+  });
+
+  it('meets AA for every text pair, control border and focus ring in both themes', () => {
+    const failures = checkContrast()
+      .filter((result) => !result.ok)
+      .map(
+        ({ theme, front, back, ratio, minimum }) =>
+          `${theme}: ${front} on ${back} is ${ratio.toFixed(2)}, needs ${minimum}`,
+      );
+    expect(failures).toEqual([]);
+  });
+
+  it('checks both themes', () => {
+    const themes = new Set(checkContrast().map((result) => result.theme));
+    expect([...themes]).toEqual(['light', 'dark']);
+  });
+});

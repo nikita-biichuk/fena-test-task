@@ -33,14 +33,14 @@ export function AccountMenu() {
   if (status === 'loading') {
     return (
       <div aria-hidden="true" className="flex h-8 items-center">
-        <Skeleton className="h-7 w-24 rounded-lg" />
+        <Skeleton className="h-7 w-24 rounded-lg bg-gradient-foreground/20" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="inverse" size="sm" className="border-gradient-foreground/50">
         <NavLink to={routePaths.login}>Log in</NavLink>
       </Button>
     );
@@ -50,7 +50,7 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant="inverse"
           size="sm"
           className="gap-2 pr-1.5 pl-1"
           aria-label={`Account menu for ${user.name}`}
@@ -61,7 +61,7 @@ export function AccountMenu() {
           <span className="hidden max-w-32 truncate sm:inline" data-testid="account-name">
             {user.name}
           </span>
-          <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <ChevronDownIcon className="size-3.5" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">

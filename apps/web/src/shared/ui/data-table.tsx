@@ -78,7 +78,7 @@ export function DataTable<T extends RowData>({
                     {sortable ? (
                       <button
                         type="button"
-                        className="-mx-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="-mx-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
                         onClick={() => sort.onSort(header.column.id)}
                       >
                         {content}
