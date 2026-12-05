@@ -12,17 +12,17 @@ import { RateLimiter, type RateLimit } from './rate-limiter';
 /** Length of the window of the general rate limit, in milliseconds. */
 export const GENERAL_RATE_LIMIT_WINDOW_MS = 60_000;
 
-/** Reads (GET, HEAD) one client may make per window on the whole API. */
+/** Reads (GET, HEAD, or a route marked `@CountAsRead()`) one client may make per window on the whole API. */
 export const GENERAL_READ_LIMIT = 300;
 
-/** Writes (every other method) one client may make per window on the whole API. */
+/** Writes (every other request) one client may make per window on the whole API. */
 export const GENERAL_WRITE_LIMIT = 60;
 
 /** The numbers of the general rate limit. */
 export interface GeneralRateLimits {
-  /** Reads (GET, HEAD) per client per window. */
+  /** Reads (GET, HEAD, or `@CountAsRead()`) per client per window. */
   reads: number;
-  /** Writes (every other method) per client per window. */
+  /** Writes (every other request) per client per window. */
   writes: number;
   windowMs: number;
 }
@@ -85,7 +85,7 @@ const READ_METHODS = new Set(['GET', 'HEAD']);
 const MESSAGE = 'Too many requests, try again in a moment.';
 
 /**
- * The general rate limit of every API route: `reads` GET or HEAD requests and `writes` others per
+ * The general rate limit of every API route: `reads` GET or HEAD requests (or a route marked `@CountAsRead()`) and `writes` others per
  * window, per client. The client is the session when the request has a live one, else the IP
  * (`request.ip`, so `TRUST_PROXY` applies). A request with a session cookie first pays into a
  * generous per address cap (Redis only), and only then is its session looked up. Admins are limited too. Counters live in Redis through

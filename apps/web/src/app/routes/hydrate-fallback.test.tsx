@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN, CUSTOMER, mockApi, renderAt } from './test-api';
+import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, renderAt } from './test-api';
 
 // React Router warns about a missing fallback once per module instance, so this file keeps to
 // first visits of the guarded areas and nothing else. The warning key is global: a case that
@@ -19,12 +19,3 @@ describe('the first visit of a guarded page', () => {
     expect(warn.mock.calls.flat().join(' ')).not.toContain('HydrateFallback');
   });
 });
-
-const EMPTY_DASHBOARD = {
-  range: '7d',
-  ordersByStatus: { pending: 0, paid: 0, expired: 0, refunded: 0 },
-  conversion: { paid: 0, expired: 0, rate: null },
-  refundRate: { refunded: 0, paid: 0, rate: null },
-  failedEmails: 0,
-  revenue: [],
-};

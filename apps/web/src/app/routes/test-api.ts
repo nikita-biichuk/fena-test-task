@@ -116,6 +116,16 @@ export const ADMIN: SessionUser = {
   email: 'seed-admin@example.com',
 };
 
+/** The admin dashboard asks for its numbers; an empty shop is enough for the route tests. */
+export const EMPTY_DASHBOARD = {
+  range: '7d',
+  ordersByStatus: { pending: 0, paid: 0, expired: 0, refunded: 0 },
+  conversion: { paid: 0, expired: 0, rate: null },
+  refundRate: { refunded: 0, paid: 0, rate: null },
+  failedEmails: 0,
+  revenue: [],
+};
+
 /**
  * Renders the app at `path` with a memory router and returns the router, so a test can read the
  * location. Pass a `queryClient` to look at or seed the cache.

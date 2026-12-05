@@ -1,21 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ADMIN, CUSTOMER, mockApi, problem, renderAt } from './test-api';
+import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, problem, renderAt } from './test-api';
 
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });
-
-/** The admin dashboard asks for its numbers; an empty shop is enough for these route tests. */
-const EMPTY_DASHBOARD = {
-  body: {
-    range: '7d',
-    ordersByStatus: { pending: 0, paid: 0, expired: 0, refunded: 0 },
-    conversion: { paid: 0, expired: 0, rate: null },
-    refundRate: { refunded: 0, paid: 0, rate: null },
-    failedEmails: 0,
-    revenue: [],
-  },
-};
 
 describe('public pages', () => {
   it('shows the storefront layout at / with a login link for a visitor', async () => {
@@ -160,7 +148,7 @@ describe('protected areas (AC-8)', () => {
   });
 
   it('shows an admin the admin console with who is logged in', async () => {
-    mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?*': EMPTY_DASHBOARD } });
+    mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?*': { body: EMPTY_DASHBOARD } } });
     renderAt('/admin');
     expect(await heading(1, 'Dashboard')).toBeInTheDocument();
     expect(document.querySelector('[data-layout="admin"]')).toBeInTheDocument();
@@ -173,7 +161,7 @@ describe('protected areas (AC-8)', () => {
       user: ADMIN,
       routes: {
         'DELETE /auth/session': { networkError: true },
-        'GET /admin/dashboard?*': EMPTY_DASHBOARD,
+        'GET /admin/dashboard?*': { body: EMPTY_DASHBOARD },
       },
     });
     renderAt('/admin');
@@ -306,7 +294,7 @@ describe('opening the link (AC-2)', () => {
     mockApi({
       routes: {
         'POST /auth/admin/session': { body: ADMIN },
-        'GET /admin/dashboard?*': EMPTY_DASHBOARD,
+        'GET /admin/dashboard?*': { body: EMPTY_DASHBOARD },
       },
     });
     renderAt(`/admin/login/verify#token=${TOKEN}`);

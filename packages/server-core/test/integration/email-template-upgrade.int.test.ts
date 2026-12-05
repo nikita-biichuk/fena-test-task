@@ -5,8 +5,8 @@ import { EMAIL_TEMPLATE_DEFINITIONS } from '@fena-test-task/shared';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { createPool } from '../../src/infrastructure/database';
 
-/** The `order_confirmation` body spec 2 seeded, before it listed subtotal, discount and VAT. */
-const OLD_DEFAULT_BODY =
+/** The first `order_confirmation` default, before it listed subtotal, discount and VAT. */
+const FIRST_DEFAULT_BODY =
   'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\nTotal paid: **{{total}} {{currency}}**\n';
 
 /** The body of the first upgrade (0005): amounts followed by a separate `{{currency}}`. */
@@ -48,13 +48,13 @@ describe('the confirmation template upgrades', () => {
     const migrate = () => run('0005_upgrade_confirmation_template.sql');
 
     it('gives a template that still holds the old default the next default', async () => {
-      await setTemplate(OLD_DEFAULT_BODY);
+      await setTemplate(FIRST_DEFAULT_BODY);
       await migrate();
       expect(await bodyNow()).toBe(SECOND_DEFAULT_BODY);
     });
 
     it('never overwrites a template an admin edited, even a small edit', async () => {
-      const edited = `${OLD_DEFAULT_BODY}Thanks again.\n`;
+      const edited = `${FIRST_DEFAULT_BODY}Thanks again.\n`;
       await setTemplate(edited);
       await migrate();
       expect(await bodyNow()).toBe(edited);
