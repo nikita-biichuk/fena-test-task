@@ -3,7 +3,6 @@ import { adminTemplateResponseSchema, type EmailType } from '@fena-test-task/sha
 import { apiRequest } from '@/shared/api';
 import { refreshTemplates } from './templates-queries';
 
-/** Puts the default subject and body back. */
 export function useResetTemplate(type: EmailType) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -1,7 +1,6 @@
 /**
- * Milliseconds left before `expiresAt`, by the server's clock. `serverTime` is the server's time
- * when the order was read, `receivedAt` the browser's time at that moment, so the browser clock
- * being wrong cancels out. Never below zero.
+ * `receivedAt` is the browser's time when `serverTime` was read, so a wrong browser clock cancels
+ * out. Never below zero.
  */
 export function remainingMs(
   expiresAt: string,
@@ -13,7 +12,7 @@ export function remainingMs(
   return Math.max(0, Date.parse(expiresAt) - (now + offset));
 }
 
-/** `mm:ss`, such as `09:41`. Rounds up, so the last second still reads `00:01`. */
+/** Rounds up, so the last second still reads `00:01`. */
 export function formatCountdown(ms: number): string {
   const totalSeconds = Math.ceil(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);

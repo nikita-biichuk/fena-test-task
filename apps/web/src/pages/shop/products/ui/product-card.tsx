@@ -7,16 +7,13 @@ interface ProductCardProps {
   product: ProductListItem;
   currency: Currency;
   vatRatePercent: number;
-  /** Units of this product already in the cart. */
   inCart: number;
-  /** The most of this product the cart can hold. */
   limit: number;
   onAdd: () => void;
 }
 
 const NO_PRICE_LABEL = 'Not sold in this currency';
 
-/** One product: category icon, name, short description, stock, the price with VAT and an add button. */
 export function ProductCard({
   product,
   currency,

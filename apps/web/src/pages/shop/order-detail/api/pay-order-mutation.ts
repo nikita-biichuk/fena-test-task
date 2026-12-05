@@ -10,11 +10,9 @@ import { apiRequest } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
 /**
- * Pays the order, or records a failed attempt (`simulate` picks the result). Every request carries
- * an Idempotency-Key. The key is kept while the answer is unknown (the network dropped), so
- * pressing the same button again is a retry of the same payment and never a second one; it is
- * dropped once the server answered. On success the order in the cache is replaced by the answer
- * and the timeline, the order list and My payments are marked stale.
+ * Every request carries an Idempotency-Key. The key is kept while the answer is unknown (the
+ * network dropped), so pressing the same button again is a retry of the same payment and never a
+ * second one; it is dropped once the server answered.
  */
 export function usePayOrder(orderId: string, token: string | undefined) {
   const queryClient = useQueryClient();

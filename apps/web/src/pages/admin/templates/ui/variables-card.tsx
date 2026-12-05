@@ -6,12 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 
 interface VariablesCardProps {
   variables: AdminTemplate['variables'];
-  /** Sample values from the last preview, shown beside each variable. */
   sample: Record<string, string>;
   onInsert: (name: string) => void;
 }
 
-/** The variables a template may use, each with a button that inserts it into the body. */
 export function VariablesCard({ variables, sample, onInsert }: VariablesCardProps) {
   return (
     <Card size="sm">

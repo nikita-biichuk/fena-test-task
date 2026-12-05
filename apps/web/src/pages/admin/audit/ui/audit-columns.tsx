@@ -14,7 +14,6 @@ import { AuditDetailsDialog } from './audit-details-dialog';
 
 const column = createColumnHelper<AdminAuditEntry>();
 
-/** The columns of the audit table. */
 export const AUDIT_COLUMNS = [
   column.accessor('occurredAt', {
     header: 'Time',

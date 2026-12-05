@@ -10,33 +10,24 @@ import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 interface CustomerListPageProps<Item> {
-  /** The browser tab title, without the shop name. */
   documentTitle: string;
   heading: string;
   description: string;
   query: UseQueryResult<ListPage<Item>>;
-  /** Shows the page with this cursor, or the first page for `null`. */
   onCursor: (cursor: string | null) => void;
-  /** What the rows are, plural, for the paging buttons: "orders". */
   noun: string;
-  /** How the loading state reads out, such as "Loading your orders". */
   loadingLabel: string;
   skeletonCount: number;
-  /** The height class of one loading row. */
   skeletonClassName: string;
-  /** The sentence of the error alert, such as "We could not load your orders.". */
   errorText: string;
   empty: { icon: LucideIcon; title: string; hint: string; action: ReactNode };
-  /** Names the list for assistive tech. */
   listLabel?: string;
-  /** The `<li>` rows of a page that has some. */
   children: (items: Item[]) => ReactNode;
 }
 
 /**
- * The page shell of the three "My ..." lists (orders, payments, refunds): the header, a loading
- * skeleton, an error with a retry, an empty state with a way on, the rows and Previous and Next
- * (by cursor, kept in the URL by the page).
+ * For the three "My ..." lists (orders, payments, refunds); the cursor is kept in the URL by the
+ * page.
  */
 export function CustomerListPage<Item>({
   documentTitle,
@@ -55,7 +46,8 @@ export function CustomerListPage<Item>({
 }: CustomerListPageProps<Item>) {
   const data = query.data;
   const hasRows = data !== undefined && data.items.length > 0;
-  // An empty page that still has a cursor to either side is not an empty list: rows left it while the reader was beside it.
+  // An empty page that still has a cursor to either side is not an empty list: rows left it while
+  // the reader was beside it.
   const hasWayOn = data !== undefined && (data.prevCursor !== null || data.nextCursor !== null);
   const invalidCursor = query.isError && isApiError(query.error, 'INVALID_CURSOR');
 

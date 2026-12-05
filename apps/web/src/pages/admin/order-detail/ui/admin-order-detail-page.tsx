@@ -14,11 +14,7 @@ import { OrderFactsCard } from './order-facts-card';
 import { PaymentsCard } from './payments-card';
 import { RefundCard } from './refund-card';
 
-/**
- * `/admin/orders/:orderId`: one order's full story. Lines and totals as they were charged (the
- * stored snapshots), every payment attempt, the refund, and the timeline of everything audited
- * about the order, with who did it.
- */
+/** `/admin/orders/:orderId`: the amounts are the stored snapshots, as they were charged. */
 export function AdminOrderDetailPage() {
   const { orderId = '' } = useParams();
   const query = useQuery(adminOrderDetailQueries.detail(orderId));

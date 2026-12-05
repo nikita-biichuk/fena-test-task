@@ -65,7 +65,6 @@ const adminGroups: { heading: string; links: AdminLink[] }[] = [
   },
 ];
 
-/** The admin console frame: a sidebar (a scrolling row on a phone) and the page. */
 export function AdminLayout() {
   return (
     <div data-layout="admin" className="flex min-h-svh flex-col bg-muted/40 md:flex-row">

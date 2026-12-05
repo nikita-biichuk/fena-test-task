@@ -11,10 +11,7 @@ import { Button } from '@/shared/ui/button';
 import { CustomerListPage } from '@/shared/ui/customer-list-page';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
-/**
- * `/account/payments`: every payment attempt of the logged in customer, newest first, with the
- * order it was for, the amount, how it ended and when. A failed attempt says why.
- */
+/** `/account/payments`: a failed attempt says why. */
 export function MyPaymentsPage() {
   const { cursor, setCursor } = useCursorParam();
   const payments = useQuery(paymentQueries.list(cursor));

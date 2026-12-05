@@ -8,7 +8,6 @@ import { RefundActions } from './refund-actions';
 
 const column = createColumnHelper<AdminRefund>();
 
-/** The small second line of the status cell: why it failed, or what was simulated, or the rejection. */
 function statusDetail(refund: AdminRefund): string | null {
   if (refund.status === 'refund_failed' && refund.failureReason) {
     return `${REFUND_FAILURE_LABELS[refund.failureReason]} (attempt ${refund.attempts})`;
@@ -76,10 +75,7 @@ const columns = [
   }),
 ];
 
-/**
- * The refunds queue as a table (the shared `DataTable` over the page the server sent). Pagination
- * and the filter live on the server, so the table only renders the rows it is given.
- */
+/** Pagination and the filter live on the server, so the table only renders the rows it is given. */
 export function RefundsTable({ refunds }: { refunds: readonly AdminRefund[] }) {
   return <DataTable label="Refund requests" columns={columns} data={refunds} minWidth="56rem" />;
 }

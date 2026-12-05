@@ -10,7 +10,7 @@ import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { ProductCard } from './product-card';
 
-/** `/`: every product with its price including VAT, in the shopper's currency, and a cart button. */
+/** `/` */
 export function ProductsPage() {
   const shopper = useShopper();
   const cart = useCart();
@@ -18,7 +18,6 @@ export function ProductsPage() {
     ...productQueries.list(shopper.country),
     enabled: shopper.status === 'ready',
   });
-  // Said out loud to screen readers when something is added.
   const [announcement, setAnnouncement] = useState('');
 
   const data = products.data;

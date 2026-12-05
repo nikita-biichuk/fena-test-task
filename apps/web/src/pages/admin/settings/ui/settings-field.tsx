@@ -12,7 +12,6 @@ interface SettingsFieldProps {
   onChange: (value: string) => void;
 }
 
-/** One number of the settings page: a labelled input with its bounds as help, and its error right under it. */
 export function SettingsField({
   field,
   label,

@@ -9,7 +9,6 @@ interface LogOutButtonProps {
   className?: string;
 }
 
-/** A button that logs the current person out. */
 export function LogOutButton({ kind, className }: LogOutButtonProps) {
   const logOut = useLogOut(kind);
   return (

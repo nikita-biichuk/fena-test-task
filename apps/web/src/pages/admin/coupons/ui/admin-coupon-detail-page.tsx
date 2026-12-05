@@ -12,10 +12,7 @@ import { CouponRedemptions } from './coupon-redemptions';
 import { CouponStatusBadge } from './coupon-status-badge';
 import { ExpireCouponDialog } from './expire-coupon-dialog';
 
-/**
- * `/admin/coupons/:couponId`: one coupon. Its rules and usage, the customers who hold it (and a way to
- * add more), every redemption with its order, and Expire.
- */
+/** `/admin/coupons/:couponId` */
 export function AdminCouponDetailPage() {
   const { couponId = '' } = useParams();
   const query = useQuery(adminCouponQueries.detail(couponId));

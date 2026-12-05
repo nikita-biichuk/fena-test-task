@@ -3,7 +3,6 @@ import { adminCouponDetailSchema } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
 import { refreshCoupons } from './admin-coupons-queries';
 
-/** Lets the customers with these emails use the coupon. */
 export function useAssignCoupon(couponId: string) {
   const queryClient = useQueryClient();
   return useMutation({

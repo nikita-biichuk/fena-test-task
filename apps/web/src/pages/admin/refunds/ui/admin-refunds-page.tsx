@@ -11,9 +11,8 @@ import { RefundsTable } from './refunds-table';
 const isFilter = isOneOf(ADMIN_REFUND_FILTERS);
 
 /**
- * `/admin/refunds`: the queue of refund requests. Open ones (everything not final) come oldest
- * first, so the longest waiting is on top. Each row shows the order, the customer, the amount and
- * the age, and offers the actions its status allows. The filter and the cursor of the page are in the URL.
+ * `/admin/refunds`: open ones (everything not final) come oldest first, so the longest waiting is
+ * on top. The filter and the cursor of the page are in the URL.
  */
 export function AdminRefundsPage() {
   const list = useListParams(REFUND_LIST);

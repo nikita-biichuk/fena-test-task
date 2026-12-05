@@ -5,7 +5,6 @@ import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { AttentionCard, OrdersByStatus, RateCard } from './stat-cards';
 
-/** The row of order counts, rates and failed emails. */
 export function DashboardFigures({ data }: { data: DashboardResponse }) {
   const { conversion, refundRate, failedEmails } = data;
   return (

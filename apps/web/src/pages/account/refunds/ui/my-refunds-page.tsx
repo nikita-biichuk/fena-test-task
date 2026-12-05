@@ -11,7 +11,6 @@ import { Button } from '@/shared/ui/button';
 import { CustomerListPage } from '@/shared/ui/customer-list-page';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
-/** One line under a refund request: what happened, or the reason it was rejected. */
 function refundDetail(refund: CustomerRefund): string {
   switch (refund.status) {
     case 'requested':
@@ -30,9 +29,8 @@ function refundDetail(refund: CustomerRefund): string {
 }
 
 /**
- * `/account/refunds`: every refund request of the logged in customer, newest first, with its
- * order, amount and status. A rejected request shows the reason. A failed attempt is internal, so
- * the customer sees such a refund as still processing.
+ * `/account/refunds`: a failed attempt is internal, so the customer sees such a refund as still
+ * processing.
  */
 export function MyRefundsPage() {
   const { cursor, setCursor } = useCursorParam();

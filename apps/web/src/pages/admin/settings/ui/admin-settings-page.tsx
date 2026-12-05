@@ -6,9 +6,8 @@ import { settingsQueries } from '../api/settings-queries';
 import { SettingsForm } from './settings-form';
 
 /**
- * `/admin/settings`: every business rule an admin can change. Numbers are checked against their
- * bounds (the same shared schemas the server uses) and saved together, all or nothing. Each change
- * is audited with its before and after values.
+ * `/admin/settings`: numbers are checked against the same shared schemas the server uses and saved
+ * together, all or nothing.
  */
 export function AdminSettingsPage() {
   const settings = useQuery(settingsQueries.get());

@@ -11,10 +11,7 @@ import { RangePicker } from './range-picker';
 import { RevenueSection } from './revenue-section';
 import { ShortcutsSection } from './shortcuts-section';
 
-/**
- * `/admin`: how the shop is doing, for the last 7 days, the last 30 days or all time (kept in the
- * URL). Every number is worked out by the server over the window.
- */
+/** `/admin`: every number is worked out by the server over the window, which is kept in the URL. */
 export function AdminPage() {
   const [params, setParams] = useSearchParams();
   const rawRange = params.get('range');

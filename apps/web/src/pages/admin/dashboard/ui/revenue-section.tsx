@@ -7,7 +7,6 @@ interface RevenueSectionProps {
   range: DashboardRange;
 }
 
-/** Net revenue per currency: paid in the window minus refunded in it. Currencies are never added. */
 export function RevenueSection({ revenue, range }: RevenueSectionProps) {
   const phrase = RANGE_PHRASES[range];
   return (

@@ -3,10 +3,7 @@ import { ORDER_TOKEN_HEADER } from '@fena-test-task/shared';
 import { reorderResponseSchema } from '@/entities/order';
 import { apiRequest } from '@/shared/api';
 
-/**
- * Asks the server what of an expired order can be bought again: the cart to fill, the coupon if
- * it is still eligible, and what changed. Nothing is ordered: checkout quotes the cart fresh.
- */
+/** Nothing is ordered: checkout quotes the cart fresh. */
 export function useReorder(orderId: string, token: string | undefined) {
   return useMutation({
     mutationFn: () =>

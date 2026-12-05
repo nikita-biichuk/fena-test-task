@@ -24,11 +24,7 @@ import { AUDIT_LIST } from '../model/list-config';
 import { AUDIT_COLUMNS } from './audit-columns';
 import { IdFilter } from './id-filter';
 
-/**
- * `/admin/audit`: the append only log of what happened. Filter by category, outcome, actor, target and
- * date, flip the time order, page, and open a row to read its metadata (before and after values of an
- * edit, the reason of a failure). The server filters and pages.
- */
+/** `/admin/audit`: the append only log of what happened. The server filters and pages. */
 export function AdminAuditPage() {
   const list = useListParams(AUDIT_LIST);
   const audit = useQuery(adminAuditQueries.list(list.query));

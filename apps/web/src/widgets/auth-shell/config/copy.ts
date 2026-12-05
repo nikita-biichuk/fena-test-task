@@ -4,22 +4,15 @@ import type { AuthKind } from '@/entities/session';
 import { routePaths } from '@/shared/config';
 
 interface LoginCopy {
-  /** Page title and heading of the login and verify pages. */
   title: string;
-  /** Line under the heading of the request form. */
   formLead: string;
-  /** Headline of the brand pane. */
   headline: string;
-  /** Line under the headline of the brand pane. */
   lead: string;
   points: { icon: LucideIcon; text: string }[];
-  /** The link under the form, back to where the person likely came from. */
   backLink: { to: string; label: string };
-  /** Where the verify page says the login leads, as in "Continue to your account". */
   verifyTarget: string;
 }
 
-/** Every string of the login pages that depends on who is logging in. */
 export const LOGIN_COPY: Record<AuthKind, LoginCopy> = {
   customer: {
     title: 'Log in',

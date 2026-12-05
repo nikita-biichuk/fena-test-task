@@ -4,10 +4,6 @@ import { PreviewCard } from './preview-card';
 import { VariablesCard } from './variables-card';
 import { WordingCard } from './wording-card';
 
-/**
- * The editor of one email template: its subject and Markdown body, the variables it may use (click to
- * insert one), a live preview the server renders with sample data, and Save and Reset to default.
- */
 export function TemplateEditor({ template }: { template: AdminTemplate }) {
   const { draft, bodyRef } = useTemplateDraft(template);
   const { save, canSave, subject, body } = draft;

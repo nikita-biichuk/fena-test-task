@@ -26,7 +26,7 @@ const ADMIN_LOOK: Record<RefundStatus, { icon: LucideIcon; variant: Variant }> =
   refund_failed: { icon: TriangleAlertIcon, variant: 'destructive' },
 };
 
-/** A refund status as the customer sees it, in words and an icon (never colour alone). */
+/** In words and an icon, never colour alone. */
 export function RefundStatusBadge({ status }: { status: CustomerRefundStatus }) {
   const { icon: Icon, variant } = CUSTOMER_LOOK[status];
   return (
@@ -37,7 +37,7 @@ export function RefundStatusBadge({ status }: { status: CustomerRefundStatus }) 
   );
 }
 
-/** A refund status as an admin sees it, including a failed attempt. */
+/** Includes a failed attempt. */
 export function AdminRefundStatusBadge({ status }: { status: RefundStatus }) {
   const { icon: Icon, variant } = ADMIN_LOOK[status];
   return (

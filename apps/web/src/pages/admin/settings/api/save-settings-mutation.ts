@@ -4,7 +4,6 @@ import { auditKeys } from '@/entities/audit';
 import { apiRequest } from '@/shared/api';
 import { settingsKeys } from './settings-queries';
 
-/** Saves the changed settings together (all or nothing) and shows what the server stored. */
 export function useSaveSettings() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -16,7 +15,6 @@ export function useSaveSettings() {
       }),
     onSuccess: (saved) => {
       queryClient.setQueryData(settingsKeys.all, saved);
-      // A new audit row exists now.
       void queryClient.invalidateQueries({ queryKey: auditKeys.all });
     },
   });

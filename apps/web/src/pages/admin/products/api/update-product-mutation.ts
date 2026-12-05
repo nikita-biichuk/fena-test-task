@@ -4,7 +4,7 @@ import { auditKeys } from '@/entities/audit';
 import { apiRequest } from '@/shared/api';
 import { adminProductKeys } from './admin-products-queries';
 
-/** Edits a product. Stock is sent as the new absolute number. */
+/** Stock is sent as the new absolute number. */
 export function useUpdateProduct(productId: string) {
   const queryClient = useQueryClient();
   return useMutation({

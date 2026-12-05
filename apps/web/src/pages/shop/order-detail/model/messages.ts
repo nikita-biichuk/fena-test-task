@@ -1,6 +1,5 @@
 import { NETWORK_ERROR_MESSAGE, isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 
-/** What to tell someone when paying failed before the provider answered. */
 export function payErrorMessage(error: unknown): string {
   if (isApiError(error, 'ORDER_EXPIRED')) {
     return 'This order expired before the payment went through. You can reorder the items.';
@@ -19,7 +18,6 @@ export function payErrorMessage(error: unknown): string {
   return 'Something went wrong on our side. Try again in a moment.';
 }
 
-/** What to tell someone when a refund request was refused or did not go through. */
 export function refundErrorMessage(error: unknown): string {
   if (isApiError(error, 'REFUND_WINDOW_CLOSED')) {
     return 'The refund window for this order has closed, so it can no longer be refunded.';

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { cn } from '@/shared/lib/utils';
 
-/** A styled native `<select>`: full keyboard use and the platform picker on phones, no extra widget code. */
+/** Full keyboard use and the platform picker on phones, no extra widget code. */
 function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
   return (
     <select

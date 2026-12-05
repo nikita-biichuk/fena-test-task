@@ -8,11 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 
 interface RefundCardProps {
   refund: AdminOrderDetail['refund'];
-  /** Whether the order was paid: only then can a refund be asked for. */
   orderPaid: boolean;
 }
 
-/** The refund of an order, if there is one, and a link to it in the refunds queue. */
 export function RefundCard({ refund, orderPaid }: RefundCardProps) {
   return (
     <Card size="sm">

@@ -1,19 +1,16 @@
-import { Loader2Icon, MailCheckIcon } from 'lucide-react';
+import { MailCheckIcon } from 'lucide-react';
 import { LOGIN_LINK_TTL_MINUTES } from '@fena-test-task/shared';
 import { requestErrorMessage, useRequestLoginLink } from '@/features/auth/request-login-link';
 import { routePaths } from '@/shared/config';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
+import { Spinner } from '@/shared/ui/spinner';
 
 interface TrackOrdersCardProps {
-  /** The email the order was placed with, which is the account the link goes to. */
   email: string;
 }
 
-/**
- * Offered to a guest after paying: "Log in to track your orders" sends a magic link to the order's
- * email. The answer is the same whether or not an account exists, as everywhere else.
- */
+/** The answer is the same whether or not an account exists, as everywhere else. */
 export function TrackOrdersCard({ email }: TrackOrdersCardProps) {
   const request = useRequestLoginLink('customer');
 
@@ -48,7 +45,7 @@ export function TrackOrdersCard({ email }: TrackOrdersCardProps) {
         disabled={request.isPending}
         onClick={() => request.mutate({ email, next: routePaths.accountOrders })}
       >
-        {request.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+        {request.isPending ? <Spinner /> : null}
         Log in to track your orders
       </Button>
       {request.isError ? <ErrorAlert>{requestErrorMessage(request.error)}</ErrorAlert> : null}

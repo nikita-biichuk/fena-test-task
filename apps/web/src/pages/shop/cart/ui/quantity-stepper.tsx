@@ -5,7 +5,6 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 
 interface QuantityStepperProps {
-  /** Names the control for assistive tech, such as the product name. */
   subject: string;
   value: number;
   max: number;
@@ -13,8 +12,8 @@ interface QuantityStepperProps {
 }
 
 /**
- * Quantity control: a minus button, a number field and a plus button, all labelled. Typing
- * commits when the field loses focus or on Enter, and the value always stays between 1 and `max`.
+ * Typing commits when the field loses focus or on Enter, and the value always stays between 1 and
+ * `max`.
  */
 export function QuantityStepper({ subject, value, max, onChange }: QuantityStepperProps) {
   const inputId = useId();

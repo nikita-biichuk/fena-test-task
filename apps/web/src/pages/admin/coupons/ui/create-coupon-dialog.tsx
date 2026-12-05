@@ -24,7 +24,6 @@ import { couponErrorMessage } from '../model/messages';
 
 type FieldName = 'code' | 'discountPercentage' | 'maxRedemptions' | 'expiresAt';
 
-/** Create a coupon: a code, the percentage, and optionally a category, an expiry and a limit on redemptions. */
 export function CreateCouponDialog() {
   const create = useCreateCoupon();
   const dialog = useMutationDialog(create);

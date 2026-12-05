@@ -11,9 +11,8 @@ import { templateQueries } from '../api/templates-queries';
 import { TemplateEditor } from './template-editor';
 
 /**
- * `/admin/templates`: the wording of every email the shop sends. Pick a type, edit its subject and
- * Markdown body, see the variables it may use and a live preview with sample data, and save or reset
- * it. A template that uses an undeclared variable or drops a required one cannot be saved.
+ * `/admin/templates`: a template that uses an undeclared variable or drops a required one cannot be
+ * saved.
  */
 export function AdminTemplatesPage() {
   const [params] = useSearchParams();
@@ -69,7 +68,8 @@ export function AdminTemplatesPage() {
         />
       ) : null}
       {selected ? (
-        // Keyed by what is stored, so after a save or a reset the editor starts from the stored text.
+        // Keyed by what is stored, so after a save or a reset the editor starts from the stored
+        // text.
         <TemplateEditor
           key={`${selected.type}:${selected.updatedAt ?? 'default'}:${selected.subject.length}:${selected.bodyMarkdown.length}`}
           template={selected}

@@ -9,24 +9,17 @@ import type { Identity } from '../model/identity';
 import { EmailStep } from './email-step';
 
 interface DetailsCardProps {
-  /** `loading` until the session is known. */
   status: 'loading' | 'ready';
   isCustomer: boolean;
-  /** The country and currency the shopper sees prices in. */
   country: Country;
   currency: Currency;
-  /** The logged in customer's name, `null` for a guest. */
   customerName: string | null;
-  /** The account the guest looked up, `null` before that. */
   identity: Identity | null;
-  /** An email to fill in for a guest, such as the one of a reordered order. */
   initialEmail?: string | undefined;
   onFound: (identity: Identity) => void;
-  /** The guest wants to enter a different email. */
   onReset: () => void;
 }
 
-/** "Your details": who is ordering. A customer is shown, a guest enters the email of an account. */
 export function DetailsCard({
   status,
   isCustomer,

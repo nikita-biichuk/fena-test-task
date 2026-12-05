@@ -7,7 +7,6 @@ import { EditProductDialog } from './edit-product-dialog';
 
 const column = createColumnHelper<AdminProduct>();
 
-/** The columns of the products table. */
 export const PRODUCT_COLUMNS = [
   column.accessor('name', {
     header: 'Product',

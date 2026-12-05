@@ -6,7 +6,7 @@ interface StockBadgeProps {
   product: Pick<ProductListItem, 'stockStatus' | 'inStock'>;
 }
 
-/** How much of a product is left, in words and an icon (never colour alone). */
+/** In words and an icon, never colour alone. */
 export function StockBadge({ product }: StockBadgeProps) {
   switch (product.stockStatus) {
     case 'in_stock':

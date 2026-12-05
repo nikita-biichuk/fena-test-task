@@ -6,7 +6,7 @@ interface PaymentOutcomeBadgeProps {
   outcome: PaymentAttempt['outcome'];
 }
 
-/** How a payment attempt ended, in words and an icon (never colour alone). */
+/** In words and an icon, never colour alone. */
 export function PaymentOutcomeBadge({ outcome }: PaymentOutcomeBadgeProps) {
   if (outcome === 'succeeded') {
     return (

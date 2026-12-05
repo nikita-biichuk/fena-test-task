@@ -6,7 +6,6 @@ import { DateTime } from '@/shared/ui/date-time';
 
 const column = createColumnHelper<AdminPaymentAttempt>();
 
-/** The columns of the transactions table. */
 export const TRANSACTION_COLUMNS = [
   column.accessor('createdAt', {
     header: 'Time',

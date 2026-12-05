@@ -12,22 +12,16 @@ import { Skeleton } from '@/shared/ui/skeleton';
 
 interface AdminListViewProps<Item> {
   query: UseQueryResult<ListPage<Item>>;
-  /** The plural of what is listed, such as "orders". */
   noun: string;
   icon: LucideIcon;
   emptyTitle: string;
   emptyHint: string;
-  /** True when a filter is set: an empty answer then says to loosen the filters. */
   filtered: boolean;
-  /** Shows the page with this cursor, or the first page for `null`. */
   onCursor: (cursor: string | null) => void;
-  /** Renders the rows of a page. Called only when the page has rows. */
   children: (items: Item[]) => ReactNode;
 }
 
 /**
- * The frame every admin list shares: a loading skeleton, an error with a retry, an empty state that
- * says what to do, and below the rows Previous and Next, each disabled at its end of the list.
  * There are no page numbers and no totals: the server pages by cursor. A cursor in the URL that no
  * longer fits (a hand edited link) shows a way back to the first page instead of a blank table.
  */
@@ -77,7 +71,8 @@ export function AdminListView<Item>({
 
   if (!data) return null;
 
-  // Empty with no way to either side: the list itself is empty. An empty page with a cursor is not (see below).
+  // Empty with no way to either side: the list itself is empty. An empty page with a cursor is not
+  // (see below).
   if (data.items.length === 0 && data.prevCursor === null && data.nextCursor === null) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">

@@ -1,20 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { Loader2Icon, TagIcon, XIcon } from 'lucide-react';
+import { TagIcon, XIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
+import { Spinner } from '@/shared/ui/spinner';
 
 interface CouponFormProps {
-  /** The coupon that is applied now, if any. */
   applied: string | null;
   pending: boolean;
-  /** A reason to show under the field: why the last coupon was refused. */
   error: string | null;
   onApply: (code: string) => void;
   onRemove: () => void;
 }
 
-/** The coupon field: apply one coupon, see exactly why it was refused, or remove the applied one. */
 export function CouponForm({ applied, pending, error, onApply, onRemove }: CouponFormProps) {
   const [code, setCode] = useState('');
 
@@ -64,7 +62,7 @@ export function CouponForm({ applied, pending, error, onApply, onRemove }: Coupo
               className="h-10 px-4"
               disabled={pending || code.trim() === ''}
             >
-              {pending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+              {pending ? <Spinner /> : null}
               Apply
             </Button>
           </div>

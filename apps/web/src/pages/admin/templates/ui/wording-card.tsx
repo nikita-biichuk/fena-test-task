@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { CircleCheckIcon, Loader2Icon } from 'lucide-react';
+import { CircleCheckIcon } from 'lucide-react';
 import { EMAIL_TEMPLATE_DEFINITIONS, type AdminTemplate } from '@fena-test-task/shared';
 import { formatDateTime } from '@/shared/lib/time';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -10,17 +10,16 @@ import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
+import { Spinner } from '@/shared/ui/spinner';
 import type { TemplateDraft } from '../model/use-template-draft';
 import { ResetTemplateDialog } from './reset-template-dialog';
 
 interface WordingCardProps {
   template: AdminTemplate;
   draft: TemplateDraft;
-  /** The body field, which the draft uses to insert a variable at the cursor. */
   bodyRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-/** The subject and body fields of a template, its problems, and Save and Reset to default. */
 export function WordingCard({ template, draft, bodyRef }: WordingCardProps) {
   return (
     <Card>
@@ -103,9 +102,7 @@ export function WordingCard({ template, draft, bodyRef }: WordingCardProps) {
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!draft.canSave}>
-            {draft.save.isPending ? (
-              <Loader2Icon className="animate-spin" aria-hidden="true" />
-            ) : null}
+            {draft.save.isPending ? <Spinner /> : null}
             Save template
           </Button>
           <ResetTemplateDialog template={template} dirty={!draft.unchanged} />

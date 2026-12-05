@@ -3,7 +3,6 @@ import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import type { AdminOrderDetail } from '@fena-test-task/shared';
 
-/** Who ordered, where it goes, the currency and VAT, the coupon, and the expiry and payment times. */
 export function OrderFactsCard({ detail }: { detail: AdminOrderDetail }) {
   const { order, customer } = detail;
   return (

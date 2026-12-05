@@ -1,22 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Loader2Icon, TriangleAlertIcon } from 'lucide-react';
+import { TriangleAlertIcon } from 'lucide-react';
 import { destinationAfterLogin, loginUrl, type AuthKind } from '@/entities/session';
 import { Button } from '@/shared/ui/button';
+import { Spinner } from '@/shared/ui/spinner';
 import { LOGIN_COPY } from '@/widgets/auth-shell';
 import { useOpenSession } from '../api/open-session-mutation';
 import { MISSING_TOKEN, refusalFor, type Refusal } from '../model/refusal';
 
 interface OpenSessionPanelProps {
   kind: AuthKind;
-  /** The `next` of the login link, where to go after login. */
   next: string | null;
 }
 
 /**
- * The page a login link opens. The token sits in the address fragment, so no server ever sees
- * it in a URL. Nothing is sent until the person presses the button, so a mail scanner that opens
- * the link (even one that runs scripts) cannot use up the token.
+ * The token sits in the address fragment, so no server ever sees it in a URL. Nothing is sent until
+ * the person presses the button, so a mail scanner that opens the link (even one that runs scripts)
+ * cannot use up the token.
  */
 export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
   const { hash } = useLocation();
@@ -31,7 +31,8 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
       ? refusalFor(mutation.error)
       : null;
 
-  // Announce a refusal by moving focus to its heading (no role="alert" as well: it would be read twice).
+  // Announce a refusal by moving focus to its heading (no role="alert" as well: it would be read
+  // twice).
   useEffect(() => {
     if (refusal) heading.current?.focus();
   }, [refusal]);
@@ -97,7 +98,7 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
       >
         {mutation.isPending || mutation.isSuccess ? (
           <>
-            <Loader2Icon className="animate-spin" aria-hidden="true" />
+            <Spinner />
             Logging you in
           </>
         ) : (

@@ -20,7 +20,6 @@ interface RefundPanelProps {
   order: Order;
 }
 
-/** A divider above the refund part of the payment card, drawn only when there is a refund part. */
 function Section({ children }: { children: ReactNode }) {
   return (
     <>
@@ -31,10 +30,7 @@ function Section({ children }: { children: ReactNode }) {
 }
 
 /**
- * The refund side of a paid (or refunded) order, for the logged in customer who owns it. A paid
- * order with no open refund offers "Request a refund" behind a confirmation. Otherwise it shows
- * the refund's status ("Refund requested", approved, processing, refunded, or rejected with the
- * reason, and then a new request is possible). A guest is told to log in. The page polls while
+ * For the logged in customer who owns the order; a guest is told to log in. The page polls while
  * the refund is on its way.
  */
 export function RefundPanel({ order }: RefundPanelProps) {

@@ -3,7 +3,6 @@ import { adminCouponSchema, type CreateCouponRequest } from '@fena-test-task/sha
 import { apiRequest } from '@/shared/api';
 import { refreshCoupons } from './admin-coupons-queries';
 
-/** Creates a coupon. */
 export function useCreateCoupon() {
   const queryClient = useQueryClient();
   return useMutation({

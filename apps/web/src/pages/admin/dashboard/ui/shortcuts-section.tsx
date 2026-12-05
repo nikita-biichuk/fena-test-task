@@ -4,7 +4,6 @@ import { queuesBoardUrl, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { AttentionCard } from './stat-cards';
 
-/** Links to the refunds queue and to Bull Board. */
 export function ShortcutsSection() {
   return (
     <section aria-label="Shortcuts" className="grid gap-4 md:grid-cols-2">

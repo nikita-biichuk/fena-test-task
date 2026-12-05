@@ -5,10 +5,7 @@ interface PriceLinesProps {
   currency: Currency;
 }
 
-/**
- * The lines of a quote or an order: for each the product, quantity times unit price (excluding
- * VAT), any discount, its net and VAT, and its total. The line total is the authoritative amount.
- */
+/** The line total is the authoritative amount. */
 export function PriceLines({ lines, currency }: PriceLinesProps) {
   return (
     <ul className="flex flex-col divide-y divide-border">

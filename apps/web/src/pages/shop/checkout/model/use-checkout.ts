@@ -14,16 +14,14 @@ import { checkoutErrorMessage } from './messages';
 import { useCouponState } from './use-coupon-state';
 
 /**
- * Everything the checkout page shows and does: who is ordering, the coupon, the live quote from
- * the server and placing the order. The order is only placed with the fingerprint of the quote the
- * customer is looking at, so a price that moved is shown again and never silently accepted.
+ * The order is only placed with the fingerprint of the quote the customer is looking at, so a price
+ * that moved is shown again and never silently accepted.
  */
 export function useCheckout() {
   const shopper = useShopper();
   const session = useSessionUser();
   const cart = useCart();
   const location = useLocation();
-  // Set when the customer came here from "Reorder" on an expired order.
   const [reorder] = useState(() => readReorderHandoff(location.state));
   const [identity, setIdentity] = useState<Identity | null>(null);
   // A reordered coupon was checked by the server a moment ago; the quote checks it again.
@@ -51,7 +49,7 @@ export function useCheckout() {
     coupon,
     isCustomer,
   });
-  const applyCoupon = useApplyCoupon();
+  const tryCoupon = useTryCoupon(baseRequest, coupon);
 
   return {
     shopper,
@@ -64,18 +62,33 @@ export function useCheckout() {
     coupon,
     place,
     customerName: session.user?.kind === 'customer' ? session.user.name : null,
-    regionChanged:
-      identity !== null &&
-      !isCustomer &&
-      (identity.deliveryCountry !== shopper.country || identity.orderCurrency !== shopper.currency),
+    regionChanged: !isCustomer && identity !== null && regionDiffers(identity, shopper),
     stuck: quote.isError && !isCouponError(quote.error),
-    couponPending: applyCoupon.isPending,
+    couponPending: tryCoupon.pending,
     setIdentity,
     resetIdentity: () => {
       setIdentity(null);
       coupon.drop();
     },
-    tryCoupon: (code: string) => {
+    tryCoupon: tryCoupon.apply,
+  };
+}
+
+/** True when the account the guest named lives in another region than the prices on screen. */
+function regionDiffers(identity: Identity, shopper: { country: string; currency: string }) {
+  return (
+    identity.deliveryCountry !== shopper.country || identity.orderCurrency !== shopper.currency
+  );
+}
+
+type CouponState = ReturnType<typeof useCouponState>;
+
+/** Asks the server to quote the cart with a coupon, and applies it only if the quote is good. */
+function useTryCoupon(baseRequest: Omit<QuoteRequest, 'couponCode'>, coupon: CouponState) {
+  const applyCoupon = useApplyCoupon();
+  return {
+    pending: applyCoupon.isPending,
+    apply: (code: string) => {
       coupon.clearError();
       applyCoupon.mutate(
         { ...baseRequest, couponCode: code },
@@ -88,12 +101,9 @@ export function useCheckout() {
   };
 }
 
-type CouponState = ReturnType<typeof useCouponState>;
-
 /**
- * A coupon that stops working after it was applied (used up meanwhile) is dropped, with the
- * reason. Each new quote error is looked at once (React's "adjust state when a value changes"
- * pattern), so a persisting error can never set state again and loop.
+ * Each new quote error is looked at once (React's "adjust state when a value changes" pattern), so
+ * a persisting error can never set state again and loop.
  */
 function useDropCouponOnQuoteError(quoteError: unknown, coupon: CouponState): void {
   const [seenQuoteError, setSeenQuoteError] = useState<unknown>(null);
@@ -109,7 +119,6 @@ interface PlaceOrderActionInput {
   isCustomer: boolean;
 }
 
-/** Places the order for the quote on screen, and says what to do when the server refuses. */
 function usePlaceOrderAction({
   request,
   quoteFingerprint,
@@ -142,7 +151,6 @@ function usePlaceOrderAction({
             setChangedNotice(true);
             place.reset();
           } else if (coupon.code && isCouponError(error)) {
-            // The coupon stopped working: drop it, so the quote below shows the price without it.
             coupon.drop(checkoutErrorMessage(error));
             place.reset();
           }

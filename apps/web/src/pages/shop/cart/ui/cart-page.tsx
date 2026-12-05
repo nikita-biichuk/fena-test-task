@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { CartLineRow } from './cart-line-row';
 
-/** `/cart`: the browser cart with quantity controls, and a price summary worked out by the server. */
+/** `/cart` */
 export function CartPage() {
   const shopper = useShopper();
   const cart = useCart();

@@ -16,15 +16,12 @@ import { useResetTemplate } from '../api/reset-template-mutation';
 
 interface ResetTemplateDialogProps {
   template: AdminTemplate;
-  /** True when the editor holds text that is not saved. */
   dirty: boolean;
 }
 
-/** "Reset to default" with a confirmation: it replaces the saved subject and body with the default wording. */
 export function ResetTemplateDialog({ template, dirty }: ResetTemplateDialogProps) {
   const reset = useResetTemplate(template.type);
   const dialog = useMutationDialog(reset);
-  // Nothing to reset when the saved text already is the default and the editor has no unsaved edits.
   const nothingToReset = !template.isCustomized && !dirty;
 
   return (

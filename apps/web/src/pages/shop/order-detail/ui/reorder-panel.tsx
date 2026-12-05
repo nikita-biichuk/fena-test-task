@@ -1,4 +1,4 @@
-import { Loader2Icon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
+import { RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useCart } from '@/entities/cart';
 import { reorderHandoffState } from '@/entities/order';
@@ -7,6 +7,7 @@ import { routePaths } from '@/shared/config';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
+import { Spinner } from '@/shared/ui/spinner';
 import { useReorder } from '../api/reorder-mutation';
 
 interface ReorderPanelProps {
@@ -15,8 +16,7 @@ interface ReorderPanelProps {
 }
 
 /**
- * Reorder for an expired order. The server works out what can still be bought, the browser cart
- * is refilled with it, and checkout opens with a fresh quote and a note of what changed. Nothing
+ * The server works out what can still be bought and the browser cart is refilled with it. Nothing
  * is ordered until the customer confirms at checkout.
  */
 export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
@@ -38,11 +38,7 @@ export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
   return (
     <div className="flex flex-col gap-3">
       <Button type="button" className="w-fit" disabled={reorder.isPending} onClick={start}>
-        {reorder.isPending ? (
-          <Loader2Icon className="animate-spin" aria-hidden="true" />
-        ) : (
-          <RotateCcwIcon aria-hidden="true" />
-        )}
+        {reorder.isPending ? <Spinner /> : <RotateCcwIcon aria-hidden="true" />}
         Reorder these items
       </Button>
       <p className="text-sm text-muted-foreground">

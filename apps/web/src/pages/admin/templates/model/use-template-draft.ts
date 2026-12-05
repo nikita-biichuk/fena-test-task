@@ -6,15 +6,11 @@ import { useDebounced } from '@/shared/lib/use-debounced';
 import { useSaveTemplate } from '../api/save-template-mutation';
 import { templateQueries } from '../api/templates-queries';
 
-/** How long typing pauses before the preview is asked for. */
 const PREVIEW_DELAY_MS = 350;
 
 type TemplateField = 'subject' | 'bodyMarkdown';
 
-/**
- * The text being edited, what the server says about it, and whether it can be saved. The body's
- * ref is returned beside the draft, so the draft stays plain values and callbacks.
- */
+/** The body's ref is returned beside the draft, so the draft stays plain values and callbacks. */
 export function useTemplateDraft(template: AdminTemplate) {
   const [subject, setSubject] = useState(template.subject);
   const [body, setBody] = useState(template.bodyMarkdown);
@@ -32,7 +28,6 @@ export function useTemplateDraft(template: AdminTemplate) {
     subject.trim() === template.subject.trim() && body.trim() === template.bodyMarkdown.trim();
   const empty = subject.trim() === '' || body.trim() === '';
 
-  /** An edit makes the last save result stale, so it is forgotten. */
   function forgetSaveResult() {
     if (save.isError || save.isSuccess) save.reset();
   }
@@ -57,7 +52,6 @@ export function useTemplateDraft(template: AdminTemplate) {
       setBody(value);
       forgetSaveResult();
     },
-    /** Puts `{{name}}` into the body where the cursor is, and puts the cursor after it. */
     insert: (name: string) => {
       const element = bodyRef.current;
       const start = element?.selectionStart ?? body.length;
@@ -74,5 +68,4 @@ export function useTemplateDraft(template: AdminTemplate) {
   return { draft, bodyRef };
 }
 
-/** What the editor reads from `useTemplateDraft`. */
 export type TemplateDraft = ReturnType<typeof useTemplateDraft>['draft'];

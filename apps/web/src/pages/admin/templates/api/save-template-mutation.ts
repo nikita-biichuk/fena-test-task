@@ -7,7 +7,6 @@ import {
 import { apiRequest } from '@/shared/api';
 import { refreshTemplates } from './templates-queries';
 
-/** Saves a template. A text with an undeclared variable or without a required one is refused with the field's error. */
 export function useSaveTemplate(type: EmailType) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -14,10 +14,7 @@ import { COUPON_LIST } from '../model/list-config';
 import { CreateCouponDialog } from './create-coupon-dialog';
 import { COUPON_COLUMNS } from './coupons-columns';
 
-/**
- * `/admin/coupons`: every coupon with how many customers hold it and how often it was used. Create a
- * coupon here; open one to expire it, assign it to customers and see its redemptions.
- */
+/** `/admin/coupons` */
 export function AdminCouponsPage() {
   const list = useListParams(COUPON_LIST);
   const coupons = useQuery(adminCouponQueries.list(list.query));

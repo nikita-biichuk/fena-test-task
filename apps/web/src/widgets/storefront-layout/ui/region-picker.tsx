@@ -13,10 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 
-/**
- * Lets a guest choose where they shop: the United Kingdom in pounds or Ireland in euros. The
- * choice is remembered. A logged in customer always sees their own region, so nothing is offered.
- */
+/** A logged in customer always sees their own region, so nothing is offered. */
 export function RegionPicker() {
   const shopper = useShopper();
   if (!shopper.canChooseRegion) return null;

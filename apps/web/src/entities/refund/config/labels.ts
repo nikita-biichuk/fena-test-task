@@ -1,6 +1,5 @@
 import type { AdminRefundFilter, CustomerRefundStatus, RefundStatus } from '../model/types';
 
-/** What each refund status is called for the customer. */
 export const CUSTOMER_REFUND_LABELS: Record<CustomerRefundStatus, string> = {
   requested: 'Refund requested',
   approved: 'Refund approved',
@@ -9,7 +8,7 @@ export const CUSTOMER_REFUND_LABELS: Record<CustomerRefundStatus, string> = {
   refunded: 'Refunded',
 };
 
-/** What each refund status is called for an admin. A failed attempt is shown to admins only. */
+/** A failed attempt is shown to admins only. */
 export const ADMIN_REFUND_LABELS: Record<RefundStatus, string> = {
   requested: 'Requested',
   approved: 'Approved',
@@ -19,7 +18,6 @@ export const ADMIN_REFUND_LABELS: Record<RefundStatus, string> = {
   refund_failed: 'Failed',
 };
 
-/** What each admin queue filter is called: the open queue, then each status as an admin names it. */
 export const ADMIN_FILTER_LABELS = {
   open: 'Open',
   ...ADMIN_REFUND_LABELS,

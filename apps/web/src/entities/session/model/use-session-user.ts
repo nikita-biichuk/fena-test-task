@@ -3,8 +3,8 @@ import { sessionQueries } from '../api/session-queries';
 import type { SessionUser } from './types';
 
 /**
- * Who is logged in. `status` says whether the answer is still loading, failed (the API could
- * not be reached), or known; `user` is `null` for a visitor.
+ * `status` says whether the answer is still loading, failed (the API could not be reached), or
+ * known; `user` is `null` for a visitor.
  */
 export function useSessionUser(): {
   status: 'loading' | 'error' | 'ready';

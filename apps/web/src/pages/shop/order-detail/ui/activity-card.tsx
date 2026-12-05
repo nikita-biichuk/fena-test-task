@@ -5,13 +5,14 @@ import { Skeleton } from '@/shared/ui/skeleton';
 
 interface ActivityCardProps {
   orderId: string;
-  /** The private link token of a guest, sent with the request. */
   token: string | undefined;
-  /** False until the order itself is loaded, so a failed refetch of the order pauses the timeline too. */
+  /**
+   * False until the order itself is loaded, so a failed refetch of the order pauses the timeline
+   * too.
+   */
   enabled: boolean;
 }
 
-/** The order's timeline card: its own loading, error with retry and list. */
 export function ActivityCard({ orderId, token, enabled }: ActivityCardProps) {
   const timeline = useQuery({ ...orderQueries.timeline(orderId, token), enabled });
 

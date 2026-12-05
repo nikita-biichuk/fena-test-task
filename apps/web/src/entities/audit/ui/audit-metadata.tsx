@@ -1,15 +1,12 @@
 import type { AdminAuditEntry } from '../model/types';
 
-/** A value of a change as text: strings stay as they are, everything else is JSON. Long text keeps its line breaks. */
+/** Strings stay as they are, everything else is JSON. Long text keeps its line breaks. */
 function show(value: unknown): string {
   if (value === null || value === undefined) return '—';
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
-/**
- * The metadata of an audit row: the before and after of each changed field, then every other field
- * as plain text. Nothing is rendered as markup, so a value can never become HTML.
- */
+/** Nothing is rendered as markup, so a value can never become HTML. */
 export function AuditMetadata({ metadata }: { metadata: AdminAuditEntry['metadata'] }) {
   const { changes, ...rest } = metadata;
   const changeRows = Object.entries(changes ?? {});

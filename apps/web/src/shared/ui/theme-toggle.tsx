@@ -20,7 +20,6 @@ function isThemePreference(value: string): value is ThemePreference {
   return OPTIONS.some((option) => option.value === value);
 }
 
-/** A menu button to choose the light, dark or system theme. The icon shows the current choice. */
 export function ThemeToggle() {
   const { preference, setPreference } = useTheme();
   const current = OPTIONS.find((option) => option.value === preference) ?? OPTIONS[2];

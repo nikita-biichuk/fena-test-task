@@ -10,10 +10,7 @@ interface CategoryIconProps {
   className?: string;
 }
 
-/**
- * The icon of a product category, in a soft tile. The category is also written out for screen
- * readers, so the icon is never the only signal.
- */
+/** The category is also written out for screen readers, so the icon is never the only signal. */
 export function CategoryIcon({ category, className }: CategoryIconProps) {
   const Icon = category ? CATEGORY_ICONS[category] : PackageIcon;
   const label = category ? PRODUCT_CATEGORY_LABELS[category] : 'General';

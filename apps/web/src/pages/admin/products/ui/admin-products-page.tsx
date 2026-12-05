@@ -16,9 +16,8 @@ import { PRODUCT_LIST } from '../model/list-config';
 import { PRODUCT_COLUMNS } from './products-columns';
 
 /**
- * `/admin/products`: the catalog and its stock. Search by name, filter by category and by what is out of
- * stock, sort and page on the server. Edit details, prices and the absolute stock; the screen also shows
- * how many units pending orders hold, for information only.
+ * `/admin/products`: the screen also shows how many units pending orders hold, for information
+ * only.
  */
 export function AdminProductsPage() {
   const list = useListParams(PRODUCT_LIST);

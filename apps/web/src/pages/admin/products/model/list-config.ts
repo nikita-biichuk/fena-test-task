@@ -1,6 +1,5 @@
 import type { AdminProductSort } from '@fena-test-task/shared';
 
-/** The URL state of the products list. */
 export const PRODUCT_LIST = {
   sorts: [
     'name',

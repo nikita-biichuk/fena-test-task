@@ -1,6 +1,5 @@
 import type { AdminCustomerSort } from '@fena-test-task/shared';
 
-/** The URL state of the customers list. */
 export const CUSTOMER_LIST = {
   sorts: [
     'name',

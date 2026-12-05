@@ -1,15 +1,13 @@
-/** A small observable value kept in `localStorage`, readable with `useSyncExternalStore`. */
-export interface LocalStore<T> {
-  /** The current value. The same object until the stored value changes. */
+interface LocalStore<T> {
   get: () => T;
   set: (value: T) => void;
   subscribe: (listener: () => void) => () => void;
 }
 
 /**
- * A value that survives a reload. `decode` turns what is stored (anything, it may be old or
- * edited by hand) into a valid value, or `null` to fall back. If the browser blocks storage the
- * value still works for this page view, it just does not persist. Other tabs are followed.
+ * `decode` turns what is stored (it may be old or edited by hand) into a valid value, or `null` to
+ * fall back. If the browser blocks storage the value still works for this page view, it just does
+ * not persist.
  */
 export function createLocalStore<T>(
   key: string,

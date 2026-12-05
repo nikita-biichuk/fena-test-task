@@ -16,11 +16,7 @@ import { adminCustomerQueries } from '../api/admin-customers-queries';
 import { CUSTOMER_LIST } from '../model/list-config';
 import { CUSTOMER_COLUMNS } from './customers-columns';
 
-/**
- * `/admin/customers`: every customer. Search by name or email, filter by country and currency, sort
- * and page on the server. Edit a customer's name, email, delivery country and currency; the country and
- * currency stay locked while the customer has a pending order.
- */
+/** `/admin/customers` */
 export function AdminCustomersPage() {
   const list = useListParams(CUSTOMER_LIST);
   const customers = useQuery(adminCustomerQueries.list(list.query));

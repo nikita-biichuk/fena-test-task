@@ -10,7 +10,6 @@ interface PriceFieldsProps {
   onEur: (value: string) => void;
 }
 
-/** The product's price in each currency, excluding VAT. An empty one means not sold in it. */
 export function PriceFields({ gbp, eur, errors, onGbp, onEur }: PriceFieldsProps) {
   return (
     <fieldset className="grid gap-3 sm:grid-cols-2">

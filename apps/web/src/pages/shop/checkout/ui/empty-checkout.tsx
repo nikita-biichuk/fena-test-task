@@ -2,7 +2,6 @@ import { NavLink } from 'react-router';
 import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 
-/** What the checkout shows when the cart has nothing in it. */
 export function EmptyCheckout() {
   return (
     <div className="flex flex-col items-start gap-4 py-8">

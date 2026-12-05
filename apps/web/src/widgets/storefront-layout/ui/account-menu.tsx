@@ -25,11 +25,7 @@ import {
 } from '@/shared/ui/dropdown-menu';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-/**
- * The right end of the storefront header: a login link for a visitor, the person's name with a
- * menu (account, log out) for someone logged in. If the answer cannot be loaded it falls back to
- * the login link, which always works.
- */
+/** If the answer cannot be loaded it falls back to the login link, which always works. */
 export function AccountMenu() {
   const { status, user } = useSessionUser();
   const logOut = useLogOut(user?.kind ?? 'customer');
@@ -115,7 +111,6 @@ export function AccountMenu() {
         <DropdownMenuItem
           disabled={logOut.isPending}
           onSelect={(event) => {
-            // Keep the menu open so a failure can be shown right where the person clicked.
             event.preventDefault();
             logOut.mutate();
           }}

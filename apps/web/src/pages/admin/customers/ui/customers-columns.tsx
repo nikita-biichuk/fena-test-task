@@ -8,7 +8,6 @@ import { EditCustomerDialog } from './edit-customer-dialog';
 
 const column = createColumnHelper<AdminCustomer>();
 
-/** The columns of the customers table. */
 export const CUSTOMER_COLUMNS = [
   column.accessor('name', {
     header: 'Name',

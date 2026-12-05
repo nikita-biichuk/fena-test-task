@@ -20,7 +20,7 @@ const REDEMPTION_LABELS = {
   released: 'Given back',
 } as const;
 
-/** The redemptions of one coupon, newest first, paged by cursor (kept in the URL like every list). */
+/** Paged by cursor, kept in the URL like every list. */
 export function CouponRedemptions({ couponId }: { couponId: string }) {
   const { cursor, setCursor } = useCursorParam();
   const query = useQuery(adminCouponQueries.redemptions(couponId, cursor));

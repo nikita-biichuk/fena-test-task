@@ -17,11 +17,7 @@ import { adminOrderQueries } from '../api/admin-orders-queries';
 import { ORDER_LIST } from '../model/list-config';
 import { ORDER_COLUMNS } from './orders-columns';
 
-/**
- * `/admin/orders`: every order. Filter by status, currency and created date, search by order ID (or
- * its first characters) or by the customer email stored on the order, sort a column, and page. The
- * server does all of it, and the URL holds it, so a view can be shared.
- */
+/** `/admin/orders`: the server does all of it, and the URL holds it, so a view can be shared. */
 export function AdminOrdersPage() {
   const list = useListParams(ORDER_LIST);
   const orders = useQuery(adminOrderQueries.list(list.query));

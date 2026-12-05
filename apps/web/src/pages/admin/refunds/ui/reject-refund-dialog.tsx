@@ -19,13 +19,12 @@ import { adminRefundErrorMessage } from '../model/messages';
 
 interface RejectRefundDialogProps {
   refundId: string;
-  /** Names the refund for the dialog, such as "order 3F2A9C1B". */
   label: string;
 }
 
 /**
- * Reject with a required reason. The reason is emailed to the customer and shown on their refund
- * page, so the dialog says so. The reject button stays off until the reason has text.
+ * The reason is emailed to the customer and shown on their refund page, so the dialog says so. The
+ * reject button stays off until the reason has text.
  */
 export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps) {
   const [reason, setReason] = useState('');

@@ -17,9 +17,8 @@ import { PaymentStatus } from './payment-status';
 import { PrivateLinkCard } from './private-link-card';
 
 /**
- * `/orders/:orderId`: lines, discount, VAT, total, status and a countdown to expiry by the
- * server's clock. A guest opens it with the private token in the address fragment, the owner with
- * their session. Anyone else is told it was not found.
+ * `/orders/:orderId`: a guest opens it with the private token in the address fragment, the owner
+ * with their session. Anyone else is told it was not found.
  */
 export function OrderDetailPage() {
   const { orderId = '' } = useParams();

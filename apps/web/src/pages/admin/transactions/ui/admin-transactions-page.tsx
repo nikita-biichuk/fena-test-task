@@ -16,10 +16,7 @@ import { adminTransactionQueries } from '../api/admin-transactions-queries';
 import { TRANSACTION_LIST } from '../model/list-config';
 import { TRANSACTION_COLUMNS } from './transactions-columns';
 
-/**
- * `/admin/transactions`: every payment attempt with its order, amount, outcome and time. Filter by
- * outcome, currency and date, search by order, sort and page, all on the server.
- */
+/** `/admin/transactions` */
 export function AdminTransactionsPage() {
   const list = useListParams(TRANSACTION_LIST);
   const transactions = useQuery(adminTransactionQueries.list(list.query));

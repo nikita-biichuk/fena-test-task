@@ -7,7 +7,7 @@ interface LoginVerifyPageProps {
   kind: AuthKind;
 }
 
-/** The page a login link opens (`/login/verify`, `/admin/login/verify`): confirm and start the session. */
+/** `/login/verify` and `/admin/login/verify`. */
 export function LoginVerifyPage({ kind }: LoginVerifyPageProps) {
   const [params] = useSearchParams();
   return (

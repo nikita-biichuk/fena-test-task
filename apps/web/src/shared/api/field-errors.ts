@@ -1,8 +1,8 @@
 import { isApiError } from './api-error';
 
 /**
- * The field errors of a 400 from the server: a map from the dotted path of the field (such as
- * `vatRates.GB`) to its message. Empty for any other error.
+ * A map from the dotted path of the field (such as `vatRates.GB`) to its message. Empty for any
+ * other error.
  */
 export function serverFieldErrors(error: unknown): Record<string, string> {
   if (!isApiError(error, 'VALIDATION_FAILED')) return {};

@@ -8,14 +8,11 @@ import {
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { inputToMinor, minorToInput } from '@/shared/lib/format';
 
-/** A field of the product form that can show a problem. */
 export type FieldName = 'name' | 'shortDescription' | 'gbp' | 'eur' | 'inStock' | 'priceList';
 
-/** The product form as text, the way the inputs hold it. */
 export interface ProductFormValues {
   name: string;
   description: string;
-  /** An empty text is "no category". */
   category: string;
   gbp: string;
   eur: string;
@@ -23,7 +20,6 @@ export interface ProductFormValues {
   allowOversell: boolean;
 }
 
-/** What the form shows when a product is opened. */
 export function valuesOf(product: AdminProduct): ProductFormValues {
   return {
     name: product.name,
@@ -36,7 +32,6 @@ export function valuesOf(product: AdminProduct): ProductFormValues {
   };
 }
 
-/** True when any field differs from the product, so Save is worth pressing. */
 export function isDirty(values: ProductFormValues, product: AdminProduct): boolean {
   const start = valuesOf(product);
   return (
@@ -52,7 +47,6 @@ export function isDirty(values: ProductFormValues, product: AdminProduct): boole
 
 const PRICE_MESSAGE = 'Enter a price such as 12.50, or leave it empty.';
 
-/** The prices that changed, and the problems in the two price inputs. */
 function diffPrices(values: ProductFormValues, product: AdminProduct) {
   const errors: Partial<Record<FieldName, string>> = {};
   const changes: NonNullable<UpdateProductRequest['priceList']> = {};
@@ -68,7 +62,7 @@ function diffPrices(values: ProductFormValues, product: AdminProduct) {
   return { changes, errors };
 }
 
-/** The new stock if it changed, or the problem with the text. An untouched stock is not validated. */
+/** An untouched stock is not validated. */
 function diffStock(values: ProductFormValues, product: AdminProduct) {
   if (values.stock === String(product.inStock)) return {};
   const stockNumber = values.stock.trim() === '' ? Number.NaN : Number(values.stock);
@@ -81,8 +75,8 @@ function diffStock(values: ProductFormValues, product: AdminProduct) {
 }
 
 /**
- * Compares the form with the product. `request` holds only what changed and passed the shared
- * schema; it is `null` when anything is wrong, and `errors` then says where.
+ * `request` holds only what changed and passed the shared schema; it is `null` when anything is
+ * wrong, and `errors` then says where.
  */
 export function diffProduct(values: ProductFormValues, product: AdminProduct) {
   const changes: UpdateProductRequest = {};

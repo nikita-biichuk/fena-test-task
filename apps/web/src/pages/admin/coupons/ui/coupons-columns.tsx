@@ -7,7 +7,6 @@ import { CouponStatusBadge } from './coupon-status-badge';
 
 const column = createColumnHelper<AdminCoupon>();
 
-/** The columns of the coupons table. */
 export const COUPON_COLUMNS = [
   column.accessor('code', {
     header: 'Code',

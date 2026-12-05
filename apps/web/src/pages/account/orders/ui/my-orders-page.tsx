@@ -12,11 +12,12 @@ import { Button } from '@/shared/ui/button';
 import { CustomerListPage } from '@/shared/ui/customer-list-page';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
-/** `/account/orders`: the logged in customer's orders, newest first, each opening its order page. */
+/** `/account/orders` */
 export function MyOrdersPage() {
   const { cursor, setCursor } = useCursorParam();
   const orders = useQuery(orderQueries.list(cursor));
-  // A refund on its way shows next to its order. A failed read of the refunds only hides the badges.
+  // A refund on its way shows next to its order. A failed read of the refunds only hides the
+  // badges.
   const refunds = useQuery(refundQueries.list());
   const openRefunds = new Map(
     (refunds.data?.items ?? [])

@@ -1,28 +1,24 @@
-import { Loader2Icon, TriangleAlertIcon } from 'lucide-react';
+import { TriangleAlertIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { PriceBreakdown, PriceLines, type Quote } from '@/entities/order';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { Spinner } from '@/shared/ui/spinner';
 import { checkoutErrorMessage } from '../model/messages';
 import { CheckoutErrorAlert } from './checkout-error-alert';
 
 interface OrderReviewCardProps {
-  /** False until the account is known: no prices can be worked out before that. */
   ready: boolean;
   quote: UseQueryResult<Quote>;
-  /** The quote failed for a reason the customer cannot fix here. */
   stuck: boolean;
-  /** The server refused the order because the price moved. */
   priceChanged: boolean;
-  /** The message of a failed order, if any. */
   placeError: string | null;
   placing: boolean;
   onPlace: () => void;
 }
 
-/** "Review your order": the priced lines and totals, and the button that places the order. */
 export function OrderReviewCard({
   ready,
   quote,
@@ -94,7 +90,7 @@ export function OrderReviewCard({
         >
           {placing ? (
             <>
-              <Loader2Icon className="animate-spin" aria-hidden="true" />
+              <Spinner />
               Placing your order
             </>
           ) : (

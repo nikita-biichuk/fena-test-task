@@ -7,7 +7,6 @@ import {
 } from '@fena-test-task/shared';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 
-/** The editable fields of the settings page, each one number: a setting, or one country of the VAT rates. */
 export const SETTING_FIELDS = [
   'orderExpiryMinutes',
   'vatRates.GB',
@@ -17,13 +16,10 @@ export const SETTING_FIELDS = [
   'emailFailureRate',
 ] as const;
 
-/** One editable field of the settings page. */
 export type SettingField = (typeof SETTING_FIELDS)[number];
 
-/** What is in the inputs: the text of each field. */
 export type SettingsDraft = Record<SettingField, string>;
 
-/** The draft that shows the stored settings. */
 export function draftOf(settings: AdminSettingsResponse['settings']): SettingsDraft {
   return {
     orderExpiryMinutes: String(settings.orderExpiryMinutes),
@@ -35,26 +31,20 @@ export function draftOf(settings: AdminSettingsResponse['settings']): SettingsDr
   };
 }
 
-/** The setting a field belongs to. */
 export function settingOf(field: SettingField): SettingKey {
   return field.startsWith('vatRates') ? 'vatRates' : (field as SettingKey);
 }
 
-/** The bounds of a field, as the shared schemas define them. */
 export function boundsOf(field: SettingField) {
   return SETTING_BOUNDS[field];
 }
 
-/** What a draft is turned into: the changes to send (only settings whose value differs), or an error for each bad field. */
-export type DraftResult =
+/** The changes to send (only settings whose value differs), or an error for each bad field. */
+type DraftResult =
   | { ok: true; changes: UpdateSettingsRequest }
   | { ok: false; errors: Partial<Record<SettingField, string>> };
 
-/**
- * Reads the inputs and checks every number against the same zod schemas the server uses. Returns the
- * settings that changed (a VAT rate sends both countries together, as the setting is one value), or
- * the message of each field that is wrong.
- */
+/** A VAT rate sends both countries together, as the setting is one value. */
 export function readDraft(
   draft: SettingsDraft,
   stored: AdminSettingsResponse['settings'],

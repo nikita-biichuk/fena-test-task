@@ -7,7 +7,6 @@ interface OrderStatusBadgeProps {
   status: OrderPaymentStatus;
 }
 
-/** The payment status of an order, in words and an icon. */
 export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
   const label = ORDER_STATUS_LABELS[status];
   if (status === 'paid') {

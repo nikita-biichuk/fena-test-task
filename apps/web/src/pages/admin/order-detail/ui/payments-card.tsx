@@ -5,7 +5,6 @@ import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 
-/** Every payment attempt of an order, with its outcome and the provider's reference. */
 export function PaymentsCard({ payments }: { payments: AdminOrderDetail['payments'] }) {
   return (
     <Card>

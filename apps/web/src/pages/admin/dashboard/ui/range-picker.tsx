@@ -7,7 +7,6 @@ interface RangePickerProps {
   onChange: (range: DashboardRange) => void;
 }
 
-/** The buttons that pick the window every figure follows. */
 export function RangePicker({ range, onChange }: RangePickerProps) {
   return (
     <div role="group" aria-label="Time window" className="flex gap-1.5">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleCheckIcon, Loader2Icon } from 'lucide-react';
+import { CircleCheckIcon } from 'lucide-react';
 import { MAX_COUPON_ASSIGN_BATCH, assignCouponRequestSchema } from '@fena-test-task/shared';
 import { isApiError, serverFieldErrors } from '@/shared/api';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -7,11 +7,11 @@ import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
+import { Spinner } from '@/shared/ui/spinner';
 import { useAssignCoupon } from '../api/assign-coupon-mutation';
 import { couponErrorMessage } from '../model/messages';
 
-/** Splits what an admin typed (one email per line, or separated by commas or spaces) into a list of emails. */
-export function splitEmails(text: string): string[] {
+function splitEmails(text: string): string[] {
   return [
     ...new Set(
       text
@@ -22,7 +22,7 @@ export function splitEmails(text: string): string[] {
   ];
 }
 
-/** Assign a coupon to customers by email. An email that belongs to no customer is refused by name and nothing is assigned. */
+/** An email that belongs to no customer is refused by name and nothing is assigned. */
 export function AssignCouponForm({ couponId, expired }: { couponId: string; expired: boolean }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -89,7 +89,7 @@ export function AssignCouponForm({ couponId, expired }: { couponId: string; expi
       </div>
       <div>
         <Button type="submit" disabled={assign.isPending}>
-          {assign.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+          {assign.isPending ? <Spinner /> : null}
           Assign coupon
         </Button>
       </div>

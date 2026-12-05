@@ -4,12 +4,11 @@ import { Input } from '@/shared/ui/input';
 interface IdFilterProps {
   label: string;
   placeholder: string;
-  /** The ID now in the URL. */
   value: string | undefined;
   onCommit: (value: string | undefined) => void;
 }
 
-/** A filter for a full ID: it is applied when the box loses focus or Enter is pressed. */
+/** Applied when the box loses focus or Enter is pressed. */
 export function IdFilter({ label, placeholder, value, onCommit }: IdFilterProps) {
   return (
     <FilterField label={label}>

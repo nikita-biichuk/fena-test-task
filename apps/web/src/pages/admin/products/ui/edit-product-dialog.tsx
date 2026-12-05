@@ -31,7 +31,6 @@ import {
 } from '../model/product-form';
 import { PriceFields } from './price-fields';
 
-/** Edit a product: its details, its prices in each currency, and its stock as an absolute number. */
 export function EditProductDialog({ product }: { product: AdminProduct }) {
   const update = useUpdateProduct(product.id);
   const dialog = useMutationDialog(update);

@@ -2,7 +2,6 @@ import { SnowflakeIcon, ZapIcon } from 'lucide-react';
 import { SETTING_KEYS, SETTING_META } from '@fena-test-task/shared';
 import type { SettingField } from '../model/settings-form';
 
-/** The label of each input. */
 export const FIELD_LABELS: Record<SettingField, string> = {
   orderExpiryMinutes: 'Minutes to pay',
   'vatRates.GB': 'United Kingdom VAT',
@@ -12,7 +11,6 @@ export const FIELD_LABELS: Record<SettingField, string> = {
   emailFailureRate: 'Failure rate',
 };
 
-/** The unit shown beside each input. */
 export const FIELD_UNITS: Record<SettingField, string> = {
   orderExpiryMinutes: 'minutes',
   'vatRates.GB': '%',
@@ -22,7 +20,6 @@ export const FIELD_UNITS: Record<SettingField, string> = {
   emailFailureRate: '0 to 1',
 };
 
-/** The two cards: settings copied onto each order, and settings read every time. */
 export const SETTING_GROUPS = [
   {
     applies: 'frozen',
@@ -40,5 +37,4 @@ export const SETTING_GROUPS = [
   },
 ] as const;
 
-/** One of the two setting cards. */
 export type SettingGroup = (typeof SETTING_GROUPS)[number];

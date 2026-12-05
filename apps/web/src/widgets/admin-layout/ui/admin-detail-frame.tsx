@@ -9,23 +9,18 @@ import { AdminPageHeader } from './admin-page-header';
 
 interface AdminDetailFrameProps<D> {
   query: UseQueryResult<D>;
-  /** What the page shows, singular and capitalised, such as "Order". It names the header while loading. */
+  /** Singular and capitalised, such as "Order". It names the header while loading. */
   title: string;
-  /** The back button: where it goes and what it says, such as "All orders". */
   back: { to: string; label: string };
-  /** What to show under the header while the record loads. */
   skeleton: ReactNode;
-  /** The alert text for a record that does not exist (404). */
   missingText: string;
-  /** What to say when the load failed for another reason, such as "We could not load this order.". */
   errorText: string;
-  /** The loaded page. It gets the back button to put in its own header. */
   children: (data: D, back: ReactNode) => ReactNode;
 }
 
 /**
- * The frame every admin detail page shares: a header with the back button over a loading skeleton,
- * a "not found" or "could not load" alert (with a retry for the second), and then the page itself.
+ * A header with the back button over a loading skeleton, a "not found" or "could not load" alert
+ * (with a retry for the second), and then the page itself.
  */
 export function AdminDetailFrame<D>({
   query,

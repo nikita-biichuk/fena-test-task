@@ -28,8 +28,8 @@ import { useUpdateCustomer } from '../api/update-customer-mutation';
 import { customerErrorMessage } from '../model/messages';
 
 /**
- * Edit a customer's name, email, delivery country and currency. While the customer has a pending
- * order the country and currency are locked (and the server refuses them), and the dialog says why.
+ * While the customer has a pending order the country and currency are locked (and the server
+ * refuses them), and the dialog says why.
  */
 export function EditCustomerDialog({ customer }: { customer: AdminCustomer }) {
   const update = useUpdateCustomer(customer.id);

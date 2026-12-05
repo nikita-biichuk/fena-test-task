@@ -5,13 +5,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import type { Identity } from '../model/identity';
 
 interface RegionNoticeProps {
-  /** The country and currency the shopper was browsing in. */
   country: Country;
   currency: Currency;
   identity: Identity;
 }
 
-/** Tells a guest whose account lives in another region that the prices were worked out again. */
 export function RegionNotice({ country, currency, identity }: RegionNoticeProps) {
   return (
     <Alert>

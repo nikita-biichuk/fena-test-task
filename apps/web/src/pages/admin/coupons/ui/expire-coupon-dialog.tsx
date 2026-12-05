@@ -14,7 +14,7 @@ import { DialogActions } from '@/shared/ui/dialog-actions';
 import { useExpireCoupon } from '../api/expire-coupon-mutation';
 import { couponErrorMessage } from '../model/messages';
 
-/** Expire a coupon now, after a confirmation. Orders that already hold it keep it. */
+/** Orders that already hold the coupon keep it. */
 export function ExpireCouponDialog({ couponId, code }: { couponId: string; code: string }) {
   const expire = useExpireCoupon(couponId);
   const dialog = useMutationDialog(expire);

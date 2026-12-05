@@ -1,16 +1,16 @@
-import { CheckCircle2Icon, CircleXIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
+import { CheckCircle2Icon, CircleXIcon, TriangleAlertIcon } from 'lucide-react';
 import { orderReference } from '@fena-test-task/shared';
 import type { AdminRefund } from '@/entities/refund';
 import { Button } from '@/shared/ui/button';
+import { Spinner } from '@/shared/ui/spinner';
 import { useApproveRefund } from '../api/approve-refund-mutation';
 import { useSimulateRefund } from '../api/simulate-refund-mutation';
 import { adminRefundErrorMessage } from '../model/messages';
 import { RejectRefundDialog } from './reject-refund-dialog';
 
 /**
- * What an admin can do with one refund, by status. Requested: approve or reject with a reason.
- * Approved, or failed (a retry): the two Simulate buttons. Processing: wait, the worker is on it.
- * Rejected and refunded are final.
+ * Requested: approve or reject with a reason. Approved, or failed (a retry): the two Simulate
+ * buttons. Processing: wait, the worker is on it. Rejected and refunded are final.
  */
 export function RefundActions({ refund }: { refund: AdminRefund }) {
   const approve = useApproveRefund(refund.id);
@@ -28,7 +28,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
             disabled={approve.isPending}
             onClick={() => approve.mutate()}
           >
-            {approve.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+            {approve.isPending ? <Spinner /> : null}
             Approve
           </Button>
           <RejectRefundDialog
@@ -51,7 +51,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
             onClick={() => simulate.mutate('success')}
           >
             {simulate.isPending && simulate.variables === 'success' ? (
-              <Loader2Icon className="animate-spin" aria-hidden="true" />
+              <Spinner />
             ) : (
               <CheckCircle2Icon aria-hidden="true" />
             )}
@@ -65,7 +65,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
             onClick={() => simulate.mutate('failure')}
           >
             {simulate.isPending && simulate.variables === 'failure' ? (
-              <Loader2Icon className="animate-spin" aria-hidden="true" />
+              <Spinner />
             ) : (
               <CircleXIcon aria-hidden="true" />
             )}
@@ -82,7 +82,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
 
       {refund.status === 'processing' ? (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Loader2Icon className="size-3 animate-spin" aria-hidden="true" />
+          <Spinner className="size-3" />
           Simulating {refund.simulatedOutcome ?? 'the outcome'}, the worker is on it.
         </p>
       ) : null}

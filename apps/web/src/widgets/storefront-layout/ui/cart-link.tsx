@@ -4,7 +4,6 @@ import { useCart } from '@/entities/cart';
 import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 
-/** The cart link of the header, with the number of items in the cart. */
 export function CartLink() {
   const { count } = useCart();
   return (

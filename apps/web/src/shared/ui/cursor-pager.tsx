@@ -2,21 +2,17 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 
 interface CursorPagerProps {
-  /** The cursor of the next page, `null` on the last one (Next is disabled). */
   nextCursor: string | null;
-  /** The cursor of the previous page, `null` on the first one (Previous is disabled). */
   prevCursor: string | null;
-  /** Called with the cursor to show. */
   onCursor: (cursor: string) => void;
-  /** The plural of what is listed, for the label of the navigation: "orders". */
+  /** For the label of the navigation, such as "orders". */
   noun: string;
-  /** What to say next to the buttons, such as how many rows this page holds. */
   status?: string;
 }
 
 /**
- * Previous and Next for a list paged by cursor. There are no page numbers and no totals: the
- * server only says whether a page exists on either side, and each button is disabled when it does not.
+ * There are no page numbers and no totals: the server only says whether a page exists on either
+ * side.
  */
 export function CursorPager({ nextCursor, prevCursor, onCursor, noun, status }: CursorPagerProps) {
   return (

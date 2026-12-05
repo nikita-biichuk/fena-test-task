@@ -2,10 +2,6 @@ import { AuditMetadata, auditActionLabel, type AdminAuditEntry } from '@/entitie
 import { formatDateTime } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
 
-/**
- * The full timeline of an order for an admin: every audited step in order, with who did it, the
- * outcome, and the details of the row (including before and after values) one click away.
- */
 export function AdminTimeline({ entries }: { entries: readonly AdminAuditEntry[] }) {
   if (entries.length === 0) {
     return <p className="text-sm text-muted-foreground">Nothing was recorded for this order.</p>;

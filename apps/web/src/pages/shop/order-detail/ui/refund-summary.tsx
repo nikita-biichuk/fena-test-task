@@ -2,7 +2,6 @@ import { formatMoney } from '@fena-test-task/shared';
 import { RefundStatusBadge, type CustomerRefund } from '@/entities/refund';
 import { formatDateTime } from '@/shared/lib/time';
 
-/** What the customer is told about a refund that is on its way or done. */
 function refundNote(refund: CustomerRefund): string {
   switch (refund.status) {
     case 'requested':
@@ -18,7 +17,6 @@ function refundNote(refund: CustomerRefund): string {
   }
 }
 
-/** The status of a refund, what it means, and the reason it was rejected. */
 export function RefundSummary({ refund }: { refund: CustomerRefund }) {
   return (
     <div className="flex flex-col gap-2" role="status" aria-label="Refund status">

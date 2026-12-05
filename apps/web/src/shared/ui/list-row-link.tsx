@@ -4,13 +4,10 @@ import { NavLink } from 'react-router';
 
 interface ListRowLinkProps {
   to: string;
-  /** The left side: a line of title and badges, and a line of detail. */
   children: ReactNode;
-  /** The right side: the amount. */
   trailing: ReactNode;
 }
 
-/** One row of a "My ..." list: a card that links to its page, with the trailing value and a chevron. */
 export function ListRowLink({ to, children, trailing }: ListRowLinkProps) {
   return (
     <NavLink

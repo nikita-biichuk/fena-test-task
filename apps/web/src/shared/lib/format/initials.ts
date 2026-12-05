@@ -1,4 +1,3 @@
-/** Up to two capital letters from a name, for an avatar: "Ada Lovelace" gives "AL". */
 export function initialsOf(name: string): string {
   const letters = name
     .trim()

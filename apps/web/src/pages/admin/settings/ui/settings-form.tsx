@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { CircleCheckIcon, Loader2Icon } from 'lucide-react';
+import { CircleCheckIcon } from 'lucide-react';
 import type { AdminSettingsResponse } from '@fena-test-task/shared';
 import { ADMIN_SESSION_ENDED_MESSAGE, isApiError, serverFieldErrors } from '@/shared/api';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { ErrorAlert } from '@/shared/ui/error-alert';
+import { Spinner } from '@/shared/ui/spinner';
 import { SETTING_GROUPS } from '../config/setting-groups';
 import { useSaveSettings } from '../api/save-settings-mutation';
 import { draftOf, readDraft, type SettingField, type SettingsDraft } from '../model/settings-form';
 import { SettingGroupCard } from './setting-group-card';
 
-/** The two setting cards with Save and Discard. Saves every change together, all or nothing. */
 export function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
   const [draft, setDraft] = useState<SettingsDraft>(() => draftOf(saved.settings));
   const [clientErrors, setClientErrors] = useState<Partial<Record<SettingField, string>>>({});
@@ -82,7 +82,7 @@ export function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={!dirty || save.isPending}>
-          {save.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+          {save.isPending ? <Spinner /> : null}
           Save changes
         </Button>
         <Button

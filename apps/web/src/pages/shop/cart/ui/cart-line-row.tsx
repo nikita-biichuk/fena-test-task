@@ -9,15 +9,12 @@ interface CartLineRowProps {
   product: ProductListItem | undefined;
   quantity: number;
   currency: Currency;
-  /** The most of this product the cart can hold. */
   limit: number;
-  /** The line total the server worked out, once the quote has arrived. */
   lineTotalMinor: number | undefined;
   onQuantityChange: (quantity: number) => void;
   onRemove: () => void;
 }
 
-/** One cart line: the product, its VAT inclusive unit price, the quantity control and the line total. */
 export function CartLineRow({
   product,
   quantity,

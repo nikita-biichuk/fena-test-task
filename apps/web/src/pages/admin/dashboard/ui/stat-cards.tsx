@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 
 const STATUS_ORDER = ['pending', 'paid', 'expired', 'refunded'] as const;
 
-/** How many orders created in the window sit in each status. */
 export function OrdersByStatus({ data }: { data: DashboardResponse }) {
   return (
     <Card className="md:col-span-2 xl:col-span-1">
@@ -38,7 +37,6 @@ interface RateCardProps {
   help: string;
 }
 
-/** A ratio as a percentage, with the counts behind it and how it is worked out. */
 export function RateCard({ title, rate, detail, help }: RateCardProps) {
   return (
     <Card>
@@ -63,7 +61,6 @@ interface AttentionCardProps {
   note?: string;
 }
 
-/** A figure or a shortcut that asks for the admin's attention, with the button that deals with it. */
 export function AttentionCard({
   icon: Icon,
   title,

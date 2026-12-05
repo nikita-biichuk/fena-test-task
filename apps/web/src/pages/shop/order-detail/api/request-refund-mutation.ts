@@ -6,11 +6,8 @@ import { apiRequest } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
 /**
- * Asks for a full refund of the order. Like paying, every request carries an Idempotency-Key. The
- * key is kept while the answer is unknown (the network dropped), so pressing the button again is
- * a retry of the same request and never a second refund; it is dropped once the server answered.
- * On success the order's refund in the cache is replaced by the answer, and the refund list and
- * the timeline are marked stale.
+ * Like paying, every request carries an Idempotency-Key, kept while the answer is unknown so
+ * pressing the button again never creates a second refund.
  */
 export function useRequestRefund(orderId: string) {
   const queryClient = useQueryClient();

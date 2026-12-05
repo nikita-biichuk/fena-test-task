@@ -4,14 +4,12 @@ import { FilterField } from './list-filters';
 interface DateRangeFilterProps {
   fromLabel: string;
   toLabel: string;
-  /** The `from` and `to` days now in the URL, such as `2026-12-04`. */
   from: string | undefined;
   to: string | undefined;
-  /** Sets one end of the range; `undefined` clears it. */
   setFilter: (name: 'from' | 'to', value: string | undefined) => void;
 }
 
-/** Two date filters, "from" and "to", each limited by the other so the range cannot be backwards. */
+/** Each is limited by the other, so the range cannot be backwards. */
 export function DateRangeFilter({ fromLabel, toLabel, from, to, setFilter }: DateRangeFilterProps) {
   return (
     <>

@@ -11,10 +11,6 @@ interface AuthShellProps {
   children: ReactNode;
 }
 
-/**
- * Two pane frame of the login pages: the brand and what to expect on one side, the form on the
- * other. On a phone the brand pane shrinks to a header above the form.
- */
 export function AuthShell({ kind, children }: AuthShellProps) {
   const content = LOGIN_COPY[kind];
   return (

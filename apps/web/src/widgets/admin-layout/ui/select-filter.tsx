@@ -1,23 +1,19 @@
 import { NativeSelect } from '@/shared/ui/native-select';
 import { FilterField } from './list-filters';
 
-/** One choice of a `SelectFilter`. */
-export interface FilterOption {
+interface FilterOption {
   value: string;
   label: string;
 }
 
 interface SelectFilterProps {
   label: string;
-  /** The text of the empty choice, which clears the filter, such as "Any status". */
   anyLabel: string;
-  /** The value now in the URL. */
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   options: readonly FilterOption[];
 }
 
-/** A labelled filter that picks one of a fixed set of values, or none. */
 export function SelectFilter({ label, anyLabel, value, onChange, options }: SelectFilterProps) {
   return (
     <FilterField label={label}>

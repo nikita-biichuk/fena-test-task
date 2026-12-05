@@ -5,7 +5,6 @@ import { DateTime } from '@/shared/ui/date-time';
 
 const column = createColumnHelper<AdminOrderListItem>();
 
-/** The columns of the orders table. */
 export const ORDER_COLUMNS = [
   column.accessor('id', {
     header: 'Order',

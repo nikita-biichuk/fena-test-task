@@ -8,9 +8,8 @@ import {
 import { apiRequest } from '@/shared/api';
 
 /**
- * Simulate refund success or failure on an approved refund, or on one whose attempt failed (the
- * same two buttons retry it). The worker finishes the refund, so the list is read again until it
- * has left `processing`.
+ * The same two buttons retry a failed refund. The worker finishes the refund, so the list is read
+ * again until it has left `processing`.
  */
 export function useSimulateRefund(refundId: string) {
   const queryClient = useQueryClient();

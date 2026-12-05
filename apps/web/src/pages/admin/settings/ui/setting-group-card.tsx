@@ -16,12 +16,10 @@ interface SettingGroupCardProps {
   group: SettingGroup;
   draft: SettingsDraft;
   errors: Partial<Record<SettingField, string>>;
-  /** Who changed each setting last, and when. */
   lastChange: Map<string, AdminSettingsResponse['entries'][number]>;
   onEdit: (field: SettingField, value: string) => void;
 }
 
-/** A card of settings that share how a change takes effect. */
 export function SettingGroupCard({
   group,
   draft,

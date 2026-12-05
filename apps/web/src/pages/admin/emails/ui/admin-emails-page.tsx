@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CircleCheckIcon, Loader2Icon, MailCheckIcon, RotateCcwIcon } from 'lucide-react';
+import { CircleCheckIcon, MailCheckIcon, RotateCcwIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table';
+import { Spinner } from '@/shared/ui/spinner';
 import { adminEmailQueries } from '../api/admin-emails-queries';
 import { useRetryEmail } from '../api/retry-email-mutation';
 import { EMAIL_LIST } from '../model/list-config';
@@ -21,9 +22,7 @@ import { EMAIL_LIST } from '../model/list-config';
 const column = createColumnHelper<AdminFailedEmail>();
 
 /**
- * `/admin/emails`: the emails that ran out of attempts. The list is read from the outbox table, so
- * it is still true after a Redis flush. Retry puts a row back in line: it is sent again, with the
- * same content, once email works.
+ * `/admin/emails`: the list is read from the outbox table, so it is still true after a Redis flush.
  */
 export function AdminEmailsPage() {
   const list = useListParams(EMAIL_LIST);
@@ -92,11 +91,7 @@ export function AdminEmailsPage() {
               aria-label={`Retry the ${EMAIL_TYPE_LABELS[row.type].toLowerCase()} to ${row.to}`}
               onClick={() => retry.mutate(row.id)}
             >
-              {pending ? (
-                <Loader2Icon className="animate-spin" aria-hidden="true" />
-              ) : (
-                <RotateCcwIcon aria-hidden="true" />
-              )}
+              {pending ? <Spinner /> : <RotateCcwIcon aria-hidden="true" />}
               Retry
             </Button>
           );

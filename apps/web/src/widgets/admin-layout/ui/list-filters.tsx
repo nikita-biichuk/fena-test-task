@@ -5,15 +5,12 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 
 interface ListFiltersProps {
-  /** Names the group of filters for assistive tech, such as "Filter orders". */
   label: string;
   children: ReactNode;
-  /** Shown as a button when any filter is set. */
   onClear?: () => void;
   hasFilters?: boolean;
 }
 
-/** The filters of a list, in one row that wraps on a phone. Each child is a `FilterField`. */
 export function ListFilters({ label, children, onClear, hasFilters }: ListFiltersProps) {
   return (
     <div
@@ -34,12 +31,10 @@ export function ListFilters({ label, children, onClear, hasFilters }: ListFilter
 
 interface FilterFieldProps {
   label: string;
-  /** Receives the ID to put on the control, so the label is tied to it. */
   children: (id: string) => ReactNode;
   className?: string;
 }
 
-/** One labelled filter control. */
 export function FilterField({ label, children, className }: FilterFieldProps) {
   const id = useId();
   return (
@@ -55,21 +50,18 @@ export function FilterField({ label, children, className }: FilterFieldProps) {
 interface SearchFieldProps {
   label: string;
   placeholder?: string;
-  /** The value now in the URL. */
   value: string | undefined;
   onSearch: (value: string | undefined) => void;
 }
 
 /**
- * A search box that searches when it is submitted (Enter or the button), so one request is sent per
- * search and the keyboard works without any timers. It follows the URL, so clearing the filters
- * empties it.
+ * It searches when submitted (Enter or the button), so one request is sent per search and the
+ * keyboard works without any timers. It follows the URL, so clearing the filters empties it.
  */
 export function SearchField({ label, placeholder, value, onSearch }: SearchFieldProps) {
   const id = useId();
   const [text, setText] = useState(value ?? '');
   const [seen, setSeen] = useState(value);
-  // The URL changed from outside (clear filters, back button): show it.
   if (seen !== value) {
     setSeen(value);
     setText(value ?? '');

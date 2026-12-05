@@ -7,13 +7,12 @@ interface LoginPageProps {
   kind: AuthKind;
 }
 
-/** `/login` for customers and `/admin/login` for admins: ask for a login link by email. */
+/** `/login` for customers and `/admin/login` for admins. */
 export function LoginPage({ kind }: LoginPageProps) {
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
   const session = useSessionUser();
 
-  // Someone who is already logged in has nothing to do here.
   if (session.user?.kind === kind) {
     return <Navigate to={destinationAfterLogin(kind, next)} replace />;
   }

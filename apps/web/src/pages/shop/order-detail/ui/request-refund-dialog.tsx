@@ -12,16 +12,12 @@ import { refundErrorMessage } from '../model/messages';
 interface RequestRefundDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Sends the request. */
   onConfirm: () => void;
   pending: boolean;
-  /** The error of the last attempt, if it failed. */
   failure: { error: unknown } | null;
-  /** The full order total, formatted, which is what a refund returns. */
   total: string;
 }
 
-/** Asks the customer to confirm a full refund request. */
 export function RequestRefundDialog({
   open,
   onOpenChange,

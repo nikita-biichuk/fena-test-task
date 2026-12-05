@@ -9,7 +9,6 @@ import { ReorderNotice } from './reorder-notice';
 
 /**
  * `/checkout`: a guest enters the email of their account first, a logged in customer skips that.
- * Then an optional coupon, a live price breakdown from the server, and the order.
  */
 export function CheckoutPage() {
   const checkout = useCheckout();

@@ -31,7 +31,6 @@ import { RouteFallback } from './route-fallback';
 
 function createRoutes(queryClient: QueryClient): RouteObject[] {
   return [
-    // Login pages stand alone: no shop header, no admin sidebar.
     { path: routePaths.login, element: <LoginPage kind="customer" /> },
     { path: routePaths.loginVerify, element: <LoginVerifyPage kind="customer" /> },
     { path: routePaths.adminLogin, element: <LoginPage kind="admin" /> },
