@@ -100,7 +100,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 ### Rules
 
 - Slice groups (FSD v2.1): where related slices grow, a folder groups them by area, `pages/{shop,account,auth,admin}/<page>` and `features/auth/<action>`. The group holds no code and no `index.ts`; each slice inside keeps its own `index.ts` and is imported by its full path (`@/pages/shop/cart`). Slices in one group never import each other. Entities and widgets stay flat. Steiger accepts the nesting with its recommended config.
-- Reads live in entities, writes live in features. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
+- Reads shared by two or more pages live in entities, writes shared by two or more pages live in features; one page keeps its own in its `api/` segment. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
 - Contracts are never redefined in the web app; they come from `@fena-test-task/shared` through the entity's `model`.
 - Entities do not import each other. When a view needs two entities, compose them in a widget or feature.
 - Colors come only from theme tokens, so the palette changes in `src/app/styles/index.css` alone. No literal colors and no Tailwind palette classes (lint enforced).
