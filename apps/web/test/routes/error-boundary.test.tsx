@@ -62,6 +62,7 @@ describe('a page that crashes', () => {
     expect(await errorHeading()).toBeInTheDocument();
     expect(document.querySelector('[data-layout="admin"]')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Orders' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/admin');
   });
 
   it('shows the error page on its own where there is no layout', async () => {
@@ -100,5 +101,36 @@ describe('a route that answers 404', () => {
       await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+  });
+});
+
+describe('Try again', () => {
+  it('keeps the state the page was opened with, such as the reorder handoff', async () => {
+    let failing = true;
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          ErrorBoundary: RootErrorBoundary,
+          children: [
+            {
+              path: 'checkout',
+              ErrorBoundary: AreaErrorBoundary,
+              Component: () => {
+                if (failing) throw new Error('secret detail');
+                return createElement('p', null, 'Checkout');
+              },
+            },
+          ],
+        },
+      ],
+      { initialEntries: [{ pathname: '/checkout', state: { reorder: 'handoff' } }] },
+    );
+    render(createElement(RouterProvider, { router }));
+    await errorHeading();
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Checkout')).toBeInTheDocument();
+    expect(router.state.location.state).toEqual({ reorder: 'handoff' });
   });
 });

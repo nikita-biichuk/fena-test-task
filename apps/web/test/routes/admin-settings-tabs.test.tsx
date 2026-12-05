@@ -152,4 +152,21 @@ describe('admin settings tabs', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?tab=tax'));
     expect(screen.getByRole('tab', { name: 'Tax' })).toHaveFocus();
   });
+
+  it('replaces the history entry on arrow keys, and pushes one on a click', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/settings': ok(settingsOf()) } });
+    const router = renderAt('/admin/settings');
+    await screen.findByLabelText(/Minutes to pay/);
+    const orders = screen.getByRole('tab', { name: 'Orders' });
+    orders.focus();
+    fireEvent.keyDown(orders, { key: 'ArrowRight' });
+    await waitFor(() => expect(router.state.location.search).toBe('?tab=tax'));
+    expect(router.state.historyAction).toBe('REPLACE');
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Tax' }), { key: 'ArrowRight' });
+    await waitFor(() => expect(router.state.historyAction).toBe('REPLACE'));
+    expect(router.state.location.search).toBe('?tab=refunds');
+
+    openTab('Orders');
+    await waitFor(() => expect(router.state.historyAction).toBe('PUSH'));
+  });
 });

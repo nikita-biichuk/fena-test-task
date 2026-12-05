@@ -9,7 +9,7 @@ import {
   useRouteError,
 } from 'react-router';
 import { NotFoundPage } from '@/pages/not-found';
-import { routePaths } from '@/shared/config';
+import { isAdminPath, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { StatePanel } from '@/shared/ui/state-panel';
 
@@ -30,6 +30,7 @@ function RouteError({ fullPage }: { fullPage: boolean }) {
   // Going to the same address again runs the loaders and renders the page from scratch, which
   // clears the error; revalidating alone does nothing for a route that has no loader.
   const busy = navigation.state !== 'idle';
+  const inAdmin = isAdminPath(location.pathname);
   return (
     <div className={fullPage ? 'mx-auto flex min-h-svh w-full max-w-5xl items-center px-4' : ''}>
       <title>Something went wrong · Fena Test Task</title>
@@ -45,18 +46,19 @@ function RouteError({ fullPage }: { fullPage: boolean }) {
             <Button
               type="button"
               disabled={busy}
-              onClick={() => void navigate(location, { replace: true })}
+              onClick={() => void navigate(location, { replace: true, state: location.state })}
             >
               <RefreshCwIcon aria-hidden="true" />
               Try again
             </Button>
             <Button asChild variant="outline">
-              <NavLink to={routePaths.storefront}>Go home</NavLink>
+              <NavLink to={inAdmin ? routePaths.admin : routePaths.storefront}>Go home</NavLink>
             </Button>
           </>
         }
       >
-        An unexpected error stopped this page. Your data is safe. Try again, or go back to the shop.
+        An unexpected error stopped this page. Your data is safe. Try again, or go back to the{' '}
+        {inAdmin ? 'admin dashboard' : 'shop'}.
       </StatePanel>
     </div>
   );

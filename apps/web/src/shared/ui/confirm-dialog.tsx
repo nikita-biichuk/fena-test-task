@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +19,7 @@ interface ConfirmDialogProps {
   confirmLabel: ReactNode;
   cancelLabel?: ReactNode;
   onConfirm: () => void;
-  /** The confirm button waits and shows a spinner. */
+  /** The confirm button waits and shows a spinner; the dialog cannot be closed meanwhile. */
   pending?: boolean;
   confirmDisabled?: boolean;
   /** Closes the dialog on confirm; without it the caller closes it once the work succeeded. */
@@ -45,8 +45,17 @@ export function ConfirmDialog({
   onOpenChange,
   children,
 }: ConfirmDialogProps) {
+  const [ownOpen, setOwnOpen] = useState(false);
+
+  // The result of a running request is shown in the dialog, so closing it would lose it.
+  function change(next: boolean) {
+    if (!next && pending) return;
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  }
+
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open ?? ownOpen} onOpenChange={change}>
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -55,10 +64,11 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
-          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={confirmDisabled || pending}
+            aria-busy={pending}
             onClick={(event) => {
               if (!closesOnConfirm) event.preventDefault();
               onConfirm();

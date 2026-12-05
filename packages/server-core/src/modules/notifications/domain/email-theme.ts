@@ -1,8 +1,6 @@
-/**
- * The colors of every email, mirroring the light tokens of `apps/web/src/app/styles/index.css`.
- * Email clients have no CSS variables, so the values are written here once; a test fails when
- * they drift from the stylesheet.
- */
+// Email clients have no CSS variables, so the values are written here once, mirroring the light
+// tokens of `apps/web/src/app/styles/index.css`; a test fails when they drift from the stylesheet.
+/** The colors of every email. */
 export const EMAIL_THEME = {
   page: '#f1f4f9',
   card: '#ffffff',

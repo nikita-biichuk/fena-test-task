@@ -1,9 +1,12 @@
 import { TriangleAlertIcon } from 'lucide-react';
+import { NavLink } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { PriceBreakdown, PriceLines, type Quote } from '@/entities/order';
+import { routePaths } from '@/shared/config';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Spinner } from '@/shared/ui/spinner';
 import { checkoutErrorMessage } from '../model/messages';
@@ -56,7 +59,19 @@ export function OrderReviewCard({
           </Alert>
         ) : null}
 
-        {stuck ? <CheckoutErrorAlert message={checkoutErrorMessage(quote.error)} /> : null}
+        {stuck ? (
+          <div className="flex flex-col gap-2">
+            <LoadErrorAlert
+              compact
+              text={checkoutErrorMessage(quote.error)}
+              error={quote.error}
+              onRetry={quote.refetch}
+            />
+            <NavLink to={routePaths.cart} className="w-fit text-sm underline underline-offset-4">
+              Back to your cart
+            </NavLink>
+          </div>
+        ) : null}
 
         {ready && quote.isPending && !stuck ? (
           <div

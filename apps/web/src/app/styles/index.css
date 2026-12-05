@@ -189,3 +189,14 @@
     cursor: not-allowed;
   }
 }
+
+/* Sonner's own focus style is a 20% black ring, which vanishes on the colored toasts. The gap in
+   the page color keeps the solid ring apart from a toast whose fill is the ring color itself. */
+[data-sonner-toaster] [data-sonner-toast]:focus-visible,
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true']
+  :is([data-close-button], [data-button]):focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 5px var(--ring);
+}

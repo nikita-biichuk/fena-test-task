@@ -69,6 +69,22 @@ describe('theme contrast', () => {
     }
   });
 
+  it('draws a solid ring token on a focused toast and its buttons, apart from the toast color', () => {
+    const css = readFileSync(join(import.meta.dirname, '../src/app/styles/index.css'), 'utf8');
+    const rule = /\[data-sonner-toast\]:focus-visible,[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('var(--ring)');
+    expect(rule).toContain('var(--background)');
+    expect(rule).not.toMatch(/#|rgba?\(/);
+    expect(css).toContain('[data-close-button], [data-button]');
+    // The ring sits on the page, so it is the ring on background, card and popover that must hold.
+    const pairs = new Set(
+      checkContrast()
+        .filter((result) => result.front === 'ring' && result.ok)
+        .map((result) => result.back),
+    );
+    for (const back of ['background', 'card', 'popover']) expect(pairs).toContain(back);
+  });
+
   it('checks both themes', () => {
     const themes = new Set(checkContrast().map((result) => result.theme));
     expect([...themes]).toEqual(['light', 'dark']);

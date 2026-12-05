@@ -18,7 +18,7 @@ Each part is built, reviewed, fixed and tidied before the next starts, so a revi
 1. [fixes.md](fixes.md): the final verify findings (AC-12 to AC-15).
 2. [code.md](code.md): clean code, backend structure, FSD 2.1 (AC-1 to AC-5).
 3. [products.md](products.md): create product and the icon picker (AC-10, AC-11).
-4. [look.md](look.md): shadcn everywhere, the palette, contrast, primary buttons, the admin login, a headed run, navy as the main color (AC-6 to AC-9, AC-17 to AC-19).
+4. [look.md](look.md): shadcn everywhere, the palette, contrast, primary buttons, the admin login, a headed run, navy as the main color, confirm dialogs, settings tabs, branded emails, error pages, skeletons and toasts (AC-6 to AC-9, AC-17 to AC-26).
 
 Code comes before products and look, so new code is written once in the clean shape and no file is restyled twice.
 

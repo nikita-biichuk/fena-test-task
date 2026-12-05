@@ -1,5 +1,7 @@
 import { EMAIL_BRAND_NAME, EMAIL_FONT_STACK, EMAIL_THEME as theme } from './email-theme';
 
+const MONO = 'font-family:Menlo,Consolas,monospace;font-size:14px;';
+
 const BODY_STYLES = {
   p: `margin:0 0 16px;font-size:16px;line-height:1.6;color:${theme.text};`,
   h1: `margin:0 0 16px;font-size:24px;line-height:1.3;color:${theme.text};`,
@@ -9,33 +11,63 @@ const BODY_STYLES = {
   ol: `margin:0 0 16px;padding-left:24px;font-size:16px;line-height:1.6;color:${theme.text};`,
   li: 'margin:0 0 4px;',
   blockquote: `margin:0 0 16px;padding:4px 0 4px 16px;border-left:3px solid ${theme.border};color:${theme.mutedText};`,
-  code: `padding:1px 5px;border-radius:4px;background:${theme.surface};font-family:Menlo,Consolas,monospace;font-size:14px;`,
-  pre: `margin:0 0 16px;padding:12px;border-radius:8px;background:${theme.surface};font-family:Menlo,Consolas,monospace;font-size:14px;white-space:pre-wrap;`,
+  code: `padding:1px 5px;border-radius:4px;background:${theme.surface};${MONO}`,
+  pre: `margin:0 0 16px;padding:12px;border-radius:8px;background:${theme.surface};${MONO}white-space:pre-wrap;`,
   strong: 'font-weight:700;',
   em: 'font-style:italic;',
 } as const;
 
+type StyledTag = keyof typeof BODY_STYLES;
+
 const LINK_STYLE = `color:${theme.primary};text-decoration:underline;`;
 const RULE = `<hr style="margin:24px 0;border:0;border-top:1px solid ${theme.border};" />`;
 
-const BUTTON_LINK_STYLE = `display:inline-block;padding:12px 24px;border-radius:8px;background:${theme.primary};color:${theme.primaryText};font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;`;
+// The fill sits on the cell, which is the only part Outlook paints; its own padding comes from
+// `mso-padding-alt`, since Outlook ignores the padding of the link. Other clients pad the link.
+const BUTTON_CELL_STYLE = `border-radius:8px;padding:0;mso-padding-alt:12px 24px;background-color:${theme.primary};`;
+const BUTTON_LINK_STYLE = `display:inline-block;padding:12px 24px;color:${theme.primaryText};font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;`;
 
 /** A paragraph that holds only a link is a call to action; any other link stays a link. */
 const LINK_ONLY_PARAGRAPH = /<p>(<a [^>]*>)((?:(?!<\/a>)[\s\S])*)<\/a><\/p>/g;
 
 const button = (openTag: string, label: string): string =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;"><tr><td bgcolor="${theme.primary}" style="border-radius:8px;">${openTag.replace('<a ', `<a style="${BUTTON_LINK_STYLE}" `)}${label}</a></td></tr></table>`;
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;"><tr><td align="center" bgcolor="${theme.primary}" style="${BUTTON_CELL_STYLE}">${openTag.replace('<a ', `<a style="${BUTTON_LINK_STYLE}" `)}${label}</a></td></tr></table>`;
 
-/** Adds inline styles to the sanitised body, which only ever holds tags without attributes. */
+/** Quoted text is muted, so a paragraph inside a quote takes the quote color, not the body color. */
+const mutedInQuote = (style: string): string => style.replaceAll(theme.text, theme.mutedText);
+
+/** Styles each tag by what it sits in: a code block keeps one background, a quote one text color. */
+function styleTags(html: string): string {
+  let quotes = 0;
+  let blocks = 0;
+  return html.replace(
+    /<(\/?)(p|h1|h2|h3|ul|ol|li|blockquote|code|pre|strong|em)>/g,
+    (match, closing: string, tag: StyledTag) => {
+      if (closing) {
+        if (tag === 'blockquote') quotes = Math.max(0, quotes - 1);
+        if (tag === 'pre') blocks = Math.max(0, blocks - 1);
+        return match;
+      }
+      const style = tag === 'code' && blocks > 0 ? MONO : BODY_STYLES[tag];
+      const inQuote = quotes > 0 && tag !== 'blockquote';
+      if (tag === 'blockquote') quotes++;
+      if (tag === 'pre') blocks++;
+      return `<${tag} style="${inQuote ? mutedInQuote(style) : style}">`;
+    },
+  );
+}
+
+/**
+ * Adds inline styles to the sanitised body. It holds only the allowed tags, and sanitize-html
+ * escapes `<`, `>` and `"` inside text and attribute values, so the patterns below see attribute
+ * content only as escaped text; the layout tests pin that.
+ */
 function styleBody(sanitisedHtml: string): string {
-  return sanitisedHtml
-    .replace(LINK_ONLY_PARAGRAPH, (_match, openTag: string, label: string) =>
+  return styleTags(
+    sanitisedHtml.replace(LINK_ONLY_PARAGRAPH, (_match, openTag: string, label: string) =>
       button(openTag, label),
-    )
-    .replace(
-      /<(p|h1|h2|h3|ul|ol|li|blockquote|code|pre|strong|em)>/g,
-      (_match, tag: keyof typeof BODY_STYLES) => `<${tag} style="${BODY_STYLES[tag]}">`,
-    )
+    ),
+  )
     .replace(/<a href=/g, `<a style="${LINK_STYLE}" href=`)
     .replace(/<hr \/>/g, RULE);
 }

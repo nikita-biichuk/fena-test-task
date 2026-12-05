@@ -30,6 +30,11 @@ describe('renderEmailBody', () => {
     expect(email.contentHtml).toContain('[click](https://evil.test)');
   });
 
+  it('reads the address of a link whose title ends in href=', () => {
+    const email = renderEmailBody(template('[Open](https://a.test "see href=")'), {});
+    expect(email.bodyText).toBe('Open (https://a.test)');
+  });
+
   it('keeps line breaks of a value', () => {
     const email = renderEmailBody(template('{{name}}'), { name: 'one\ntwo' });
     expect(email.contentHtml).toContain('one<br />\ntwo');
@@ -115,11 +120,47 @@ describe('renderEmail', () => {
       { link: 'https://app.test/login?token=a&b=c' },
     );
     expect(email.bodyHtml).toMatch(
-      /<td bgcolor="#14273f"[^>]*><a style="[^"]*background:#14273f[^"]*" href="https:\/\/app\.test\/login\?token=a&amp;b=c"[^>]*>Log in<\/a>/,
+      /<td align="center" bgcolor="#14273f" style="[^"]*background-color:#14273f[^"]*"><a style="[^"]*padding:12px 24px[^"]*" href="https:\/\/app\.test\/login\?token=a&amp;b=c"[^>]*>Log in<\/a>/,
     );
     expect(email.bodyHtml).toMatch(
       /<a style="color:#14273f;text-decoration:underline;" href="https:\/\/example\.com\/terms"/,
     );
+  });
+});
+
+describe('renderEmail with markup characters in a link', () => {
+  const OPENING_TAG =
+    /^<a style="[^"<>]*" href="[^"<>]*"( title="[^"<>]*")? rel="noopener noreferrer">$/;
+  const html = (bodyMarkdown: string) => renderEmail(template(bodyMarkdown), {}).bodyHtml;
+  const openingTags = (document: string) => document.match(/<a[\s>][^>]*>/g) ?? [];
+  const buttons = (document: string) => document.match(/mso-padding-alt/g)?.length ?? 0;
+
+  it('cannot leave the title attribute through a quote and a tag', () => {
+    const document = html('[Open](https://a.test "t\\"><b onclick=1>\' ")');
+    expect(openingTags(document)).toHaveLength(1);
+    expect(openingTags(document)[0]).toMatch(OPENING_TAG);
+    expect(document).not.toMatch(/<b[\s>]/);
+    expect(document.replace(/="[^"]*"/g, '=""')).not.toContain('onclick');
+    expect(buttons(document)).toBe(1);
+  });
+
+  it('keeps a tag typed as the link text from opening a second link or a second button', () => {
+    const document = html('[<a href=x onclick=1>](https://a.test)');
+    expect(openingTags(document)).toHaveLength(1);
+    expect(openingTags(document)[0]).toMatch(OPENING_TAG);
+    expect(document).toContain('&lt;a href=x onclick=1&gt;</a>');
+    expect(buttons(document)).toBe(1);
+  });
+
+  it('keeps quotes and angle brackets of an address and a sentence link inside their attributes', () => {
+    const document = html(
+      'Read [it\'s "here"](https://a.test/?q=\'1\'&r="2"&s=<3>) now.\n\n[Go](https://b.test/"><i>)',
+    );
+    const tags = openingTags(document);
+    expect(tags).toHaveLength(2);
+    for (const tag of tags) expect(tag).toMatch(OPENING_TAG);
+    expect(document).not.toMatch(/<i[\s>]/);
+    expect(buttons(document)).toBe(1);
   });
 });
 

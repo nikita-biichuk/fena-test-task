@@ -6,7 +6,7 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from 'lucide-react';
-import { Toaster as Sonner, toast, type ToasterProps } from 'sonner';
+import { Toaster as Sonner, toast as sonnerToast, type ToasterProps } from 'sonner';
 import { useTheme } from '@/shared/lib/use-theme';
 
 // Each rich color is a theme token pair, so a toast follows the palette in both themes and the
@@ -30,6 +30,8 @@ const RICH_COLORS = {
   '--border-radius': 'var(--radius)',
 } as CSSProperties;
 
+const SUCCESS_DURATION_MS = 6000;
+
 /** The one toast stack of the app: rich colors from the theme tokens, announced politely. */
 export function Toaster(props: ToasterProps) {
   const { preference } = useTheme();
@@ -40,7 +42,7 @@ export function Toaster(props: ToasterProps) {
       closeButton
       className="toaster group"
       style={RICH_COLORS}
-      toastOptions={{ duration: 6000 }}
+      toastOptions={{ duration: SUCCESS_DURATION_MS }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
@@ -53,5 +55,15 @@ export function Toaster(props: ToasterProps) {
   );
 }
 
-/** Shows a short message; the one place the app imports the toast function from. */
-export { toast };
+// A failure can be the only sign that an action did not work, so it stays until it is closed.
+const error: typeof sonnerToast.error = (message, data) =>
+  sonnerToast.error(message, { duration: Infinity, ...data });
+
+/** Shows a message; the one place the app imports the toast function from. Errors stay until closed. */
+export const toast = {
+  success: sonnerToast.success,
+  info: sonnerToast.info,
+  warning: sonnerToast.warning,
+  error,
+  dismiss: sonnerToast.dismiss,
+};

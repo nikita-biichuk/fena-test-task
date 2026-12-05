@@ -6,14 +6,14 @@ import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Spinner } from '@/shared/ui/spinner';
 import type { SettingTabId } from '../config/setting-tabs';
 import { useSaveSettings } from '../api/save-settings-mutation';
-import { tabsWithChanges, tabsWithErrors } from '../model/setting-tabs';
+import { tabsWithChanges, tabsWithErrors, type TabChange } from '../model/setting-tabs';
 import { draftOf, readDraft, type SettingField, type SettingsDraft } from '../model/settings-form';
 import { SettingsTabs } from './settings-tabs';
 
 interface SettingsFormProps {
   saved: AdminSettingsResponse;
   tab: SettingTabId;
-  onTabChange: (tab: SettingTabId) => void;
+  onTabChange: (tab: SettingTabId, change: TabChange) => void;
 }
 
 export function SettingsForm({ saved, tab, onTabChange }: SettingsFormProps) {
@@ -32,7 +32,7 @@ export function SettingsForm({ saved, tab, onTabChange }: SettingsFormProps) {
   // A field error in a closed tab would be easy to miss, so the first such tab opens.
   function showFirstError(fields: Partial<Record<string, string>>) {
     const [first] = tabsWithErrors(fields);
-    if (first) onTabChange(first);
+    if (first) onTabChange(first, { replace: false });
   }
 
   function edit(field: SettingField, value: string) {

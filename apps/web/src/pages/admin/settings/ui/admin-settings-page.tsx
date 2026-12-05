@@ -4,7 +4,7 @@ import { AdminPageHeader } from '@/widgets/admin-layout';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { settingsQueries } from '../api/settings-queries';
 import { DEFAULT_TAB, type SettingTabId } from '../config/setting-tabs';
-import { tabFromParam } from '../model/setting-tabs';
+import { tabFromParam, type TabChange } from '../model/setting-tabs';
 import { SettingsForm } from './settings-form';
 import { SettingsSkeleton } from './settings-skeleton';
 
@@ -14,8 +14,8 @@ export function AdminSettingsPage() {
   const [params, setParams] = useSearchParams();
   const tab = tabFromParam(params.get('tab'));
 
-  function changeTab(next: SettingTabId) {
-    setParams(next === DEFAULT_TAB ? {} : { tab: next });
+  function changeTab(next: SettingTabId, { replace }: TabChange) {
+    setParams(next === DEFAULT_TAB ? {} : { tab: next }, { replace });
   }
 
   return (

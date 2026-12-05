@@ -103,8 +103,9 @@ const ENTITIES: Record<string, string> = {
 };
 
 function htmlToText(html: string): string {
+  // `href` is always the first attribute here, so a title that mentions `href=` cannot be read as one.
   const withLinks = html.replace(
-    /<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gs,
+    /<a href="([^"]*)"[^>]*>(.*?)<\/a>/gs,
     (_m, href: string, text: string) => (text === href ? href : `${text} (${href})`),
   );
   const spaced = withLinks

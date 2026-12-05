@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from './confirm-dialog';
 
-function setup(props: { closesOnConfirm?: boolean; confirmDisabled?: boolean } = {}) {
+function setup(
+  props: { closesOnConfirm?: boolean; confirmDisabled?: boolean; pending?: boolean } = {},
+) {
   const onConfirm = vi.fn();
+  const onOpenChange = vi.fn();
   render(
     <ConfirmDialog
       trigger={<Button type="button">Delete it</Button>}
@@ -13,11 +16,12 @@ function setup(props: { closesOnConfirm?: boolean; confirmDisabled?: boolean } =
       confirmLabel="Delete now"
       cancelLabel="Keep it"
       onConfirm={onConfirm}
+      onOpenChange={onOpenChange}
       {...props}
     />,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Delete it' }));
-  return { onConfirm };
+  return { onConfirm, onOpenChange };
 }
 
 describe('ConfirmDialog', () => {
@@ -61,6 +65,27 @@ describe('ConfirmDialog', () => {
     const confirm = within(await screen.findByRole('alertdialog')).getByText('Delete now');
     expect(confirm).toBeDisabled();
     fireEvent.click(confirm);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('cannot be closed while its request runs, and the confirm button shows it waits', async () => {
+    const { onConfirm, onOpenChange } = setup({ pending: true });
+    const dialog = await screen.findByRole('alertdialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Delete now' });
+    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute('aria-busy', 'true');
+    expect(confirm.querySelector('svg.animate-spin')).toBeInTheDocument();
+    const cancel = within(dialog).getByRole('button', { name: 'Keep it' });
+    expect(cancel).toBeDisabled();
+
+    fireEvent.click(cancel);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(onConfirm).not.toHaveBeenCalled();
   });
 });

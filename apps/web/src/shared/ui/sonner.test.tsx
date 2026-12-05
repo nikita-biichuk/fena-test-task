@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toaster, toast } from './sonner';
 
 describe('Toaster', () => {
@@ -28,5 +28,37 @@ describe('Toaster', () => {
       expect(style).toMatch(new RegExp(`--${kind}-text: var\\(--[a-z-]+-foreground\\)`));
     }
     expect(style).not.toMatch(/#[0-9a-f]{3,6}/i);
+  });
+
+  describe('how long a toast stays', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('lets a success go after a short while but keeps an error until it is closed', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      render(<Toaster />);
+      act(() => {
+        toast.success('Saved it');
+        toast.error('Could not save it');
+      });
+      expect(await screen.findByText('Saved it')).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(screen.queryByText('Saved it')).not.toBeInTheDocument();
+      expect(screen.getByText('Could not save it')).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+      expect(screen.getByText('Could not save it')).toBeInTheDocument();
+    });
+
+    it('lets a caller still give an error its own timeout', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      render(<Toaster />);
+      act(() => {
+        toast.error('Gone soon', { duration: 1000 });
+      });
+      expect(await screen.findByText('Gone soon')).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(screen.queryByText('Gone soon')).not.toBeInTheDocument();
+    });
   });
 });

@@ -7,14 +7,20 @@ import { orderQueries, PriceBreakdown } from '@/entities/order';
 import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
-import { ApiError } from '@/shared/api';
-import { ErrorAlert } from '@/shared/ui/error-alert';
+import { isApiError, NETWORK_ERROR_MESSAGE } from '@/shared/api';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { CartLineRow } from './cart-line-row';
 import { CartLineSkeleton } from './cart-line-skeleton';
+
+/** A refusal from the server says what is wrong; any other failure is worth trying again. */
+function quoteErrorText(error: unknown): string {
+  if (isApiError(error, 'NETWORK_ERROR')) return NETWORK_ERROR_MESSAGE;
+  if (isApiError(error) && error.status < 500) return error.message;
+  return 'We could not work out your prices.';
+}
 
 /** `/cart` */
 export function CartPage() {
@@ -57,8 +63,7 @@ export function CartPage() {
     );
   }
 
-  const quoteError = quote.error instanceof ApiError ? quote.error.message : null;
-  const canCheckout = !blocked && buyable.length > 0 && quoteError === null;
+  const canCheckout = !blocked && buyable.length > 0 && !quote.isError;
 
   return (
     <div className="flex flex-col gap-6">
@@ -117,7 +122,14 @@ export function CartPage() {
             <CardTitle className="text-lg">Order summary</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            {quoteError ? <ErrorAlert>{quoteError}</ErrorAlert> : null}
+            {quote.isError ? (
+              <LoadErrorAlert
+                compact
+                text={quoteErrorText(quote.error)}
+                error={quote.error}
+                onRetry={quote.refetch}
+              />
+            ) : null}
             {quote.data ? (
               <PriceBreakdown
                 totals={quote.data}
@@ -125,7 +137,7 @@ export function CartPage() {
                 vatRatePercent={quote.data.vatRatePercent}
                 coupon={null}
               />
-            ) : quoteError ? null : (
+            ) : quote.isError ? null : (
               <div
                 aria-busy="true"
                 aria-label="Working out your prices"

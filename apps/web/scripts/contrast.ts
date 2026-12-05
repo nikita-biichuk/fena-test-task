@@ -61,8 +61,8 @@ export const PAIRS: readonly Pair[] = [
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
   ...text('gradient-from', 'gradient-foreground'),
   ...control('input', 'background', 'card', 'popover', 'sidebar'),
-  ...control('ring', 'background', 'card', 'popover', 'sidebar', 'secondary'),
-  ...control('primary', 'background', 'card', 'sidebar'),
+  ...control('ring', 'background', 'card', 'popover', 'sidebar', 'secondary', 'muted'),
+  ...control('primary', 'background', 'card', 'sidebar', 'muted'),
 ];
 
 function blockOf(css: string, selector: RegExp): string {

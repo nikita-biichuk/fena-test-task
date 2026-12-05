@@ -1,6 +1,11 @@
 import { SETTING_FIELDS, settingOf, type SettingField, type SettingsDraft } from './settings-form';
 import { DEFAULT_TAB, SETTING_TABS, type SettingTabId } from '../config/setting-tabs';
 
+/** How a tab change enters the history: a keyboard walk along the tabs replaces the entry. */
+export interface TabChange {
+  replace: boolean;
+}
+
 /** The tab named in the URL, else the first one. */
 export function tabFromParam(value: string | null): SettingTabId {
   return SETTING_TABS.find((tab) => tab.id === value)?.id ?? DEFAULT_TAB;

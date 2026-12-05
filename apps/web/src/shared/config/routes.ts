@@ -29,6 +29,11 @@ export const routePaths = {
   adminLoginVerify: LOGIN_VERIFY_PATHS.admin,
 } as const;
 
+/** Whether a path is the admin area or under it. */
+export function isAdminPath(pathname: string): boolean {
+  return pathname === routePaths.admin || pathname.startsWith(`${routePaths.admin}/`);
+}
+
 /** A guest's private token goes in the fragment, never the query. */
 export function orderPath(orderId: string, token?: string): string {
   return `/orders/${orderId}${token ? `#token=${encodeURIComponent(token)}` : ''}`;

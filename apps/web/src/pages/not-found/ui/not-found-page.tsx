@@ -1,13 +1,13 @@
 import { CompassIcon } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
-import { routePaths } from '@/shared/config';
+import { isAdminPath, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { StatePanel } from '@/shared/ui/state-panel';
 
 /** The 404 page; a path under `/admin` also links back to the admin. */
 export function NotFoundPage() {
   const { pathname } = useLocation();
-  const inAdmin = pathname === routePaths.admin || pathname.startsWith(`${routePaths.admin}/`);
+  const inAdmin = isAdminPath(pathname);
   return (
     <>
       <title>Page not found · Fena Test Task</title>

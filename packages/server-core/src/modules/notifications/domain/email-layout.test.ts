@@ -22,6 +22,31 @@ describe('wrapInEmailLayout', () => {
     }
   });
 
+  it('pads a button on its cell, which is the part Outlook paints', () => {
+    const button = wrapInEmailLayout({
+      title: 'Subject',
+      contentHtml: '<p><a href="https://a.test" rel="noopener noreferrer">Go</a></p>',
+    });
+    expect(button).toMatch(
+      /<td align="center" bgcolor="#14273f" style="[^"]*mso-padding-alt:12px 24px;[^"]*background-color:#14273f;?[^"]*"><a style="[^"]*padding:12px 24px/,
+    );
+  });
+
+  it('gives a code block one background and a quoted paragraph the quote color', () => {
+    const body = wrapInEmailLayout({
+      title: 'Subject',
+      contentHtml:
+        '<pre><code>one\n</code></pre><blockquote><p>said</p><blockquote><p>deep</p></blockquote></blockquote><p>after</p>',
+    });
+    const code = /<code style="([^"]*)">one/.exec(body)?.[1] ?? '';
+    expect(code).not.toContain('background');
+    expect(code).not.toContain('padding');
+    for (const word of ['said', 'deep']) {
+      expect(body).toContain(`color:${EMAIL_THEME.mutedText};">${word}</p>`);
+    }
+    expect(body).toContain(`color:${EMAIL_THEME.text};">after</p>`);
+  });
+
   it('escapes the title', () => {
     const escaped = wrapInEmailLayout({ title: '"><script>x</script>', contentHtml: '' });
     expect(escaped).toContain('<title>&quot;&gt;&lt;script&gt;x&lt;/script&gt;</title>');
