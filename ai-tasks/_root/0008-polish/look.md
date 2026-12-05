@@ -10,9 +10,16 @@ Designed with the `ui-ux-pro-max` and `frontend-design` skills.
 - **AC-7**: the palette is deep navy with a violet blue accent, set only through theme tokens in one stylesheet. Dark theme: background `#14273f`, cards one step lighter, primary a light violet blue (about `#8b80ff`). Light theme: a blue tinted white background, navy foreground, primary a deeper violet blue (about `#5b4ee6`). One accent gradient token (violet `#7c3aed` to blue `#2563eb`) is used only for the shop header, the admin login panel and the main call to action. Status colors (success, warning, destructive) are tuned to sit on navy. (`verify` in both themes)
 - **AC-8**: every text and control pair of the tokens meets WCAG AA (4.5:1 text, 3:1 large text and control borders and the focus ring) in both themes, checked by a script that reads the token values and computes the ratios (run in CI with the web tests). The focus ring is clearly visible in both themes. (`script`)
 - **AC-9**: each screen has exactly one primary button styled as primary (for example Add to cart, Place order, Pay, Approve refund, Save); a dialog counts as its own screen; every other action is secondary, outline or ghost, and table row actions are always outline or ghost. (`verify`)
-- **AC-17**: `/admin/login` has its own staff look, not the customer login: the navy and gradient panel, a lock mark, "Staff sign in" wording, no shop header, cart or customer links, and a note that sign in is logged. It is still reached only by typing the URL. (`verify`)
+- **AC-17**: `/admin/login` has its own staff look, not the customer login: the navy and gradient panel, a lock mark, "Staff sign in" wording, and no shop header, cart or customer links. No note about sign ins being logged. It is still reached only by typing the URL. (`verify`)
 - **AC-18**: a headed Playwright run (`pnpm e2e:headed`) passes at the end, so the engineer can watch the new look. (`test`)
 
 ## Left to the builder
 
 The exact token values within the stated colors, the admin login copy beyond the stated wording, and how each screen's primary action is chosen where the spec gives no example.
+
+## Navy as the main color
+
+Added after the engineer saw the violet blue build: the main color is deep navy, not violet.
+
+- **AC-19**: the primary color is deep navy everywhere and violet is gone from the palette. Light theme: primary buttons, links, the focus ring, selected states and the shop header are navy (`#14273f`, white text). Dark theme (navy background): primary buttons are a light blue from the navy family (about `#a5c4ff`) with navy text, since a navy button on a navy page fails the 3:1 control contrast. The accent gradient runs navy (`#14273f`) to royal blue (`#1d4ed8`) and keeps its three uses. Surfaces, borders and muted text take a cool navy tint in both themes. The contrast script passes in both themes. (`script` + `verify`)
+- **AC-20**: every destructive action asks for confirmation in a shadcn AlertDialog (`role="alertdialog"`, Cancel focused first, the confirm button solid destructive) before it runs: expire coupon, reset template, reject refund (keeps its required reason) and remove an item from the cart. (`test`)
