@@ -453,6 +453,48 @@ describe('My payments (AC-13)', () => {
     expect(await screen.findByText('No payments yet')).toBeInTheDocument();
   });
 
+  it('does not say there are no payments when the page before the reader emptied, and leads back', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /payments?cursor=c2': ok(list([], { nextCursor: 'c3' })),
+        'GET /payments?cursor=c3': ok(
+          list([
+            {
+              id: 'a1',
+              orderId: ORDER_ID,
+              amountMinor: 1999,
+              currency: 'GBP',
+              outcome: 'failed',
+              reason: 'card_declined',
+              createdAt: '2026-12-04T10:01:00.000Z',
+            },
+          ]),
+        ),
+      },
+    });
+    const router = renderAt('/account/payments?cursor=c2');
+    expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
+    expect(screen.queryByText('No payments yet')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Failed')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?cursor=c3');
+  });
+
+  it('offers the first page from an empty page with a cursor', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /payments?cursor=c2': ok(list([], { prevCursor: 'c1' })),
+        'GET /payments': ok(list([])),
+      },
+    });
+    const router = renderAt('/account/payments?cursor=c2');
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(await screen.findByText('No payments yet')).toBeInTheDocument();
+  });
+
   it('is behind the customer login', async () => {
     mockApi();
     const router = renderAt('/account/payments');

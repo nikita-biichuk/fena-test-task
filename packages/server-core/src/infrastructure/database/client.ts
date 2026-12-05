@@ -13,7 +13,9 @@ export const POOL_IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
 
 /**
  * Creates a connection pool with timeouts, so a hung Postgres fails requests and jobs instead of
- * queueing them forever. The caller owns it and must call `end()`.
+ * queueing them forever. Every connection uses the ISO `DateStyle`, because the cursors of the
+ * lists carry timestamps as text (`value::text`) and read them back in that format. The caller
+ * owns the pool and must call `end()`.
  */
 export function createPool(connectionString: string, max = 10): Pool {
   return new Pool({
@@ -22,6 +24,7 @@ export function createPool(connectionString: string, max = 10): Pool {
     connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
     statement_timeout: POOL_STATEMENT_TIMEOUT_MS,
     idle_in_transaction_session_timeout: POOL_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+    options: '-c DateStyle=ISO,MDY',
   });
 }
 

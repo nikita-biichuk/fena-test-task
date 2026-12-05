@@ -7,7 +7,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { RateLimiter } from './rate-limiter';
+import { RateLimiter, type RateLimit } from './rate-limiter';
 
 /** Length of the window of the general rate limit, in milliseconds. */
 export const GENERAL_RATE_LIMIT_WINDOW_MS = 60_000;
@@ -51,9 +51,23 @@ export interface RateLimitedRequest {
  * sessions); infrastructure never imports it. A cookie that names no live session is not a session.
  */
 export abstract class RateLimitClientResolver {
-  /** A key of the request's live session, or `undefined` when it has none. Never throws. */
+  /** True when the request carries a session cookie at all. No I/O: a request without one is never looked up. */
+  abstract carriesSession(request: RateLimitedRequest): boolean;
+
+  /** A key of the request's live session, or `undefined` when it has none. May throw when the lookup fails. */
   abstract sessionKey(request: RateLimitedRequest): Promise<string | undefined>;
 }
+
+/**
+ * How many times the per client budget one address may spend before its session is even looked up.
+ * It is generous on purpose (many people can sit behind one address, and the session budget is the
+ * real limit), and it exists so a flood of requests with made up cookies is refused from Redis
+ * alone instead of costing a Postgres read each.
+ */
+export const GENERAL_ADDRESS_CAP_FACTOR = 10;
+
+/** At most one warning about a failing session lookup per this many milliseconds. */
+const LOOKUP_WARNING_INTERVAL_MS = 60_000;
 
 const SKIP_GENERAL_RATE_LIMIT = 'SKIP_GENERAL_RATE_LIMIT';
 
@@ -68,7 +82,8 @@ const MESSAGE = 'Too many requests, try again in a moment.';
 /**
  * The general rate limit of every API route: `reads` GET or HEAD requests and `writes` others per
  * window, per client. The client is the session when the request has a live one, else the IP
- * (`request.ip`, so `TRUST_PROXY` applies). Admins are limited too. Counters live in Redis through
+ * (`request.ip`, so `TRUST_PROXY` applies). A request with a session cookie first pays into a
+ * generous per address cap (Redis only), and only then is its session looked up. Admins are limited too. Counters live in Redis through
  * `RateLimiter`, so the limit holds across API instances, and a Redis failure lets the request
  * through. Over the limit it throws `RateLimitedError`: 429 problem details with `Retry-After`.
  * The stricter limits of single routes (`@Throttle`, `RateLimiter.consume`) apply on top.
@@ -76,6 +91,8 @@ const MESSAGE = 'Too many requests, try again in a moment.';
 @Injectable()
 export class GeneralRateLimitGuard implements CanActivate {
   private readonly logger = new Logger(GeneralRateLimitGuard.name);
+  private lastLookupWarning = 0;
+  private lookupFailures = 0;
 
   constructor(
     private readonly limiter: RateLimiter,
@@ -94,28 +111,49 @@ export class GeneralRateLimitGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<RateLimitedRequest>();
     const read = READ_METHODS.has((request.method ?? 'GET').toUpperCase());
+    const rule = (name: string, subject: string, limit: number): RateLimit => ({
+      name,
+      subject,
+      limit,
+      windowMs: this.limits.windowMs,
+    });
+    const kind = read ? 'read' : 'write';
+    const limit = read ? this.limits.reads : this.limits.writes;
+    const address = `ip:${request.ip ?? 'unknown'}`;
+
+    if (!this.resolver.carriesSession(request)) {
+      await this.limiter.consume([rule(`general-${kind}`, address, limit)], MESSAGE);
+      return true;
+    }
+    // Before the session is looked up (a Postgres read), the address pays into a generous cap, so a
+    // flood is refused from Redis alone.
     await this.limiter.consume(
-      [
-        {
-          name: read ? 'general-read' : 'general-write',
-          subject: await this.clientOf(request),
-          limit: read ? this.limits.reads : this.limits.writes,
-          windowMs: this.limits.windowMs,
-        },
-      ],
+      [rule(`general-${kind}-address`, address, limit * GENERAL_ADDRESS_CAP_FACTOR)],
+      MESSAGE,
+    );
+    const session = await this.sessionOf(request);
+    await this.limiter.consume(
+      [rule(`general-${kind}`, session ? `session:${session}` : address, limit)],
       MESSAGE,
     );
     return true;
   }
 
-  private async clientOf(request: RateLimitedRequest): Promise<string> {
+  private async sessionOf(request: RateLimitedRequest): Promise<string | undefined> {
     try {
-      const session = await this.resolver.sessionKey(request);
-      if (session) return `session:${session}`;
+      return await this.resolver.sessionKey(request);
     } catch (error) {
       // Postgres trouble must not take the API down: fall back to the address, like a visitor.
-      this.logger.warn(`Session lookup for the rate limit failed: ${(error as Error).message}`);
+      this.lookupFailures += 1;
+      const now = Date.now();
+      if (now - this.lastLookupWarning >= LOOKUP_WARNING_INTERVAL_MS) {
+        this.logger.warn(
+          `Session lookup for the rate limit failed (${this.lookupFailures} since the last warning): ${(error as Error).message}`,
+        );
+        this.lastLookupWarning = now;
+        this.lookupFailures = 0;
+      }
+      return undefined;
     }
-    return `ip:${request.ip ?? 'unknown'}`;
   }
 }

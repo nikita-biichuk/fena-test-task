@@ -277,6 +277,42 @@ describe('admin coupon detail (AC-9)', () => {
     );
   });
 
+  it('offers the first page again when the cursor of the redemptions is refused', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions*': (request) =>
+          request.path.includes('cursor=')
+            ? problem(400, 'INVALID_CURSOR', 'The cursor is not valid for this list.')
+            : ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(couponDetail()),
+      },
+    });
+    const router = renderAt('/admin/coupons/cp1?cursor=stale');
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }));
+    expect(await screen.findByRole('table', { name: 'Redemptions' })).toBeInTheDocument();
+    expect(router.state.location.search).not.toContain('cursor=');
+  });
+
+  it('does not say nobody used the coupon when the page before the reader emptied, and leads forward', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions*': (request) =>
+          request.path.includes('cursor=c8')
+            ? ok({ items: [], nextCursor: 'c9', prevCursor: null })
+            : ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(couponDetail()),
+      },
+    });
+    renderAt('/admin/coupons/cp1?cursor=c8');
+    expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
+    expect(screen.queryByText('No order has used this coupon yet.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the first page' }));
+    expect(await screen.findByRole('table', { name: 'Redemptions' })).toBeInTheDocument();
+  });
+
   it('assigns the coupon to the emails typed, in any separator, and refreshes', async () => {
     let detail = couponDetail({ customers: [] });
     const requests = mockApi({

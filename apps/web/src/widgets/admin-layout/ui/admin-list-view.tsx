@@ -2,11 +2,12 @@ import type { ReactNode } from 'react';
 import { TriangleAlertIcon, type LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
-import { isApiError } from '@/shared/api';
+import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { CursorPager } from '@/shared/ui/cursor-pager';
+import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 interface AdminListViewProps<Item> {
@@ -79,7 +80,8 @@ export function AdminListView<Item>({
 
   if (!data) return null;
 
-  if (data.items.length === 0 && data.prevCursor === null) {
+  // Empty with no way to either side: the list itself is empty. An empty page with a cursor is not (see below).
+  if (data.items.length === 0 && data.prevCursor === null && data.nextCursor === null) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">
         <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -99,7 +101,9 @@ export function AdminListView<Item>({
         <Alert variant="destructive">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="flex flex-wrap items-center gap-3">
-            The {noun} could not be refreshed. This is the last list we loaded.
+            {isRateLimited(query.error)
+              ? rateLimitedMessage(query.error)
+              : `The ${noun} could not be refreshed. This is the last list we loaded.`}
             <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
               Try again
             </Button>
@@ -109,9 +113,7 @@ export function AdminListView<Item>({
       {data.items.length > 0 ? (
         children(data.items)
       ) : (
-        <p className="rounded-xl bg-muted p-6 text-muted-foreground">
-          Nothing is left on this page. Use Previous to go back.
-        </p>
+        <EmptyPageNotice onFirstPage={() => onCursor(null)} />
       )}
       <CursorPager
         nextCursor={data.nextCursor}

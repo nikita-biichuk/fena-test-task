@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Redis } from 'ioredis';
 import supertest from 'supertest';
@@ -13,7 +14,9 @@ import { createDatabase } from '../../src/infrastructure/database';
 import { REDIS_CLIENT } from '../../src/infrastructure/redis';
 import {
   DEFAULT_GENERAL_RATE_LIMITS,
+  GENERAL_ADDRESS_CAP_FACTOR,
   GENERAL_RATE_LIMITS,
+  RateLimitClientResolver,
   type GeneralRateLimits,
 } from '../../src/infrastructure/security';
 import { seedSettings } from '../../src/modules/settings';
@@ -157,6 +160,104 @@ describe('the general rate limit of every API route', () => {
     await read(shop, ip).expect(429);
   });
 
+  describe('the session lookup', () => {
+    /**
+     * The `select`s of the `sessions` table the pool has made since the spy was set. The product
+     * route reads the session itself, once per request that gets past the limit, so tests pass the
+     * number of those requests and get the reads made by the limit's own lookup.
+     */
+    const spyOnSessionReads = () => {
+      const spy = vi.spyOn(shop.database.pool, 'query');
+      const reads = (passed: number) =>
+        spy.mock.calls.filter(([query]) => {
+          const text = typeof query === 'string' ? query : (query as { text?: string }).text;
+          return text?.startsWith('select') && text.includes('from "sessions"');
+        }).length - passed;
+      return { spy, reads };
+    };
+
+    it('falls back to the address, and warns once, when the lookup fails', async () => {
+      const resolver = api.get(RateLimitClientResolver);
+      const failing = vi
+        .spyOn(resolver, 'sessionKey')
+        .mockRejectedValue(new Error('postgres is down'));
+      const warning = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      try {
+        const ip = shop.freshIp();
+        const cookie = `fena-test-task-session=${randomUUID()}`;
+        for (let n = 0; n < SMALL.reads; n += 1)
+          await read(shop, ip, '/api/products', cookie).expect(200);
+        // The requests are counted on the address now, so the budget runs out as for a visitor.
+        await read(shop, ip, '/api/products', cookie).expect(429);
+        await read(shop, ip).expect(429);
+        expect(failing).toHaveBeenCalledTimes(SMALL.reads + 1);
+        const lookupWarnings = warning.mock.calls.filter(([message]) =>
+          String(message).includes('Session lookup for the rate limit failed'),
+        );
+        expect(lookupWarnings).toHaveLength(1);
+      } finally {
+        failing.mockRestore();
+        warning.mockRestore();
+      }
+    });
+
+    it('is not repeated for a cookie it already knows: one Postgres read, not one per request', async () => {
+      const customer = await shop.newCustomer('GB');
+      const cookie = await shop.sessionCookie('customer', customer.id);
+      const { spy, reads } = spyOnSessionReads();
+      try {
+        for (let n = 0; n < SMALL.reads; n += 1) {
+          await read(shop, shop.freshIp(), '/api/products', cookie).expect(200);
+        }
+        expect(reads(SMALL.reads)).toBe(1);
+        await read(shop, shop.freshIp(), '/api/products', cookie).expect(429);
+        expect(reads(SMALL.reads)).toBe(1);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('is not reached once the address has spent its generous cap, so a flood of made up cookies is refused from Redis', async () => {
+      const ip = shop.freshIp();
+      const cap = SMALL.reads * GENERAL_ADDRESS_CAP_FACTOR;
+      const { spy, reads } = spyOnSessionReads();
+      try {
+        for (let n = 0; n < cap; n += 1) {
+          const response = await read(
+            shop,
+            ip,
+            '/api/products',
+            `fena-test-task-session=${randomUUID()}`,
+          );
+          expect(response.status).toBe(n < SMALL.reads ? 200 : 429);
+        }
+        expect(reads(SMALL.reads)).toBe(cap);
+        const flood = await read(
+          shop,
+          ip,
+          '/api/products',
+          `fena-test-task-session=${randomUUID()}`,
+        );
+        expect(flood.status).toBe(429);
+        expect(reads(SMALL.reads)).toBe(cap);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('is never made for a request without a session cookie', async () => {
+      const { spy, reads } = spyOnSessionReads();
+      try {
+        await read(shop, shop.freshIp(), '/api/products', 'theme=dark').expect(200);
+        await read(shop, shop.freshIp()).expect(200);
+        // Only the product route's own read of a visitor's session (none without a cookie, one with the theme cookie is not even that).
+        expect(reads(0)).toBe(0);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
+
   it('leaves the stricter limit of a route on top of it', async () => {
     const roomy = await withLimits({ reads: 1000, writes: 1000, windowMs: 60_000 });
     try {
@@ -169,9 +270,36 @@ describe('the general rate limit of every API route', () => {
           .set('X-Forwarded-For', ip)
           .send({ token: 'x'.repeat(40) });
       // 30 a minute per address on the session routes (`@Throttle`), whatever the general limit is.
-      for (let n = 0; n < 30; n += 1) await session().expect((response) => response.status !== 429);
+      for (let n = 0; n < 30; n += 1) {
+        const response = await session();
+        expect(response.status).not.toBe(429);
+      }
       const limited = await session().expect(429);
       expect(limited.headers['retry-after']).toBeTruthy();
+    } finally {
+      await roomy.close();
+    }
+  });
+
+  it('leaves routes without @Throttle to the general limit alone: the route throttler counts only the routes that set one', async () => {
+    const roomy = await withLimits({ reads: 1000, writes: 1000, windowMs: 60_000 });
+    try {
+      const roomyShop = createShopHarness(roomy);
+      const redis = roomy.get<Redis>(REDIS_CLIENT);
+      const throttled = async () => (await redis.keys('throttle:default:*')).length;
+      const before = await throttled();
+      const ip = shop.freshIp();
+      for (let n = 0; n < 40; n += 1) {
+        await roomyShop.http().get('/api/products').set('X-Forwarded-For', ip).expect(200);
+      }
+      expect(await throttled()).toBe(before);
+      // A route with its own limit is counted (this also fails loudly if the throttler's metadata key ever changes).
+      await roomyShop
+        .http()
+        .post('/api/auth/customer/session')
+        .set('X-Forwarded-For', ip)
+        .send({ token: 'x'.repeat(40) });
+      expect(await throttled()).toBeGreaterThan(before);
     } finally {
       await roomy.close();
     }

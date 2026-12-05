@@ -6,6 +6,7 @@ import { isApiError } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { CursorPager } from '@/shared/ui/cursor-pager';
+import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 interface CustomerListPageProps<Item> {
@@ -54,6 +55,8 @@ export function CustomerListPage<Item>({
 }: CustomerListPageProps<Item>) {
   const data = query.data;
   const hasRows = data !== undefined && data.items.length > 0;
+  // An empty page that still has a cursor to either side is not an empty list: rows left it while the reader was beside it.
+  const hasWayOn = data !== undefined && (data.prevCursor !== null || data.nextCursor !== null);
   const invalidCursor = query.isError && isApiError(query.error, 'INVALID_CURSOR');
 
   return (
@@ -83,7 +86,7 @@ export function CustomerListPage<Item>({
         <LoadErrorAlert text={errorText} error={query.error} onRetry={query.refetch} />
       ) : null}
 
-      {data && !hasRows && data.prevCursor === null ? (
+      {data && !hasRows && !hasWayOn ? (
         <div className="flex flex-col items-start gap-4 rounded-xl bg-muted p-6 sm:p-8">
           <EmptyIcon className="size-8 text-muted-foreground" aria-hidden="true" />
           <div className="flex flex-col gap-1">
@@ -94,16 +97,14 @@ export function CustomerListPage<Item>({
         </div>
       ) : null}
 
-      {data && (hasRows || data.prevCursor !== null) ? (
+      {data && (hasRows || hasWayOn) ? (
         <>
           {hasRows ? (
             <ul aria-label={listLabel} className="flex flex-col gap-3">
               {children(data.items)}
             </ul>
           ) : (
-            <p className="rounded-xl bg-muted p-6 text-muted-foreground">
-              Nothing is left on this page. Use Previous to go back.
-            </p>
+            <EmptyPageNotice onFirstPage={() => onCursor(null)} />
           )}
           <CursorPager
             nextCursor={data.nextCursor}

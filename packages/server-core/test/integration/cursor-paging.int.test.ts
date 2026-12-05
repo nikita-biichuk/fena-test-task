@@ -7,7 +7,7 @@ import { createApiTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
 import { seedAdminAccounts } from '../../src/modules/admin-accounts';
-import { createDatabase } from '../../src/infrastructure/database';
+import { createDatabase, createPool } from '../../src/infrastructure/database';
 import { seedSettings } from '../../src/modules/settings';
 
 type Query = Record<string, string | number | undefined>;
@@ -29,6 +29,8 @@ interface ListCase {
   otherSort?: Query;
   /** A query with another filter than `variants[0]`, to prove a cursor is bound to its filters. */
   otherFilter: Query;
+  /** Another path of the same list (another coupon's redemptions), to prove a cursor is bound to the record the list belongs to. */
+  otherPath?: string;
 }
 
 const ROWS = 30;
@@ -42,6 +44,8 @@ describe('cursor paging on every list', () => {
   let customerCookie: string;
   let otherCustomerCookie: string;
   let customerId: string;
+  let couponId: string;
+  let otherCouponId: string;
 
   const fetchPage = async (
     path: string,
@@ -145,6 +149,8 @@ describe('cursor paging on every list', () => {
          from ${series}`,
     );
     const [coupon] = await shop.query(`select id from coupons where code = 'WALK01'`);
+    couponId = coupon.id;
+    otherCouponId = (await shop.query(`select id from coupons where code = 'WALK02'`))[0].id;
     await shop.query(
       `insert into coupon_redemptions (coupon_id, customer_id, order_id, status, created_at)
        select $1, gen_random_uuid(), gen_random_uuid(), 'consumed', ${micros('n')} from ${series}`,
@@ -276,6 +282,18 @@ describe('cursor paging on every list', () => {
       otherFilter: { sort: 'failedAt', dir: 'asc', type: 'test' },
     },
     {
+      name: 'admin coupon redemptions',
+      get path() {
+        return `/api/admin/coupons/${couponId}/redemptions`;
+      },
+      get otherPath() {
+        return `/api/admin/coupons/${otherCouponId}/redemptions`;
+      },
+      who: 'admin',
+      variants: [{}],
+      otherFilter: {},
+    },
+    {
       name: 'admin refunds queue',
       path: '/api/admin/refunds',
       who: 'admin',
@@ -341,6 +359,16 @@ describe('cursor paging on every list', () => {
         await refused({ ...list.otherFilter, limit: 2, cursor });
       }
       if (list.who === 'customer') await refused({ limit: 2, cursor }, otherCustomerCookie);
+      if (list.otherPath) {
+        const response = await shop
+          .http()
+          .get(list.otherPath)
+          .query({ ...base, limit: 2, cursor })
+          .set('Cookie', cookie)
+          .set('X-Forwarded-For', shop.freshIp())
+          .expect(400);
+        expect(problemDetailsSchema.parse(response.body).code).toBe('INVALID_CURSOR');
+      }
     });
 
     it('takes a limit of 1 to 100 (20 by default) and refuses the rest with 400', async () => {
@@ -381,6 +409,19 @@ describe('cursor paging on every list', () => {
       .set('Cookie', adminCookie)
       .set('X-Forwarded-For', shop.freshIp())
       .expect(400);
+  });
+
+  it('reads timestamps in the ISO format whatever DateStyle the database is set to', async () => {
+    const name = new URL(environment.databaseUrl).pathname.slice(1);
+    await shop.query(`alter database ${name} set datestyle = 'SQL, DMY'`);
+    const pool = createPool(environment.databaseUrl, 1);
+    try {
+      const [row] = (await pool.query('show datestyle')).rows;
+      expect(row.DateStyle).toBe('ISO, MDY');
+    } finally {
+      await pool.end();
+      await shop.query(`alter database ${name} reset datestyle`);
+    }
   });
 
   describe('rows inserted in the middle of a walk', () => {
@@ -519,6 +560,42 @@ describe('cursor paging on every list', () => {
       expect(back.items.length).toBeGreaterThan(0);
       expect(back.items.map((item) => item.id)).toContain(head.items[head.items.length - 1]?.id);
       await shop.query('update email_outbox set status = $2 where id = $1', [lastId, 'failed']);
+    });
+
+    it('leaves a way forward when the rows before the reader are gone: an empty previous page has a next cursor that returns to the rows', async () => {
+      const path = '/api/admin/emails';
+      const query = { sort: 'attempts', dir: 'asc' };
+      const first = await fetchPage(path, adminCookie, { ...query, limit: LIMIT });
+      const second = await fetchPage(path, adminCookie, {
+        ...query,
+        limit: LIMIT,
+        cursor: first.nextCursor ?? '',
+      });
+      expect(second.prevCursor).not.toBeNull();
+      const gone = first.items.map((item) => item.id);
+      await shop.query(`update email_outbox set status = 'sent' where id = any($1::uuid[])`, [
+        gone,
+      ]);
+      try {
+        const empty = await fetchPage(path, adminCookie, {
+          ...query,
+          limit: LIMIT,
+          cursor: second.prevCursor ?? '',
+        });
+        expect(empty.items).toEqual([]);
+        expect(empty.prevCursor).toBeNull();
+        expect(empty.nextCursor).not.toBeNull();
+        const forward = await fetchPage(path, adminCookie, {
+          ...query,
+          limit: LIMIT,
+          cursor: empty.nextCursor ?? '',
+        });
+        expect(forward.items.map((item) => item.id)).toEqual(second.items.map((item) => item.id));
+      } finally {
+        await shop.query(`update email_outbox set status = 'failed' where id = any($1::uuid[])`, [
+          gone,
+        ]);
+      }
     });
   });
 });

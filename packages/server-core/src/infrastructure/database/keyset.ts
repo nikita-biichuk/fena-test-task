@@ -23,7 +23,7 @@ export interface KeysetKeys {
   cursorIdKey: string;
 }
 
-/** What a repository gets to run: the `select` fields, the keyset condition, the order and the number of rows to read. */
+/** What a repository gets to run, once per range (once, unless the sort is nullable): the `select` fields, the keyset condition, the order and the number of rows to read. */
 export interface KeysetQuery {
   /** Spread into the `select({...})`: the two key columns, as text. */
   keys: { cursorSortKey: SQL<string | null>; cursorIdKey: SQL<string> };
@@ -31,7 +31,7 @@ export interface KeysetQuery {
   keyset: SQL | undefined;
   /** Spread into `.orderBy(...)`. */
   orderBy: SQL[];
-  /** Pass to `.limit(...)`: one more than the page, to learn whether another page exists. */
+  /** Pass to `.limit(...)`: one more than the page, to learn whether another page exists (fewer on a second range, for the rows still missing). */
   limit: number;
 }
 
@@ -52,6 +52,11 @@ export interface KeysetRequest extends CursorBinding {
  *
  * The sort value travels as text (`value::text`) and is cast back, so timestamps keep their
  * microseconds. A NULL sorts as the largest value, which is also where Postgres puts it by default.
+ *
+ * Every condition is a plain row comparison or a `is null` / `is not null` test, so an index serves
+ * it as an `Index Cond`. A nullable sort whose pages span the NULLs and the values is therefore read
+ * in up to two ranges (`fetch` is called once per range, the second with the rows still missing),
+ * because one `or` condition would lose the index condition and scan from the start of the index.
  */
 export async function keysetPage<Row extends KeysetKeys>(options: {
   request: KeysetRequest;
@@ -71,15 +76,18 @@ export async function keysetPage<Row extends KeysetKeys>(options: {
     mode === 'after' ? request.dir : request.dir === 'asc' ? 'desc' : 'asc';
   const order = readDir === 'asc' ? asc : desc;
 
-  const found = await options.fetch({
-    keys: {
-      cursorSortKey: sql<string | null>`${sort.expression}::text`,
-      cursorIdKey: sql<string>`${id.expression}::text`,
-    },
-    keyset: boundary ? keysetCondition(sort, id, boundary, readDir) : undefined,
-    orderBy: [order(sort.expression), order(id.expression)],
-    limit: request.limit + 1,
-  });
+  const keys = {
+    cursorSortKey: sql<string | null>`${sort.expression}::text`,
+    cursorIdKey: sql<string>`${id.expression}::text`,
+  };
+  const orderBy = [order(sort.expression), order(id.expression)];
+  const ranges = boundary ? keysetRanges(sort, id, boundary, readDir) : [undefined];
+  let found: Row[] = [];
+  for (const keyset of ranges) {
+    const missing = request.limit + 1 - found.length;
+    if (missing <= 0) break;
+    found = found.concat(await options.fetch({ keys, keyset, orderBy, limit: missing }));
+  }
 
   const hasMore = found.length > request.limit;
   const rows = found.slice(0, request.limit);
@@ -130,16 +138,18 @@ function withoutKeys<Row extends KeysetKeys>(row: Row): Omit<Row, keyof KeysetKe
 }
 
 /**
- * The rows strictly beyond the boundary when reading in `readDir` (the order of the query that
- * runs, which for a previous page is the reverse of the list's). With a NULL in play the row
- * comparison is spelled out, because NULLs sort as the largest value.
+ * The conditions that, read one after the other in the order of the query, give the rows strictly
+ * beyond the boundary when reading in `readDir` (the order of the query that runs, which for a
+ * previous page is the reverse of the list's). One condition unless the sort is nullable and the
+ * rows beyond the boundary hold both the values and the NULLs (NULLs are the largest value): then
+ * the values come first when reading ascending, and the NULLs first when reading descending.
  */
-function keysetCondition(
+function keysetRanges(
   sort: KeysetColumn,
   id: KeysetColumn,
   boundary: CursorBoundary,
   readDir: SortDirection,
-): SQL {
+): SQL[] {
   const greater = readDir === 'asc';
   const op = sql.raw(greater ? '>' : '<');
   const idOp = sql.raw(`${greater ? '>' : '<'}${boundary.inclusive ? '=' : ''}`);
@@ -149,15 +159,14 @@ function keysetCondition(
   const column = sort.expression;
 
   if (boundary.sortKey === null) {
-    // The boundary row has a NULL, the largest value.
-    return greater
-      ? sql`(${column} is null and ${id.expression} ${idOp} ${idValue})`
-      : sql`(${column} is not null or (${column} is null and ${id.expression} ${idOp} ${idValue}))`;
+    // The boundary row has a NULL, the largest value: the NULLs after it, then (descending) every value.
+    const nulls = sql`(${column} is null and ${id.expression} ${idOp} ${idValue})`;
+    return greater ? [nulls] : [nulls, sql`(${column} is not null)`];
   }
   const value = sql`${boundary.sortKey}::${type}`;
   const beyond = boundary.inclusive
-    ? sql`(${column}, ${id.expression}) ${idOp} (${value}, ${idValue})`
-    : sql`(${column}, ${id.expression}) ${op} (${value}, ${idValue})`;
-  // Rows with a NULL come after every value.
-  return sort.nullable && greater ? sql`(${beyond} or ${column} is null)` : sql`(${beyond})`;
+    ? sql`((${column}, ${id.expression}) ${idOp} (${value}, ${idValue}))`
+    : sql`((${column}, ${id.expression}) ${op} (${value}, ${idValue}))`;
+  // Ascending, the NULLs come after every value (a row comparison with a NULL is never true).
+  return sort.nullable && greater ? [beyond, sql`(${column} is null)`] : [beyond];
 }

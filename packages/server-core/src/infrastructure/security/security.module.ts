@@ -15,6 +15,8 @@ import { RedisThrottlerStorage } from './redis-throttler.storage';
 const DEFAULT_LIMIT = 600;
 const DEFAULT_WINDOW_MS = 60_000;
 
+// `THROTTLER_LIMIT` is not part of the throttler's public API (a deep import that works because the package has no `exports` map).
+// `general-rate-limit.int.test.ts` ("leaves routes without @Throttle ...") fails if an upgrade changes the metadata key.
 function hasRouteLimit(context: ExecutionContext): boolean {
   return [context.getHandler(), context.getClass()].some(
     (target) => Reflect.getMetadata(`${THROTTLER_LIMIT}default`, target) !== undefined,

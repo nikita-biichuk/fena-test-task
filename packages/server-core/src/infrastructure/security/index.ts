@@ -24,5 +24,7 @@ export { DEFAULT_GENERAL_RATE_LIMITS } from './general-rate-limit';
 export { GENERAL_READ_LIMIT } from './general-rate-limit';
 /** Writes per client per minute on the whole API. */
 export { GENERAL_WRITE_LIMIT } from './general-rate-limit';
+/** How many times a client's budget one address may spend before a session cookie is looked up. */
+export { GENERAL_ADDRESS_CAP_FACTOR } from './general-rate-limit';
 /** Window of the general rate limit, in milliseconds. */
 export { GENERAL_RATE_LIMIT_WINDOW_MS } from './general-rate-limit';

@@ -581,6 +581,41 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     expect(router.state.location.search).toBe('?cursor=c8');
   });
 
+  it('does not say the queue is empty when the page before the reader emptied, and leads forward or to the first page', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/refunds?status=open&cursor=c8&limit=20': ok({
+          items: [],
+          nextCursor: 'c9',
+          prevCursor: null,
+        } satisfies AdminRefundListResponse),
+        'GET /admin/refunds?status=open&cursor=c9&limit=20': ok({
+          items: [adminRefundOf({ id: 'r2' })],
+          nextCursor: null,
+          prevCursor: null,
+        } satisfies AdminRefundListResponse),
+        'GET /admin/refunds?status=open&limit=20': ok({
+          items: [adminRefundOf({ id: 'r1' })],
+          nextCursor: null,
+          prevCursor: null,
+        } satisfies AdminRefundListResponse),
+      },
+    });
+    const router = renderAt('/admin/refunds?cursor=c8');
+    expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
+    expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?cursor=c9');
+
+    router.navigate('/admin/refunds?cursor=c8');
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
   it('shows the empty state only when the queue has no refunds at all', async () => {
     mockApi({
       user: ADMIN,

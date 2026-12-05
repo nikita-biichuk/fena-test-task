@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { createQueryClient } from '@/shared/api';
 import type {
   AdminAuditEntry,
   AdminAuditListResponse,
@@ -312,6 +313,29 @@ describe('admin orders list (AC-2)', () => {
       await screen.findByText('Too many requests, try again in a moment.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('says "Too many requests" too when a refresh fails while the last list is still on screen', async () => {
+    let limited = false;
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/orders?*': () =>
+          limited
+            ? problem(429, 'RATE_LIMITED', 'Too many requests, try again in a moment.')
+            : orderPage([orderRow()]),
+      },
+    });
+    const queryClient = createQueryClient();
+    renderAt('/admin/orders', queryClient);
+    await screen.findByRole('table', { name: 'Orders' });
+    limited = true;
+    await act(() => queryClient.refetchQueries());
+    expect(
+      await screen.findByText('Too many requests, try again in a moment.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/could not be refreshed/)).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Orders' })).toBeInTheDocument();
   });
 
   it('is reached from the sidebar by keyboard-operable links', async () => {
