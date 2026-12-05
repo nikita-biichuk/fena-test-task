@@ -5,11 +5,11 @@
 
 ## Summary
 
-A finishing pass over the whole app before review, in four ordered parts on one branch (`feat/polish`) and one PR: small fixes from the final verify, clean code and structure, product creation with a chosen icon, and a deep navy and violet blue look built only from shadcn components with a staff only admin login. Behavior stays the same everywhere except where an acceptance criterion changes it.
+A finishing pass over the whole app before review, in four ordered parts on one branch (`feat/polish`) and one PR: small fixes from the final verify, clean code and structure, product creation with a chosen icon, and a deep navy look built only from shadcn components with a staff only admin login. Behavior stays the same everywhere except where an acceptance criterion changes it.
 
 ## Outcome
 
-A reviewer opening any file finds short, readable code in the place the architecture says it belongs, and a person opening the app sees a distinctive navy and violet blue shop where the main action on every screen is obvious. An admin can add a new product and give it an icon.
+A reviewer opening any file finds short, readable code in the place the architecture says it belongs, and a person opening the app sees a distinctive deep navy shop where the main action on every screen is obvious. An admin can add a new product and give it an icon.
 
 ## Parts, built in this order
 
@@ -44,7 +44,7 @@ Code comes before products and look, so new code is written once in the clean sh
 ## Decisions
 
 - **Four ordered parts in one PR**: one review cannot tell a regression from a refactor across all of it; ordered parts keep each review small while the engineer still reviews one PR.
-- **Palette is deep navy with a violet blue accent**: the engineer picked the navy (`#14273f`) and asked for a violet and blue mix.
+- **Palette is deep navy, with royal blue only in the accent gradient**: the engineer picked the navy (`#14273f`); a first violet blue accent was replaced by navy after they saw it (AC-19).
 - **FSD 2.1 pages first, applied strictly**: the official current approach, enforced by Steiger's recommended rules with nothing turned off; single use code stays in its page, shared code moves down a layer.
 - **Product icons are curated Lucide keys, not uploads**: no file storage, consistent look, and the brief needs no images.
 - **Bull Board stays a separate page**: it is a library's own app; embedding adds work and no safety.
