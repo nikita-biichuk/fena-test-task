@@ -144,6 +144,8 @@ try {
     '--port',
     String(ports.web),
     '--strictPort',
+    // Vite refuses a second dev server per project, which would make e2e and `pnpm dev` exclusive.
+    '--bypass-lock',
   ]);
   log(`ready: web http://localhost:${ports.web}, api http://localhost:${ports.api}`);
 } catch (error) {

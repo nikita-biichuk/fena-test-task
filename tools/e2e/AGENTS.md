@@ -47,6 +47,7 @@ pnpm --filter @fena-test-task/e2e exec playwright show-report        # the HTML 
 
 ## Gotchas
 
+- Vite runs with `--bypass-lock`, so the stack starts while `pnpm dev` is running (Vite otherwise allows one dev server per project).
 - The first run builds the api and the worker and pulls the compose images, so allow a few minutes.
 - The web app calls the api at `VITE_API_URL` (`stack-env.mjs` sets it to the stack's api port).
 - The settings form starts again from the stored values after a save, so its "Saved" notice disappears at once; the expiry journey checks "Nothing to save." and a reload instead.

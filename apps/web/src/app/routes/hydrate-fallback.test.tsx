@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN, CUSTOMER, mockApi, renderAt } from './test-api';
 
 // React Router warns about a missing fallback once per module instance, so this file keeps to
-// first visits of the guarded areas and nothing else.
+// first visits of the guarded areas and nothing else. The warning key is global: a case that
+// warns fails itself and hides the warning from the cases after it, so read failures top down.
 describe('the first visit of a guarded page', () => {
   afterEach(() => vi.restoreAllMocks());
 

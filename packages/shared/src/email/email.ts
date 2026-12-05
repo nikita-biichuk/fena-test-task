@@ -54,7 +54,11 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
     variables: [
       { name: 'name', required: true, description: 'Customer name' },
       { name: 'orderId', required: true, description: 'Order number' },
-      { name: 'currency', required: false, description: 'Order currency code' },
+      {
+        name: 'currency',
+        required: false,
+        description: 'Order currency code (amounts already include the sign)',
+      },
       {
         name: 'lines',
         required: true,
