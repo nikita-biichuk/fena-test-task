@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it';
 import sanitizeHtml from 'sanitize-html';
 import { replaceTemplateVariables } from '@fena-test-task/shared';
+import { wrapInEmailLayout } from './email-layout';
 
 // Raw HTML in a template is never allowed, so an admin cannot inject markup or scripts.
 const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false, breaks: false });
@@ -32,7 +33,15 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
 
 export interface RenderedEmail {
   subject: string;
+  /** The whole email document: the branded layout around the sanitised body. */
   bodyHtml: string;
+  bodyText: string;
+}
+
+/** An email before the layout: the sanitised body alone. */
+export interface RenderedEmailBody {
+  subject: string;
+  contentHtml: string;
   bodyText: string;
 }
 
@@ -63,17 +72,26 @@ function substitute(
   return replaceTemplateVariables(text, (name) => escape(variables[name] ?? ''));
 }
 
-/** Renders an email with escaped values; the plain text part comes from the sanitised HTML. */
-export function renderEmail(
+/** Renders the subject and the sanitised body with escaped values; the text part comes from the body. */
+export function renderEmailBody(
   template: TemplateText,
   variables: Record<string, string>,
-): RenderedEmail {
+): RenderedEmailBody {
   const subject = substitute(template.subject, variables, (v) =>
     clean(v).replace(/\s+/g, ' ').trim(),
   ).trim();
   const source = substitute(template.bodyMarkdown, variables, escapeMarkdownValue);
-  const bodyHtml = sanitizeHtml(markdown.render(source), SANITIZE_OPTIONS);
-  return { subject, bodyHtml, bodyText: htmlToText(bodyHtml) };
+  const contentHtml = sanitizeHtml(markdown.render(source), SANITIZE_OPTIONS);
+  return { subject, contentHtml, bodyText: htmlToText(contentHtml) };
+}
+
+/** Renders an email: the escaped, sanitised body inside the one branded layout. */
+export function renderEmail(
+  template: TemplateText,
+  variables: Record<string, string>,
+): RenderedEmail {
+  const { subject, contentHtml, bodyText } = renderEmailBody(template, variables);
+  return { subject, bodyHtml: wrapInEmailLayout({ title: subject, contentHtml }), bodyText };
 }
 
 const ENTITIES: Record<string, string> = {

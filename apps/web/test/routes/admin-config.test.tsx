@@ -500,8 +500,9 @@ describe('admin email templates', () => {
 
     // The preview is the server's rendering of the sample data, shown as the HTML it returned.
     const preview = await screen.findByRole('region', { name: 'Email preview' });
-    expect(await within(preview).findByText('Ada Example')).toBeInTheDocument();
-    expect(within(preview).getByText('Ada Example').tagName).toBe('STRONG');
+    const frame = await within(preview).findByTitle('Email as the customer receives it');
+    expect(frame).toHaveAttribute('sandbox', '');
+    expect(frame.getAttribute('srcdoc')).toContain('<strong>Ada Example</strong>');
     expect(within(preview).getByTestId('preview-subject')).toHaveTextContent(
       'Test email from Fena Test Task',
     );

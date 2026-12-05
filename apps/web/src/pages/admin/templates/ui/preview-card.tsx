@@ -2,9 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { TemplatePreviewResponse } from '@fena-test-task/shared';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-
-const PREVIEW_BODY_CLASSES =
-  'text-sm leading-relaxed break-words [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_h1]:mb-2 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:font-semibold [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5';
+import { Skeleton } from '@/shared/ui/skeleton';
 
 export function PreviewCard({ preview }: { preview: UseQueryResult<TemplatePreviewResponse> }) {
   return (
@@ -29,19 +27,23 @@ export function PreviewCard({ preview }: { preview: UseQueryResult<TemplatePrevi
               <strong data-testid="preview-subject">{preview.data.subject}</strong>
             </p>
             <hr />
-            {/* The server renders with raw HTML off, escapes every value and sanitises the output. */}
-            <div
+            {/* A sandbox without allowances keeps the document inert, and its own page gives the layout its colors. */}
+            <iframe
               data-testid="preview-body"
-              className={PREVIEW_BODY_CLASSES}
-              dangerouslySetInnerHTML={{ __html: preview.data.bodyHtml }}
+              title="Email as the customer receives it"
+              sandbox=""
+              srcDoc={preview.data.bodyHtml}
+              className="h-[34rem] w-full rounded-lg border"
             />
           </section>
         ) : preview.isError ? (
           <ErrorAlert>The preview could not be made. Keep editing, it tries again.</ErrorAlert>
         ) : (
-          <p className="text-sm text-muted-foreground" aria-busy="true">
-            Preparing the preview…
-          </p>
+          <div aria-busy="true" className="flex flex-col gap-3">
+            <p className="sr-only">Preparing the preview…</p>
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-[30rem] w-full rounded-lg" />
+          </div>
         )}
       </CardContent>
     </Card>

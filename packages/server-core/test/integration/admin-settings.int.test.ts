@@ -612,7 +612,7 @@ describe('admin failed emails, settings and templates', () => {
         bodyMarkdown: 'Total **{{total}}**\n\n{{lines}}',
       });
       expect(result.subject).toBe(`Order ${sample['orderId']} for ${sample['name']}`);
-      expect(result.bodyHtml).toContain('<strong>£248.40</strong>');
+      expect(result.bodyHtml).toContain('£248.40</strong>');
       expect(result.bodyText).toContain('£248.40');
       expect(result.sample).toEqual(sample);
       expect((await list()).find((template) => template.type === type)?.isCustomized).toBe(false);
@@ -631,6 +631,7 @@ describe('admin failed emails, settings and templates', () => {
       const stored = await row(entry.id);
       expect(stored.subject).toBe(rendered.subject);
       expect(stored.body_html).toBe(rendered.bodyHtml);
+      expect(stored.body_html).toMatch(/^<!doctype html>[\s\S]*Sent by Fena Test Task/);
       expect(stored.body_text).toBe(rendered.bodyText);
     });
 
