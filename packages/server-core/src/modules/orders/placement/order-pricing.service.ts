@@ -73,6 +73,7 @@ export class OrderPricingService {
         productId: product.id,
         name: product.name,
         category: product.category,
+        icon: product.icon,
         unitPriceMinor,
         quantity,
       })),

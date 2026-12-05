@@ -71,6 +71,7 @@ export const AUDIT_ACTION_CATEGORY = {
   'notification.template_updated': 'notification',
   'notification.template_reset': 'notification',
   'customer.updated': 'customer',
+  'product.created': 'product',
   'product.updated': 'product',
   'coupon.created': 'coupon',
   'coupon.expired': 'coupon',

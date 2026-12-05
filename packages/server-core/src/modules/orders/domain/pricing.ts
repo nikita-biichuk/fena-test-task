@@ -10,6 +10,7 @@ export interface PricingLine {
   productId: string;
   name: string;
   category: ProductCategory | null;
+  icon: string | null;
   unitPriceMinor: number;
   quantity: number;
 }
@@ -58,6 +59,7 @@ export function priceOrder(input: PricingInput): PricedOrder {
       productId: line.productId,
       name: line.name,
       category: line.category,
+      icon: line.icon,
       unitPriceMinor: line.unitPriceMinor,
       quantity: line.quantity,
       subtotalMinor,

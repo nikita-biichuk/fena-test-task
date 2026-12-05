@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 import { PRODUCT_CATEGORIES } from './product';
+import { storedProductIconSchema } from './product-icon';
 
 /** How a product's stock reads on the shop: plenty, a few left, none, or none but orderable. */
 export const STOCK_STATUSES = ['in_stock', 'low_stock', 'out_of_stock', 'backorder'] as const;
@@ -20,6 +21,7 @@ export const productListItemSchema = z.object({
   name: z.string(),
   shortDescription: z.string(),
   category: z.enum(PRODUCT_CATEGORIES).nullable(),
+  icon: storedProductIconSchema,
   stockStatus: z.enum(STOCK_STATUSES),
   /** Units left, never below zero. */
   inStock: z.number().int().min(0),

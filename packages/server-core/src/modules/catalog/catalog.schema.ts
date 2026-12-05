@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { PRODUCT_CATEGORIES } from '@fena-test-task/shared';
@@ -25,6 +26,8 @@ export const products = pgTable(
     inStock: integer('in_stock').notNull(),
     allowSellingWhenOutOfStock: boolean('allow_selling_when_out_of_stock').notNull().default(false),
     category: text('category'),
+    // A key of the curated list, which changes without a migration, so no CHECK.
+    icon: text('icon'),
     priceGbpMinor: integer('price_gbp_minor'),
     priceEurMinor: integer('price_eur_minor'),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -35,6 +38,8 @@ export const products = pgTable(
       .default(sql`now()`),
   },
   (t) => [
+    // Names are unique ignoring case; `name` stays unique too because the seed upserts on it.
+    uniqueIndex('products_name_lower_unique').on(sql`lower(${t.name})`),
     // One index per sort column of the admin list, each ended by the ID (the keyset tie break).
     index('products_name_idx').on(sql`lower(${t.name})`, t.id),
     index('products_stock_idx').on(t.inStock, t.id),

@@ -5,7 +5,14 @@ import { buildQuote } from './quote';
 
 const priced = priceOrder({
   lines: [
-    { productId: 'a', name: 'Widget', category: 'furniture', unitPriceMinor: 1000, quantity: 2 },
+    {
+      productId: 'a',
+      name: 'Widget',
+      category: 'furniture',
+      icon: null,
+      unitPriceMinor: 1000,
+      quantity: 2,
+    },
   ],
   vatRatePercent: 20,
   coupon: { discountPercentage: 10, category: null },

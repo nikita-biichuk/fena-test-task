@@ -8,6 +8,7 @@ export interface ProductInput {
   inStock: number;
   allowSellingWhenOutOfStock: boolean;
   category: ProductCategory | null;
+  icon?: string | null;
   priceList: { gbpMinor?: number; eurMinor?: number };
 }
 
@@ -18,6 +19,7 @@ export function productUpsertSet(values: typeof products.$inferInsert) {
     shortDescription: values.shortDescription,
     allowSellingWhenOutOfStock: values.allowSellingWhenOutOfStock,
     category: values.category,
+    icon: values.icon,
     priceGbpMinor: values.priceGbpMinor,
     priceEurMinor: values.priceEurMinor,
   };
@@ -30,6 +32,7 @@ export function toRow(input: ProductInput): typeof products.$inferInsert {
     inStock: input.inStock,
     allowSellingWhenOutOfStock: input.allowSellingWhenOutOfStock,
     category: input.category,
+    icon: input.icon ?? null,
     priceGbpMinor: input.priceList.gbpMinor ?? null,
     priceEurMinor: input.priceList.eurMinor ?? null,
   };

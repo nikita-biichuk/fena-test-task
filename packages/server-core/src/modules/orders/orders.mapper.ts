@@ -15,6 +15,7 @@ function toPricedLine(row: OrderLineRow): PricedLine {
     productId: row.productId,
     name: row.productName,
     category: row.category as ProductCategory | null,
+    icon: row.icon,
     unitPriceMinor: row.unitPriceMinor,
     quantity: row.quantity,
     subtotalMinor: row.subtotalMinor,

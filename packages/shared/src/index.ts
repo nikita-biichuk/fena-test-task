@@ -8,6 +8,7 @@ export * from './common/queues';
 export * from './common/market';
 export * from './catalog/customer';
 export * from './catalog/product';
+export * from './catalog/product-icon';
 export * from './email/email';
 export * from './auth/auth';
 export * from './common/ids';

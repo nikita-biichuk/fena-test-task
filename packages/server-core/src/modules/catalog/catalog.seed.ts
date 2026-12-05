@@ -11,6 +11,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 25,
     allowSellingWhenOutOfStock: false,
     category: 'furniture',
+    icon: 'armchair',
     priceList: { gbpMinor: 12900, eurMinor: 14900 },
   },
   {
@@ -19,6 +20,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 8,
     allowSellingWhenOutOfStock: false,
     category: 'furniture',
+    icon: 'sofa',
     priceList: { gbpMinor: 89900 },
   },
   {
@@ -27,6 +29,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 5,
     allowSellingWhenOutOfStock: false,
     category: 'furniture',
+    icon: 'lamp-desk',
     priceList: { eurMinor: 34900 },
   },
   {
@@ -35,6 +38,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 40,
     allowSellingWhenOutOfStock: false,
     category: 'electronics',
+    icon: 'headphones',
     priceList: { gbpMinor: 8999, eurMinor: 9999 },
   },
   {
@@ -43,6 +47,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 0,
     allowSellingWhenOutOfStock: false,
     category: 'electronics',
+    icon: 'monitor',
     priceList: { gbpMinor: 24999, eurMinor: 27999 },
   },
   {
@@ -51,6 +56,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 0,
     allowSellingWhenOutOfStock: true,
     category: 'electronics',
+    icon: 'laptop',
     priceList: { gbpMinor: 149900, eurMinor: 169900 },
   },
   {
@@ -59,6 +65,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 1,
     allowSellingWhenOutOfStock: false,
     category: 'furniture',
+    icon: 'lamp',
     priceList: { gbpMinor: 5900, eurMinor: 6900 },
   },
   {
@@ -67,6 +74,7 @@ const SEED_PRODUCTS: ProductInput[] = [
     inStock: 100,
     allowSellingWhenOutOfStock: false,
     category: null,
+    icon: 'shopping-bag',
     priceList: { gbpMinor: 499, eurMinor: 549 },
   },
 ];

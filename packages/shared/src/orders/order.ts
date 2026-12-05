@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 import { cursorQueryShape, listPageSchema } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
+import { storedProductIconSchema } from '../catalog/product-icon';
 
 /** Payment status of an order; `refunded` is set when a full refund completes. */
 export const ORDER_PAYMENT_STATUSES = ['pending', 'paid', 'expired', 'refunded'] as const;
@@ -108,6 +109,8 @@ export const pricedLineSchema = z.object({
   productId: z.string(),
   name: z.string(),
   category: z.enum(PRODUCT_CATEGORIES).nullable(),
+  /** The product's icon when the order was placed. */
+  icon: storedProductIconSchema,
   /** Unit price excluding VAT. */
   unitPriceMinor: minor,
   quantity: z.number().int().min(1),

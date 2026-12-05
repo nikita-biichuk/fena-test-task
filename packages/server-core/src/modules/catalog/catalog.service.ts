@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type {
   AdminProductErrorCode,
   AdminProductListQuery,
+  CreateProductRequest,
   ListPage,
   Product,
   ProductCategory,
@@ -16,7 +17,7 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from '../../infrastructure/errors';
 import { CatalogRepository } from './catalog.repository';
 import { toRow, type ProductInput } from './catalog.mapper';
-import type { ProductRow } from './catalog.schema';
+import type { ProductRow, products } from './catalog.schema';
 
 export interface ProductRecord extends Product {
   updatedAt: Date;
@@ -74,6 +75,29 @@ export class CatalogService {
     return row ? toRecord(row) : null;
   }
 
+  /** Adds a product, audited in the same transaction with every field as an after value. */
+  async createByAdmin(input: CreateProductRequest, actor: AuditActor): Promise<ProductRecord> {
+    return this.transactions.run(async () => {
+      const row = await this.insertUnique({
+        name: input.name,
+        shortDescription: input.shortDescription,
+        category: input.category,
+        icon: input.icon,
+        priceGbpMinor: input.priceList.gbpMinor ?? null,
+        priceEurMinor: input.priceList.eurMinor ?? null,
+        inStock: input.inStock,
+        allowSellingWhenOutOfStock: input.allowSellingWhenOutOfStock,
+      });
+      await this.audit.record({
+        action: 'product.created',
+        actor,
+        target: { type: 'product', id: row.id },
+        metadata: { changes: createdChanges(row) },
+      });
+      return toRecord(row);
+    });
+  }
+
   /** Updates a product under the row lock an order takes, audited with before and after values. */
   async updateByAdmin(
     id: string,
@@ -105,10 +129,18 @@ export class CatalogService {
     });
   }
 
-  /** A product name that another product already has is a 409. */
-  private async writeFields(id: string, next: ProductFields) {
+  private writeFields(id: string, next: ProductFields) {
+    return this.nameTakenAs409(() => this.repository.updateFields(id, next));
+  }
+
+  private insertUnique(values: typeof products.$inferInsert) {
+    return this.nameTakenAs409(() => this.repository.insert(values));
+  }
+
+  /** A product name that another product already has, in any letter case, is a 409. */
+  private async nameTakenAs409<T>(write: () => Promise<T>): Promise<T> {
     try {
-      return await this.repository.updateFields(id, next);
+      return await write();
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictError('Another product already has this name.', {
@@ -136,11 +168,28 @@ function toProduct(row: ProductRow): Product {
     inStock: row.inStock,
     allowSellingWhenOutOfStock: row.allowSellingWhenOutOfStock,
     category: row.category as ProductCategory | null,
+    icon: row.icon,
     priceList: {
       ...(row.priceGbpMinor !== null ? { gbpMinor: row.priceGbpMinor } : {}),
       ...(row.priceEurMinor !== null ? { eurMinor: row.priceEurMinor } : {}),
     },
   };
+}
+
+function createdChanges(row: ProductRow) {
+  const after = {
+    name: row.name,
+    shortDescription: row.shortDescription,
+    category: row.category,
+    icon: row.icon,
+    priceGbpMinor: row.priceGbpMinor,
+    priceEurMinor: row.priceEurMinor,
+    inStock: row.inStock,
+    allowSellingWhenOutOfStock: row.allowSellingWhenOutOfStock,
+  };
+  return Object.fromEntries(
+    Object.entries(after).map(([field, to]) => [field, { from: null, to }]),
+  );
 }
 
 type ProductFields = Required<Parameters<CatalogRepository['updateFields']>[1]>;
@@ -151,6 +200,7 @@ function applyPatch(current: ProductRow, patch: UpdateProductRequest): ProductFi
     name: patch.name ?? current.name,
     shortDescription: patch.shortDescription ?? current.shortDescription,
     category: patch.category !== undefined ? patch.category : current.category,
+    icon: patch.icon !== undefined ? patch.icon : current.icon,
     priceGbpMinor:
       patch.priceList?.gbpMinor !== undefined ? patch.priceList.gbpMinor : current.priceGbpMinor,
     priceEurMinor:

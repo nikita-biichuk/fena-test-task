@@ -4,6 +4,7 @@ import {
   type AdminProduct,
   type AdminProductListQuery,
   type AdminProductListResponse,
+  type CreateProductRequest,
   type UpdateProductRequest,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../../audit';
@@ -35,6 +36,10 @@ export class AdminProductsService {
     return this.withHeld(product);
   }
 
+  async create(input: CreateProductRequest, actor: AuditActor): Promise<AdminProduct> {
+    return this.withHeld(await this.catalog.createByAdmin(input, actor));
+  }
+
   async update(id: string, patch: UpdateProductRequest, actor: AuditActor): Promise<AdminProduct> {
     requireUuid(id, 'Product not found.');
     return this.withHeld(await this.catalog.updateByAdmin(id, patch, actor));
@@ -52,6 +57,7 @@ function toAdminProduct(product: ProductRecord, heldByPendingOrders: number): Ad
     name: product.name,
     shortDescription: product.shortDescription,
     category: product.category,
+    icon: product.icon,
     priceList: product.priceList,
     inStock: product.inStock,
     allowSellingWhenOutOfStock: product.allowSellingWhenOutOfStock,

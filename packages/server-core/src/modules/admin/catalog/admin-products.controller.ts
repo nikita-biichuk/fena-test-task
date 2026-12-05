@@ -1,7 +1,19 @@
-import { Body, Controller, Get, Header, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import {
   adminProductListQuerySchema,
+  createProductRequestSchema,
   updateProductRequestSchema,
   type AdminProductListResponse,
   type AdminProductResponse,
@@ -10,6 +22,7 @@ import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../../
 import { AdminProductsService } from './admin-products.service';
 
 class ProductListQueryDto extends createZodDto(adminProductListQuerySchema) {}
+class CreateProductDto extends createZodDto(createProductRequestSchema) {}
 class UpdateProductDto extends createZodDto(updateProductRequestSchema) {}
 
 @Controller('admin/products')
@@ -21,6 +34,17 @@ export class AdminProductsController {
   @Header('Cache-Control', 'no-store')
   list(@Query() query: ProductListQueryDto): Promise<AdminProductListResponse> {
     return this.products.list(query);
+  }
+
+  /** 409 `PRODUCT_NAME_TAKEN` for a name another product has, in any letter case. */
+  @Post()
+  @HttpCode(201)
+  @Header('Cache-Control', 'no-store')
+  async create(
+    @Body() body: CreateProductDto,
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<AdminProductResponse> {
+    return { product: await this.products.create(body, adminActor(principal)) };
   }
 
   @Get(':id')

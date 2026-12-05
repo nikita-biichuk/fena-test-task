@@ -5,6 +5,7 @@ const line = (overrides: Partial<PricingLine> = {}): PricingLine => ({
   productId: 'p1',
   name: 'Thing',
   category: null,
+  icon: null,
   unitPriceMinor: 10000,
   quantity: 1,
   ...overrides,

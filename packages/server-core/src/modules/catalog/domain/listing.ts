@@ -20,6 +20,7 @@ export function toListItem(
     name: product.name,
     shortDescription: product.shortDescription,
     category: product.category,
+    icon: product.icon,
     stockStatus: stockStatusOf(product),
     inStock: Math.max(0, product.inStock),
     allowSellingWhenOutOfStock: product.allowSellingWhenOutOfStock,

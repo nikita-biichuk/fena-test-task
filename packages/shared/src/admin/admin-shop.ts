@@ -9,6 +9,7 @@ import {
   pagingQueryShape,
 } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
+import { productIconKeySchema, storedProductIconSchema } from '../catalog/product-icon';
 
 /** Stable error codes of the admin customer edit. */
 export const ADMIN_CUSTOMER_ERROR_CODES = [
@@ -86,10 +87,10 @@ export const adminCustomerResponseSchema = z.object({ customer: adminCustomerSch
 /** Type of the customer answer. */
 export type AdminCustomerResponse = z.infer<typeof adminCustomerResponseSchema>;
 
-/** Stable error codes of the admin product edit. */
+/** Stable error codes of the admin product create and edit. */
 export const ADMIN_PRODUCT_ERROR_CODES = ['PRODUCT_NAME_TAKEN'] as const;
 
-/** One error code of the admin product edit. */
+/** One error code of the admin product create and edit. */
 export type AdminProductErrorCode = (typeof ADMIN_PRODUCT_ERROR_CODES)[number];
 
 /** The columns the products list can sort by. */
@@ -121,6 +122,7 @@ export const adminProductSchema = z.object({
   name: z.string(),
   shortDescription: z.string(),
   category: z.enum(PRODUCT_CATEGORIES).nullable(),
+  icon: storedProductIconSchema,
   priceList: z.object({
     gbpMinor: z.number().int().min(0).optional(),
     eurMinor: z.number().int().min(0).optional(),
@@ -151,6 +153,7 @@ export const updateProductRequestSchema = z
     name: z.string().trim().min(1).max(120),
     shortDescription: z.string().trim().min(1).max(500),
     category: z.enum(PRODUCT_CATEGORIES).nullable(),
+    icon: productIconKeySchema.nullable(),
     priceList: z.strictObject({
       gbpMinor: priceMinor.nullable().optional(),
       eurMinor: priceMinor.nullable().optional(),
@@ -163,6 +166,28 @@ export const updateProductRequestSchema = z
 
 /** Type of the product edit body. */
 export type UpdateProductRequest = z.infer<typeof updateProductRequestSchema>;
+
+/** Body of a product create: at least one price, no category or icon by default. */
+export const createProductRequestSchema = z
+  .strictObject({
+    name: z.string().trim().min(1).max(120),
+    shortDescription: z.string().trim().min(1).max(500),
+    category: z.enum(PRODUCT_CATEGORIES).nullable().default(null),
+    icon: productIconKeySchema.nullable().default(null),
+    priceList: z.strictObject({
+      gbpMinor: priceMinor.nullish(),
+      eurMinor: priceMinor.nullish(),
+    }),
+    inStock: z.number().int().min(0).max(MAX_PRODUCT_STOCK),
+    allowSellingWhenOutOfStock: z.boolean().default(false),
+  })
+  .refine((body) => body.priceList.gbpMinor != null || body.priceList.eurMinor != null, {
+    path: ['priceList'],
+    message: 'A product needs a price in at least one currency.',
+  });
+
+/** Type of the product create body, after defaults. */
+export type CreateProductRequest = z.infer<typeof createProductRequestSchema>;
 
 /** Answer of a product read or edit. */
 export const adminProductResponseSchema = z.object({ product: adminProductSchema });

@@ -35,6 +35,7 @@ export function newLineValues(orderId: string, quote: Quote): (typeof orderLines
     productId: line.productId,
     productName: line.name,
     category: line.category,
+    icon: line.icon,
     unitPriceMinor: line.unitPriceMinor,
     quantity: line.quantity,
     subtotalMinor: line.subtotalMinor,

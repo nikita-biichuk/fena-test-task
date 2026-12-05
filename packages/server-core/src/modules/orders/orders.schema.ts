@@ -110,6 +110,7 @@ export const orderLines = pgTable(
     productId: uuid('product_id').notNull(),
     productName: text('product_name').notNull(),
     category: text('category'),
+    icon: text('icon'),
     unitPriceMinor: amount('unit_price_minor'),
     quantity: integer('quantity').notNull(),
     subtotalMinor: amount('subtotal_minor'),

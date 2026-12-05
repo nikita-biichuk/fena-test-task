@@ -82,6 +82,11 @@ export class CatalogRepository {
     return row as ProductRow;
   }
 
+  async insert(values: typeof products.$inferInsert): Promise<ProductRow> {
+    const [row] = await this.database.db.insert(products).values(values).returning();
+    return row as ProductRow;
+  }
+
   listForAdmin(query: AdminProductListQuery): Promise<ListPage<ProductRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
@@ -116,6 +121,7 @@ export class CatalogRepository {
         | 'name'
         | 'shortDescription'
         | 'category'
+        | 'icon'
         | 'priceGbpMinor'
         | 'priceEurMinor'
         | 'inStock'

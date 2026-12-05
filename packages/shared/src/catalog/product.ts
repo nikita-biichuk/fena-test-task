@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { priceListSchema } from '../common/market';
+import { storedProductIconSchema } from './product-icon';
 
 /** Product categories. A product with no category has `null`. */
 export const PRODUCT_CATEGORIES = ['furniture', 'electronics'] as const;
@@ -15,6 +16,7 @@ export const productSchema = z.object({
   inStock: z.number().int(),
   allowSellingWhenOutOfStock: z.boolean(),
   category: z.enum(PRODUCT_CATEGORIES).nullable(),
+  icon: storedProductIconSchema,
   priceList: priceListSchema,
 });
 
