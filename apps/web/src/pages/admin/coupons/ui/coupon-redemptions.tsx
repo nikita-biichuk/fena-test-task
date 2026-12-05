@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { TableSkeleton } from '@/shared/ui/skeleton-shapes';
+import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 
@@ -38,9 +38,9 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {query.isPending ? (
-          <div aria-busy="true" aria-label="Loading the redemptions">
+          <LoadingRegion label="Loading the redemptions">
             <TableSkeleton columns={4} rows={3} />
-          </div>
+          </LoadingRegion>
         ) : null}
         {invalidCursor ? (
           <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">

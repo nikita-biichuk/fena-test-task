@@ -2,6 +2,7 @@ import { MailIcon, PackageIcon, ReceiptTextIcon, Undo2Icon, type LucideIcon } fr
 import type { SettingApplies, SettingKey } from '@fena-test-task/shared';
 import type { SettingField } from '../model/settings-form';
 
+/** The label of each setting's field. */
 export const FIELD_LABELS: Record<SettingField, string> = {
   orderExpiryMinutes: 'Minutes to pay',
   'vatRates.GB': 'United Kingdom VAT',
@@ -11,6 +12,7 @@ export const FIELD_LABELS: Record<SettingField, string> = {
   emailFailureRate: 'Failure rate',
 };
 
+/** The unit or range shown beside each setting's field. */
 export const FIELD_UNITS: Record<SettingField, string> = {
   orderExpiryMinutes: 'minutes',
   'vatRates.GB': '%',
@@ -27,6 +29,7 @@ export const APPLIES_NOTES: Record<SettingApplies, string> = {
   live: 'Read every time it is needed, so a change takes effect within seconds on every server, with no restart.',
 };
 
+/** One tab of the settings page: what it holds and how it is shown. */
 export interface SettingTab {
   id: string;
   label: string;
@@ -35,6 +38,7 @@ export interface SettingTab {
   keys: readonly SettingKey[];
 }
 
+/** The settings each tab holds, in the order the tabs show. */
 export const SETTING_TABS = [
   {
     id: 'orders',
@@ -66,6 +70,8 @@ export const SETTING_TABS = [
   },
 ] as const satisfies readonly SettingTab[];
 
+/** The id of one settings tab. */
 export type SettingTabId = (typeof SETTING_TABS)[number]['id'];
 
+/** The tab open when the address names none. */
 export const DEFAULT_TAB: SettingTabId = 'orders';

@@ -6,6 +6,7 @@ import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS } from '@/shared/config';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ProductCard } from './product-card';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { ProductCardSkeleton } from './product-card-skeleton';
 
 /** `/` */
@@ -48,15 +49,14 @@ export function ProductsPage() {
       ) : null}
 
       {loading && !products.isError ? (
-        <div
-          aria-busy="true"
-          aria-label="Loading products"
+        <LoadingRegion
+          label="Loading products"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {[0, 1, 2, 3, 4, 5].map((slot) => (
             <ProductCardSkeleton key={slot} />
           ))}
-        </div>
+        </LoadingRegion>
       ) : null}
 
       {data && data.products.length === 0 ? (

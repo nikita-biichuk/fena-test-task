@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
 import type { QuoteRequest } from '@fena-test-task/shared';
 import { useCart } from '@/entities/cart';
-import { orderQueries, PriceBreakdown } from '@/entities/order';
+import { orderQueries, PriceBreakdown, PriceBreakdownSkeleton } from '@/entities/order';
 import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
@@ -11,7 +11,7 @@ import { isApiError, NETWORK_ERROR_MESSAGE } from '@/shared/api';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { CartLineRow } from './cart-line-row';
 import { CartLineSkeleton } from './cart-line-skeleton';
 
@@ -80,15 +80,13 @@ export function CartPage() {
             />
           ) : null}
           {products.isPending && !products.isError ? (
-            <ul
-              aria-busy="true"
-              aria-label="Loading your cart"
-              className="flex flex-col divide-y divide-border rounded-xl bg-card px-4 ring-1 ring-foreground/10"
-            >
-              {cart.lines.map((line) => (
-                <CartLineSkeleton key={line.productId} />
-              ))}
-            </ul>
+            <LoadingRegion label="Loading your cart">
+              <ul className="flex flex-col divide-y divide-border rounded-xl bg-card px-4 ring-1 ring-foreground/10">
+                {cart.lines.map((line) => (
+                  <CartLineSkeleton key={line.productId} />
+                ))}
+              </ul>
+            </LoadingRegion>
           ) : null}
           {shop ? (
             <ul className="flex flex-col divide-y divide-border rounded-xl bg-card px-4 ring-1 ring-foreground/10">
@@ -138,15 +136,7 @@ export function CartPage() {
                 coupon={null}
               />
             ) : quote.isError ? null : (
-              <div
-                aria-busy="true"
-                aria-label="Working out your prices"
-                className="flex flex-col gap-2"
-              >
-                <Skeleton className="h-5 w-full" />
-                <Skeleton className="h-5 w-full" />
-                <Skeleton className="h-8 w-full" />
-              </div>
+              <PriceBreakdownSkeleton />
             )}
             {shopper.kind === 'guest' ? (
               <p className="text-sm text-muted-foreground">

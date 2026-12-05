@@ -2,6 +2,24 @@ import { cn } from '@/shared/lib/utils';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 
+interface LoadingRegionProps {
+  /** What is loading, read out as the region's name. */
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
+/** The one loading region: busy and named, with the skeleton pieces inside hidden from screen readers. */
+export function LoadingRegion({ label, className, children }: LoadingRegionProps) {
+  return (
+    <div aria-busy="true" aria-label={label} className={className}>
+      <div aria-hidden="true" className="contents">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** A table while its rows load: a header band and rows with a wide first cell, like the data tables. */
 export function TableSkeleton({ columns = 5, rows = 6 }: { columns?: number; rows?: number }) {
   return (

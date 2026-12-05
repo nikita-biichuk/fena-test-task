@@ -1,5 +1,5 @@
 import { isSafeRedirectPath } from '@fena-test-task/shared';
-import { routePaths } from '@/shared/config';
+import { isAdminPath, routePaths } from '@/shared/config';
 import type { AuthKind } from '../model/types';
 
 /** Anything else could send someone to another site. */
@@ -10,8 +10,7 @@ export function safeNext(next: string | null | undefined): string | undefined {
 /** Where a login lands: `next` when allowed for this kind of user, else their own home. */
 export function destinationAfterLogin(kind: AuthKind, next: string | null | undefined): string {
   const path = safeNext(next);
-  const inAdminArea =
-    path !== undefined && (path === routePaths.admin || path.startsWith('/admin/'));
+  const inAdminArea = path !== undefined && isAdminPath(path);
   if (kind === 'admin') return path && inAdminArea ? path : routePaths.admin;
   return path && !inAdminArea ? path : routePaths.accountInfo;
 }

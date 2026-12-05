@@ -60,7 +60,7 @@ export function AssignCouponForm({ couponId, expired }: { couponId: string; expi
           onChange={(event) => {
             setText(event.target.value);
             setError(undefined);
-            if (assign.isError || assign.isSuccess) assign.reset();
+            if (assign.isError) assign.reset();
           }}
         />
         <FieldDescription id="assign-emails-help">

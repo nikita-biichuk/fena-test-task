@@ -5,6 +5,7 @@ import { COUNTRY_LABELS, CURRENCY_LABELS, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import type { Identity } from '../model/identity';
 import { EmailStep } from './email-step';
 
@@ -40,7 +41,9 @@ export function DetailsCard({
       </CardHeader>
       <CardContent>
         {status === 'loading' ? (
-          <Skeleton className="h-10 w-full" aria-label="Loading your details" />
+          <LoadingRegion label="Loading your details">
+            <Skeleton className="h-10 w-full" />
+          </LoadingRegion>
         ) : isCustomer ? (
           <p className="flex items-center gap-2 text-sm">
             <UserRoundCheckIcon className="size-4 shrink-0" aria-hidden="true" />

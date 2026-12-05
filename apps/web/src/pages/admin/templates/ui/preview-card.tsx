@@ -3,6 +3,7 @@ import type { TemplatePreviewResponse } from '@fena-test-task/shared';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
 export function PreviewCard({ preview }: { preview: UseQueryResult<TemplatePreviewResponse> }) {
   return (
@@ -39,11 +40,10 @@ export function PreviewCard({ preview }: { preview: UseQueryResult<TemplatePrevi
         ) : preview.isError ? (
           <ErrorAlert>The preview could not be made. Keep editing, it tries again.</ErrorAlert>
         ) : (
-          <div aria-busy="true" className="flex flex-col gap-3">
-            <p className="sr-only">Preparing the preview…</p>
+          <LoadingRegion label="Preparing the preview" className="flex flex-col gap-3">
             <Skeleton className="h-5 w-2/3" />
             <Skeleton className="h-[30rem] w-full rounded-lg" />
-          </div>
+          </LoadingRegion>
         )}
       </CardContent>
     </Card>

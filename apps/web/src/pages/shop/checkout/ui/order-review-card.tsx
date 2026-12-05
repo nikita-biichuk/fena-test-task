@@ -1,13 +1,12 @@
 import { TriangleAlertIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { PriceBreakdown, PriceLines, type Quote } from '@/entities/order';
+import { PriceBreakdown, PriceBreakdownSkeleton, PriceLines, type Quote } from '@/entities/order';
 import { routePaths } from '@/shared/config';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { Spinner } from '@/shared/ui/spinner';
 import { checkoutErrorMessage } from '../model/messages';
 import { CheckoutErrorAlert } from './checkout-error-alert';
@@ -73,17 +72,7 @@ export function OrderReviewCard({
           </div>
         ) : null}
 
-        {ready && quote.isPending && !stuck ? (
-          <div
-            aria-busy="true"
-            aria-label="Working out your prices"
-            className="flex flex-col gap-2"
-          >
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-8 w-full" />
-          </div>
-        ) : null}
+        {ready && quote.isPending && !stuck ? <PriceBreakdownSkeleton /> : null}
 
         {quote.data && !stuck ? (
           <>

@@ -1,10 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ADMIN, mockApi, renderAt } from '../helpers/api';
+import { TABLE, quoteOf } from '../helpers/shop-fixtures';
 
 const emptyList = { body: { items: [], nextCursor: null, prevCursor: null } };
-
-const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
 
 /**
  * Buttons styled as the one main action: the solid primary, the gradient call to action, and a
@@ -22,34 +21,6 @@ const primaryButtons = () =>
         button.closest('[role="dialog"], [role="alertdialog"]') === null,
     )
     .map((button) => button.textContent?.trim());
-
-const quote = {
-  currency: 'GBP',
-  country: 'GB',
-  vatRatePercent: 20,
-  coupon: null,
-  lines: [
-    {
-      productId: TABLE,
-      name: 'Oak Coffee Table',
-      category: 'furniture',
-      icon: null,
-      unitPriceMinor: 12900,
-      quantity: 1,
-      subtotalMinor: 12900,
-      discountMinor: 0,
-      netMinor: 12900,
-      vatMinor: 2580,
-      totalMinor: 15480,
-    },
-  ],
-  subtotalMinor: 12900,
-  discountMinor: 0,
-  netMinor: 12900,
-  vatMinor: 2580,
-  totalMinor: 15480,
-  fingerprint: 'f',
-};
 
 const couponDetail = {
   coupon: {
@@ -134,7 +105,7 @@ describe('one primary action on a screen', () => {
     mockApi({
       routes: {
         'POST /checkout/customer': { body: { orderCurrency: 'GBP', deliveryCountry: 'GB' } },
-        'POST /orders/quote': { body: quote },
+        'POST /orders/quote': { body: quoteOf(1) },
       },
     });
     renderAt('/checkout');

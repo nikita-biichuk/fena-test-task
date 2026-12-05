@@ -16,6 +16,7 @@ interface SettingsFormProps {
   onTabChange: (tab: SettingTabId, change: TabChange) => void;
 }
 
+/** One form and one Save for every settings tab. */
 export function SettingsForm({ saved, tab, onTabChange }: SettingsFormProps) {
   const [draft, setDraft] = useState<SettingsDraft>(() => draftOf(saved.settings));
   const [clientErrors, setClientErrors] = useState<Partial<Record<SettingField, string>>>({});
@@ -42,7 +43,7 @@ export function SettingsForm({ saved, tab, onTabChange }: SettingsFormProps) {
       delete next[field];
       return next;
     });
-    if (save.isError || save.isSuccess) save.reset();
+    if (save.isError) save.reset();
   }
 
   function submit(event: React.FormEvent) {

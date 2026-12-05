@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
 /** `/account/info`: the logged in customer's details, read only. */
 export function AccountInfoPage() {
@@ -24,25 +25,27 @@ export function AccountInfoPage() {
       </header>
 
       {me.isPending ? (
-        <Card aria-busy="true" aria-label="Loading your details" className="max-w-2xl">
-          <CardHeader aria-hidden="true">
-            <div className="flex items-center gap-4">
-              <Skeleton className="size-12 shrink-0 rounded-full" />
-              <div className="flex flex-col gap-2">
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-4 w-56" />
+        <LoadingRegion label="Loading your details" className="max-w-2xl">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <Skeleton className="size-12 shrink-0 rounded-full" />
+                <div className="flex flex-col gap-2">
+                  <Skeleton className="h-5 w-40" />
+                  <Skeleton className="h-4 w-56" />
+                </div>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent aria-hidden="true" className="grid gap-5 sm:grid-cols-2">
-            {[0, 1, 2, 3].map((index) => (
-              <div key={index} className="flex flex-col gap-2">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-5 w-40 max-w-full" />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className="grid gap-5 sm:grid-cols-2">
+              {[0, 1, 2, 3].map((index) => (
+                <div key={index} className="flex flex-col gap-2">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-5 w-40 max-w-full" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </LoadingRegion>
       ) : null}
 
       {me.isError ? (

@@ -20,6 +20,7 @@ interface SettingTabPanelProps {
   onEdit: (field: SettingField, value: string) => void;
 }
 
+/** The fields of one settings tab, each with its note on when a change applies. */
 export function SettingTabPanel({ tab, draft, errors, lastChange, onEdit }: SettingTabPanelProps) {
   return (
     <Card>

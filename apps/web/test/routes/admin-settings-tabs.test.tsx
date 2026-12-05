@@ -1,13 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { SETTING_DEFAULTS, type AdminSettingsResponse } from '@fena-test-task/shared';
+import { SETTING_DEFAULTS } from '@fena-test-task/shared';
 import { ADMIN, mockApi, ok, renderAt } from '../helpers/api';
 import { openTab } from '../helpers/controls';
-
-const settingsOf = (settings = SETTING_DEFAULTS): AdminSettingsResponse => ({
-  settings,
-  entries: Object.keys(settings).map((key) => ({ key, updatedAt: null, updatedBy: null })),
-});
+import { settingsOf } from '../helpers/fixtures';
 
 const panelOf = (name: string) => screen.getByRole('tabpanel', { name });
 

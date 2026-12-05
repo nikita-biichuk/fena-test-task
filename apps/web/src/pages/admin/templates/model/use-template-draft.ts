@@ -29,7 +29,7 @@ export function useTemplateDraft(template: AdminTemplate) {
   const empty = subject.trim() === '' || body.trim() === '';
 
   function forgetSaveResult() {
-    if (save.isError || save.isSuccess) save.reset();
+    if (save.isError) save.reset();
   }
 
   const draft = {

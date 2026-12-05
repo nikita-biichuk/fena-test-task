@@ -12,7 +12,6 @@ class ResizeObserverStub {
   unobserve() {}
   disconnect() {}
 }
-vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 
 // jsdom has no matchMedia, which the toaster reads for the system color scheme.
 const lightScheme = () => ({
@@ -22,7 +21,13 @@ const lightScheme = () => ({
   addListener: () => {},
   removeListener: () => {},
 });
-vi.stubGlobal('matchMedia', lightScheme);
+
+// `vi.unstubAllGlobals()` drops both, so every test starts from this function.
+function stubBrowserGlobals() {
+  vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+  vi.stubGlobal('matchMedia', lightScheme);
+}
+stubBrowserGlobals();
 
 // jsdom has none of the pointer capture and scroll calls Radix Select makes when it opens.
 Element.prototype.hasPointerCapture = () => false;
@@ -38,6 +43,5 @@ afterEach(async () => {
   toast.dismiss();
   localStorage.clear();
   vi.unstubAllGlobals();
-  vi.stubGlobal('ResizeObserver', ResizeObserverStub);
-  vi.stubGlobal('matchMedia', lightScheme);
+  stubBrowserGlobals();
 });

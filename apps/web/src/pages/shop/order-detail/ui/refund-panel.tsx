@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Separator } from '@/shared/ui/separator';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { useRequestRefund } from '../api/request-refund-mutation';
 import { RefundSummary } from './refund-summary';
 import { RequestRefundDialog } from './request-refund-dialog';
@@ -71,10 +72,10 @@ export function RefundPanel({ order }: RefundPanelProps) {
   if (refund.isPending) {
     return (
       <Section>
-        <div aria-busy="true" aria-label="Loading the refund" className="flex flex-col gap-2">
-          <Skeleton aria-hidden="true" className="h-5 w-40" />
-          <Skeleton aria-hidden="true" className="h-9 w-36 rounded-lg" />
-        </div>
+        <LoadingRegion label="Loading the refund" className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-9 w-36 rounded-lg" />
+        </LoadingRegion>
       </Section>
     );
   }

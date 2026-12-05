@@ -1,11 +1,11 @@
 import { Skeleton } from '@/shared/ui/skeleton';
-import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
+import { CardSkeleton, LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
 /** The order header, then the items beside the payment panel, where they appear. */
 export function OrderDetailSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading your order" className="flex flex-col gap-6">
-      <div aria-hidden="true" className="flex flex-col gap-2">
+    <LoadingRegion label="Loading your order" className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
         <Skeleton className="h-9 w-64 max-w-full" />
         <Skeleton className="h-4 w-80 max-w-full" />
       </div>
@@ -13,6 +13,6 @@ export function OrderDetailSkeleton() {
         <CardSkeleton lines={5} />
         <CardSkeleton lines={4} />
       </div>
-    </div>
+    </LoadingRegion>
   );
 }

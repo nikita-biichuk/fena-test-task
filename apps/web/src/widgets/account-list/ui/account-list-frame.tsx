@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { ListRowSkeleton } from './list-row-skeleton';
 
 interface AccountListFrameProps<Item> {
@@ -54,11 +55,11 @@ export function AccountListFrame<Item>({
       </header>
 
       {query.isPending ? (
-        <div aria-busy="true" aria-label={loadingLabel} className="flex flex-col gap-3">
+        <LoadingRegion label={loadingLabel} className="flex flex-col gap-3">
           {Array.from({ length: skeletonCount }, (_, index) => (
             <ListRowSkeleton key={index} />
           ))}
-        </div>
+        </LoadingRegion>
       ) : null}
 
       {invalidCursor ? (

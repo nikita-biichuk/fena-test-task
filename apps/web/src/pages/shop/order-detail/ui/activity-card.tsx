@@ -3,6 +3,7 @@ import { orderQueries, OrderTimeline } from '@/entities/order';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
 interface ActivityCardProps {
   orderId: string;
@@ -23,9 +24,9 @@ export function ActivityCard({ orderId, token, enabled }: ActivityCardProps) {
       </CardHeader>
       <CardContent>
         {timeline.isPending ? (
-          <div aria-busy="true" aria-label="Loading the activity" className="flex flex-col gap-3">
+          <LoadingRegion label="Loading the activity" className="flex flex-col gap-3">
             {[0, 1, 2].map((index) => (
-              <div key={index} aria-hidden="true" className="flex items-start gap-3">
+              <div key={index} className="flex items-start gap-3">
                 <Skeleton className="mt-1 size-3 shrink-0 rounded-full" />
                 <div className="flex flex-1 flex-col gap-2">
                   <Skeleton className="h-4 w-48 max-w-full" />
@@ -33,7 +34,7 @@ export function ActivityCard({ orderId, token, enabled }: ActivityCardProps) {
                 </div>
               </div>
             ))}
-          </div>
+          </LoadingRegion>
         ) : null}
         {timeline.isError ? (
           <LoadErrorAlert

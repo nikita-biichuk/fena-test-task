@@ -4,16 +4,18 @@ import {
   EMAIL_TEMPLATE_DEFINITIONS,
   EMAIL_TYPES,
   SETTING_DEFAULTS,
-  type AdminEmailListResponse,
-  type AdminFailedEmail,
-  type AdminSettingsResponse,
-  type AdminTemplate,
   type DashboardResponse,
-  type EmailType,
-  type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
 import { cancelConfirm, chooseOption, openConfirm } from '../helpers/controls';
-import { ADMIN, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
+import {
+  emailPage,
+  failedEmail,
+  previewOf,
+  settingsOf,
+  templateOf,
+  templatesRoute,
+} from '../helpers/fixtures';
+import { ADMIN, mockApi, ok, problem, renderAt } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
 
@@ -214,20 +216,6 @@ describe('admin layout', () => {
   });
 });
 
-const failedEmail = (overrides: Partial<AdminFailedEmail> = {}): AdminFailedEmail => ({
-  id: 'e1',
-  type: 'order_confirmation',
-  to: 'grace@example.com',
-  attempts: 5,
-  lastError: 'Simulated email failure (emailFailureRate)',
-  target: { type: 'order', id: '3f2a9c1b-aaaa-4bbb-8ccc-111122223333' },
-  createdAt: at,
-  failedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
-  ...overrides,
-});
-const emailPage = (emails: AdminFailedEmail[]): FakeResponse =>
-  ok({ items: emails, nextCursor: null, prevCursor: null } satisfies AdminEmailListResponse);
-
 describe('admin failed emails', () => {
   it('lists the failed emails with their last error and a Retry on each', async () => {
     mockApi({
@@ -324,11 +312,6 @@ describe('admin failed emails', () => {
     );
     await waitFor(() => expect(requests.at(-1)?.path).toContain('sort=attempts'));
   });
-});
-
-const settingsOf = (settings = SETTING_DEFAULTS): AdminSettingsResponse => ({
-  settings,
-  entries: Object.keys(settings).map((key) => ({ key, updatedAt: null, updatedBy: null })),
 });
 
 describe('admin settings', () => {
@@ -435,39 +418,6 @@ describe('admin settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
     expect(input).toHaveValue(30);
   });
-});
-
-const templateOf = (type: EmailType, overrides: Partial<AdminTemplate> = {}): AdminTemplate => {
-  const definition = EMAIL_TEMPLATE_DEFINITIONS[type];
-  return {
-    type,
-    description: definition.description,
-    subject: definition.defaultSubject,
-    bodyMarkdown: definition.defaultBodyMarkdown,
-    defaultSubject: definition.defaultSubject,
-    defaultBodyMarkdown: definition.defaultBodyMarkdown,
-    variables: definition.variables.map(({ name, required, description }) => ({
-      name,
-      required,
-      description,
-    })),
-    isCustomized: false,
-    updatedAt: null,
-    updatedBy: null,
-    ...overrides,
-  };
-};
-const templatesRoute = (
-  overrides: Partial<Record<EmailType, Partial<AdminTemplate>>> = {},
-): FakeResponse => ok({ templates: EMAIL_TYPES.map((type) => templateOf(type, overrides[type])) });
-
-const previewOf = (overrides: Partial<TemplatePreviewResponse> = {}): TemplatePreviewResponse => ({
-  subject: 'Test email from Fena Test Task',
-  bodyHtml: '<p>Hello <strong>Ada Example</strong></p>',
-  bodyText: 'Hello Ada Example',
-  issues: [],
-  sample: { name: 'Ada Example' },
-  ...overrides,
 });
 
 describe('admin email templates', () => {

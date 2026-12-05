@@ -1,59 +1,15 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ADMIN, CUSTOMER, mockApi, ok, problem, renderAt } from '../helpers/api';
+import { TABLE, productItem, productListOf, putInCart, quoteOf } from '../helpers/shop-fixtures';
 
 const ORDER_ID = '3f2a9c1b-0000-4000-8000-000000000001';
-const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
-
-const SHOP = {
-  country: 'GB',
-  currency: 'GBP',
-  vatRatePercent: 20,
+const SHOP = productListOf('GB', {
   maxQuantityPerLine: 10,
-  products: [
-    {
-      id: TABLE,
-      name: 'Oak Coffee Table',
-      shortDescription: 'A table.',
-      category: 'furniture',
-      icon: null,
-      stockStatus: 'in_stock',
-      inStock: 25,
-      allowSellingWhenOutOfStock: false,
-      unitPriceMinor: 15480,
-      available: true,
-      unavailableReason: null,
-    },
-  ],
-};
+  products: [productItem(TABLE, 'Oak Coffee Table')],
+});
 
-const QUOTE = {
-  currency: 'GBP',
-  country: 'GB',
-  vatRatePercent: 20,
-  coupon: null,
-  lines: [
-    {
-      productId: TABLE,
-      name: 'Oak Coffee Table',
-      category: 'furniture',
-      icon: null,
-      unitPriceMinor: 12900,
-      quantity: 2,
-      subtotalMinor: 25800,
-      discountMinor: 0,
-      netMinor: 25800,
-      vatMinor: 5160,
-      totalMinor: 30960,
-    },
-  ],
-  subtotalMinor: 25800,
-  discountMinor: 0,
-  netMinor: 25800,
-  vatMinor: 5160,
-  totalMinor: 30960,
-  fingerprint: 'f'.repeat(64),
-};
+const QUOTE = quoteOf(2);
 
 // The price summary of a screen with a cart: the shop answers, only the quote waits or fails.
 const QUOTE_SCREENS = [
@@ -63,12 +19,6 @@ const QUOTE_SCREENS = [
   ...screenOf,
   routes: { 'GET /products?country=GB': ok(SHOP) },
 }));
-
-const putInCart = () =>
-  localStorage.setItem(
-    'fena-test-task.cart.v1',
-    JSON.stringify([{ productId: TABLE, quantity: 2 }]),
-  );
 
 // Every screen that reads data, with the requests it waits on.
 const SCREENS = [
@@ -130,13 +80,19 @@ describe('while data loads', () => {
           document.querySelector('[aria-busy="true"] [data-slot="skeleton"]'),
         ).toBeInTheDocument(),
       );
+      // Named for screen readers, and every piece inside is hidden from them.
+      const pieces = document.querySelectorAll('[aria-busy="true"] [data-slot="skeleton"]');
+      for (const piece of pieces) {
+        expect(piece.closest('[aria-hidden="true"]')).not.toBeNull();
+        expect(piece.closest('[aria-busy="true"]')).toHaveAttribute('aria-label');
+      }
     },
   );
 });
 
 describe('while a price summary is worked out', () => {
   it.each(QUOTE_SCREENS)('$noun ($path) shows a skeleton', async (screenOf) => {
-    putInCart();
+    putInCart({ productId: TABLE, quantity: 2 });
     mockApi({
       user: screenOf.user,
       routes: { ...screenOf.routes, 'POST /orders/quote': { pending: true } },
@@ -149,7 +105,7 @@ describe('while a price summary is worked out', () => {
 
 describe('when a price summary fails', () => {
   it.each(QUOTE_SCREENS)('$noun ($path) says so, never an endless skeleton', async (screenOf) => {
-    putInCart();
+    putInCart({ productId: TABLE, quantity: 2 });
     mockApi({
       user: screenOf.user,
       routes: { ...screenOf.routes, 'POST /orders/quote': problem(500, 'INTERNAL', 'Broke') },
@@ -163,7 +119,7 @@ describe('when a price summary fails', () => {
   it.each(QUOTE_SCREENS)(
     '$noun ($path) prices again when Try again is pressed',
     async (screenOf) => {
-      putInCart();
+      putInCart({ productId: TABLE, quantity: 2 });
       let broken = true;
       mockApi({
         user: screenOf.user,
@@ -182,7 +138,7 @@ describe('when a price summary fails', () => {
   );
 
   it('shows the message of a refused quote on the cart, with Try again', async () => {
-    putInCart();
+    putInCart({ productId: TABLE, quantity: 2 });
     mockApi({
       routes: {
         'GET /products?country=GB': ok(SHOP),

@@ -3,10 +3,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 /** A product card while the list loads: icon tile, name and stock, a line of text, price and button. */
 export function ProductCardSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className="flex flex-col gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10"
-    >
+    <div className="flex flex-col gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
       <div className="flex items-start gap-3">
         <Skeleton className="size-10 shrink-0 rounded-lg" />
         <div className="flex flex-1 flex-col gap-2">

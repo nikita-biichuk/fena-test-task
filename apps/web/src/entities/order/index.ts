@@ -20,4 +20,5 @@ export { OrderTimeline } from './ui/order-timeline';
 export { OrderLink } from './ui/order-link';
 export { OrderStatusBadge } from './ui/order-status-badge';
 export { PriceBreakdown } from './ui/price-breakdown';
+export { PriceBreakdownSkeleton } from './ui/price-breakdown-skeleton';
 export { PriceLines } from './ui/price-lines';

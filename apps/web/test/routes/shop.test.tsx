@@ -1,89 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Order, OrderListResponse, ProductListResponse, Quote } from '@fena-test-task/shared';
+import type { Order, OrderListResponse } from '@fena-test-task/shared';
 import { cancelConfirm, openConfirm } from '../helpers/controls';
 import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
+import { LAMP, MONITOR, TABLE, productListOf, putInCart, quoteOf } from '../helpers/shop-fixtures';
 
-const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
-const DESK = '5f0f3a52-0000-4000-8000-000000000002';
-const MONITOR = '5f0f3a52-0000-4000-8000-000000000003';
-const LAMP = '5f0f3a52-0000-4000-8000-000000000004';
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
-
-const item = (id: string, name: string, overrides: Record<string, unknown> = {}) => ({
-  id,
-  name,
-  shortDescription: `${name} description.`,
-  category: 'furniture' as const,
-  icon: null,
-  stockStatus: 'in_stock' as const,
-  inStock: 25,
-  allowSellingWhenOutOfStock: false,
-  unitPriceMinor: 15480,
-  available: true,
-  unavailableReason: null,
-  ...overrides,
-});
-
-const productList = (
-  country: 'GB' | 'IE' = 'GB',
-  overrides: Partial<ProductListResponse> = {},
-): ProductListResponse => ({
-  country,
-  currency: country === 'GB' ? 'GBP' : 'EUR',
-  vatRatePercent: country === 'GB' ? 20 : 23,
-  maxQuantityPerLine: 99,
-  products: [
-    item(TABLE, 'Oak Coffee Table'),
-    item(DESK, 'Dublin Writing Desk', {
-      unitPriceMinor: null,
-      available: false,
-      unavailableReason: 'no_price',
-    }),
-    item(MONITOR, 'Limited Edition Monitor', {
-      category: 'electronics',
-      stockStatus: 'out_of_stock',
-      inStock: 0,
-      available: false,
-      unavailableReason: 'out_of_stock',
-    }),
-    item(LAMP, 'Last One Floor Lamp', { stockStatus: 'low_stock', inStock: 1 }),
-  ],
-  ...overrides,
-});
-
-const quoteFor = (quantity: number, overrides: Partial<Quote> = {}): Quote => {
-  const net = 12900 * quantity;
-  const vat = net * 0.2;
-  return {
-    currency: 'GBP',
-    country: 'GB',
-    vatRatePercent: 20,
-    coupon: null,
-    lines: [
-      {
-        productId: TABLE,
-        name: 'Oak Coffee Table',
-        category: 'furniture',
-        icon: null,
-        unitPriceMinor: 12900,
-        quantity,
-        subtotalMinor: net,
-        discountMinor: 0,
-        netMinor: net,
-        vatMinor: vat,
-        totalMinor: net + vat,
-      },
-    ],
-    subtotalMinor: net,
-    discountMinor: 0,
-    netMinor: net,
-    vatMinor: vat,
-    totalMinor: net + vat,
-    fingerprint: 'f'.repeat(63) + String(quantity),
-    ...overrides,
-  };
-};
 
 const orderOf = (overrides: Partial<Order> = {}): Order => ({
   id: ORDER_ID,
@@ -122,12 +44,9 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
 const confirmRemoval = async () =>
   within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' });
 
-const putInCart = (...lines: { productId: string; quantity: number }[]) =>
-  localStorage.setItem('fena-test-task.cart.v1', JSON.stringify(lines));
-
 describe('the products page', () => {
   it('lists every product with its VAT inclusive price, stock badge and category', async () => {
-    mockApi({ routes: { 'GET /products?country=GB': ok(productList()) } });
+    mockApi({ routes: { 'GET /products?country=GB': ok(productListOf()) } });
     renderAt('/');
 
     const table = (await screen.findByRole('heading', { name: 'Oak Coffee Table' })).closest(
@@ -147,7 +66,7 @@ describe('the products page', () => {
   });
 
   it('marks a product with no price and a sold out one unavailable, and cannot add them', async () => {
-    mockApi({ routes: { 'GET /products?country=GB': ok(productList()) } });
+    mockApi({ routes: { 'GET /products?country=GB': ok(productListOf()) } });
     renderAt('/');
 
     const desk = (await screen.findByRole('heading', { name: 'Dublin Writing Desk' })).closest(
@@ -164,7 +83,7 @@ describe('the products page', () => {
   });
 
   it('adds to the cart, shows the count in the header and keeps the cart after a reload', async () => {
-    mockApi({ routes: { 'GET /products?country=GB': ok(productList()) } });
+    mockApi({ routes: { 'GET /products?country=GB': ok(productListOf()) } });
     renderAt('/');
     const add = await screen.findByRole('button', { name: /Add to cart: Oak Coffee Table/ });
     fireEvent.click(add);
@@ -178,7 +97,7 @@ describe('the products page', () => {
 
     // A reload: a brand new app reading the same storage.
     document.body.innerHTML = '';
-    mockApi({ routes: { 'GET /products?country=GB': ok(productList()) } });
+    mockApi({ routes: { 'GET /products?country=GB': ok(productListOf()) } });
     renderAt('/');
     expect(await screen.findByLabelText('Cart, 2 items')).toBeInTheDocument();
   });
@@ -186,8 +105,8 @@ describe('the products page', () => {
   it('lets a guest pick Ireland, shows euro prices and remembers it across a reload', async () => {
     const requests = mockApi({
       routes: {
-        'GET /products?country=GB': ok(productList('GB')),
-        'GET /products?country=IE': ok(productList('IE')),
+        'GET /products?country=GB': ok(productListOf('GB')),
+        'GET /products?country=IE': ok(productListOf('IE')),
       },
     });
     renderAt('/');
@@ -204,7 +123,7 @@ describe('the products page', () => {
     expect(localStorage.getItem('fena-test-task.region')).toBe('"IE"');
 
     document.body.innerHTML = '';
-    mockApi({ routes: { 'GET /products?country=IE': ok(productList('IE')) } });
+    mockApi({ routes: { 'GET /products?country=IE': ok(productListOf('IE')) } });
     renderAt('/');
     expect(
       await screen.findByRole('button', { name: 'Region: Ireland, EUR. Change region' }),
@@ -215,7 +134,7 @@ describe('the products page', () => {
     const irish = { ...CUSTOMER, deliveryCountry: 'IE' as const, orderCurrency: 'EUR' as const };
     const requests = mockApi({
       user: irish,
-      routes: { 'GET /products?country=IE': ok(productList('IE')) },
+      routes: { 'GET /products?country=IE': ok(productListOf('IE')) },
     });
     // Even with GB chosen as a guest, the customer's own country wins.
     localStorage.setItem('fena-test-task.region', '"GB"');
@@ -230,10 +149,10 @@ describe('the products page', () => {
 
 describe('the cart page', () => {
   const cartRoutes = (quantity = 2) => ({
-    'GET /products?country=GB': ok(productList()),
+    'GET /products?country=GB': ok(productListOf()),
     'POST /orders/quote': (request: { body: unknown }) => {
       const body = request.body as { items: { quantity: number }[] };
-      return ok(quoteFor(body.items[0]?.quantity ?? quantity));
+      return ok(quoteOf(body.items[0]?.quantity ?? quantity));
     },
   });
 
@@ -329,7 +248,7 @@ describe('checkout', () => {
     extra: Record<string, FakeResponse | ((r: never) => FakeResponse)> = {},
   ) => ({
     'POST /checkout/customer': ok({ orderCurrency: 'GBP', deliveryCountry: 'GB' }),
-    'POST /orders/quote': ok(quoteFor(2)),
+    'POST /orders/quote': ok(quoteOf(2)),
     ...extra,
   });
 
@@ -417,7 +336,7 @@ describe('checkout', () => {
       routes: guestRoutes({
         'POST /checkout/customer': ok({ orderCurrency: 'EUR', deliveryCountry: 'IE' }),
         'POST /orders/quote': ok(
-          quoteFor(2, { currency: 'EUR', country: 'IE', vatRatePercent: 23 }),
+          quoteOf(2, { currency: 'EUR', country: 'IE', vatRatePercent: 23 }),
         ),
       }),
     });
@@ -438,7 +357,7 @@ describe('checkout', () => {
     mockApi({
       routes: guestRoutes({
         'POST /checkout/customer': ok({ orderCurrency: 'EUR', deliveryCountry: 'GB' }),
-        'POST /orders/quote': ok(quoteFor(2, { currency: 'EUR', country: 'GB' })),
+        'POST /orders/quote': ok(quoteOf(2, { currency: 'EUR', country: 'GB' })),
       }),
     });
     renderAt('/checkout');
@@ -473,7 +392,7 @@ describe('checkout', () => {
           }
           if (body.couponCode === 'WELCOME10') {
             return ok(
-              quoteFor(2, {
+              quoteOf(2, {
                 coupon: { code: 'WELCOME10', discountPercentage: 10, category: null },
                 discountMinor: 2580,
                 netMinor: 23220,
@@ -483,7 +402,7 @@ describe('checkout', () => {
               }),
             );
           }
-          return ok(quoteFor(2));
+          return ok(quoteOf(2));
         },
       }),
     });
@@ -528,7 +447,7 @@ describe('checkout', () => {
     expect(requests.find((r) => r.method === 'POST' && r.path === '/orders')?.body).toEqual({
       email: 'seed-customer-gb@example.com',
       items: [{ productId: TABLE, quantity: 2 }],
-      fingerprint: quoteFor(2).fingerprint,
+      fingerprint: quoteOf(2).fingerprint,
     });
     expect(localStorage.getItem('fena-test-task.cart.v1')).toBe('[]');
     expect(
@@ -602,7 +521,7 @@ describe('checkout', () => {
 
   it('shows the fresh quote and asks for confirmation again when the price changed (409)', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
-    const fresh = quoteFor(2, { totalMinor: 33333, fingerprint: 'd'.repeat(64) });
+    const fresh = quoteOf(2, { totalMinor: 33333, fingerprint: 'd'.repeat(64) });
     mockApi({
       routes: guestRoutes({
         'POST /orders': {
@@ -638,7 +557,7 @@ describe('checkout', () => {
           const body = (request as { body: { couponCode?: string } }).body;
           return body.couponCode
             ? ok(
-                quoteFor(2, {
+                quoteOf(2, {
                   coupon: { code: 'WELCOME10', discountPercentage: 10, category: null },
                   discountMinor: 2580,
                   netMinor: 23220,
@@ -647,7 +566,7 @@ describe('checkout', () => {
                   fingerprint: 'c'.repeat(64),
                 }),
               )
-            : ok(quoteFor(2));
+            : ok(quoteOf(2));
         },
         'POST /orders': problem(422, 'COUPON_EXHAUSTED', 'This coupon has been used up.'),
       }),
@@ -701,7 +620,7 @@ describe('checkout', () => {
     const requests = mockApi({
       user: CUSTOMER,
       routes: {
-        'POST /orders/quote': ok(quoteFor(2)),
+        'POST /orders/quote': ok(quoteOf(2)),
         'POST /orders': { status: 201, body: { order: orderOf(), accessToken: 'tok_zzz' } },
         [`GET /orders/${ORDER_ID}`]: ok(orderOf()),
       },
@@ -726,7 +645,7 @@ describe('checkout', () => {
     const requests = mockApi({
       user: CUSTOMER,
       routes: {
-        'POST /orders/quote': ok(quoteFor(2)),
+        'POST /orders/quote': ok(quoteOf(2)),
         'POST /orders': problem(
           409,
           'CUSTOMER_CHANGED',

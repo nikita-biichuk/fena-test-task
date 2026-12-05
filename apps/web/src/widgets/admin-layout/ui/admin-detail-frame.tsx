@@ -4,6 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { isApiError } from '@/shared/api';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { StatePanel } from '@/shared/ui/state-panel';
 import { Button } from '@/shared/ui/button';
 import { AdminPageHeader } from './admin-page-header';
@@ -40,13 +41,11 @@ export function AdminDetailFrame<D>({
 
   if (query.isPending) {
     return (
-      <div
-        className="flex flex-col gap-6"
-        aria-busy="true"
-        aria-label={`Loading the ${title.toLowerCase()}`}
-      >
+      <div className="flex flex-col gap-6">
         <AdminPageHeader title={title} actions={backButton} />
-        {skeleton}
+        <LoadingRegion label={`Loading the ${title.toLowerCase()}`} className="flex flex-col gap-6">
+          {skeleton}
+        </LoadingRegion>
       </div>
     );
   }
