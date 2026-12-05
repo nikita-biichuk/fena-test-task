@@ -104,7 +104,6 @@ export const ORDER_TIMELINE_KINDS = [
 export type OrderTimelineKind = (typeof ORDER_TIMELINE_KINDS)[number];
 
 /**
- * One timeline entry: a time, a label, and for payment attempts the outcome and failure reason.
  * Strict on purpose: nothing else (IPs, user agents, request IDs, error details) may ever be added.
  */
 export const orderTimelineEntrySchema = z.strictObject({
@@ -158,9 +157,8 @@ export const reorderChangeSchema = z.discriminatedUnion('kind', [
 export type ReorderChange = z.infer<typeof reorderChangeSchema>;
 
 /**
- * Answer of a reorder: the cart to fill (product and quantity only, never prices), the email of
- * the order (so a guest's checkout is pre filled), the coupon still eligible, and what changed.
- * The customer sees a fresh quote at checkout before anything is placed.
+ * The cart to fill (product and quantity only, never prices), the email of the order, the coupon
+ * still eligible and what changed.
  */
 export const reorderResponseSchema = z.object({
   items: z.array(orderItemInputSchema),

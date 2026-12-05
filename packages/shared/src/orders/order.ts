@@ -3,7 +3,10 @@ import { COUNTRIES, CURRENCIES } from '../common/market';
 import { cursorQueryShape, listPageSchema } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
 
-/** Payment status of an order: `refunded` is set when a full refund completes. It is the one "order status" of the brief. */
+/**
+ * Payment status of an order: `refunded` is set when a full refund completes. It is the one "order
+ * status" of the brief.
+ */
 export const ORDER_PAYMENT_STATUSES = ['pending', 'paid', 'expired', 'refunded'] as const;
 
 /** One payment status of an order. */
@@ -80,8 +83,8 @@ export const customerLookupResponseSchema = z.object({
 export type CustomerLookupResponse = z.infer<typeof customerLookupResponseSchema>;
 
 /**
- * Body of the quote request. A logged in customer sends only items and a coupon. A guest sends the
- * email of an existing customer, or just a `country` for a price preview with no coupon.
+ * A logged in customer sends items and a coupon. A guest sends the email of an existing customer,
+ * or just a `country` for a price preview with no coupon.
  */
 export const quoteRequestSchema = z.object({
   email: emailInput.optional(),
@@ -93,7 +96,10 @@ export const quoteRequestSchema = z.object({
 /** Type of the quote request. */
 export type QuoteRequest = z.infer<typeof quoteRequestSchema>;
 
-/** Body of the place order request: the same as a quote, plus the fingerprint the customer confirmed. */
+/**
+ * Body of the place order request: the same as a quote, plus the fingerprint the customer
+ * confirmed.
+ */
 export const placeOrderRequestSchema = z.object({
   email: emailInput.optional(),
   items: orderItemsSchema,
@@ -171,7 +177,9 @@ export const orderSchema = pricedOrderSchema.extend({
   email: z.string(),
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
-  /** The server's clock when the answer was made, so the countdown never trusts the browser clock. */
+  /**
+   * The server's clock when the answer was made, so the countdown never trusts the browser clock.
+   */
   serverTime: z.iso.datetime(),
 });
 
@@ -201,10 +209,7 @@ export const orderSummarySchema = z.object({
 /** Type of one row of "My orders". */
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
-/**
- * Query of the customer's own lists (My orders, My payments, My refund requests): a `cursor` and
- * a `limit`, newest first. No `cursor` is the first page.
- */
+/** A `cursor` and a `limit`, newest first. No `cursor` is the first page. */
 export const customerListQuerySchema = z.object(cursorQueryShape);
 
 /** Type of the customer's own list query. */
@@ -222,7 +227,9 @@ export const COUPON_REDEMPTION_STATUSES = ['reserved', 'consumed', 'released'] a
 /** One coupon redemption status. */
 export type CouponRedemptionStatus = (typeof COUPON_REDEMPTION_STATUSES)[number];
 
-/** A short, readable order number: the first 8 characters of its ID. Shown on screen and in emails. */
+/**
+ * A short, readable order number: the first 8 characters of its ID. Shown on screen and in emails.
+ */
 export function orderReference(orderId: string): string {
   return orderId.slice(0, 8).toUpperCase();
 }

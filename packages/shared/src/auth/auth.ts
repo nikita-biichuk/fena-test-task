@@ -17,8 +17,7 @@ export const AUTH_KINDS = ['customer', 'admin'] as const;
 export type AuthKind = (typeof AUTH_KINDS)[number];
 
 /**
- * The web page a login link opens, for each kind of login. The API writes it into every login
- * email and the web app serves it, so both read it from here.
+ * The API writes it into every login email and the web app serves it, so both read it from here.
  */
 export const LOGIN_VERIFY_PATHS = {
   customer: '/login/verify',
@@ -36,8 +35,8 @@ export const LOGIN_LINK_ERROR_CODES = [
 export type LoginLinkErrorCode = (typeof LOGIN_LINK_ERROR_CODES)[number];
 
 /**
- * True for a path inside this site that is safe to send someone to after login: it starts with
- * one slash and cannot turn into another origin (`//host`, `/\host`) or hold control characters.
+ * It starts with one slash and cannot turn into another origin (`//host`, `/\host`) or hold control
+ * characters.
  */
 export function isSafeRedirectPath(path: string): boolean {
   return (

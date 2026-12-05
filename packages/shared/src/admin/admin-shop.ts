@@ -10,9 +10,6 @@ import {
 } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
 
-// ---------------------------------------------------------------------------------------------
-// Customers
-
 /** Stable error codes of the admin customer edit. */
 export const ADMIN_CUSTOMER_ERROR_CODES = [
   'CUSTOMER_HAS_PENDING_ORDER',
@@ -34,7 +31,10 @@ export const ADMIN_CUSTOMER_SORTS = [
 /** One sort column of the customers list. */
 export type AdminCustomerSort = (typeof ADMIN_CUSTOMER_SORTS)[number];
 
-/** Query of the customers page: a search by name or email, filters by country and currency, a sort and the cursor members. */
+/**
+ * Query of the customers page: a search by name or email, filters by country and currency, a sort
+ * and the cursor members.
+ */
 export const adminCustomerListQuerySchema = z.object({
   search: searchText,
   country: z.enum(COUNTRIES).optional(),
@@ -89,9 +89,6 @@ export const adminCustomerResponseSchema = z.object({ customer: adminCustomerSch
 /** Type of the customer answer. */
 export type AdminCustomerResponse = z.infer<typeof adminCustomerResponseSchema>;
 
-// ---------------------------------------------------------------------------------------------
-// Products
-
 /** Stable error codes of the admin product edit. */
 export const ADMIN_PRODUCT_ERROR_CODES = ['PRODUCT_NAME_TAKEN'] as const;
 
@@ -104,10 +101,15 @@ export const ADMIN_PRODUCT_SORTS = ['name', 'inStock', 'category', 'updatedAt'] 
 /** One sort column of the products list. */
 export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
 
-/** The category filter of the products list: a category, or `none` for products with no category. */
+/**
+ * The category filter of the products list: a category, or `none` for products with no category.
+ */
 export const ADMIN_PRODUCT_CATEGORY_FILTERS = [...PRODUCT_CATEGORIES, 'none'] as const;
 
-/** Query of the products page: a search by name, a category filter, a stock filter, a sort and the cursor members. */
+/**
+ * Query of the products page: a search by name, a category filter, a stock filter, a sort and the
+ * cursor members.
+ */
 export const adminProductListQuerySchema = z.object({
   search: searchText,
   category: z.enum(ADMIN_PRODUCT_CATEGORY_FILTERS).optional(),
@@ -122,8 +124,8 @@ export const adminProductListQuerySchema = z.object({
 export type AdminProductListQuery = z.infer<typeof adminProductListQuerySchema>;
 
 /**
- * A product as an admin sees it. `inStock` is what can still be sold: units held by pending
- * orders are already taken out of it. `heldByPendingOrders` only shows how many those are.
+ * A product as an admin sees it: `inStock` already has the units held by pending orders taken out,
+ * and `heldByPendingOrders` only shows how many those are.
  */
 export const adminProductSchema = z.object({
   id: z.string(),
@@ -155,8 +157,8 @@ export const MAX_PRODUCT_STOCK = 10_000_000;
 const priceMinor = z.number().int().min(0).max(100_000_000_000);
 
 /**
- * Body of a product edit, any of: name, description, category, prices (`null` removes a price, so
- * the product is not sold in that currency), the absolute stock, and `allowSellingWhenOutOfStock`.
+ * Body of a product edit with any of its fields: a `null` price removes it (not sold in that
+ * currency), and `inStock` is the absolute stock.
  */
 export const updateProductRequestSchema = z
   .strictObject({
@@ -182,9 +184,6 @@ export const adminProductResponseSchema = z.object({ product: adminProductSchema
 /** Type of the product answer. */
 export type AdminProductResponse = z.infer<typeof adminProductResponseSchema>;
 
-// ---------------------------------------------------------------------------------------------
-// Coupons
-
 /** Stable error codes of the admin coupon actions. */
 export const ADMIN_COUPON_ERROR_CODES = ['COUPON_CODE_TAKEN', 'COUPON_ALREADY_EXPIRED'] as const;
 
@@ -197,7 +196,10 @@ export const ADMIN_COUPON_SORTS = ['code', 'createdAt', 'discountPercentage', 'e
 /** One sort column of the coupons list. */
 export type AdminCouponSort = (typeof ADMIN_COUPON_SORTS)[number];
 
-/** Query of the coupons page: a search by code, an active or expired filter, a sort and the cursor members. */
+/**
+ * Query of the coupons page: a search by code, an active or expired filter, a sort and the cursor
+ * members.
+ */
 export const adminCouponListQuerySchema = z.object({
   search: searchText,
   status: z.enum(['active', 'expired']).optional(),
@@ -236,7 +238,10 @@ export const adminCouponListResponseSchema = listPageSchema(adminCouponSchema);
 /** Type of the coupons list answer. */
 export type AdminCouponListResponse = z.infer<typeof adminCouponListResponseSchema>;
 
-/** Body of a coupon create: a code (kept upper case), the percentage, and optionally a category, an expiry and a redemption limit. */
+/**
+ * Body of a coupon create: a code (kept upper case), the percentage, and optionally a category, an
+ * expiry and a redemption limit.
+ */
 export const createCouponRequestSchema = z.strictObject({
   code: z
     .string()
@@ -297,10 +302,16 @@ export type AdminCouponRedemptionListResponse = z.infer<
   typeof adminCouponRedemptionListResponseSchema
 >;
 
-/** A coupon with the customers who hold it. Its redemptions are paged apart (`/admin/coupons/:id/redemptions`). */
+/**
+ * A coupon with the customers who hold it. Its redemptions are paged apart
+ * (`/admin/coupons/:id/redemptions`).
+ */
 export const adminCouponDetailSchema = z.object({
   coupon: adminCouponSchema,
-  /** The most recently assigned first. At most `COUPON_DETAIL_CUSTOMER_LIMIT` (`coupon.assignedCount` is the total). */
+  /**
+   * The most recently assigned first. At most `COUPON_DETAIL_CUSTOMER_LIMIT`
+   * (`coupon.assignedCount` is the total).
+   */
   customers: z.array(adminPersonSchema.extend({ assignedAt: z.iso.datetime() })),
 });
 

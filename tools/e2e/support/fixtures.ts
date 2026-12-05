@@ -2,19 +2,15 @@ import { test as base, expect, type BrowserContext, type Page } from '@playwrigh
 import { Mailpit } from './mailpit';
 
 interface Fixtures {
-  /** Read only access to Mailpit, the inbox every email of the stack lands in. */
   mailpit: Mailpit;
-  /** In the headed project, stops for a moment so a person can read the screen; does nothing headless. */
   beat: (page: Page, ms?: number) => Promise<void>;
-  /** Opens one more browser context (its own cookies and cart), closed when the test ends. */
   newContext: () => Promise<BrowserContext>;
-  /** Fails the test when the API answered 429 to anything, so a journey that trips the rate limit is loud. */
   rateLimitGuard: string[];
 }
 
 /**
- * `test` with the helpers every journey uses. `rateLimitGuard` runs for every test: the stack keeps
- * the real general rate limit (see AGENTS.md), so a journey must stay far below it.
+ * The stack keeps the real general rate limit, so a journey must stay far below it
+ * (`rateLimitGuard` runs for every test).
  */
 export const test = base.extend<Fixtures>({
   rateLimitGuard: [
@@ -30,7 +26,6 @@ export const test = base.extend<Fixtures>({
         if (response.status() === 429) limited.push(response.url());
       });
       await use(limited);
-      // How close a journey comes to the general rate limit (60 writes and 300 reads a minute per client).
       testInfo.annotations.push({
         type: 'api requests',
         description: `${sent.reads} reads, ${sent.writes} writes`,

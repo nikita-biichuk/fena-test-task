@@ -8,8 +8,8 @@ const RATE_POINTS_PER_PERCENT = 100;
 const RATE_POINTS_DENOMINATOR = 100 * RATE_POINTS_PER_PERCENT;
 
 /**
- * `amount * numerator / denominator` rounded half up, for whole non negative numbers. Uses
- * BigInt for the product, so a large line amount times a rate can never lose precision.
+ * `amount * numerator / denominator` rounded half up, for whole non negative numbers. BigInt keeps
+ * a large line amount times a rate exact.
  */
 export function mulDivHalfUp(amount: number, numerator: number, denominator: number): number {
   if (

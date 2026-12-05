@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 
-/** A customer, as in the brief (coupons arrive in spec 4 as their own tables). */
+/** A customer, as in the brief. */
 export const customerSchema = z.object({
   id: z.string(),
   name: z.string(),

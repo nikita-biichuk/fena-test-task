@@ -30,9 +30,6 @@ export const searchText = z
   .transform((value) => (value === '' ? undefined : value))
   .optional();
 
-// ---------------------------------------------------------------------------------------------
-// Dashboard
-
 /** The windows the dashboard can look at: the last 7 days, the last 30 days, or all time. */
 export const DASHBOARD_RANGES = ['7d', '30d', 'all'] as const;
 
@@ -49,12 +46,8 @@ const count = z.number().int().min(0);
 const rate = z.number().min(0).nullable();
 
 /**
- * The dashboard numbers. `ordersByStatus` counts orders created in the window. `conversion` is
- * orders paid divided by orders paid plus expired, among orders created in the window (a refunded
- * order was paid). `refundRate` is orders refunded divided by orders paid, among orders paid in
- * the window. `failedEmails` is the outbox rows failed now. `revenue` is, per currency, the totals
- * of orders paid in the window minus the totals refunded in the window, VAT included, never summed
- * across currencies. A rate with nothing to divide by is `null`.
+ * Counts and rates over one window. `revenue` is per currency (paid minus refunded, VAT included)
+ * and never summed across currencies; a rate with nothing to divide by is `null`.
  */
 export const dashboardResponseSchema = z.object({
   range: z.enum(DASHBOARD_RANGES),
@@ -80,9 +73,6 @@ export const dashboardResponseSchema = z.object({
 /** Type of the dashboard answer. */
 export type DashboardResponse = z.infer<typeof dashboardResponseSchema>;
 
-// ---------------------------------------------------------------------------------------------
-// Orders
-
 /** The columns the admin orders list can sort by. */
 export const ADMIN_ORDER_SORTS = ['createdAt', 'totalMinor', 'status', 'currency'] as const;
 
@@ -90,9 +80,8 @@ export const ADMIN_ORDER_SORTS = ['createdAt', 'totalMinor', 'status', 'currency
 export type AdminOrderSort = (typeof ADMIN_ORDER_SORTS)[number];
 
 /**
- * Query of the admin orders list: filters by status, currency and created date (both days
- * inclusive), a search by order ID (or its first characters) or by the customer email on the
- * order, a sort and the cursor members. The server does all of it.
+ * Query of the admin orders list: filters, a search by order ID (or its first characters) or by the
+ * customer email, a sort and the cursor members. The server does all of it.
  */
 export const adminOrderListQuerySchema = z.object({
   status: z.enum(ORDER_PAYMENT_STATUSES).optional(),
@@ -167,7 +156,10 @@ export const adminAuditEntrySchema = z.object({
 /** Type of one audit row for admins. */
 export type AdminAuditEntry = z.infer<typeof adminAuditEntrySchema>;
 
-/** Everything about one order for an admin: lines and totals, payment attempts, refund and the full timeline. */
+/**
+ * Everything about one order for an admin: lines and totals, payment attempts, refund and the full
+ * timeline.
+ */
 export const adminOrderDetailSchema = z.object({
   order: orderSchema,
   customer: adminPersonSchema.nullable(),
@@ -181,16 +173,16 @@ export const adminOrderDetailSchema = z.object({
 /** Type of the admin order detail. */
 export type AdminOrderDetail = z.infer<typeof adminOrderDetailSchema>;
 
-// ---------------------------------------------------------------------------------------------
-// Transactions (payment attempts)
-
 /** The columns the transactions list can sort by. */
 export const ADMIN_TRANSACTION_SORTS = ['createdAt', 'amountMinor', 'outcome'] as const;
 
 /** One sort column of the transactions list. */
 export type AdminTransactionSort = (typeof ADMIN_TRANSACTION_SORTS)[number];
 
-/** Query of the transactions page: filters by outcome, currency and date, a search by order, a sort and the cursor members. */
+/**
+ * Query of the transactions page: filters by outcome, currency and date, a search by order, a sort
+ * and the cursor members.
+ */
 export const adminTransactionListQuerySchema = z.object({
   outcome: z.enum(PAYMENT_OUTCOMES).optional(),
   currency: z.enum(CURRENCIES).optional(),
@@ -209,9 +201,6 @@ export const adminTransactionListResponseSchema = listPageSchema(adminPaymentAtt
 
 /** Type of the transactions list answer. */
 export type AdminTransactionListResponse = z.infer<typeof adminTransactionListResponseSchema>;
-
-// ---------------------------------------------------------------------------------------------
-// Failed emails
 
 /** The columns the failed emails list can sort by. */
 export const ADMIN_EMAIL_SORTS = ['failedAt', 'createdAt', 'attempts'] as const;
@@ -259,10 +248,10 @@ export const adminEmailRetryResponseSchema = z.object({
 /** Type of the retry answer. */
 export type AdminEmailRetryResponse = z.infer<typeof adminEmailRetryResponseSchema>;
 
-// ---------------------------------------------------------------------------------------------
-// Audit log
-
-/** Query of the audit log page: filters by category, actor, target and date, the sort direction (by time) and the cursor members. */
+/**
+ * Query of the audit log page: filters by category, actor, target and date, the sort direction (by
+ * time) and the cursor members.
+ */
 export const adminAuditListQuerySchema = z.object({
   category: z.enum(AUDIT_CATEGORIES).optional(),
   action: z.string().trim().min(1).max(80).optional(),
