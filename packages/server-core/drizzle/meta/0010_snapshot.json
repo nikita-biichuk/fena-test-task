@@ -1,5 +1,5 @@
 {
-  "id": "135707d8-e649-4de1-83e0-040f2a543bab",
+  "id": "61b53ce5-dde7-4dc0-9846-3b2e558ef4e4",
   "prevId": "a55ffa66-efe2-4e05-8acb-d65a03405cbb",
   "version": "7",
   "dialect": "postgresql",
@@ -606,13 +606,7 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "products_name_unique": {
-          "name": "products_name_unique",
-          "nullsNotDistinct": false,
-          "columns": ["name"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "products_category_check": {

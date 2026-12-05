@@ -9,11 +9,11 @@ export interface ProductInput {
   allowSellingWhenOutOfStock: boolean;
   category: ProductCategory | null;
   icon?: string | null;
-  priceList: { gbpMinor?: number; eurMinor?: number };
+  priceList: { gbpMinor?: number | null; eurMinor?: number | null };
 }
 
-// Everything but the name and the stock, which orders change
-// at runtime, so an existing product keeps its own stock.
+// Everything but the name (an admin may have changed its letter case) and the stock (orders change
+// it), so an existing product keeps both.
 export function productUpsertSet(values: typeof products.$inferInsert) {
   return {
     shortDescription: values.shortDescription,

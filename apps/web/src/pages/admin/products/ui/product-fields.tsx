@@ -8,7 +8,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { Textarea } from '@/shared/ui/textarea';
-import type { FieldName, ProductFormValues } from '../model/product-form';
+import { iconOf, type FieldName, type ProductFormValues } from '../model/product-form';
 import { PriceFields } from './price-fields';
 
 interface ProductFieldsProps {
@@ -65,7 +65,7 @@ export function ProductFields({ values, errors, onChange, stockHelp }: ProductFi
           <FieldLabel htmlFor="product-icon">Icon</FieldLabel>
           <ProductIconPicker
             id="product-icon"
-            value={values.icon === '' ? null : values.icon}
+            value={iconOf(values)}
             onChange={(key) => onChange('icon', key ?? '')}
           />
         </Field>

@@ -337,7 +337,7 @@ describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
         'utf8',
       )
         .split('--> statement-breakpoint')
-        .slice(2);
+        .filter((statement) => /\b(UPDATE|CREATE UNIQUE INDEX)\b/.test(statement));
       await shop.query('drop index products_name_lower_unique');
       const insert = (name: string, createdAt: string) =>
         shop.query(

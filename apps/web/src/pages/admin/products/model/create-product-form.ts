@@ -1,12 +1,11 @@
-import { createProductRequestSchema, type ProductIconKey } from '@fena-test-task/shared';
+import { createProductRequestSchema } from '@fena-test-task/shared';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
-import { inputToMinor } from '@/shared/lib/format';
 import {
-  NO_PRICE_MESSAGE,
+  categoryOf,
+  iconOf,
+  parsePrices,
   parseStock,
-  PRICE_MESSAGE,
   STOCK_MESSAGE,
-  type FieldName,
   type ProductFormValues,
 } from './product-form';
 
@@ -24,20 +23,17 @@ export const EMPTY_PRODUCT: ProductFormValues = {
 
 /** Returns the create body as `request` (null when invalid) and `errors` by field. */
 export function buildCreateRequest(values: ProductFormValues) {
-  const errors: Partial<Record<FieldName, string>> = {};
-  const gbp = inputToMinor(values.gbp);
-  const eur = inputToMinor(values.eur);
-  if (gbp === undefined) errors.gbp = PRICE_MESSAGE;
-  if (eur === undefined) errors.eur = PRICE_MESSAGE;
-  if (gbp === null && eur === null) errors.priceList = NO_PRICE_MESSAGE;
+  const { gbp, eur, errors } = parsePrices(values);
   const stock = parseStock(values.stock);
   if (stock === undefined) errors.inStock = STOCK_MESSAGE;
 
+  // Bad prices and stock already have their errors; stand ins let the schema still check the name
+  // and the description.
   const parsed = createProductRequestSchema.safeParse({
     name: values.name,
     shortDescription: values.description,
-    category: values.category === '' ? null : values.category,
-    icon: values.icon === '' ? null : (values.icon as ProductIconKey),
+    category: categoryOf(values),
+    icon: iconOf(values),
     priceList: { gbpMinor: gbp ?? null, eurMinor: eur ?? null },
     inStock: stock ?? 0,
     allowSellingWhenOutOfStock: values.allowOversell,

@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  AdminProductErrorCode,
-  AdminProductListQuery,
-  CreateProductRequest,
-  ListPage,
-  Product,
-  ProductCategory,
-  UpdateProductRequest,
+import {
+  PRODUCT_PRICE_REQUIRED_MESSAGE,
+  type AdminProductErrorCode,
+  type AdminProductListQuery,
+  type CreateProductRequest,
+  type ListPage,
+  type Product,
+  type ProductCategory,
+  type UpdateProductRequest,
 } from '@fena-test-task/shared';
 import { AuditService, changesBetween, type AuditActor } from '../audit';
 import {
@@ -78,16 +79,7 @@ export class CatalogService {
   /** Adds a product, audited in the same transaction with every field as an after value. */
   async createByAdmin(input: CreateProductRequest, actor: AuditActor): Promise<ProductRecord> {
     return this.transactions.run(async () => {
-      const row = await this.insertUnique({
-        name: input.name,
-        shortDescription: input.shortDescription,
-        category: input.category,
-        icon: input.icon,
-        priceGbpMinor: input.priceList.gbpMinor ?? null,
-        priceEurMinor: input.priceList.eurMinor ?? null,
-        inStock: input.inStock,
-        allowSellingWhenOutOfStock: input.allowSellingWhenOutOfStock,
-      });
+      const row = await this.insertUnique(toRow(input));
       await this.audit.record({
         action: 'product.created',
         actor,
@@ -110,9 +102,7 @@ export class CatalogService {
 
       const next = applyPatch(current, patch);
       if (next.priceGbpMinor === null && next.priceEurMinor === null) {
-        throw new ValidationError([
-          { path: 'priceList', message: 'A product needs a price in at least one currency.' },
-        ]);
+        throw new ValidationError([{ path: 'priceList', message: PRODUCT_PRICE_REQUIRED_MESSAGE }]);
       }
       const changes = changesBetween(current, next, Object.keys(next) as (keyof typeof next)[]);
       if (Object.keys(changes).length === 0) return toRecord(current);

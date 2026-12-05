@@ -20,7 +20,7 @@ export const products = pgTable(
     id: uuid('id')
       .primaryKey()
       .default(sql`gen_random_uuid()`),
-    name: text('name').notNull().unique(),
+    name: text('name').notNull(),
     shortDescription: text('short_description').notNull(),
     // Reserved stock is subtracted, so it can go negative when selling out of stock is allowed.
     inStock: integer('in_stock').notNull(),
@@ -38,7 +38,7 @@ export const products = pgTable(
       .default(sql`now()`),
   },
   (t) => [
-    // Names are unique ignoring case; `name` stays unique too because the seed upserts on it.
+    // Names are unique ignoring case; an exact `unique` on `name` would add nothing to this index.
     uniqueIndex('products_name_lower_unique').on(sql`lower(${t.name})`),
     // One index per sort column of the admin list, each ended by the ID (the keyset tie break).
     index('products_name_idx').on(sql`lower(${t.name})`, t.id),

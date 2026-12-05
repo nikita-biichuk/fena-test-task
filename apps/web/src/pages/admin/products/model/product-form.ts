@@ -1,6 +1,7 @@
 import {
   MAX_PRODUCT_STOCK,
   PRODUCT_CATEGORIES,
+  PRODUCT_PRICE_REQUIRED_MESSAGE,
   updateProductRequestSchema,
   type AdminProduct,
   type ProductIconKey,
@@ -50,21 +51,34 @@ export function isDirty(values: ProductFormValues, product: AdminProduct): boole
   );
 }
 
-export const PRICE_MESSAGE = 'Enter a price such as 12.50, or leave it empty.';
-export const NO_PRICE_MESSAGE = 'A product needs a price in at least one currency.';
+const PRICE_MESSAGE = 'Enter a price such as 12.50, or leave it empty.';
+
+/** Both price inputs as minor units (`null` empty, `undefined` bad) with the errors they cause. */
+export function parsePrices(values: ProductFormValues) {
+  const errors: Partial<Record<FieldName, string>> = {};
+  const gbp = inputToMinor(values.gbp);
+  const eur = inputToMinor(values.eur);
+  if (gbp === undefined) errors.gbp = PRICE_MESSAGE;
+  if (eur === undefined) errors.eur = PRICE_MESSAGE;
+  if (gbp === null && eur === null) errors.priceList = PRODUCT_PRICE_REQUIRED_MESSAGE;
+  return { gbp, eur, errors };
+}
+
+/** The category input as the request value: `''` is none. */
+export function categoryOf(values: ProductFormValues) {
+  return values.category === '' ? null : (values.category as (typeof PRODUCT_CATEGORIES)[number]);
+}
+
+/** The icon input as the request value: `''` is none. */
+export function iconOf(values: ProductFormValues) {
+  return values.icon === '' ? null : (values.icon as ProductIconKey);
+}
 
 function diffPrices(values: ProductFormValues, product: AdminProduct) {
-  const errors: Partial<Record<FieldName, string>> = {};
+  const { gbp, eur, errors } = parsePrices(values);
   const changes: NonNullable<UpdateProductRequest['priceList']> = {};
-  const gbpMinor = inputToMinor(values.gbp);
-  const eurMinor = inputToMinor(values.eur);
-  if (gbpMinor === undefined) errors.gbp = PRICE_MESSAGE;
-  else if (gbpMinor !== (product.priceList.gbpMinor ?? null)) changes.gbpMinor = gbpMinor;
-  if (eurMinor === undefined) errors.eur = PRICE_MESSAGE;
-  else if (eurMinor !== (product.priceList.eurMinor ?? null)) changes.eurMinor = eurMinor;
-  if (gbpMinor === null && eurMinor === null) {
-    errors.priceList = NO_PRICE_MESSAGE;
-  }
+  if (gbp !== undefined && gbp !== (product.priceList.gbpMinor ?? null)) changes.gbpMinor = gbp;
+  if (eur !== undefined && eur !== (product.priceList.eurMinor ?? null)) changes.eurMinor = eur;
   return { changes, errors };
 }
 
@@ -92,12 +106,9 @@ export function diffProduct(values: ProductFormValues, product: AdminProduct) {
   if (values.description.trim() !== product.shortDescription) {
     changes.shortDescription = values.description;
   }
-  const category =
-    values.category === '' ? null : (values.category as (typeof PRODUCT_CATEGORIES)[number]);
+  const category = categoryOf(values);
   if (category !== product.category) changes.category = category;
-  if (values.icon !== (product.icon ?? '')) {
-    changes.icon = values.icon === '' ? null : (values.icon as ProductIconKey);
-  }
+  if (values.icon !== (product.icon ?? '')) changes.icon = iconOf(values);
 
   const prices = diffPrices(values, product);
   const errors = prices.errors;

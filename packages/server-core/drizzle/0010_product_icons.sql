@@ -1,3 +1,5 @@
+-- The case insensitive index below also covers exact names, so the exact `unique` on `name` goes.
+ALTER TABLE "products" DROP CONSTRAINT "products_name_unique";--> statement-breakpoint
 ALTER TABLE "products" ADD COLUMN "icon" text;--> statement-breakpoint
 ALTER TABLE "order_lines" ADD COLUMN "icon" text;--> statement-breakpoint
 -- Names become unique ignoring case. Admin edits compared names exactly, so rows can clash now: the

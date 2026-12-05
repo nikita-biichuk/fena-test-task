@@ -147,18 +147,26 @@ export const MAX_PRODUCT_STOCK = 10_000_000;
 
 const priceMinor = z.number().int().min(0).max(100_000_000_000);
 
+/** Message for a product body that carries no price in any currency. */
+export const PRODUCT_PRICE_REQUIRED_MESSAGE = 'A product needs a price in at least one currency.';
+
+// The rules a product create and a product edit both hold; each body adds its own defaults.
+const productFieldRules = {
+  name: z.string().trim().min(1).max(120),
+  shortDescription: z.string().trim().min(1).max(500),
+  category: z.enum(PRODUCT_CATEGORIES).nullable(),
+  icon: productIconKeySchema.nullable(),
+  inStock: z.number().int().min(0).max(MAX_PRODUCT_STOCK),
+};
+
 /** Body of a product edit: a `null` price removes it, `inStock` is the absolute stock. */
 export const updateProductRequestSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(120),
-    shortDescription: z.string().trim().min(1).max(500),
-    category: z.enum(PRODUCT_CATEGORIES).nullable(),
-    icon: productIconKeySchema.nullable(),
+    ...productFieldRules,
     priceList: z.strictObject({
       gbpMinor: priceMinor.nullable().optional(),
       eurMinor: priceMinor.nullable().optional(),
     }),
-    inStock: z.number().int().min(0).max(MAX_PRODUCT_STOCK),
     allowSellingWhenOutOfStock: z.boolean(),
   })
   .partial()
@@ -170,20 +178,18 @@ export type UpdateProductRequest = z.infer<typeof updateProductRequestSchema>;
 /** Body of a product create: at least one price, no category or icon by default. */
 export const createProductRequestSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(120),
-    shortDescription: z.string().trim().min(1).max(500),
-    category: z.enum(PRODUCT_CATEGORIES).nullable().default(null),
-    icon: productIconKeySchema.nullable().default(null),
+    ...productFieldRules,
+    category: productFieldRules.category.default(null),
+    icon: productFieldRules.icon.default(null),
     priceList: z.strictObject({
       gbpMinor: priceMinor.nullish(),
       eurMinor: priceMinor.nullish(),
     }),
-    inStock: z.number().int().min(0).max(MAX_PRODUCT_STOCK),
     allowSellingWhenOutOfStock: z.boolean().default(false),
   })
   .refine((body) => body.priceList.gbpMinor != null || body.priceList.eurMinor != null, {
     path: ['priceList'],
-    message: 'A product needs a price in at least one currency.',
+    message: PRODUCT_PRICE_REQUIRED_MESSAGE,
   });
 
 /** Type of the product create body, after defaults. */
