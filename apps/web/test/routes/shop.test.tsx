@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Order, OrderListResponse, ProductListResponse, Quote } from '@fena-test-task/shared';
-import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from './test-api';
+import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
 const DESK = '5f0f3a52-0000-4000-8000-000000000002';
@@ -122,7 +122,7 @@ const ok = (body: unknown): FakeResponse => ({ body });
 const putInCart = (...lines: { productId: string; quantity: number }[]) =>
   localStorage.setItem('fena-test-task.cart.v1', JSON.stringify(lines));
 
-describe('the products page (AC-1, AC-2, AC-3)', () => {
+describe('the products page', () => {
   it('lists every product with its VAT inclusive price, stock badge and category', async () => {
     mockApi({ routes: { 'GET /products?country=GB': ok(productList()) } });
     renderAt('/');
@@ -225,7 +225,7 @@ describe('the products page (AC-1, AC-2, AC-3)', () => {
   });
 });
 
-describe('the cart page (AC-3, AC-5)', () => {
+describe('the cart page', () => {
   const cartRoutes = (quantity = 2) => ({
     'GET /products?country=GB': ok(productList()),
     'POST /orders/quote': (request: { body: unknown }) => {
@@ -316,7 +316,7 @@ describe('the cart page (AC-3, AC-5)', () => {
   });
 });
 
-describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
+describe('checkout', () => {
   const guestRoutes = (
     extra: Record<string, FakeResponse | ((r: never) => FakeResponse)> = {},
   ) => ({
@@ -558,6 +558,40 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
+  it('keeps the Idempotency-Key on a 409 request in progress, so the next press replays the first order', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    let calls = 0;
+    const requests = mockApi({
+      routes: guestRoutes({
+        'POST /orders': () => {
+          calls += 1;
+          if (calls === 1) return { networkError: true };
+          if (calls === 2) {
+            return problem(409, 'REQUEST_IN_PROGRESS', 'A request with this key is still running.');
+          }
+          return { status: 201, body: { order: orderOf(), accessToken: 'tok_abc-DEF' } };
+        },
+        [`GET /orders/${ORDER_ID}`]: ok(orderOf()),
+      }),
+    });
+    const router = renderAt('/checkout');
+    await enterEmail();
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+    expect(await screen.findByText(/could not reach the server/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    expect(await screen.findByText(/still being placed/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`));
+    const keys = requests
+      .filter((r) => r.method === 'POST' && r.path === '/orders')
+      .map((r) => r.headers['idempotency-key']);
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(1);
+  });
+
   it('shows the fresh quote and asks for confirmation again when the price changed (409)', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
     const fresh = quoteFor(2, { totalMinor: 33333, fingerprint: 'd'.repeat(64) });
@@ -717,7 +751,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
   });
 });
 
-describe('the order page (AC-11)', () => {
+describe('the order page', () => {
   it('shows lines, discount, VAT, total, status and a countdown from the server time', async () => {
     const requests = mockApi({
       routes: { [`GET /orders/${ORDER_ID}`]: ok(orderOf()) },
@@ -797,7 +831,7 @@ describe('the order page (AC-11)', () => {
   });
 });
 
-describe('My orders (AC-12)', () => {
+describe('My orders', () => {
   const list = (
     items: OrderListResponse['items'],
     extra: Partial<OrderListResponse> = {},

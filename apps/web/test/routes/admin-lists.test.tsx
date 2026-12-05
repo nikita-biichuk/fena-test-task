@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
-import { chooseOption, pickDate, todayIso } from '@/shared/config/test-controls';
+import { chooseOption, pickDate, todayIso } from '../helpers/controls';
 import type {
   AdminAuditEntry,
   AdminAuditListResponse,
@@ -23,7 +23,7 @@ import {
   type FakeResponse,
   type RecordedRequest,
   renderAt,
-} from './test-api';
+} from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ok = (body: unknown): FakeResponse => ({ body });
@@ -57,7 +57,7 @@ const orderPage = (
     ...extra,
   } satisfies AdminOrderListResponse);
 
-describe('admin orders list (AC-2)', () => {
+describe('admin orders list', () => {
   it('lists orders, with the order number linking to its detail', async () => {
     mockApi({
       user: ADMIN,
@@ -350,7 +350,7 @@ describe('admin orders list (AC-2)', () => {
   });
 });
 
-describe('admin transactions (AC-3)', () => {
+describe('admin transactions', () => {
   const attempt = (overrides: Partial<AdminPaymentAttempt> = {}): AdminPaymentAttempt => ({
     id: 'p1',
     orderId: '3f2a9c1b-aaaa-4bbb-8ccc-111122223333',
@@ -419,7 +419,7 @@ const customerRow = (overrides: Partial<AdminCustomer> = {}): AdminCustomer => (
 const customerPage = (items: AdminCustomer[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminCustomerListResponse);
 
-describe('admin customers (AC-7)', () => {
+describe('admin customers', () => {
   it('lists customers, marks the one with a pending order, and searches on the server', async () => {
     const requests = mockApi({
       user: ADMIN,
@@ -556,7 +556,7 @@ const productRow = (overrides: Partial<AdminProduct> = {}): AdminProduct => ({
 const productPage = (items: AdminProduct[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminProductListResponse);
 
-describe('admin products (AC-8)', () => {
+describe('admin products', () => {
   it('lists products with prices, stock and what pending orders hold, and filters on the server', async () => {
     const requests = mockApi({
       user: ADMIN,
@@ -712,7 +712,7 @@ const couponRow = (overrides: Partial<AdminCoupon> = {}): AdminCoupon => ({
 const couponPage = (items: AdminCoupon[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminCouponListResponse);
 
-describe('admin coupons list and create (AC-9)', () => {
+describe('admin coupons list and create', () => {
   it('lists coupons with status, customers and usage, and filters by status on the server', async () => {
     const requests = mockApi({
       user: ADMIN,
@@ -833,7 +833,7 @@ const auditRow = (overrides: Partial<AdminAuditEntry> = {}): AdminAuditEntry => 
 const auditPage = (items: AdminAuditEntry[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminAuditListResponse);
 
-describe('admin audit log (AC-10)', () => {
+describe('admin audit log', () => {
   it('lists rows with action, actor and target, and filters on the server', async () => {
     const requests = mockApi({
       user: ADMIN,

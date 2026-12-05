@@ -8,7 +8,7 @@ import { orderPath, routePaths } from '@/shared/config';
 import { useCursorParam } from '@/shared/lib/use-list-params';
 import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
-import { CustomerListPage } from '@/shared/ui/customer-list-page';
+import { CustomerListPage } from '@/widgets/customer-list';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
 /** `/account/payments`: a failed attempt says why. */

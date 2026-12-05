@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ADMIN, mockApi, renderAt } from './test-api';
+import { ADMIN, mockApi, renderAt } from '../helpers/api';
 
 const emptyList = { body: { items: [], nextCursor: null, prevCursor: null } };
 
@@ -73,7 +73,7 @@ const couponPageRoutes = {
   'GET /admin/customers?*': emptyList,
 };
 
-describe('one primary action on a screen (AC-9)', () => {
+describe('one primary action on a screen', () => {
   it('the login has one: the link request', async () => {
     mockApi();
     renderAt('/login');

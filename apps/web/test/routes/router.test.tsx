@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, problem, renderAt } from './test-api';
+import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, problem, renderAt } from '../helpers/api';
 
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });
@@ -36,7 +36,7 @@ describe('public pages', () => {
   });
 });
 
-describe('the header (AC-8)', () => {
+describe('the header', () => {
   it("shows the customer's name and a menu with account info and log out", async () => {
     mockApi({ user: CUSTOMER });
     renderAt('/');
@@ -106,7 +106,7 @@ describe('the header (AC-8)', () => {
   });
 });
 
-describe('protected areas (AC-8)', () => {
+describe('protected areas', () => {
   it('sends a logged out visitor from /account/info to /login and remembers where they were', async () => {
     mockApi();
     const router = renderAt('/account/info');
@@ -186,7 +186,7 @@ describe('protected areas (AC-8)', () => {
   });
 });
 
-describe('asking for a login link (AC-1)', () => {
+describe('asking for a login link', () => {
   async function submit(email: string) {
     fireEvent.change(await screen.findByLabelText('Email address'), { target: { value: email } });
     fireEvent.click(screen.getByRole('button', { name: 'Email me a login link' }));
@@ -268,7 +268,7 @@ describe('asking for a login link (AC-1)', () => {
   });
 });
 
-describe('opening the link (AC-2)', () => {
+describe('opening the link', () => {
   const TOKEN = 'a'.repeat(43);
 
   it('sends nothing until the button is pressed, then POSTs the token and lands in the account', async () => {

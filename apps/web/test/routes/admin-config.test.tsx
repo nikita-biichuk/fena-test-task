@@ -12,8 +12,8 @@ import {
   type EmailType,
   type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
-import { chooseOption } from '@/shared/config/test-controls';
-import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from './test-api';
+import { chooseOption } from '../helpers/controls';
+import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ok = (body: unknown): FakeResponse => ({ body });
@@ -31,7 +31,7 @@ const dashboardOf = (overrides: Partial<DashboardResponse> = {}): DashboardRespo
   ...overrides,
 });
 
-describe('admin dashboard (AC-1)', () => {
+describe('admin dashboard', () => {
   it('shows orders by status, conversion, refund rate, failed emails and revenue per currency', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboardOf()) } });
     renderAt('/admin');
@@ -173,7 +173,7 @@ describe('admin dashboard (AC-1)', () => {
   });
 });
 
-describe('admin layout (AC-11, AC-12)', () => {
+describe('admin layout', () => {
   it('links every admin page, and Bull Board as a plain link in a new tab', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboardOf()) } });
     renderAt('/admin');
@@ -231,7 +231,7 @@ const failedEmail = (overrides: Partial<AdminFailedEmail> = {}): AdminFailedEmai
 const emailPage = (emails: AdminFailedEmail[]): FakeResponse =>
   ok({ items: emails, nextCursor: null, prevCursor: null } satisfies AdminEmailListResponse);
 
-describe('admin failed emails (AC-4)', () => {
+describe('admin failed emails', () => {
   it('lists the failed emails with their last error and a Retry on each', async () => {
     mockApi({
       user: ADMIN,
@@ -334,7 +334,7 @@ const settingsOf = (settings = SETTING_DEFAULTS): AdminSettingsResponse => ({
   entries: Object.keys(settings).map((key) => ({ key, updatedAt: null, updatedBy: null })),
 });
 
-describe('admin settings (AC-5)', () => {
+describe('admin settings', () => {
   it('shows every setting with its bounds and when a change applies', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/settings': ok(settingsOf()) } });
     renderAt('/admin/settings');
@@ -475,7 +475,7 @@ const previewOf = (overrides: Partial<TemplatePreviewResponse> = {}): TemplatePr
   ...overrides,
 });
 
-describe('admin email templates (AC-6)', () => {
+describe('admin email templates', () => {
   it('lists every email type, with the allowed variables, which are required, and a live preview', async () => {
     mockApi({
       user: ADMIN,

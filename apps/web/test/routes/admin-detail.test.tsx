@@ -5,7 +5,7 @@ import type {
   AdminCouponRedemptionListResponse,
   AdminOrderDetail,
 } from '@fena-test-task/shared';
-import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from './test-api';
+import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
@@ -125,7 +125,7 @@ const detailOf = (overrides: Partial<AdminOrderDetail> = {}): AdminOrderDetail =
   ...overrides,
 });
 
-describe('admin order detail (AC-2)', () => {
+describe('admin order detail', () => {
   it("shows the order's lines, totals, payment attempts, refund and full timeline", async () => {
     mockApi({ user: ADMIN, routes: { [`GET /admin/orders/${ORDER_ID}`]: ok(detailOf()) } });
     renderAt(`/admin/orders/${ORDER_ID}`);
@@ -256,7 +256,7 @@ const couponDetail = (overrides: Partial<AdminCouponDetail> = {}): AdminCouponDe
   ...overrides,
 });
 
-describe('admin coupon detail (AC-9)', () => {
+describe('admin coupon detail', () => {
   it('shows the usage, who holds the coupon and every redemption with its order', async () => {
     mockApi({
       user: ADMIN,

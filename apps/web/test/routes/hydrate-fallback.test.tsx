@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, renderAt } from './test-api';
+import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, renderAt } from '../helpers/api';
 
 // React Router warns about a missing fallback once per module instance, so this file keeps to
 // first visits of the guarded areas and nothing else. The warning key is global: a case that

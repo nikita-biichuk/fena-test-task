@@ -11,7 +11,7 @@ import type {
 } from '@fena-test-task/shared';
 import { refundKeys } from '@/entities/refund';
 import { createQueryClient } from '@/shared/api';
-import { ADMIN, CUSTOMER, mockApi, problem, renderAt, type FakeResponse } from './test-api';
+import { ADMIN, CUSTOMER, mockApi, problem, renderAt, type FakeResponse } from '../helpers/api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const REFUND_ID = '9d1e0b7c-1111-4222-8333-444455556666';
@@ -77,7 +77,7 @@ const timelineRoute = {
   }),
 };
 
-describe('requesting a refund on the order page (AC-1, AC-2)', () => {
+describe('requesting a refund on the order page', () => {
   it('offers a refund on a paid order, asks to confirm, sends one idempotency key, then shows "Refund requested"', async () => {
     let refund: CustomerRefund | null = null;
     const requests = mockApi({
@@ -241,7 +241,7 @@ describe('requesting a refund on the order page (AC-1, AC-2)', () => {
   });
 });
 
-describe('My refund requests (AC-8)', () => {
+describe('My refund requests', () => {
   const order = (id: string, status: OrderSummary['status']): OrderSummary => ({
     id,
     status,
@@ -356,7 +356,7 @@ describe('My refund requests (AC-8)', () => {
   });
 });
 
-describe('the admin refunds queue (AC-3, AC-4)', () => {
+describe('the admin refunds queue', () => {
   it('lists requests with order, customer, amount and age, and asks for the open ones first', async () => {
     const requests = mockApi({
       user: ADMIN,

@@ -5,7 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
 import type { SessionUser } from '@fena-test-task/shared';
 import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
+import { createTestRouter } from '@/app/routes/router';
 
 export interface FakeResponse {
   status?: number;

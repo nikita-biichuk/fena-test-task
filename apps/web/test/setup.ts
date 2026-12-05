@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// A lazy route's first visit transforms its chunk on demand, which can outlast the 1 s default.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no ResizeObserver, which Radix popovers and menus measure with.
 class ResizeObserverStub {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { dayButton } from '@/shared/config/test-controls';
+import { dayButton } from '../../../test/helpers/controls';
 import { DateTimeField } from './date-time-field';
 
 function Harness({

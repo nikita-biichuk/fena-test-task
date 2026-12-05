@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { isApiError } from '@/shared/api';
 
-/** An Idempotency-Key reused until an answer comes. */
+/** An Idempotency-Key reused until a final answer comes. */
 export function useIdempotencyKey() {
   const pending = useRef<{ fingerprint: string; key: string } | null>(null);
 
@@ -13,7 +13,10 @@ export function useIdempotencyKey() {
       return pending.current.key;
     },
     settle(error: unknown): void {
-      if (!isApiError(error, 'NETWORK_ERROR')) pending.current = null;
+      // The first try may still succeed after a lost answer or a 409 "in progress", so the next
+      // press must carry the same key to replay it instead of placing a second order.
+      if (isApiError(error, 'NETWORK_ERROR') || isApiError(error, 'REQUEST_IN_PROGRESS')) return;
+      pending.current = null;
     },
   };
 }

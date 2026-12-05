@@ -8,7 +8,7 @@ import type {
   Quote,
   ReorderResponse,
 } from '@fena-test-task/shared';
-import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from './test-api';
+import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
@@ -52,7 +52,7 @@ const timeline = (...kinds: OrderTimelineResponse['entries']): FakeResponse =>
   ok({ entries: kinds } satisfies OrderTimelineResponse);
 const at = '2026-12-04T10:00:00.000Z';
 
-describe('paying on the order page (AC-1, AC-2, AC-3, AC-9)', () => {
+describe('paying on the order page', () => {
   it('shows both simulation buttons while the order is pending, and Pay (success) sends one idempotency key', async () => {
     let paid = false;
     const requests = mockApi({
@@ -212,7 +212,7 @@ describe('paying on the order page (AC-1, AC-2, AC-3, AC-9)', () => {
   });
 });
 
-describe('after a guest pays (AC-11)', () => {
+describe('after a guest pays', () => {
   it('offers "Log in to track your orders", which sends a login link to the order email', async () => {
     const requests = mockApi({
       routes: {
@@ -248,7 +248,7 @@ describe('after a guest pays (AC-11)', () => {
   });
 });
 
-describe('the order timeline (AC-12)', () => {
+describe('the order timeline', () => {
   it('lists each entry with its label, the failure reason of an attempt and the time', async () => {
     mockApi({
       routes: {
@@ -288,7 +288,7 @@ describe('the order timeline (AC-12)', () => {
   });
 });
 
-describe('reorder (AC-10)', () => {
+describe('reorder', () => {
   const plan: ReorderResponse = {
     items: [{ productId: TABLE, quantity: 1 }],
     email: 'seed-customer-gb@example.com',
@@ -397,7 +397,7 @@ describe('reorder (AC-10)', () => {
   });
 });
 
-describe('My payments (AC-13)', () => {
+describe('My payments', () => {
   const list = (
     items: PaymentListResponse['items'],
     extra: Partial<PaymentListResponse> = {},

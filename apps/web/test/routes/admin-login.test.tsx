@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { mockApi, renderAt } from './test-api';
+import { mockApi, renderAt } from '../helpers/api';
 
-describe('the staff sign in (AC-17)', () => {
+describe('the staff sign in', () => {
   it('has its own wording, a lock and a note that sign in is logged', async () => {
     mockApi();
     renderAt('/admin/login');

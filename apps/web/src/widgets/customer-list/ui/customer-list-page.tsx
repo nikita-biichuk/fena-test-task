@@ -25,7 +25,7 @@ interface CustomerListPageProps<Item> {
   children: (items: Item[]) => ReactNode;
 }
 
-/** The three "My ..." lists; the page keeps the cursor in the URL. */
+/** The frame of the three "My ..." lists; the page keeps the cursor in the URL. */
 export function CustomerListPage<Item>({
   documentTitle,
   heading,

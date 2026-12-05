@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { dayButton, dayCell } from '@/shared/config/test-controls';
+import { dayButton, dayCell } from '../../../test/helpers/controls';
 import { DatePicker } from './date-picker';
 
 function Harness({ initial, min, max }: { initial?: string; min?: string; max?: string }) {
