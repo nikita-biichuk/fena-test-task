@@ -1,6 +1,6 @@
 import type { Quote } from '@fena-test-task/shared';
-import type { UsableCoupon } from '../coupons';
-import type { orderLines, orders } from './orders.schema';
+import type { UsableCoupon } from '../../coupons';
+import type { orderLines, orders } from '../orders.schema';
 
 export function newOrderValues(input: {
   customerId: string;

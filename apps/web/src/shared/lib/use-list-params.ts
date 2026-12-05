@@ -4,9 +4,7 @@ import { LIST_DEFAULT_LIMIT, type SortDirection } from '@fena-test-task/shared';
 
 const CURSOR_PARAM = 'cursor';
 
-/**
- * Every call adds a history entry, which is what makes the browser's Back button a way to Previous.
- */
+/** Cursor URL state; each change adds a history entry, so Back works as Previous. */
 export function useCursorParam() {
   const [params, setParams] = useSearchParams();
   const cursor = params.get(CURSOR_PARAM) || undefined;
@@ -77,38 +75,35 @@ function readFilters<Filter extends string>(params: URLSearchParams, filters: re
   return found;
 }
 
-/**
- * Anything that changes a filter or the sort goes back to the first page, because a cursor only
- * fits the sort and filters it was made for. Defaults are left out of the URL.
- */
-export function useListParams<Sort extends string, Filter extends string>(
-  options: ListParamsOptions<Sort, Filter>,
-) {
-  const {
-    sorts,
-    defaultSort,
-    defaultDir,
-    ascendingFirst,
-    filters,
-    limit = LIST_DEFAULT_LIMIT,
-  } = options;
-  const [params, setParams] = useSearchParams();
-  const { cursor, setCursor } = useCursorParam();
-
+function readSort<Sort extends string>(
+  params: URLSearchParams,
+  options: Pick<ListParamsOptions<Sort, string>, 'sorts' | 'defaultSort' | 'defaultDir'>,
+): { sort: Sort; dir: SortDirection } {
   const rawSort = params.get('sort');
-  const sort = sorts.find((candidate) => candidate === rawSort) ?? defaultSort;
   const rawDir = params.get('dir');
-  const dir: SortDirection = rawDir === 'asc' || rawDir === 'desc' ? rawDir : defaultDir;
-  const values = useMemo(() => readFilters(params, filters), [filters, params]);
+  return {
+    sort: options.sorts.find((candidate) => candidate === rawSort) ?? options.defaultSort,
+    dir: rawDir === 'asc' || rawDir === 'desc' ? rawDir : options.defaultDir,
+  };
+}
 
-  const query = useMemo(
-    () =>
-      ({ ...(cursor ? { cursor } : {}), limit, sort, dir, ...values }) as ListQuery<Sort, Filter>,
-    [cursor, limit, sort, dir, values],
-  );
+/** Writes the sort into the URL, leaving out what is the default. */
+function writeSort<Sort extends string>(
+  next: URLSearchParams,
+  target: Sort,
+  dir: SortDirection,
+  defaults: { defaultSort: Sort; defaultDir: SortDirection },
+): void {
+  if (target === defaults.defaultSort) next.delete('sort');
+  else next.set('sort', target);
+  if (target === defaults.defaultSort && dir === defaults.defaultDir) next.delete('dir');
+  else next.set('dir', dir);
+}
 
-  /** Changes the URL as a new history entry and goes back to the first page. */
-  const changeAndRestart = useCallback(
+/** Changes the URL as a new history entry and goes back to the first page. */
+function useChangeAndRestart() {
+  const [, setParams] = useSearchParams();
+  return useCallback(
     (mutate: (next: URLSearchParams) => void) => {
       setParams(
         (current) => {
@@ -121,6 +116,32 @@ export function useListParams<Sort extends string, Filter extends string>(
       );
     },
     [setParams],
+  );
+}
+
+/** List URL state; changing a filter or sort resets the cursor. */
+export function useListParams<Sort extends string, Filter extends string>(
+  options: ListParamsOptions<Sort, Filter>,
+) {
+  const {
+    sorts,
+    defaultSort,
+    defaultDir,
+    ascendingFirst,
+    filters,
+    limit = LIST_DEFAULT_LIMIT,
+  } = options;
+  const [params] = useSearchParams();
+  const { cursor, setCursor } = useCursorParam();
+  const changeAndRestart = useChangeAndRestart();
+
+  const { sort, dir } = readSort(params, options);
+  const values = useMemo(() => readFilters(params, filters), [filters, params]);
+
+  const query = useMemo(
+    () =>
+      ({ ...(cursor ? { cursor } : {}), limit, sort, dir, ...values }) as ListQuery<Sort, Filter>,
+    [cursor, limit, sort, dir, values],
   );
 
   const setFilter = useCallback(
@@ -137,12 +158,7 @@ export function useListParams<Sort extends string, Filter extends string>(
       const target = sorts.find((candidate) => candidate === column);
       if (!target) return;
       const nextDir = nextDirection(target, { sort, dir }, ascendingFirst);
-      changeAndRestart((next) => {
-        if (target === defaultSort) next.delete('sort');
-        else next.set('sort', target);
-        if (target === defaultSort && nextDir === defaultDir) next.delete('dir');
-        else next.set('dir', nextDir);
-      });
+      changeAndRestart((next) => writeSort(next, target, nextDir, { defaultSort, defaultDir }));
     },
     [ascendingFirst, changeAndRestart, defaultDir, defaultSort, dir, sort, sorts],
   );

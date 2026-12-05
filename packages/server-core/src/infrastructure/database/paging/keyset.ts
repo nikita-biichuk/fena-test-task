@@ -79,6 +79,16 @@ export async function keysetPage<Row extends KeysetKeys>(options: {
   const rows = found.slice(0, request.limit);
   if (mode === 'before') rows.reverse();
 
+  return pageResult(request, rows, boundary, hasMore);
+}
+
+function pageResult<Row extends KeysetKeys>(
+  request: CursorBinding,
+  rows: Row[],
+  boundary: CursorBoundary | undefined,
+  hasMore: boolean,
+): ListPage<Omit<Row, keyof KeysetKeys>> {
+  const mode = boundary?.mode ?? 'after';
   const cursor = (next: CursorBoundary) => encodeCursor(request, next);
   const first = rows[0];
   const last = rows.at(-1);
@@ -107,8 +117,7 @@ export async function keysetPage<Row extends KeysetKeys>(options: {
     idKey: first.cursorIdKey,
     inclusive: false,
   });
-  // Reading forward, a page reached by cursor has rows before it; reading back, it has rows after
-  // it.
+  // Reading forward, a cursor page has rows before it; reading back, rows after it.
   const items = rows.map(withoutKeys);
   return {
     items,
@@ -124,10 +133,10 @@ function withoutKeys<Row extends KeysetKeys>(row: Row): Omit<Row, keyof KeysetKe
   return copy as Omit<Row, keyof KeysetKeys>;
 }
 
-// The conditions, read in the order of the query, that give the rows strictly beyond the boundary.
-// One condition unless the sort is nullable and the rows beyond the boundary hold both values and
-// NULLs (the largest value): then the values come first when reading ascending, the NULLs first
-// when reading descending.
+// The conditions, read in the order of the query, that give the rows strictly beyond
+// the boundary. One condition unless the sort is nullable and the rows beyond the
+// boundary hold both values and NULLs (the largest value): then the values come
+// first when reading ascending, the NULLs first when reading descending.
 function keysetRanges(
   sort: KeysetColumn,
   id: KeysetColumn,
@@ -143,8 +152,7 @@ function keysetRanges(
   const column = sort.expression;
 
   if (boundary.sortKey === null) {
-    // The boundary row has a NULL, the largest value: the NULLs after it, then (descending) every
-    // value.
+    // A NULL boundary (the largest value): the NULLs after it, then descending every value.
     const nulls = sql`(${column} is null and ${id.expression} ${idOp} ${idValue})`;
     return greater ? [nulls] : [nulls, sql`(${column} is not null)`];
   }

@@ -7,13 +7,13 @@ import {
   type Quote,
   type Settings,
 } from '@fena-test-task/shared';
-import { CatalogService, hasStockFor } from '../catalog';
-import { CouponsService, type UsableCoupon } from '../coupons';
-import { ValidationError } from '../../infrastructure/errors';
-import { firstLineQuantityIssue } from './domain/line-quantity';
-import { priceOrder } from './domain/pricing';
-import { buildQuote } from './domain/quote';
-import { OutOfStockError, PriceUnavailableError, ProductNotFoundError } from './orders.errors';
+import { CatalogService, hasStockFor } from '../../catalog';
+import { CouponsService, type UsableCoupon } from '../../coupons';
+import { ValidationError } from '../../../infrastructure/errors';
+import { firstLineQuantityIssue } from '../domain/line-quantity';
+import { priceOrder } from '../domain/pricing';
+import { buildQuote } from '../domain/quote';
+import { OutOfStockError, PriceUnavailableError, ProductNotFoundError } from '../orders.errors';
 import type { QuoteShopper } from './shopper.service';
 
 interface PreparedOrder {
@@ -35,10 +35,7 @@ export class OrderPricingService {
     private readonly coupons: CouponsService,
   ) {}
 
-  /**
-   * With `lock` the products are locked in ascending ID order and the coupon row after them, for
-   * placing an order.
-   */
+  /** Prices the cart; with `lock` it locks products in ascending ID order, then the coupon. */
   async prepare(
     shopper: QuoteShopper,
     items: readonly OrderItemInput[],

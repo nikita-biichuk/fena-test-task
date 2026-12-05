@@ -39,32 +39,36 @@ export function boundsOf(field: SettingField) {
   return SETTING_BOUNDS[field];
 }
 
-/** The changes to send (only settings whose value differs), or an error for each bad field. */
-type DraftResult =
-  | { ok: true; changes: UpdateSettingsRequest }
-  | { ok: false; errors: Partial<Record<SettingField, string>> };
+type FieldErrors = Partial<Record<SettingField, string>>;
 
-/** A VAT rate sends both countries together, as the setting is one value. */
-export function readDraft(
-  draft: SettingsDraft,
-  stored: AdminSettingsResponse['settings'],
-): DraftResult {
+type DraftResult =
+  { ok: true; changes: UpdateSettingsRequest } | { ok: false; errors: FieldErrors };
+
+function parseNumbers(draft: SettingsDraft) {
   const numbers: Partial<Record<SettingField, number>> = {};
-  const errors: Partial<Record<SettingField, string>> = {};
+  const errors: FieldErrors = {};
   for (const field of SETTING_FIELDS) {
     const text = draft[field].trim();
     const value = text === '' ? Number.NaN : Number(text);
     if (Number.isNaN(value)) errors[field] = 'Enter a number.';
     else numbers[field] = value;
   }
+  return { numbers, errors };
+}
 
-  const candidate = {
+function candidateOf(numbers: Partial<Record<SettingField, number>>) {
+  return {
     orderExpiryMinutes: numbers.orderExpiryMinutes,
     refundWindowDays: numbers.refundWindowDays,
     vatRates: { GB: numbers['vatRates.GB'], IE: numbers['vatRates.IE'] },
     maxQuantityPerLine: numbers.maxQuantityPerLine,
     emailFailureRate: numbers.emailFailureRate,
   };
+}
+
+type Candidate = ReturnType<typeof candidateOf>;
+
+function addSchemaErrors(candidate: Candidate, errors: FieldErrors): void {
   for (const key of Object.keys(settingSchemas) as SettingKey[]) {
     const parsed = settingSchemas[key].safeParse(candidate[key]);
     if (parsed.success) continue;
@@ -77,26 +81,41 @@ export function readDraft(
       if (!(path in errors)) errors[path as SettingField] = message as string;
     }
   }
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+}
 
+const SCALAR_SETTINGS = [
+  'orderExpiryMinutes',
+  'refundWindowDays',
+  'maxQuantityPerLine',
+  'emailFailureRate',
+] as const;
+
+function changesOf(
+  candidate: Candidate,
+  stored: AdminSettingsResponse['settings'],
+): UpdateSettingsRequest {
   const changes: UpdateSettingsRequest = {};
-  if (candidate.orderExpiryMinutes !== stored.orderExpiryMinutes) {
-    changes.orderExpiryMinutes = candidate.orderExpiryMinutes as number;
+  for (const key of SCALAR_SETTINGS) {
+    if (candidate[key] !== stored[key]) changes[key] = candidate[key] as number;
   }
-  if (candidate.refundWindowDays !== stored.refundWindowDays) {
-    changes.refundWindowDays = candidate.refundWindowDays as number;
-  }
+  // A VAT rate sends both countries together, as the setting is one value.
   if (
     candidate.vatRates.GB !== stored.vatRates.GB ||
     candidate.vatRates.IE !== stored.vatRates.IE
   ) {
     changes.vatRates = { GB: candidate.vatRates.GB as number, IE: candidate.vatRates.IE as number };
   }
-  if (candidate.maxQuantityPerLine !== stored.maxQuantityPerLine) {
-    changes.maxQuantityPerLine = candidate.maxQuantityPerLine as number;
-  }
-  if (candidate.emailFailureRate !== stored.emailFailureRate) {
-    changes.emailFailureRate = candidate.emailFailureRate as number;
-  }
-  return { ok: true, changes };
+  return changes;
+}
+
+/** Parses and validates the draft into the changes to send, or an error for each bad field. */
+export function readDraft(
+  draft: SettingsDraft,
+  stored: AdminSettingsResponse['settings'],
+): DraftResult {
+  const { numbers, errors } = parseNumbers(draft);
+  const candidate = candidateOf(numbers);
+  addSchemaErrors(candidate, errors);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, changes: changesOf(candidate, stored) };
 }

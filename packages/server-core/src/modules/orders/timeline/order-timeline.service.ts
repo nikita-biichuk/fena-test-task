@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { OrderTimelineResponse } from '@fena-test-task/shared';
-import { AuditService } from '../audit';
-import { buildTimeline } from './domain/timeline';
-import type { OrderViewer } from './access/order-access';
-import { OrderAccessService } from './access/order-access.service';
+import { AuditService } from '../../audit';
+import { buildTimeline } from '../domain/timeline';
+import type { OrderViewer } from '../access/order-access';
+import { OrderAccessService } from '../access/order-access.service';
 
 /** There is no second event store. */
 @Injectable()

@@ -13,16 +13,14 @@ import {
   keysetPage,
   startsWithPattern,
   type KeysetColumn,
-} from '../../infrastructure/database';
-import { orders } from './orders.schema';
+} from '../../../infrastructure/database';
+import { orders } from '../orders.schema';
 
 const ITEM_COUNT = sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`;
 
-/**
- * A full order ID is an equality on the primary key, and the 8 character order number is a range of
- * it (the first 8 hex digits of a UUID are its first bytes), so the most common lookups use the
- * index. Any other text matches the start of the ID or part of the email by `ILIKE`.
- */
+// A full order ID is a primary key equality and the 8 character order
+// number is a range of it (a UUID's first 8 hex digits are its first
+// bytes), so the common lookups use the index; other text is `ILIKE`.
 function searchMatch(search: string): SQL | undefined {
   if (isUuid(search)) return eq(orders.id, search.toLowerCase());
   if (/^[0-9a-f]{8}$/i.test(search)) {
@@ -96,8 +94,7 @@ export class OrderListingRepository {
             paymentStatus: orders.paymentStatus,
             currency: orders.currency,
             totalMinor: orders.totalMinor,
-            // Written with explicit table names: Drizzle leaves columns unqualified inside a
-            // subquery.
+            // Explicit table names, as Drizzle leaves columns unqualified inside a subquery.
             itemCount: ITEM_COUNT,
             createdAt: orders.createdAt,
             expiresAt: orders.expiresAt,

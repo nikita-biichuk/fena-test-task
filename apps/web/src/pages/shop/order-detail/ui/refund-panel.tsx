@@ -29,10 +29,7 @@ function Section({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * For the logged in customer who owns the order; a guest is told to log in. The page polls while
- * the refund is on its way.
- */
+/** The refund panel for the owner (a guest is told to log in). */
 export function RefundPanel({ order }: RefundPanelProps) {
   const { status: sessionStatus, user } = useSessionUser();
   const isCustomer = user?.kind === 'customer';
@@ -130,7 +127,8 @@ export function RefundPanel({ order }: RefundPanelProps) {
           onOpenChange={dialog.change}
           onConfirm={() => request.mutate(undefined, { onSuccess: dialog.close })}
           pending={request.isPending}
-          failure={request.isError ? { error: request.error } : null}
+          isError={request.isError}
+          error={request.error}
           total={total}
         />
       </div>

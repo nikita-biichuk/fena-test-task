@@ -9,15 +9,15 @@ import { SecurityModule } from '../../infrastructure/security';
 import { SettingsModule } from '../settings';
 import { OrderExpiryScheduler } from './lifecycle/order-expiry.scheduler';
 import { OrderLifecycleModule } from './lifecycle/order-lifecycle.module';
-import { OrdersAdminService } from './orders-admin.service';
-import { OrderReorderService } from './order-reorder.service';
-import { OrderTimelineService } from './order-timeline.service';
+import { OrdersAdminService } from './admin-reads/orders-admin.service';
+import { OrderReorderService } from './reorder/order-reorder.service';
+import { OrderTimelineService } from './timeline/order-timeline.service';
 import { CheckoutController, OrdersController } from './orders.controller';
-import { OrderPricingService } from './order-pricing.service';
-import { OrderListingRepository } from './order-listing.repository';
+import { OrderPricingService } from './placement/order-pricing.service';
+import { OrderListingRepository } from './admin-reads/order-listing.repository';
 import { OrdersRepository } from './orders.repository';
 import { OrdersService } from './orders.service';
-import { ShopperService } from './shopper.service';
+import { ShopperService } from './placement/shopper.service';
 
 @Module({
   imports: [

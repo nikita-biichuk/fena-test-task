@@ -1,20 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import type { ReorderChange, ReorderResponse } from '@fena-test-task/shared';
-import { CatalogService } from '../catalog';
-import { CouponRejectedError, CouponsService } from '../coupons';
-import { CustomersService } from '../customers';
-import { NotFoundError } from '../../infrastructure/errors';
-import { SettingsService } from '../settings';
-import { planReorder } from './domain/reorder';
-import type { OrderViewer } from './access/order-access';
-import { OrderAccessService } from './access/order-access.service';
-import { OrderNotExpiredError } from './orders.errors';
-import { OrdersRepository } from './orders.repository';
+import { CatalogService } from '../../catalog';
+import { CouponRejectedError, CouponsService } from '../../coupons';
+import { CustomersService } from '../../customers';
+import { NotFoundError } from '../../../infrastructure/errors';
+import { SettingsService } from '../../settings';
+import { planReorder } from '../domain/reorder';
+import type { OrderViewer } from '../access/order-access';
+import { OrderAccessService } from '../access/order-access.service';
+import { OrderNotExpiredError } from '../orders.errors';
+import { OrdersRepository } from '../orders.repository';
 
-/**
- * It changes nothing: it works out the cart for the browser to fill, and the customer places a new
- * order the normal way after a fresh quote.
- */
+/** Works out the cart the browser refills. */
 @Injectable()
 export class OrderReorderService {
   constructor(

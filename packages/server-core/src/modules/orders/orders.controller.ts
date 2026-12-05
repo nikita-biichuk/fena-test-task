@@ -41,10 +41,10 @@ import {
   IdempotencyService,
   type ReplayResponse,
 } from '../../infrastructure/idempotency';
-import { OrderReorderService } from './order-reorder.service';
-import { OrderTimelineService } from './order-timeline.service';
+import { OrderReorderService } from './reorder/order-reorder.service';
+import { OrderTimelineService } from './timeline/order-timeline.service';
 import { OrdersService } from './orders.service';
-import { ShopperService } from './shopper.service';
+import { ShopperService } from './placement/shopper.service';
 
 class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 class CustomerLookupDto extends createZodDto(customerLookupRequestSchema) {}
@@ -89,10 +89,7 @@ export class OrdersController {
     return this.orders.quote(principal, body, originOf(request));
   }
 
-  /**
-   * Needs an `Idempotency-Key` header: a repeat of the same key answers the same order (with a new
-   * private token) and `Idempotent-Replayed: true`.
-   */
+  /** Needs an `Idempotency-Key`; a repeat answers the same order with a new private token. */
   @Post()
   @HttpCode(201)
   @UseGuards(OptionalSessionGuard)

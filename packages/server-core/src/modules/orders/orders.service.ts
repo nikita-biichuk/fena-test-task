@@ -23,13 +23,13 @@ import { SettingsService } from '../settings';
 import type { OrderViewer } from './access/order-access';
 import { OrderExpiryScheduler } from './lifecycle/order-expiry.scheduler';
 import { OrderAccessService } from './access/order-access.service';
-import { OrderListingRepository } from './order-listing.repository';
-import { OrderPricingService } from './order-pricing.service';
-import { newLineValues, newOrderValues } from './order-records';
+import { OrderListingRepository } from './admin-reads/order-listing.repository';
+import { OrderPricingService } from './placement/order-pricing.service';
+import { newLineValues, newOrderValues } from './placement/order-records';
 import { CustomerChangedError, OutOfStockError, QuoteChangedError } from './orders.errors';
 import { toOrder, toOrderSummary } from './orders.mapper';
 import { OrdersRepository } from './orders.repository';
-import { ShopperService, type QuoteShopper } from './shopper.service';
+import { ShopperService, type QuoteShopper } from './placement/shopper.service';
 
 const PLACE_ORDER_ENDPOINT = 'orders.place';
 
@@ -77,12 +77,7 @@ export class OrdersService {
       .quote;
   }
 
-  /**
-   * The key is claimed first and committed, then the placement runs under it, so a retry after a
-   * lost answer never creates a second order (409 while the first request is running, 422 for
-   * another body). A replay issues a new private token: the answer that carried the first one was
-   * lost.
-   */
+  /** Places an order under an idempotency key. */
   async place(
     principal: Principal | undefined,
     request: PlaceOrderRequest,
@@ -127,7 +122,11 @@ export class OrdersService {
     );
 
     if (result.replayed) return { ...result, body: await this.issueReplayToken(result.body.order) };
-    await this.scheduleExpiry(result.body.order);
+    // After the commit, so the job never runs early; the sweeper covers a failure.
+    await this.expiryScheduler.schedule(
+      { id: result.body.order.id, expiresAt: new Date(result.body.order.expiresAt) },
+      new Date(result.body.order.serverTime),
+    );
     return { ...result, body: { order: result.body.order, accessToken } };
   }
 
@@ -136,17 +135,6 @@ export class OrdersService {
     const accessToken = generateSecret();
     await this.repository.replaceAccessTokenHash(stored.id, hashSecret(accessToken));
     return { order: await this.access.readOrder(stored.id), accessToken };
-  }
-
-  /**
-   * After the commit: the job must never run before the order is visible. A failure here is
-   * logged and the sweeper covers it, so an order is never lost to Redis being down.
-   */
-  private async scheduleExpiry(order: Order): Promise<void> {
-    await this.expiryScheduler.schedule(
-      { id: order.id, expiresAt: new Date(order.expiresAt) },
-      new Date(order.serverTime),
-    );
   }
 
   private async placeInTransaction(
@@ -198,12 +186,9 @@ export class OrdersService {
     return { order: toOrder(order, lines, await this.repository.databaseNow()) };
   }
 
-  /**
-   * Last of the locks (products, coupon, then customer, the order every flow takes): it waits
-   * for an admin editing this customer, and refuses when the country or currency the order was
-   * priced for is no longer the customer's. The admin edit in turn waits for this order to commit
-   * and then sees it pending, so a customer never holds an order for a region they no longer have.
-   */
+  // Last of the locks (products, coupon, customer): waits for an admin editing
+  // this customer and refuses if the country or currency the order was priced for
+  // changed, so a customer never holds an order for a region they no longer have.
   private async lockUnchangedCustomer(customer: Customer): Promise<Customer> {
     const current = await this.customers.lockForOrder(customer.id);
     if (
@@ -217,6 +202,8 @@ export class OrdersService {
 
   private async reserveStock(products: Product[], request: PlaceOrderRequest): Promise<void> {
     const quantities = new Map(request.items.map((item) => [item.productId, item.quantity]));
+    // Iterate `products` (locked in ascending ID order), not `request.items`, so stock updates
+    // follow the lock order.
     for (const product of products) {
       const reserved = await this.catalog.reserveStock(
         product.id,

@@ -14,7 +14,8 @@ interface RequestRefundDialogProps {
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   pending: boolean;
-  failure: { error: unknown } | null;
+  isError: boolean;
+  error: unknown;
   total: string;
 }
 
@@ -23,7 +24,8 @@ export function RequestRefundDialog({
   onOpenChange,
   onConfirm,
   pending,
-  failure,
+  isError,
+  error,
   total,
 }: RequestRefundDialogProps) {
   return (
@@ -37,9 +39,9 @@ export function RequestRefundDialog({
             partial.
           </DialogDescription>
         </DialogHeader>
-        {failure ? <ErrorAlert>{refundErrorMessage(failure.error)}</ErrorAlert> : null}
+        {isError ? <ErrorAlert>{refundErrorMessage(error)}</ErrorAlert> : null}
         <DialogActions
-          cancelLabel={failure ? 'Close' : 'Cancel'}
+          cancelLabel={isError ? 'Close' : 'Cancel'}
           type="button"
           pending={pending}
           onClick={onConfirm}

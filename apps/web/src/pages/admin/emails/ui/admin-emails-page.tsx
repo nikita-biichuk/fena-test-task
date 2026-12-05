@@ -1,105 +1,26 @@
 import { useMemo } from 'react';
-import { CircleCheckIcon, MailCheckIcon, RotateCcwIcon } from 'lucide-react';
-import { createColumnHelper } from '@tanstack/react-table';
+import { CircleCheckIcon, MailCheckIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
-import { EMAIL_TYPES, type AdminFailedEmail } from '@fena-test-task/shared';
-import { orderReference } from '@fena-test-task/shared';
+import { EMAIL_TYPES } from '@fena-test-task/shared';
 import { AdminListView, AdminPageHeader, ListFilters, SelectFilter } from '@/widgets/admin-layout';
 import { isApiError } from '@/shared/api';
-import { EMAIL_TYPE_LABELS, adminOrderPath } from '@/shared/config';
-import { formatAge, formatDateTime } from '@/shared/lib/time';
+import { EMAIL_TYPE_LABELS } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
-import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table';
-import { Spinner } from '@/shared/ui/spinner';
 import { adminEmailQueries } from '../api/admin-emails-queries';
 import { useRetryEmail } from '../api/retry-email-mutation';
 import { EMAIL_LIST } from '../model/list-config';
+import { emailColumns } from './emails-columns';
 
-const column = createColumnHelper<AdminFailedEmail>();
-
-/**
- * `/admin/emails`: the list is read from the outbox table, so it is still true after a Redis flush.
- */
+/** `/admin/emails`: the email outbox, read from Postgres so it survives a Redis flush. */
 export function AdminEmailsPage() {
   const list = useListParams(EMAIL_LIST);
   const emails = useQuery(adminEmailQueries.list(list.query));
   const retry = useRetryEmail();
 
-  const columns = useMemo(
-    () => [
-      column.accessor('type', {
-        header: 'Email',
-        cell: (info) => (
-          <div className="flex flex-col">
-            <span className="font-medium">{EMAIL_TYPE_LABELS[info.getValue()]}</span>
-            {info.row.original.target?.type === 'order' ? (
-              <Link
-                to={adminOrderPath(info.row.original.target.id)}
-                className="text-xs text-muted-foreground underline-offset-4 hover:underline focus-visible:underline"
-              >
-                Order {orderReference(info.row.original.target.id)}
-              </Link>
-            ) : null}
-          </div>
-        ),
-      }),
-      column.accessor('to', {
-        header: 'To',
-        cell: (info) => <span className="break-all">{info.getValue()}</span>,
-      }),
-      column.accessor('attempts', { header: 'Attempts', enableSorting: true }),
-      column.accessor('lastError', {
-        header: 'Last error',
-        cell: (info) => (
-          <span className="block max-w-prose break-words text-destructive">
-            {info.getValue() ?? 'No error was recorded.'}
-          </span>
-        ),
-      }),
-      column.accessor('failedAt', {
-        header: 'Failed',
-        enableSorting: true,
-        cell: (info) =>
-          info.getValue() ? (
-            <time
-              dateTime={info.getValue() ?? ''}
-              title={formatDateTime(info.getValue() ?? '')}
-              className="whitespace-nowrap tabular-nums"
-            >
-              {formatAge(info.getValue() ?? '')} ago
-            </time>
-          ) : (
-            '—'
-          ),
-      }),
-      column.display({
-        id: 'actions',
-        header: 'Action',
-        cell: (info) => {
-          const row = info.row.original;
-          const pending = retry.isPending && retry.variables === row.id;
-          return (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={retry.isPending}
-              aria-label={`Retry the ${EMAIL_TYPE_LABELS[row.type].toLowerCase()} to ${row.to}`}
-              onClick={() => retry.mutate(row.id)}
-            >
-              {pending ? <Spinner /> : <RotateCcwIcon aria-hidden="true" />}
-              Retry
-            </Button>
-          );
-        },
-      }),
-    ],
-    [retry],
-  );
+  const columns = useMemo(() => emailColumns(retry), [retry]);
 
   const { values, setFilter } = list;
   return (

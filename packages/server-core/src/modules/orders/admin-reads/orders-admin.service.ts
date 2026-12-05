@@ -7,10 +7,10 @@ import {
   type Order,
   type OrderPaymentStatus,
 } from '@fena-test-task/shared';
-import { NotFoundError } from '../../infrastructure/errors';
-import { toOrder } from './orders.mapper';
+import { NotFoundError } from '../../../infrastructure/errors';
+import { toOrder } from '../orders.mapper';
 import { OrderListingRepository } from './order-listing.repository';
-import { OrdersRepository, type OrderDashboardRows } from './orders.repository';
+import { OrdersRepository, type OrderDashboardRows } from '../orders.repository';
 
 interface AdminOrderSummary {
   id: string;

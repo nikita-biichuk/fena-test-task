@@ -74,10 +74,7 @@ function diffStock(values: ProductFormValues, product: AdminProduct) {
   return { stock: stockNumber };
 }
 
-/**
- * `request` holds only what changed and passed the shared schema; it is `null` when anything is
- * wrong, and `errors` then says where.
- */
+/** Returns the changed fields as `request` (null when invalid) and `errors` by field. */
 export function diffProduct(values: ProductFormValues, product: AdminProduct) {
   const changes: UpdateProductRequest = {};
   if (values.name.trim() !== product.name) changes.name = values.name;
@@ -103,6 +100,8 @@ export function diffProduct(values: ProductFormValues, product: AdminProduct) {
   if (!parsed.success) {
     Object.assign(errors, firstIssueByField(parsed.error, ['name', 'shortDescription'] as const));
   }
-  const failed = Object.keys(errors).length > 0 || !parsed.success;
-  return { request: failed || !parsed.success ? null : parsed.data, errors };
+  return {
+    request: parsed.success && Object.keys(errors).length === 0 ? parsed.data : null,
+    errors,
+  };
 }

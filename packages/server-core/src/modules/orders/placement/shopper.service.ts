@@ -6,13 +6,13 @@ import {
   type Customer,
   type CustomerLookupResponse,
 } from '@fena-test-task/shared';
-import type { Principal } from '../auth';
-import { AuditService, originMetadata, type RequestOrigin } from '../audit';
-import { CustomersService } from '../customers';
-import { ForbiddenError, UnauthorizedError, ValidationError } from '../../infrastructure/errors';
-import { RateLimiter } from '../../infrastructure/security';
-import { CHECKOUT_LIMITS, type CheckoutStep } from './domain/checkout-limits';
-import { CustomerNotFoundError } from './orders.errors';
+import type { Principal } from '../../auth';
+import { AuditService, originMetadata, type RequestOrigin } from '../../audit';
+import { CustomersService } from '../../customers';
+import { ForbiddenError, UnauthorizedError, ValidationError } from '../../../infrastructure/errors';
+import { RateLimiter } from '../../../infrastructure/security';
+import { CHECKOUT_LIMITS, type CheckoutStep } from '../domain/checkout-limits';
+import { CustomerNotFoundError } from '../orders.errors';
 
 export interface QuoteShopper {
   country: Country;
