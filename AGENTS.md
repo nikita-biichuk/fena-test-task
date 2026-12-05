@@ -10,7 +10,7 @@
 
 ## Build approach
 
-One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each is built from its spec, checked, tidied and merged before the next starts.
+One spec per task in `ai-tasks/_root/` (0001 scaffold to 0008 polish). Each is built from its spec, checked, tidied and merged before the next starts.
 
 ## Commands
 
@@ -24,7 +24,7 @@ pnpm infra:logs              # follow the logs of all three
 pnpm db:migrate              # apply SQL migrations (apps never migrate on startup)
 pnpm db:seed                 # re-runnable
 pnpm db:reset                # drop, migrate, seed (refuses NODE_ENV=production)
-pnpm dev                     # setup:env and infra:up first, then api :8888 (/api), worker, web :3000 (proxies /api)
+pnpm dev                     # setup:env and infra:up first, then api :8888 (/api), worker, web :3000 (calls the api at `VITE_API_URL` with credentials, no proxy)
 pnpm build
 pnpm test                    # every Vitest project; integration tests start containers, Docker must be running
 pnpm e2e                     # the Playwright journeys, headless, without the `@slow` expiry one; starts compose, its own database, api, worker and web
