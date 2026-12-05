@@ -106,9 +106,10 @@ describe('admin settings tabs', () => {
           ok(settingsOf({ ...SETTING_DEFAULTS, orderExpiryMinutes: 25, refundWindowDays: 7 })),
       },
     });
-    renderAt('/admin/settings');
+    const router = renderAt('/admin/settings');
     fireEvent.change(await screen.findByLabelText(/Minutes to pay/), { target: { value: '25' } });
     openTab(/^Refunds/);
+    await waitFor(() => expect(router.state.location.search).toBe('?tab=refunds'));
     fireEvent.change(screen.getByLabelText(/Days after payment/), { target: { value: '7' } });
     expect(screen.getAllByRole('button', { name: 'Save changes' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -120,7 +121,7 @@ describe('admin settings tabs', () => {
       }),
     );
     await waitFor(() => expect(screen.getByLabelText(/Days after payment/)).toHaveValue(7));
-    expect(screen.queryByRole('tab', { name: /unsaved changes/ })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('tab', { name: /unsaved changes/ })).toBeNull());
     expect(screen.getByRole('tab', { name: 'Refunds' })).toHaveAttribute('aria-selected', 'true');
   });
 
