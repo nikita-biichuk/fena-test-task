@@ -75,3 +75,8 @@ export async function cancelConfirm(dialog: HTMLElement, cancel: string) {
   fireEvent.click(within(dialog).getByRole('button', { name: cancel }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 }
+
+/** Opens a tab by its name, as a mouse press does (Radix tabs act on press, not on click). */
+export function openTab(name: string | RegExp) {
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+}

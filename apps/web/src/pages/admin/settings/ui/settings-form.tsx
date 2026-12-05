@@ -6,12 +6,19 @@ import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Spinner } from '@/shared/ui/spinner';
-import { SETTING_GROUPS } from '../config/setting-groups';
+import type { SettingTabId } from '../config/setting-tabs';
 import { useSaveSettings } from '../api/save-settings-mutation';
+import { tabsWithChanges, tabsWithErrors } from '../model/setting-tabs';
 import { draftOf, readDraft, type SettingField, type SettingsDraft } from '../model/settings-form';
-import { SettingGroupCard } from './setting-group-card';
+import { SettingsTabs } from './settings-tabs';
 
-export function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
+interface SettingsFormProps {
+  saved: AdminSettingsResponse;
+  tab: SettingTabId;
+  onTabChange: (tab: SettingTabId) => void;
+}
+
+export function SettingsForm({ saved, tab, onTabChange }: SettingsFormProps) {
   const [draft, setDraft] = useState<SettingsDraft>(() => draftOf(saved.settings));
   const [clientErrors, setClientErrors] = useState<Partial<Record<SettingField, string>>>({});
   const save = useSaveSettings();
@@ -21,6 +28,14 @@ export function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
 
   const read = readDraft(draft, saved.settings);
   const dirty = !read.ok || Object.keys(read.changes).length > 0;
+  const changedTabs = tabsWithChanges(draft, draftOf(saved.settings));
+  const failingTabs = tabsWithErrors(errors);
+
+  // A field error in a closed tab would be easy to miss, so the first such tab opens.
+  function showFirstError(fields: Partial<Record<string, string>>) {
+    const [first] = tabsWithErrors(fields);
+    if (first) onTabChange(first);
+  }
 
   function edit(field: SettingField, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -37,10 +52,13 @@ export function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
     const result = readDraft(draft, saved.settings);
     if (!result.ok) {
       setClientErrors(result.errors);
+      showFirstError(result.errors);
       return;
     }
     setClientErrors({});
-    if (Object.keys(result.changes).length > 0) save.mutate(result.changes);
+    if (Object.keys(result.changes).length > 0) {
+      save.mutate(result.changes, { onError: (error) => showFirstError(serverFieldErrors(error)) });
+    }
   }
 
   return (
@@ -69,16 +87,16 @@ export function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
         ) : null}
       </div>
 
-      {SETTING_GROUPS.map((group) => (
-        <SettingGroupCard
-          key={group.applies}
-          group={group}
-          draft={draft}
-          errors={errors}
-          lastChange={lastChange}
-          onEdit={edit}
-        />
-      ))}
+      <SettingsTabs
+        tab={tab}
+        onTabChange={onTabChange}
+        draft={draft}
+        errors={errors}
+        changedTabs={changedTabs}
+        failingTabs={failingTabs}
+        lastChange={lastChange}
+        onEdit={edit}
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={!dirty || save.isPending}>
@@ -97,7 +115,9 @@ export function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
         >
           Discard changes
         </Button>
-        {!dirty ? <p className="text-sm text-muted-foreground">Nothing to save.</p> : null}
+        <p className="text-sm text-muted-foreground">
+          {dirty ? 'Save applies every change in every tab.' : 'Nothing to save.'}
+        </p>
       </div>
     </form>
   );

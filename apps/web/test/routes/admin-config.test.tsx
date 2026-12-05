@@ -344,10 +344,8 @@ describe('admin settings', () => {
     expect(screen.getByText(/Between 1 and 60, whole numbers/)).toBeInTheDocument();
     // Frozen settings are told apart from live ones.
     expect(screen.getAllByText('New orders only')).toHaveLength(2);
-    expect(screen.getAllByText('Applies right away')).toHaveLength(4);
-    expect(
-      screen.getByText(/keeps the expiry time and VAT rate it was placed with/),
-    ).toBeInTheDocument();
+    expect(screen.getAllByText('Applies right away')).toHaveLength(3);
+    expect(screen.getAllByText(/keeps the value it was placed with/)).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 

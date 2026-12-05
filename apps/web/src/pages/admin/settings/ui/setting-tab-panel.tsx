@@ -3,7 +3,7 @@ import { SETTING_META } from '@fena-test-task/shared';
 import { formatDateTime } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { FIELD_LABELS, FIELD_UNITS, type SettingGroup } from '../config/setting-groups';
+import { APPLIES_NOTES, FIELD_LABELS, FIELD_UNITS, type SettingTab } from '../config/setting-tabs';
 import {
   SETTING_FIELDS,
   settingOf,
@@ -12,32 +12,26 @@ import {
 } from '../model/settings-form';
 import { SettingsField } from './settings-field';
 
-interface SettingGroupCardProps {
-  group: SettingGroup;
+interface SettingTabPanelProps {
+  tab: SettingTab;
   draft: SettingsDraft;
   errors: Partial<Record<SettingField, string>>;
   lastChange: Map<string, AdminSettingsResponse['entries'][number]>;
   onEdit: (field: SettingField, value: string) => void;
 }
 
-export function SettingGroupCard({
-  group,
-  draft,
-  errors,
-  lastChange,
-  onEdit,
-}: SettingGroupCardProps) {
+export function SettingTabPanel({ tab, draft, errors, lastChange, onEdit }: SettingTabPanelProps) {
   return (
     <Card>
       <CardHeader>
         <CardTitle role="heading" aria-level={2} className="flex flex-wrap items-center gap-2">
-          <group.icon className="size-4" aria-hidden="true" />
-          {group.title}
+          <tab.icon className="size-4" aria-hidden="true" />
+          {tab.label}
         </CardTitle>
-        <CardDescription>{group.note}</CardDescription>
+        <CardDescription>{tab.note}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-8">
-        {group.keys.map((key) => {
+        {tab.keys.map((key) => {
           const meta = SETTING_META[key];
           const fields = SETTING_FIELDS.filter((field) => settingOf(field) === key);
           const changed = lastChange.get(key);
@@ -53,7 +47,9 @@ export function SettingGroupCard({
                   {meta.applies === 'frozen' ? 'New orders only' : 'Applies right away'}
                 </Badge>
               </div>
-              <p className="max-w-prose text-sm text-muted-foreground">{meta.description}</p>
+              <p className="max-w-prose text-sm text-muted-foreground">
+                {meta.description} {APPLIES_NOTES[meta.applies]}
+              </p>
               <div className="flex flex-wrap gap-x-6 gap-y-4">
                 {fields.map((field) => (
                   <SettingsField
