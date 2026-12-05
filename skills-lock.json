@@ -14,32 +14,11 @@
       "source": "Kadajett/agent-nestjs-skills",
       "sourceType": "github"
     },
-    "pnpm": {
-      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
-      "computedHash": "fb4c2b0f98b1e651fb217f2070e3782f2fa58fd7d9fb2745e9fefaf945b8c60e",
-      "skillPath": "skills/pnpm/SKILL.md",
-      "source": "antfu/skills",
-      "sourceType": "github"
-    },
     "react-router": {
       "commit": "1cfce6b5f69139ae196e77af90932aea779962d4",
       "computedHash": "06bbe1a320650078d6ad064c38ebe71589bde0775fe2d4417c38929a198c4d60",
       "skillPath": ".agents/skills/react-router/SKILL.md",
       "source": "remix-run/react-router",
-      "sourceType": "github"
-    },
-    "redis-connections": {
-      "commit": "74708dab4b3f81a9845803c3f642a4f7d443af69",
-      "computedHash": "4c6e3df793e22814caa266f6c3a02afe7268cdf980c5f6c446081d867c7d817b",
-      "skillPath": "skills/redis-connections/SKILL.md",
-      "source": "redis/agent-skills",
-      "sourceType": "github"
-    },
-    "redis-core": {
-      "commit": "74708dab4b3f81a9845803c3f642a4f7d443af69",
-      "computedHash": "90a1693b597e61a3224a203661e26022f94d2c17cea1f659d826cd783aea34d5",
-      "skillPath": "skills/redis-core/SKILL.md",
-      "source": "redis/agent-skills",
       "sourceType": "github"
     },
     "supabase-postgres-best-practices": {
@@ -61,20 +40,6 @@
       "computedHash": "235873fdbb88facf6b7df204a71b822e575e72cf3ce2c0628a0405b0d0db2620",
       "skillPath": "plugins/tanstack-table/skills/tanstack-table/SKILL.md",
       "source": "tanstack-skills/tanstack-skills",
-      "sourceType": "github"
-    },
-    "vercel-react-best-practices": {
-      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
-      "skillPath": "skills/react-best-practices/SKILL.md",
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github"
-    },
-    "vite": {
-      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
-      "computedHash": "db9eea82d8bf6ce0f60a4a1d94a626c718df7d97160b5f1d5b150647e0c401b3",
-      "skillPath": "skills/vite/SKILL.md",
-      "source": "antfu/skills",
       "sourceType": "github"
     },
     "vitest": {

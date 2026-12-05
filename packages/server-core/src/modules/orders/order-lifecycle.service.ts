@@ -5,8 +5,8 @@ import type { Principal } from '../auth';
 import { CatalogService } from '../catalog';
 import { CouponsService } from '../coupons';
 import { CustomersService } from '../customers';
-import { DatabaseService, TransactionRunner } from '../database';
-import { ConflictError, NotFoundError } from '../errors';
+import { DatabaseService, TransactionRunner } from '../../infrastructure/database';
+import { ConflictError, NotFoundError } from '../../infrastructure/errors';
 import { EXPIRY_SWEEPER_BATCH_SIZE } from './domain/expiry';
 import type { OrderViewer } from './order-access';
 import { OrderAccessService } from './order-access.service';
@@ -99,6 +99,16 @@ export class OrderLifecycleService {
   async findRefundTarget(orderId: string, principal: Principal | undefined): Promise<OrderTarget> {
     const { order } = await this.access.findViewable(orderId, { principal, token: undefined });
     return { id: order.id, customerId: order.customerId };
+  }
+
+  /**
+   * The email the order was placed with (a snapshot, never the customer's current address): where
+   * every email about this order goes, the confirmation and the refund emails alike. 404 if gone.
+   */
+  async findEmail(orderId: string): Promise<string> {
+    const found = await this.repository.findById(orderId);
+    if (!found) throw new NotFoundError('Order not found.');
+    return found.order.customerEmail;
   }
 
   /** The order as the customer sees it, read inside the caller's transaction. No access check: call it for an order already authorized. */

@@ -9,8 +9,9 @@ import {
   type AuditMetadata,
   type AuditOutcome,
   type AuditTargetType,
+  type ListPage,
 } from '@fena-test-task/shared';
-import { RequestContext } from '../logging';
+import { RequestContext } from '../../infrastructure/logging';
 import { AuditRepository } from './audit.repository';
 import type { AuditLogRow } from './audit.schema';
 
@@ -79,9 +80,9 @@ export class AuditService {
   }
 
   /** One page of the audit log for the admin page, filtered by category, action, outcome, actor, target and day. */
-  async list(query: AdminAuditListQuery): Promise<{ records: AuditRecord[]; total: number }> {
-    const { rows, total } = await this.repository.list(query);
-    return { records: rows.map(toRecord), total };
+  async list(query: AdminAuditListQuery): Promise<ListPage<AuditRecord>> {
+    const { items, nextCursor, prevCursor } = await this.repository.list(query);
+    return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
   /** Every audit row about one target, oldest first, so the newest comes last. */

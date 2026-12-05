@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { LOGIN_LINK_TTL_MINUTES, SESSION_TTL_DAYS, type AuthKind } from '@fena-test-task/shared';
-import { DatabaseService } from '../database';
+import { DatabaseService } from '../../infrastructure/database';
 import { loginTokens, sessions, type LoginTokenRow, type SessionRow } from './auth.schema';
 import type { RefusedLoginToken } from './domain/secrets';
 

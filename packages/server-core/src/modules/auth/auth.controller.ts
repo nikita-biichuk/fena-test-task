@@ -11,8 +11,8 @@ import {
   type SessionUser,
 } from '@fena-test-task/shared';
 import { originOf } from '../audit';
-import { AppConfig } from '../config';
-import { RateLimiter } from '../security';
+import { AppConfig } from '../../infrastructure/config';
+import { RateLimiter } from '../../infrastructure/security';
 import { AuthService } from './auth.service';
 import { LOGIN_LINK_LIMITS } from './domain/login-limits';
 import {

@@ -1,0 +1,50 @@
+import { z } from 'zod';
+
+/** Largest page any list returns (`limit`). */
+export const LIST_MAX_LIMIT = 100;
+
+/** Page size of a list when the request names none. */
+export const LIST_DEFAULT_LIMIT = 20;
+
+/** Longest cursor a request may carry. Real cursors are far shorter; this only bounds abuse. */
+export const CURSOR_MAX_LENGTH = 1024;
+
+/** Which way a list is sorted. */
+export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
+
+/** One sort direction. */
+export type SortDirection = (typeof SORT_DIRECTIONS)[number];
+
+/** The query members every list shares: the opaque `cursor` of the page to show and its `limit`. No cursor is the first page. */
+export const cursorQueryShape = {
+  cursor: z
+    .string()
+    .max(CURSOR_MAX_LENGTH)
+    .transform((value) => (value === '' ? undefined : value))
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(LIST_MAX_LIMIT).default(LIST_DEFAULT_LIMIT),
+};
+
+/** The query members of a list with a sort column: the cursor members and the sort direction. */
+export const pagingQueryShape = {
+  ...cursorQueryShape,
+  dir: z.enum(SORT_DIRECTIONS).default('desc'),
+};
+
+/** The members every list answer has next to its `items`: the cursor of the next and of the previous page, `null` at either end. */
+export const cursorPageShape = {
+  nextCursor: z.string().nullable(),
+  prevCursor: z.string().nullable(),
+};
+
+/** Schema of a list answer: `{ items, nextCursor, prevCursor }`. No page numbers and no totals. */
+export function listPageSchema<Item extends z.ZodType>(item: Item) {
+  return z.object({ items: z.array(item), ...cursorPageShape });
+}
+
+/** A page of a list: its rows and the cursors that lead to the pages around it (`null` at either end). */
+export interface ListPage<Item> {
+  items: Item[];
+  nextCursor: string | null;
+  prevCursor: string | null;
+}

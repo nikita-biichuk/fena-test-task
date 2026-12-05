@@ -1,8 +1,31 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
-import type { AdminTransactionListQuery } from '@fena-test-task/shared';
-import { dayRange, DatabaseService, startsWithPattern } from '../database';
+import { and, asc, count, eq, getTableColumns, sql } from 'drizzle-orm';
+import type {
+  AdminTransactionListQuery,
+  CustomerListQuery,
+  ListPage,
+} from '@fena-test-task/shared';
+import {
+  dayRange,
+  DatabaseService,
+  keysetPage,
+  startsWithPattern,
+  type KeysetColumn,
+} from '../../infrastructure/database';
 import { paymentAttempts, type PaymentAttemptRow } from './payments.schema';
+
+const ATTEMPT_ID: KeysetColumn = { expression: paymentAttempts.id, type: 'uuid' };
+const ATTEMPT_CREATED: KeysetColumn = {
+  expression: paymentAttempts.createdAt,
+  type: 'timestamptz',
+};
+
+/** The sort columns of the transactions list. */
+const TRANSACTION_SORT_COLUMNS: Record<AdminTransactionListQuery['sort'], KeysetColumn> = {
+  createdAt: ATTEMPT_CREATED,
+  amountMinor: { expression: paymentAttempts.amountMinor, type: 'bigint' },
+  outcome: { expression: paymentAttempts.outcome, type: 'text' },
+};
 
 /** Payment attempt queries. Uses the current transaction when there is one. */
 @Injectable()
@@ -23,20 +46,35 @@ export class PaymentsRepository {
     return row?.n ?? 0;
   }
 
-  /** The customer's attempts, newest first. */
-  listForCustomer(customerId: string, limit: number): Promise<PaymentAttemptRow[]> {
-    return this.database.db
-      .select()
-      .from(paymentAttempts)
-      .where(eq(paymentAttempts.customerId, customerId))
-      .orderBy(desc(paymentAttempts.createdAt), desc(paymentAttempts.id))
-      .limit(limit);
+  /** One page of the customer's attempts, newest first, by keyset on (created_at, id). */
+  listForCustomer(
+    customerId: string,
+    query: CustomerListQuery,
+  ): Promise<ListPage<PaymentAttemptRow>> {
+    return keysetPage({
+      request: {
+        scope: 'payments.mine',
+        sort: 'createdAt',
+        dir: 'desc',
+        filters: { customerId },
+        cursor: query.cursor,
+        limit: query.limit,
+      },
+      sort: ATTEMPT_CREATED,
+      id: ATTEMPT_ID,
+      fetch: ({ keys, keyset, orderBy, limit }) =>
+        this.database.db
+          .select({ ...getTableColumns(paymentAttempts), ...keys })
+          .from(paymentAttempts)
+          .where(and(eq(paymentAttempts.customerId, customerId), keyset))
+          .orderBy(...orderBy)
+          .limit(limit),
+    });
   }
 
-  /** One page of attempts for the admin page: filters by outcome, currency, day and order, a sort. Ties break on the ID. */
-  async listForAdmin(
-    query: AdminTransactionListQuery,
-  ): Promise<{ rows: PaymentAttemptRow[]; total: number }> {
+  /** One page of attempts for the admin page: filters by outcome, currency, day and order, a sort. Keyset on (sort column, id). */
+  listForAdmin(query: AdminTransactionListQuery): Promise<ListPage<PaymentAttemptRow>> {
+    const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
       query.outcome ? eq(paymentAttempts.outcome, query.outcome) : undefined,
       query.currency ? eq(paymentAttempts.currency, query.currency) : undefined,
@@ -45,24 +83,18 @@ export class PaymentsRepository {
         ? sql`${paymentAttempts.orderId}::text ilike ${startsWithPattern(query.search)}`
         : undefined,
     );
-    const column = {
-      createdAt: paymentAttempts.createdAt,
-      amountMinor: paymentAttempts.amountMinor,
-      outcome: paymentAttempts.outcome,
-    }[query.sort];
-    const direction = query.dir === 'asc' ? asc : desc;
-    const rows = await this.database.db
-      .select()
-      .from(paymentAttempts)
-      .where(where)
-      .orderBy(direction(column), direction(paymentAttempts.id))
-      .limit(query.pageSize)
-      .offset((query.page - 1) * query.pageSize);
-    const [totals] = await this.database.db
-      .select({ total: count() })
-      .from(paymentAttempts)
-      .where(where);
-    return { rows, total: totals?.total ?? 0 };
+    return keysetPage({
+      request: { scope: 'admin.transactions', sort, dir, filters, cursor, limit },
+      sort: TRANSACTION_SORT_COLUMNS[sort],
+      id: ATTEMPT_ID,
+      fetch: ({ keys, keyset, orderBy, limit: rows }) =>
+        this.database.db
+          .select({ ...getTableColumns(paymentAttempts), ...keys })
+          .from(paymentAttempts)
+          .where(and(where, keyset))
+          .orderBy(...orderBy)
+          .limit(rows),
+    });
   }
 
   /** Every attempt of one order, oldest first. */

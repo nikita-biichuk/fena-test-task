@@ -1,18 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import {
   COUPON_DETAIL_CUSTOMER_LIMIT,
-  COUPON_DETAIL_REDEMPTION_LIMIT,
   type AdminCouponErrorCode,
   type AdminCouponListQuery,
+  type AdminCouponRedemptionListQuery,
   type AuditMetadata,
   type CouponErrorCode,
   type CouponRedemptionStatus,
   type CreateCouponRequest,
+  type ListPage,
   type ProductCategory,
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
-import { isUniqueViolation, TransactionRunner } from '../database';
-import { ConflictError, NotFoundError, UnprocessableError } from '../errors';
+import { isUniqueViolation, TransactionRunner } from '../../infrastructure/database';
+import { ConflictError, NotFoundError, UnprocessableError } from '../../infrastructure/errors';
 import { CouponsRepository, type CouponListRow, type RedemptionCounts } from './coupons.repository';
 import { couponRefusal, normalizeCouponCode } from './domain/coupon-rules';
 
@@ -32,6 +33,11 @@ export interface CouponUseRequest {
   lineCategories: readonly (ProductCategory | null)[];
   /** Lock the coupon row until the transaction ends. Placing an order does, a quote does not. */
   lock: boolean;
+  /**
+   * The caller is a guest who only named the customer's email: "not assigned" is then answered
+   * as "unknown", so an email cannot be used to find out which codes a customer holds.
+   */
+  guest?: boolean;
 }
 
 const REFUSAL_MESSAGES: Record<CouponErrorCode, string> = {
@@ -64,18 +70,20 @@ export interface CouponRecord {
   createdAt: Date;
 }
 
-/** A coupon with who holds it and its latest redemptions, customers and orders by ID. */
+/** A coupon with who holds it, customers by ID. */
 export interface CouponDetail {
   coupon: CouponRecord;
   assigned: { customerId: string; assignedAt: Date }[];
-  redemptions: {
-    id: string;
-    customerId: string;
-    orderId: string;
-    status: CouponRedemptionStatus;
-    createdAt: Date;
-    updatedAt: Date;
-  }[];
+}
+
+/** One use of a coupon, the customer and the order by ID. */
+export interface CouponRedemptionRecord {
+  id: string;
+  customerId: string;
+  orderId: string;
+  status: CouponRedemptionStatus;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 /** Coupons, who may use them and how often they were used. */
@@ -87,26 +95,31 @@ export class CouponsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** One page of coupons for the admin page, and how many match in all. */
-  async listForAdmin(
-    query: AdminCouponListQuery,
-  ): Promise<{ coupons: CouponRecord[]; total: number }> {
-    const { rows, total } = await this.repository.listForAdmin(query);
-    return { coupons: rows.map(toRecord), total };
+  /** One page of coupons for the admin page. */
+  async listForAdmin(query: AdminCouponListQuery): Promise<ListPage<CouponRecord>> {
+    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
+    return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
-  /** One coupon with the customers who hold it and its latest redemptions, or 404. */
+  /** One coupon with the customers who hold it, or 404. */
   async detailForAdmin(id: string): Promise<CouponDetail> {
     const row = await this.repository.findForAdmin(id);
     if (!row) throw new NotFoundError('Coupon not found.');
-    const [assigned, redemptions] = await Promise.all([
-      this.repository.listAssigned(id, COUPON_DETAIL_CUSTOMER_LIMIT),
-      this.repository.listRedemptions(id, COUPON_DETAIL_REDEMPTION_LIMIT),
-    ]);
     return {
       coupon: toRecord(row),
-      assigned,
-      redemptions: redemptions.map((redemption) => ({
+      assigned: await this.repository.listAssigned(id, COUPON_DETAIL_CUSTOMER_LIMIT),
+    };
+  }
+
+  /** One page of the redemptions of a coupon, newest first, or 404 when there is no such coupon. */
+  async listRedemptionsForAdmin(
+    id: string,
+    query: AdminCouponRedemptionListQuery,
+  ): Promise<ListPage<CouponRedemptionRecord>> {
+    if (!(await this.repository.findForAdmin(id))) throw new NotFoundError('Coupon not found.');
+    const { items, nextCursor, prevCursor } = await this.repository.listRedemptions(id, query);
+    return {
+      items: items.map((redemption) => ({
         id: redemption.id,
         customerId: redemption.customerId,
         orderId: redemption.orderId,
@@ -114,6 +127,8 @@ export class CouponsService {
         createdAt: redemption.createdAt,
         updatedAt: redemption.updatedAt,
       })),
+      nextCursor,
+      prevCursor,
     };
   }
 
@@ -221,10 +236,17 @@ export class CouponsService {
   /**
    * Checks that this customer may use this coupon on this cart and returns it, or throws
    * `CouponRejectedError` with the specific reason. With `lock` the coupon row is locked, so the
-   * redemption count read here stays true until the caller's transaction ends.
+   * redemption count read here stays true until the caller's transaction ends. Only a coupon with
+   * `maxRedemptions` is locked: with no limit there is no count to protect.
    */
   async use(request: CouponUseRequest): Promise<UsableCoupon> {
-    const found = await this.repository.findByCode(normalizeCouponCode(request.code), request.lock);
+    const code = normalizeCouponCode(request.code);
+    let found = await this.repository.findByCode(code, false);
+    // Only a coupon with a redemption limit has a count to protect. An unlimited one is read
+    // without a lock, so a code sent to everyone does not queue every checkout on one row.
+    if (found && request.lock && found.maxRedemptions !== null) {
+      found = await this.repository.findByCode(code, true);
+    }
     const refusal = couponRefusal({
       coupon: found
         ? {
@@ -239,7 +261,10 @@ export class CouponsService {
       lineCategories: request.lineCategories,
       activeRedemptions: found ? await this.repository.countActiveRedemptions(found.id) : 0,
     });
-    if (refusal || !found) throw new CouponRejectedError(refusal ?? 'COUPON_UNKNOWN');
+    if (refusal || !found) {
+      const hidden = request.guest && refusal === 'COUPON_NOT_ASSIGNED';
+      throw new CouponRejectedError(hidden ? 'COUPON_UNKNOWN' : (refusal ?? 'COUPON_UNKNOWN'));
+    }
     return {
       id: found.id,
       code: found.code,

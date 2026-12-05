@@ -36,6 +36,7 @@ A pnpm monorepo where `apps/api` (NestJS HTTP server), `apps/worker` (NestJS wit
 
 ## Constraints
 
+- The project is named `fena-test-task` everywhere it is named (compose project, package scope, app name, cookie and URN prefixes); identifiers that cannot hold a hyphen (Postgres database and user) use `fena_test_task`.
 - Node 24 LTS and pnpm 10 are pinned in `package.json` (`engines` and `packageManager`) and `.nvmrc`.
 - TypeScript runs with `strict` and `noUncheckedIndexedAccess` in every workspace, extending one shared base config. `verbatimModuleSyntax` stays off, because type only imports of injected classes break Nest dependency injection.
 - `apps/api` and `apps/worker` contain only bootstrap code (startup, shutdown, loading their root module). All backend modules live in `packages/server-core`.

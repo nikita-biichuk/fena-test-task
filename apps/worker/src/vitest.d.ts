@@ -1,4 +1,4 @@
-// Types the values that `packages/server-core/src/testing/global-setup.ts` provides to the tests.
+// Types the values that `packages/server-core/test/helpers/global-setup.ts` provides to the tests.
 import 'vitest';
 
 declare module 'vitest' {

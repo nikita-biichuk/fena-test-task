@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { DatabaseService } from '../database';
+import { DatabaseService } from '../../infrastructure/database';
 import { emailTemplates, type EmailTemplateRow } from './notifications.schema';
 
 /** Template queries. Uses the current transaction when there is one. */

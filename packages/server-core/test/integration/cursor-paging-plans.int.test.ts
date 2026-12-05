@@ -1,0 +1,220 @@
+import 'reflect-metadata';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { sql, type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApiTestApp } from '../helpers/app';
+import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
+import { createShopHarness, type ShopHarness } from '../helpers/shop';
+import {
+  keysetPage,
+  type KeysetColumn,
+  type KeysetRequest,
+} from '../../src/infrastructure/database';
+
+const dialect = new PgDialect();
+const ROWS = 40_000;
+const LIMIT = 20;
+
+interface PlanNode {
+  'Node Type': string;
+  'Relation Name'?: string;
+  'Index Name'?: string;
+  'Index Cond'?: string;
+  Plans?: PlanNode[];
+}
+
+/** Every node of a plan tree, parents first. */
+function nodesOf(node: PlanNode): PlanNode[] {
+  return [node, ...(node.Plans ?? []).flatMap(nodesOf)];
+}
+
+describe('the indexes behind cursor paging (EXPLAIN)', () => {
+  let environment: TestEnvironment;
+  let api: NestExpressApplication;
+  let shop: ShopHarness;
+
+  beforeAll(async () => {
+    environment = await createTestEnvironment({ TRUST_PROXY: 'true' });
+    api = await createApiTestApp();
+    shop = createShopHarness(api);
+    const customer = await shop.newCustomer('GB');
+    const product = await shop.newProduct({ inStock: 100 });
+    const placed = await shop.placeOrder(customer, [{ productId: product.id, quantity: 1 }]);
+    const columns: { column_name: string }[] = await shop.query(
+      `select column_name from information_schema.columns
+        where table_schema = 'public' and table_name = 'orders' order by ordinal_position`,
+    );
+    const overrides: Record<string, string> = {
+      id: 'gen_random_uuid()',
+      access_token_hash: `md5(random()::text) || md5(random()::text)`,
+      created_at: `now() - n * interval '1 second'`,
+      payment_status: `case when n % 5 = 0 then 'expired' else 'pending' end`,
+    };
+    await shop.query(
+      `insert into orders (${columns.map((c) => c.column_name).join(', ')})
+       select ${columns.map((c) => overrides[c.column_name] ?? `o.${c.column_name}`).join(', ')}
+         from orders o cross join generate_series(1, ${ROWS}) n where o.id = $1`,
+      [placed.order.id],
+    );
+    await shop.query(
+      `insert into audit_logs (occurred_at, category, action, outcome, actor_type)
+       select now() - n * interval '1 second', case when n % 4 = 0 then 'order' else 'system' end,
+              'plan.action', 'success', 'system'
+         from generate_series(1, ${ROWS}) n`,
+    );
+    // Nullable sorts: one row in twenty failed emails has no `failed_at`, and a third of the products have no category.
+    await shop.query(
+      `insert into email_outbox (type, to_email, status, attempts, last_error, failed_at, created_at)
+       select 'plan', 'plan@cp.test', case when n % 10 = 0 then 'sent' else 'failed' end, n % 3, 'boom',
+              case when n % 20 = 0 then null else now() - n * interval '1 second' end,
+              now() - n * interval '1 second'
+         from generate_series(1, ${ROWS}) n`,
+    );
+    await shop.query(
+      `insert into products (name, short_description, in_stock, category, updated_at)
+       select 'PlanProd ' || n, 'x', n % 50,
+              case n % 3 when 0 then null when 1 then 'furniture' else 'electronics' end,
+              now() - n * interval '1 second'
+         from generate_series(1, ${ROWS}) n`,
+    );
+    await shop.query('analyze orders');
+    await shop.query('analyze audit_logs');
+    await shop.query('analyze email_outbox');
+    await shop.query('analyze products');
+  });
+
+  afterAll(async () => {
+    await api.close();
+    await environment.cleanup();
+  });
+
+  /**
+   * Walks a list with `keysetPage` and explains the exact statement of the first page, of a page
+   * deep into the list (30 pages in) and of the way back from it. The statement is put together
+   * from what `keysetPage` hands over (key columns, condition, order, limit), the same pieces the
+   * repositories use, with the table's own column names.
+   */
+  const explainWalk = async (options: {
+    request: Omit<KeysetRequest, 'cursor' | 'limit'>;
+    sort: KeysetColumn;
+    id: KeysetColumn;
+    table: string;
+    filter: SQL | undefined;
+  }) => {
+    const plans: Record<'first' | 'later' | 'back', string[]> = { first: [], later: [], back: [] };
+    const run = (cursor: string | undefined, into: keyof typeof plans) => {
+      // A page of a nullable sort can take two statements (the values, then the NULLs): the plan is every node of all of them.
+      plans[into] = [];
+      return keysetPage({
+        request: { ...options.request, cursor, limit: LIMIT },
+        sort: options.sort,
+        id: options.id,
+        fetch: async (query) => {
+          const where = options.filter
+            ? sql`${options.filter} and ${query.keyset ?? sql`true`}`
+            : (query.keyset ?? sql`true`);
+          const statement = sql`select ${query.keys.cursorSortKey} as "cursorSortKey", ${query.keys.cursorIdKey} as "cursorIdKey" from ${sql.identifier(options.table)} where ${where} order by ${sql.join(query.orderBy, sql`, `)} limit ${query.limit}`;
+          const { sql: text, params } = dialect.sqlToQuery(statement);
+          const explained = await shop.database.pool.query(`explain (format json) ${text}`, params);
+          plans[into].push(
+            ...nodesOf(explained.rows[0]['QUERY PLAN'][0].Plan as PlanNode).map(
+              (node) =>
+                `${node['Node Type']}${node['Index Name'] ? ` ${node['Index Name']}` : ''}${node['Index Cond'] ? ' [Index Cond]' : ''}`,
+            ),
+          );
+          return (await shop.database.pool.query(text, params)).rows;
+        },
+      });
+    };
+    const first = await run(undefined, 'first');
+    let later = first;
+    for (let step = 0; step < 30 && later.nextCursor; step += 1) {
+      later = await run(later.nextCursor, 'later');
+    }
+    expect(later.prevCursor).not.toBeNull();
+    await run(later.prevCursor ?? undefined, 'back');
+    return plans;
+  };
+
+  const expectIndexed = (plans: Record<string, string[]>, what: string) => {
+    for (const [page, nodes] of Object.entries(plans)) {
+      const label = `${what}, ${page} page: ${nodes.join(' > ')}`;
+      expect(
+        nodes.some((node) => node.startsWith('Index')),
+        label,
+      ).toBe(true);
+      expect(
+        nodes.some((node) => node.startsWith('Seq Scan') || node.startsWith('Sort')),
+        label,
+      ).toBe(false);
+    }
+  };
+
+  /** A page that follows a cursor must be found by the index (an `Index Cond`), not by reading the index from its start and filtering. */
+  const expectIndexCond = (plans: Record<string, string[]>, what: string) => {
+    for (const page of ['later', 'back'] as const) {
+      const scans = (plans[page] ?? []).filter((node) => node.startsWith('Index'));
+      expect(scans.length, `${what}, ${page} page`).toBeGreaterThan(0);
+      for (const scan of scans) {
+        expect(scan, `${what}, ${page} page: ${(plans[page] ?? []).join(' > ')}`).toContain(
+          '[Index Cond]',
+        );
+      }
+    }
+  };
+
+  it('uses an index for the first page and a later page of the admin orders list, in both directions and with a status filter', async () => {
+    for (const dir of ['desc', 'asc'] as const) {
+      for (const status of [undefined, 'expired'] as const) {
+        const plans = await explainWalk({
+          request: { scope: 'plans.orders', sort: 'createdAt', dir, filters: { status } },
+          sort: { expression: sql`created_at`, type: 'timestamptz' },
+          id: { expression: sql`id`, type: 'uuid' },
+          table: 'orders',
+          filter: status ? sql`payment_status = ${status}` : undefined,
+        });
+        expectIndexed(plans, `orders ${dir} ${status ?? 'all'}`);
+      }
+    }
+  });
+
+  it('uses an index for the first page and a later page of the audit log, in both directions and with a category filter', async () => {
+    for (const dir of ['desc', 'asc'] as const) {
+      for (const category of [undefined, 'order'] as const) {
+        const plans = await explainWalk({
+          request: { scope: 'plans.audit', sort: 'occurredAt', dir, filters: { category } },
+          sort: { expression: sql`occurred_at`, type: 'timestamptz' },
+          id: { expression: sql`id`, type: 'bigint' },
+          table: 'audit_logs',
+          filter: category ? sql`category = ${category}` : undefined,
+        });
+        expectIndexed(plans, `audit ${dir} ${category ?? 'all'}`);
+      }
+    }
+  });
+
+  it('finds a deep page of a nullable sort by an Index Cond, in both directions: failed emails by failed_at and products by category', async () => {
+    for (const dir of ['asc', 'desc'] as const) {
+      const emails = await explainWalk({
+        request: { scope: 'plans.emails', sort: 'failedAt', dir, filters: {} },
+        sort: { expression: sql`failed_at`, type: 'timestamptz', nullable: true },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'email_outbox',
+        filter: sql`status = 'failed'`,
+      });
+      expectIndexed(emails, `failed emails ${dir}`);
+      expectIndexCond(emails, `failed emails ${dir}`);
+
+      const productList = await explainWalk({
+        request: { scope: 'plans.products', sort: 'category', dir, filters: {} },
+        sort: { expression: sql`category`, type: 'text', nullable: true },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'products',
+        filter: undefined,
+      });
+      expectIndexed(productList, `products ${dir}`);
+      expectIndexCond(productList, `products ${dir}`);
+    }
+  });
+});

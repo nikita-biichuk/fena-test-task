@@ -53,12 +53,15 @@ const webColorRules = [
 const noProcessEnv = {
   selector: "MemberExpression[object.name='process'][property.name='env']",
   message:
-    'Do not read process.env here. Inject AppConfig (packages/server-core/src/modules/config) instead.',
+    'Do not read process.env here. Inject AppConfig (packages/server-core/src/infrastructure/config) instead.',
 };
 
 const entryOf = (type, file) => ({ element: { type, fileInternalPath: file } });
 const sharedEntry = entryOf('shared', 'src/index.ts');
 const coreEntry = entryOf('server-core', 'src/index.ts');
+const moduleEntry = entryOf('server-module', 'index.ts');
+const infraEntry = entryOf('server-infra', 'index.ts');
+const adminEntry = entryOf('server-admin', 'index.ts');
 
 export default tseslint.config(
   {
@@ -92,12 +95,9 @@ export default tseslint.config(
   },
   {
     files: ['apps/api/src/**/*.ts', 'apps/worker/src/**/*.ts', 'packages/server-core/src/**/*.ts'],
-    // Tests and test helpers set the environment on purpose, and the config module reads it.
-    ignores: [
-      'packages/server-core/src/modules/config/**',
-      'packages/server-core/src/testing/**',
-      '**/*.test.ts',
-    ],
+    // Unit tests set the environment on purpose (test/ is outside these globs), and the
+    // config folder reads it.
+    ignores: ['packages/server-core/src/infrastructure/config/**', '**/*.test.ts'],
     rules: { 'no-restricted-syntax': ['error', noProcessEnv] },
   },
   {
@@ -123,11 +123,24 @@ export default tseslint.config(
       // Most specific first. Patterns match folders from the repo root.
       'boundaries/elements': [
         {
+          type: 'server-infra',
+          pattern: 'packages/server-core/src/infrastructure/*',
+          partialMatch: false,
+          capture: ['name'],
+        },
+        // The admin area is a module of its own kind: only the roots (and tests) import it.
+        {
+          type: 'server-admin',
+          pattern: 'packages/server-core/src/modules/admin',
+          partialMatch: false,
+        },
+        {
           type: 'server-module',
           pattern: 'packages/server-core/src/modules/*',
           partialMatch: false,
           capture: ['name'],
         },
+        { type: 'server-test', pattern: 'packages/server-core/test', partialMatch: false },
         { type: 'server-core', pattern: 'packages/server-core', partialMatch: false },
         { type: 'shared', pattern: 'packages/shared', partialMatch: false },
         { type: 'app-api', pattern: 'apps/api', partialMatch: false },
@@ -146,12 +159,31 @@ export default tseslint.config(
           default: 'disallow',
           policies: [
             {
-              // A module, or the root of server-core, may use another module only through its
-              // index.ts, and may use shared.
-              from: { element: { types: ['server-module', 'server-core'] } },
+              // A module, or the root of server-core, may use another module and any
+              // infrastructure folder only through its index.ts, and may use shared.
+              from: { element: { types: ['server-module', 'server-admin', 'server-core'] } },
+              allow: { to: [moduleEntry, infraEntry, sharedEntry] },
+            },
+            {
+              // Nothing imports modules/admin except the roots of server-core (the root modules
+              // and the scripts) and the tests: no business module, no infrastructure.
+              from: { element: { types: ['server-core', 'server-test'] } },
+              allow: { to: [adminEntry] },
+            },
+            {
+              // Tests and test helpers (packages/server-core/test) may use the roots, the
+              // bootstrap and the scripts of src, and a module or infrastructure folder
+              // through its index.ts. Nothing under src/ may import test/: no policy allows it.
+              from: { element: { type: 'server-test' } },
               allow: {
-                to: [entryOf('server-module', 'index.ts'), sharedEntry],
+                to: [{ element: { type: 'server-core' } }, moduleEntry, infraEntry, sharedEntry],
               },
+            },
+            {
+              // Infrastructure never imports a business module. Its folders use each other
+              // only through index.ts, and it may use shared.
+              from: { element: { type: 'server-infra' } },
+              allow: { to: [infraEntry, sharedEntry] },
             },
             {
               // Backend apps are thin shells: server-core public entry and shared only.

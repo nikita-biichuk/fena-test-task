@@ -1,26 +1,15 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { AdminCouponDetail, AdminOrderDetail } from '@fena-test-task/shared';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { ADMIN, mockApi, problem, type FakeResponse } from './test-api';
+import type {
+  AdminCouponDetail,
+  AdminCouponRedemptionListResponse,
+  AdminOrderDetail,
+} from '@fena-test-task/shared';
+import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const ok = (body: unknown): FakeResponse => ({ body });
-
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 const detailOf = (overrides: Partial<AdminOrderDetail> = {}): AdminOrderDetail => ({
   order: {
@@ -224,24 +213,8 @@ describe('admin order detail (AC-2)', () => {
   });
 });
 
-const couponDetail = (overrides: Partial<AdminCouponDetail> = {}): AdminCouponDetail => ({
-  coupon: {
-    id: 'cp1',
-    code: 'WELCOME10',
-    discountPercentage: 10,
-    category: null,
-    expiresAt: null,
-    expired: false,
-    maxRedemptions: 5,
-    assignedCount: 2,
-    redemptions: { reserved: 1, consumed: 2, released: 1 },
-    createdAt: at,
-  },
-  customers: [
-    { id: 'c1', name: 'Grace Thompson', email: 'grace@example.com', assignedAt: at },
-    { id: 'c2', name: 'Ada Lovelace', email: 'ada@example.com', assignedAt: at },
-  ],
-  redemptions: [
+const redemptionPage = (
+  items: AdminCouponRedemptionListResponse['items'] = [
     {
       id: 'rd1',
       customer: { id: 'c1', name: 'Grace Thompson', email: 'grace@example.com' },
@@ -259,17 +232,43 @@ const couponDetail = (overrides: Partial<AdminCouponDetail> = {}): AdminCouponDe
       updatedAt: at,
     },
   ],
+  extra: Partial<AdminCouponRedemptionListResponse> = {},
+): AdminCouponRedemptionListResponse => ({ items, nextCursor: null, prevCursor: null, ...extra });
+
+const couponDetail = (overrides: Partial<AdminCouponDetail> = {}): AdminCouponDetail => ({
+  coupon: {
+    id: 'cp1',
+    code: 'WELCOME10',
+    discountPercentage: 10,
+    category: null,
+    expiresAt: null,
+    expired: false,
+    maxRedemptions: 5,
+    assignedCount: 2,
+    redemptions: { reserved: 1, consumed: 2, released: 1 },
+    createdAt: at,
+  },
+  customers: [
+    { id: 'c1', name: 'Grace Thompson', email: 'grace@example.com', assignedAt: at },
+    { id: 'c2', name: 'Ada Lovelace', email: 'ada@example.com', assignedAt: at },
+  ],
   ...overrides,
 });
 
 describe('admin coupon detail (AC-9)', () => {
   it('shows the usage, who holds the coupon and every redemption with its order', async () => {
-    mockApi({ user: ADMIN, routes: { 'GET /admin/coupons/cp1': ok(couponDetail()) } });
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(couponDetail()),
+      },
+    });
     renderAt('/admin/coupons/cp1');
     expect(await screen.findByRole('heading', { level: 1, name: 'WELCOME10' })).toBeInTheDocument();
     expect(screen.getByText('3 of 5 used or held')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Customers who hold it (2)' })).toBeInTheDocument();
-    const table = screen.getByRole('table', { name: 'Redemptions' });
+    const table = await screen.findByRole('table', { name: 'Redemptions' });
     expect(within(table).getByText('Used')).toBeInTheDocument();
     expect(within(table).getByText('Held by a pending order')).toBeInTheDocument();
     expect(within(table).getByRole('link', { name: 'Open order 3F2A9C1B' })).toHaveAttribute(
@@ -278,11 +277,48 @@ describe('admin coupon detail (AC-9)', () => {
     );
   });
 
+  it('offers the first page again when the cursor of the redemptions is refused', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions*': (request) =>
+          request.path.includes('cursor=')
+            ? problem(400, 'INVALID_CURSOR', 'The cursor is not valid for this list.')
+            : ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(couponDetail()),
+      },
+    });
+    const router = renderAt('/admin/coupons/cp1?cursor=stale');
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }));
+    expect(await screen.findByRole('table', { name: 'Redemptions' })).toBeInTheDocument();
+    expect(router.state.location.search).not.toContain('cursor=');
+  });
+
+  it('does not say nobody used the coupon when the page before the reader emptied, and leads forward', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions*': (request) =>
+          request.path.includes('cursor=c8')
+            ? ok({ items: [], nextCursor: 'c9', prevCursor: null })
+            : ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(couponDetail()),
+      },
+    });
+    renderAt('/admin/coupons/cp1?cursor=c8');
+    expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
+    expect(screen.queryByText('No order has used this coupon yet.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the first page' }));
+    expect(await screen.findByRole('table', { name: 'Redemptions' })).toBeInTheDocument();
+  });
+
   it('assigns the coupon to the emails typed, in any separator, and refreshes', async () => {
     let detail = couponDetail({ customers: [] });
     const requests = mockApi({
       user: ADMIN,
       routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
         'GET /admin/coupons/cp1': () => ok(detail),
         'POST /admin/coupons/cp1/assign': () => {
           detail = couponDetail();
@@ -310,11 +346,12 @@ describe('admin coupon detail (AC-9)', () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
         'GET /admin/coupons/cp1': ok(couponDetail()),
         'POST /admin/coupons/cp1/assign': {
           status: 400,
           body: {
-            type: 'urn:fena:problem:validation-failed',
+            type: 'urn:fena-test-task:problem:validation-failed',
             title: 'Error',
             status: 400,
             detail: 'The request has invalid fields.',
@@ -350,6 +387,7 @@ describe('admin coupon detail (AC-9)', () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
         'GET /admin/coupons/cp1': () => {
           const detail = couponDetail();
           return ok(
@@ -381,7 +419,10 @@ describe('admin coupon detail (AC-9)', () => {
   it('shows a missing coupon clearly', async () => {
     mockApi({
       user: ADMIN,
-      routes: { 'GET /admin/coupons/cp1': problem(404, 'NOT_FOUND', 'Coupon not found.') },
+      routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
+        'GET /admin/coupons/cp1': problem(404, 'NOT_FOUND', 'Coupon not found.'),
+      },
     });
     renderAt('/admin/coupons/cp1');
     expect(await screen.findByRole('heading', { name: 'Coupon not found' })).toBeInTheDocument();

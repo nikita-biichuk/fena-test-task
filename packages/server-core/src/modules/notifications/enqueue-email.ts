@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { normalizeEmail, type AuditTargetType, type EmailType } from '@fena-test-task/shared';
-import type { Database } from '../database';
-import { ValidationError } from '../errors';
+import type { Database } from '../../infrastructure/database';
+import { ValidationError } from '../../infrastructure/errors';
 import { checkEmailVariables } from './domain/email-variables';
 import { emailOutbox, type OutboxRow } from './notifications.schema';
 

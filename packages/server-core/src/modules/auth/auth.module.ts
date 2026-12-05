@@ -1,18 +1,24 @@
 import { Module } from '@nestjs/common';
-import { AdminsModule } from '../admins';
+import { APP_GUARD } from '@nestjs/core';
+import { AdminAccountsModule } from '../admin-accounts';
 import { AuditModule } from '../audit';
 import { CustomersModule } from '../customers';
 import { NotificationsModule } from '../notifications';
-import { SecurityModule } from '../security';
+import {
+  GeneralRateLimitGuard,
+  RateLimitClientResolver,
+  SecurityModule,
+} from '../../infrastructure/security';
 import { AuthController } from './auth.controller';
 import { AdminGuard, CustomerGuard, OptionalSessionGuard } from './auth.guards';
 import { AuthRepository } from './auth.repository';
 import { AuthService } from './auth.service';
+import { SessionClientResolver } from './session-client.resolver';
 import { SessionService } from './session.service';
 
 /** Magic link login, sessions and the guards that protect customer and admin endpoints. */
 @Module({
-  imports: [AdminsModule, AuditModule, CustomersModule, NotificationsModule, SecurityModule],
+  imports: [AdminAccountsModule, AuditModule, CustomersModule, NotificationsModule, SecurityModule],
   controllers: [AuthController],
   providers: [
     AuthRepository,
@@ -21,6 +27,9 @@ import { SessionService } from './session.service';
     CustomerGuard,
     AdminGuard,
     OptionalSessionGuard,
+    // The general rate limit of every route counts a live session as one client, which only this module can tell.
+    { provide: RateLimitClientResolver, useClass: SessionClientResolver },
+    { provide: APP_GUARD, useClass: GeneralRateLimitGuard },
   ],
   // A module that guards its routes imports AuthModule and uses the guards with @UseGuards.
   exports: [SessionService, CustomerGuard, AdminGuard, OptionalSessionGuard],

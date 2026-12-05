@@ -1,7 +1,6 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { createQueryClient } from '@/shared/api';
 import type {
   AdminAuditEntry,
   AdminAuditListResponse,
@@ -16,23 +15,17 @@ import type {
   AdminProductListResponse,
   AdminTransactionListResponse,
 } from '@fena-test-task/shared';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { ADMIN, mockApi, problem, type FakeResponse, type RecordedRequest } from './test-api';
+import {
+  ADMIN,
+  mockApi,
+  problem,
+  type FakeResponse,
+  type RecordedRequest,
+  renderAt,
+} from './test-api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ok = (body: unknown): FakeResponse => ({ body });
-
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 /** The query string of the last request that matches a prefix, as a plain object. */
 const lastQuery = (requests: RecordedRequest[], prefix: string): Record<string, string> => {
@@ -53,14 +46,13 @@ const orderRow = (overrides: Partial<AdminOrderListItem> = {}): AdminOrderListIt
   ...overrides,
 });
 const orderPage = (
-  orders: AdminOrderListItem[],
+  items: AdminOrderListItem[],
   extra: Partial<AdminOrderListResponse> = {},
 ): FakeResponse =>
   ok({
-    orders,
-    page: 1,
-    pageSize: 20,
-    total: orders.length,
+    items,
+    nextCursor: null,
+    prevCursor: null,
     ...extra,
   } satisfies AdminOrderListResponse);
 
@@ -87,7 +79,10 @@ describe('admin orders list (AC-2)', () => {
     expect(within(table).getByText('£309.60')).toBeInTheDocument();
     expect(within(table).getByText('€50.00')).toBeInTheDocument();
     expect(within(table).getByText('Expired')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('2 orders · page 1 of 1');
+    expect(screen.getByRole('status')).toHaveTextContent('2 orders on this page');
+    // One page only: both buttons are disabled.
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
 
     fireEvent.click(within(table).getByRole('link', { name: 'Open order 3F2A9C1B' }));
     await waitFor(() =>
@@ -97,25 +92,29 @@ describe('admin orders list (AC-2)', () => {
     );
   });
 
-  it('sends the filters, search, sort and page to the server and keeps them in the URL', async () => {
+  it('sends the filters, search, sort and cursor to the server and keeps them in the URL', async () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/orders?*': (request) =>
-          orderPage([orderRow()], {
-            total: 45,
-            page: Number(new URLSearchParams(request.path.split('?')[1]).get('page')),
-          }),
+        'GET /admin/orders?*': (request) => {
+          const cursor = new URLSearchParams(request.path.split('?')[1]).get('cursor');
+          return orderPage([orderRow()], {
+            nextCursor: cursor === 'page-2' ? null : 'page-2',
+            prevCursor: cursor === 'page-2' ? 'page-1' : null,
+          });
+        },
       },
     });
     const router = renderAt('/admin/orders');
     await screen.findByRole('table', { name: 'Orders' });
     expect(lastQuery(requests, '/admin/orders')).toEqual({
-      page: '1',
-      pageSize: '20',
+      limit: '20',
       sort: 'createdAt',
       dir: 'desc',
     });
+    // The first page has nowhere to go back to.
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Next/ })).toBeEnabled();
 
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'paid' } });
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').status).toBe('paid'));
@@ -140,28 +139,86 @@ describe('admin orders list (AC-2)', () => {
         from: '2026-12-01',
         to: '2026-12-04',
         search: 'grace@',
-        page: '1',
       }),
     );
+    expect(lastQuery(requests, '/admin/orders').cursor).toBeUndefined();
     expect(router.state.location.search).toContain('search=grace%40');
 
+    // Next asks for the cursor the server gave and keeps it in the URL.
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    await waitFor(() => expect(lastQuery(requests, '/admin/orders').page).toBe('2'));
-    expect(screen.getByRole('status')).toHaveTextContent('45 orders · page 2 of 3');
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').cursor).toBe('page-2'));
+    expect(router.state.location.search).toContain('cursor=page-2');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled());
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled();
 
-    // A new filter goes back to page 1.
+    // Previous goes back with the previous cursor; the browser's Back button does the same.
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').cursor).toBe('page-1'));
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
+
+    // A new filter goes back to the first page: the cursor is dropped.
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'expired' } });
-    await waitFor(() =>
-      expect(lastQuery(requests, '/admin/orders')).toMatchObject({ status: 'expired', page: '1' }),
+    await waitFor(() => {
+      const query = lastQuery(requests, '/admin/orders');
+      expect(query.status).toBe('expired');
+      expect(query.cursor).toBeUndefined();
+    });
+    expect(router.state.location.search).not.toContain('cursor=');
+
+    // So does a new sort.
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
+    fireEvent.click(
+      within(screen.getByRole('columnheader', { name: /Total/ })).getByRole('button'),
     );
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').sort).toBe('totalMinor'));
+    expect(lastQuery(requests, '/admin/orders').cursor).toBeUndefined();
+    expect(router.state.location.search).not.toContain('cursor=');
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     // The unfiltered page is already cached, so the proof is the URL and the controls.
-    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await waitFor(() => expect(router.state.location.search).not.toContain('status='));
     expect(screen.getByLabelText('Status')).toHaveValue('');
     expect(
       screen.getByRole('searchbox', { name: 'Search by order ID or customer email' }),
     ).toHaveValue('');
+  });
+
+  it('opens the page of the cursor in the URL, so a reload shows the same page', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/orders?*': orderPage([orderRow()], { prevCursor: 'page-1', nextCursor: null }),
+      },
+    });
+    renderAt('/admin/orders?cursor=page-2&status=paid');
+    await screen.findByRole('table', { name: 'Orders' });
+    expect(lastQuery(requests, '/admin/orders')).toMatchObject({
+      cursor: 'page-2',
+      status: 'paid',
+    });
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
+  });
+
+  it('offers the first page again when the cursor in the URL is refused', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/orders?*': (request) =>
+          request.path.includes('cursor=')
+            ? problem(400, 'INVALID_CURSOR', 'The cursor is not valid for this list.')
+            : orderPage([orderRow()]),
+      },
+    });
+    const router = renderAt('/admin/orders?cursor=stale');
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }));
+    await screen.findByRole('table', { name: 'Orders' });
+    expect(router.state.location.search).not.toContain('cursor=');
+    expect(lastQuery(requests, '/admin/orders').cursor).toBeUndefined();
   });
 
   it('sorts on the server when a header is activated, and tells assistive tech which column is sorted', async () => {
@@ -241,6 +298,46 @@ describe('admin orders list (AC-2)', () => {
     expect(await screen.findByRole('table', { name: 'Orders' })).toBeInTheDocument();
   });
 
+  it('says "Too many requests, try again in a moment" when the server answers 429', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/orders?*': {
+          ...problem(429, 'RATE_LIMITED', 'Too many requests, try again in a moment.'),
+          headers: { 'Retry-After': '30' },
+        },
+      },
+    });
+    renderAt('/admin/orders');
+    expect(
+      await screen.findByText('Too many requests, try again in a moment.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('says "Too many requests" too when a refresh fails while the last list is still on screen', async () => {
+    let limited = false;
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/orders?*': () =>
+          limited
+            ? problem(429, 'RATE_LIMITED', 'Too many requests, try again in a moment.')
+            : orderPage([orderRow()]),
+      },
+    });
+    const queryClient = createQueryClient();
+    renderAt('/admin/orders', queryClient);
+    await screen.findByRole('table', { name: 'Orders' });
+    limited = true;
+    await act(() => queryClient.refetchQueries());
+    expect(
+      await screen.findByText('Too many requests, try again in a moment.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/could not be refreshed/)).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Orders' })).toBeInTheDocument();
+  });
+
   it('is reached from the sidebar by keyboard-operable links', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/orders?*': orderPage([]) } });
     renderAt('/admin/orders');
@@ -272,7 +369,7 @@ describe('admin transactions (AC-3)', () => {
       user: ADMIN,
       routes: {
         'GET /admin/transactions?*': ok({
-          transactions: [
+          items: [
             attempt(),
             attempt({
               id: 'p2',
@@ -281,9 +378,8 @@ describe('admin transactions (AC-3)', () => {
               providerReference: null,
             }),
           ],
-          page: 1,
-          pageSize: 20,
-          total: 2,
+          nextCursor: null,
+          prevCursor: null,
         } satisfies AdminTransactionListResponse),
       },
     });
@@ -319,13 +415,8 @@ const customerRow = (overrides: Partial<AdminCustomer> = {}): AdminCustomer => (
   updatedAt: at,
   ...overrides,
 });
-const customerPage = (customers: AdminCustomer[]): FakeResponse =>
-  ok({
-    customers,
-    page: 1,
-    pageSize: 20,
-    total: customers.length,
-  } satisfies AdminCustomerListResponse);
+const customerPage = (items: AdminCustomer[]): FakeResponse =>
+  ok({ items, nextCursor: null, prevCursor: null } satisfies AdminCustomerListResponse);
 
 describe('admin customers (AC-7)', () => {
   it('lists customers, marks the one with a pending order, and searches on the server', async () => {
@@ -464,13 +555,8 @@ const productRow = (overrides: Partial<AdminProduct> = {}): AdminProduct => ({
   updatedAt: at,
   ...overrides,
 });
-const productPage = (products: AdminProduct[]): FakeResponse =>
-  ok({
-    products,
-    page: 1,
-    pageSize: 20,
-    total: products.length,
-  } satisfies AdminProductListResponse);
+const productPage = (items: AdminProduct[]): FakeResponse =>
+  ok({ items, nextCursor: null, prevCursor: null } satisfies AdminProductListResponse);
 
 describe('admin products (AC-8)', () => {
   it('lists products with prices, stock and what pending orders hold, and filters on the server', async () => {
@@ -625,8 +711,8 @@ const couponRow = (overrides: Partial<AdminCoupon> = {}): AdminCoupon => ({
   createdAt: at,
   ...overrides,
 });
-const couponPage = (coupons: AdminCoupon[]): FakeResponse =>
-  ok({ coupons, page: 1, pageSize: 20, total: coupons.length } satisfies AdminCouponListResponse);
+const couponPage = (items: AdminCoupon[]): FakeResponse =>
+  ok({ items, nextCursor: null, prevCursor: null } satisfies AdminCouponListResponse);
 
 describe('admin coupons list and create (AC-9)', () => {
   it('lists coupons with status, customers and usage, and filters by status on the server', async () => {
@@ -749,8 +835,8 @@ const auditRow = (overrides: Partial<AdminAuditEntry> = {}): AdminAuditEntry => 
   metadata: { changes: { refundWindowDays: { from: 30, to: 14 } }, ip: '127.0.0.1' },
   ...overrides,
 });
-const auditPage = (entries: AdminAuditEntry[]): FakeResponse =>
-  ok({ entries, page: 1, pageSize: 20, total: entries.length } satisfies AdminAuditListResponse);
+const auditPage = (items: AdminAuditEntry[]): FakeResponse =>
+  ok({ items, nextCursor: null, prevCursor: null } satisfies AdminAuditListResponse);
 
 describe('admin audit log (AC-10)', () => {
   it('lists rows with action, actor and target, and filters on the server', async () => {

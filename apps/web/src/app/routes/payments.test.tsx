@@ -1,6 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type {
   Order,
@@ -10,9 +8,7 @@ import type {
   Quote,
   ReorderResponse,
 } from '@fena-test-task/shared';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { CUSTOMER, mockApi, problem, type FakeResponse } from './test-api';
+import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
@@ -54,17 +50,6 @@ const ok = (body: unknown): FakeResponse => ({ body });
 const timeline = (...kinds: OrderTimelineResponse['entries']): FakeResponse =>
   ok({ entries: kinds } satisfies OrderTimelineResponse);
 const at = '2026-12-04T10:00:00.000Z';
-
-function renderAt(path: string, state?: unknown) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [state ? { pathname: path, state } : path] as never);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 describe('paying on the order page (AC-1, AC-2, AC-3, AC-9)', () => {
   it('shows both simulation buttons while the order is pending, and Pay (success) sends one idempotency key', async () => {
@@ -345,7 +330,7 @@ describe('reorder (AC-10)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reorder these items' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
 
-    expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')).toEqual(plan.items);
+    expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual(plan.items);
     expect(
       await screen.findByText('We refilled your cart from your expired order'),
     ).toBeInTheDocument();
@@ -407,17 +392,19 @@ describe('reorder (AC-10)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reorder these items' }));
     expect(await screen.findByText(/None of the items from this order/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`);
-    expect(localStorage.getItem('fena.cart.v1')).toBeNull();
+    expect(localStorage.getItem('fena-test-task.cart.v1')).toBeNull();
   });
 });
 
 describe('My payments (AC-13)', () => {
   const list = (
-    payments: PaymentListResponse['payments'],
-    hasMore = false,
+    items: PaymentListResponse['items'],
+    extra: Partial<PaymentListResponse> = {},
   ): PaymentListResponse => ({
-    payments,
-    hasMore,
+    items,
+    nextCursor: null,
+    prevCursor: null,
+    ...extra,
   });
 
   it('lists attempts newest first with order, amount, outcome, time and the failure reason', async () => {
@@ -463,6 +450,48 @@ describe('My payments (AC-13)', () => {
   it('shows an empty state, and a visitor is sent to log in', async () => {
     mockApi({ user: CUSTOMER, routes: { 'GET /payments': ok(list([])) } });
     renderAt('/account/payments');
+    expect(await screen.findByText('No payments yet')).toBeInTheDocument();
+  });
+
+  it('does not say there are no payments when the page before the reader emptied, and leads back', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /payments?cursor=c2': ok(list([], { nextCursor: 'c3' })),
+        'GET /payments?cursor=c3': ok(
+          list([
+            {
+              id: 'a1',
+              orderId: ORDER_ID,
+              amountMinor: 1999,
+              currency: 'GBP',
+              outcome: 'failed',
+              reason: 'card_declined',
+              createdAt: '2026-12-04T10:01:00.000Z',
+            },
+          ]),
+        ),
+      },
+    });
+    const router = renderAt('/account/payments?cursor=c2');
+    expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
+    expect(screen.queryByText('No payments yet')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Failed')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?cursor=c3');
+  });
+
+  it('offers the first page from an empty page with a cursor', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /payments?cursor=c2': ok(list([], { prevCursor: 'c1' })),
+        'GET /payments': ok(list([])),
+      },
+    });
+    const router = renderAt('/account/payments?cursor=c2');
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to the first page' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(await screen.findByText('No payments yet')).toBeInTheDocument();
   });
 

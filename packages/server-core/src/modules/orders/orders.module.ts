@@ -4,7 +4,8 @@ import { AuthModule } from '../auth';
 import { CatalogModule } from '../catalog';
 import { CouponsModule } from '../coupons';
 import { CustomersModule } from '../customers';
-import { SecurityModule } from '../security';
+import { IdempotencyModule } from '../../infrastructure/idempotency';
+import { SecurityModule } from '../../infrastructure/security';
 import { SettingsModule } from '../settings';
 import { OrderExpiryScheduler } from './order-expiry.scheduler';
 import { OrderLifecycleModule } from './order-lifecycle.module';
@@ -24,6 +25,7 @@ import { ShopperService } from './shopper.service';
     CatalogModule,
     CouponsModule,
     CustomersModule,
+    IdempotencyModule,
     OrderLifecycleModule,
     SecurityModule,
     SettingsModule,

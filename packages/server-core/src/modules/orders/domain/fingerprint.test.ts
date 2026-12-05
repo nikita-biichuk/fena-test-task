@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { generateAccessToken, hashAccessToken, tokenMatches } from './access-token';
 import { quoteFingerprint, type FingerprintInput } from './fingerprint';
 
 const base: FingerprintInput = {
@@ -53,24 +52,5 @@ describe('quoteFingerprint', () => {
     };
     expect(withCoupon.totalMinor).toBe(repriced.totalMinor);
     expect(quoteFingerprint(withCoupon)).not.toBe(quoteFingerprint(repriced));
-  });
-});
-
-describe('order access token', () => {
-  it('is random, URL safe and stored only as a hash', () => {
-    const token = generateAccessToken();
-    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(generateAccessToken()).not.toBe(token);
-    expect(hashAccessToken(token)).toMatch(/^[0-9a-f]{64}$/);
-    expect(hashAccessToken(token)).not.toContain(token);
-  });
-
-  it('matches only its own hash', () => {
-    const token = generateAccessToken();
-    const hash = hashAccessToken(token);
-    expect(tokenMatches(token, hash)).toBe(true);
-    expect(tokenMatches(generateAccessToken(), hash)).toBe(false);
-    expect(tokenMatches('', hash)).toBe(false);
-    expect(tokenMatches(token, 'not hex')).toBe(false);
   });
 });

@@ -63,4 +63,22 @@ describe('FSD rules, using the real Steiger config', () => {
       }),
     ]);
   });
+
+  it('accepts slice groups (a group folder without an index.ts)', async () => {
+    const { code, diagnostics } = await steiger('grouped-clean');
+    expect(diagnostics).toEqual([]);
+    expect(code).toBe(0);
+  });
+
+  it('fails when two slices in the same group import each other', async () => {
+    const { code, diagnostics } = await steiger('grouped-cross-import');
+    expect(code).not.toBe(0);
+    expect(diagnostics).toEqual([
+      expect.objectContaining({
+        ruleName: 'fsd/forbidden-imports',
+        severity: 'error',
+        message: expect.stringContaining('cross-import'),
+      }),
+    ]);
+  });
 });

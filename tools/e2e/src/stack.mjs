@@ -1,8 +1,9 @@
 // Starts everything the end to end journey needs and keeps it running until it is stopped:
-// the compose services, a freshly migrated and seeded database of its own (`fena_e2e`), then the
+// the compose services, a freshly migrated and seeded database of its own (`fena_test_task_e2e`), then the
 // api, the worker and the web app. Playwright runs this as its `webServer` and waits for the web
 // app, which starts last, so the api is already answering when the first test begins.
 import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { e2eDatabase, e2eRedisDatabase, ports, repoRoot, stackEnv } from './stack-env.mjs';
 
 const env = stackEnv();
@@ -13,12 +14,17 @@ function log(message) {
   console.log(`[e2e stack] ${message}`);
 }
 
-function run(command, args, { capture = false } = {}) {
+function run(command, args, { capture = false, input } = {}) {
   const result = spawnSync(command, args, {
     cwd: repoRoot,
     env,
     encoding: 'utf8',
-    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+    input,
+    stdio: [
+      input === undefined ? (capture ? 'ignore' : 'inherit') : 'pipe',
+      capture ? 'pipe' : 'inherit',
+      'inherit',
+    ],
   });
   if (result.error || result.status !== 0) {
     const reason = result.error ? result.error.message : `exit code ${result.status}`;
@@ -28,8 +34,8 @@ function run(command, args, { capture = false } = {}) {
 }
 
 function prepare() {
-  log('starting Postgres, Redis and Mailpit (docker compose)');
-  run('docker', ['compose', 'up', '-d', '--wait']);
+  log('starting Postgres, Redis and Mailpit (pnpm infra:up)');
+  run('pnpm', ['infra:up']);
 
   const user = decodeURIComponent(database.username);
   const psql = (sql) =>
@@ -51,6 +57,25 @@ function prepare() {
 
   log('resetting the e2e database (drop, migrate, seed)');
   run('pnpm', ['db:reset']);
+  log('adding older orders, so the admin lists have more than one page');
+  run(
+    'docker',
+    [
+      'compose',
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '-U',
+      user,
+      '-d',
+      e2eDatabase,
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-q',
+    ],
+    { input: readFileSync(new URL('./filler-orders.sql', import.meta.url), 'utf8') },
+  );
   log('building the api and the worker');
   run('pnpm', ['--filter', '@fena-test-task/api', 'build']);
   run('pnpm', ['--filter', '@fena-test-task/worker', 'build']);

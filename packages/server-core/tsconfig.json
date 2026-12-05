@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.backend.json",
-  "include": ["src", "vitest.config.mts"]
+  "include": ["src", "test", "vitest.config.mts"]
 }

@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api';
+import { listPath } from '@/shared/lib/use-list-params';
 import {
   adminRefundListResponseSchema,
   orderRefundResponseSchema,
@@ -16,12 +17,16 @@ const QUEUE_PROCESSING_REFETCH_MS = 3000;
 
 /** Reads of the refund entity. */
 export const refundQueries = {
-  /** The logged in customer's refund requests, newest first. */
-  list: () =>
+  /** One page of the logged in customer's refund requests, newest first. No cursor is the first page. */
+  list: (cursor?: string) =>
     queryOptions({
-      queryKey: refundKeys.list(),
+      queryKey: refundKeys.listPage(cursor),
       queryFn: ({ signal }) =>
-        apiRequest('/refunds', { signal, parse: (data) => refundListResponseSchema.parse(data) }),
+        apiRequest(listPath('/refunds', { cursor }), {
+          signal,
+          parse: (data) => refundListResponseSchema.parse(data),
+        }),
+      placeholderData: keepPreviousData,
     }),
 
   /** The refund of one of the customer's own orders, or `refund: null` when there is none. */
@@ -45,19 +50,14 @@ export const refundQueries = {
     queryOptions({
       queryKey: refundKeys.admin(params),
       queryFn: ({ signal }) => {
-        const query = new URLSearchParams({
-          page: String(params.page),
-          pageSize: String(params.pageSize),
-          ...(params.status ? { status: params.status } : {}),
-        });
-        return apiRequest(`/admin/refunds?${query.toString()}`, {
+        return apiRequest(listPath('/admin/refunds', params), {
           signal,
           parse: (data) => adminRefundListResponseSchema.parse(data),
         });
       },
       placeholderData: keepPreviousData,
       refetchInterval: (query) =>
-        query.state.data?.refunds.some((refund) => refund.status === 'processing')
+        query.state.data?.items.some((refund) => refund.status === 'processing')
           ? QUEUE_PROCESSING_REFETCH_MS
           : false,
     }),

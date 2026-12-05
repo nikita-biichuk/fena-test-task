@@ -7,8 +7,6 @@ export { OrderLifecycleModule } from './order-lifecycle.module';
 export { OrderExpiryProcessor } from './jobs/order-expiry.processor';
 /** Worker only submodule: the delayed order expiry job and the sweeper. */
 export { OrdersJobsModule } from './jobs/orders-jobs.module';
-/** Quotes and places orders, and reads them back. */
-export { OrdersService } from './orders.service';
 /** Locks an order for payment, marks it paid, expires it. */
 export { OrderLifecycleService } from './order-lifecycle.service';
 /** An order locked for payment: what the payment needs, nothing more. */

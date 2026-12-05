@@ -1,21 +1,6 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { ADMIN, CUSTOMER, mockApi, problem } from './test-api';
-
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
+import { ADMIN, CUSTOMER, mockApi, problem, renderAt } from './test-api';
 
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });
@@ -39,10 +24,14 @@ describe('public pages', () => {
     expect(await heading(1, /delivered to the UK and Ireland/i)).toBeInTheDocument();
     expect(document.querySelector('[data-layout="storefront"]')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: 'Admin login' })).toHaveAttribute(
-      'href',
-      '/admin/login',
-    );
+  });
+
+  it('shows no link to the admin login anywhere on the storefront', async () => {
+    mockApi();
+    renderAt('/');
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="/admin"]')).not.toBeInTheDocument();
   });
 
   it('shows a not found page for an unknown path', async () => {
@@ -283,7 +272,9 @@ describe('asking for a login link (AC-1)', () => {
     });
     renderAt('/login');
     await submit('anyone@example.com');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Try again in 10 minutes');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many requests, try again in 10 minutes.',
+    );
     // The form stays, so they can try again later.
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
   });

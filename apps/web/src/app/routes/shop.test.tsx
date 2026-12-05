@@ -1,11 +1,7 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Order, OrderListResponse, ProductListResponse, Quote } from '@fena-test-task/shared';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { CUSTOMER, mockApi, problem, type FakeResponse } from './test-api';
+import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
 const DESK = '5f0f3a52-0000-4000-8000-000000000002';
@@ -119,20 +115,9 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
   ...overrides,
 });
 
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
-
 const ok = (body: unknown): FakeResponse => ({ body });
 const putInCart = (...lines: { productId: string; quantity: number }[]) =>
-  localStorage.setItem('fena.cart.v1', JSON.stringify(lines));
+  localStorage.setItem('fena-test-task.cart.v1', JSON.stringify(lines));
 
 describe('the products page (AC-1, AC-2, AC-3)', () => {
   it('lists every product with its VAT inclusive price, stock badge and category', async () => {
@@ -181,7 +166,7 @@ describe('the products page (AC-1, AC-2, AC-3)', () => {
 
     expect(await screen.findByLabelText('Cart, 2 items')).toBeInTheDocument();
     expect(screen.getByText('2 in cart')).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')).toEqual([
+    expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual([
       { productId: TABLE, quantity: 2 },
     ]);
 
@@ -210,7 +195,7 @@ describe('the products page (AC-1, AC-2, AC-3)', () => {
       await screen.findByText('Prices are in EUR and include 23% VAT for Ireland.'),
     ).toBeInTheDocument();
     expect(requests.some((r) => r.path === '/products?country=IE')).toBe(true);
-    expect(localStorage.getItem('fena.region')).toBe('"IE"');
+    expect(localStorage.getItem('fena-test-task.region')).toBe('"IE"');
 
     document.body.innerHTML = '';
     mockApi({ routes: { 'GET /products?country=IE': ok(productList('IE')) } });
@@ -227,7 +212,7 @@ describe('the products page (AC-1, AC-2, AC-3)', () => {
       routes: { 'GET /products?country=IE': ok(productList('IE')) },
     });
     // Even with GB chosen as a guest, the customer's own country wins.
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     renderAt('/');
     expect(
       await screen.findByText('Prices are in EUR and include 23% VAT for Ireland.'),
@@ -281,7 +266,7 @@ describe('the cart page (AC-3, AC-5)', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Increase quantity of Oak Coffee Table' }),
     );
-    expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')[0]).toEqual({
+    expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')[0]).toEqual({
       productId: TABLE,
       quantity: 3,
     });
@@ -299,14 +284,16 @@ describe('the cart page (AC-3, AC-5)', () => {
     fireEvent.change(field, { target: { value: '500' } });
     fireEvent.blur(field);
     await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')[0].quantity).toBe(25),
+      expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')[0].quantity).toBe(
+        25,
+      ),
     );
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Remove Last One Floor Lamp from the cart' }),
     );
     await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')).toEqual([
+      expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual([
         { productId: TABLE, quantity: 25 },
       ]),
     );
@@ -391,7 +378,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
     await enterEmail('a@example.com');
     expect(
-      await screen.findByText('Too many attempts. Try again in 42 seconds.'),
+      await screen.findByText('Too many requests, try again in a moment.'),
     ).toBeInTheDocument();
   });
 
@@ -414,7 +401,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
   it('says so and shows the re-quoted prices when the account differs from the region browsed', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     mockApi({
       routes: guestRoutes({
         'POST /checkout/customer': ok({ orderCurrency: 'EUR', deliveryCountry: 'IE' }),
@@ -436,7 +423,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
   it('says so when only the currency differs from the one browsed, the country is the same', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     mockApi({
       routes: guestRoutes({
         'POST /checkout/customer': ok({ orderCurrency: 'EUR', deliveryCountry: 'GB' }),
@@ -455,7 +442,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
   it('shows no account notice when the account matches the currency and country browsed', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     mockApi({ routes: guestRoutes() });
     renderAt('/checkout');
     await enterEmail();
@@ -532,10 +519,40 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
       items: [{ productId: TABLE, quantity: 2 }],
       fingerprint: quoteFor(2).fingerprint,
     });
-    expect(localStorage.getItem('fena.cart.v1')).toBe('[]');
+    expect(localStorage.getItem('fena-test-task.cart.v1')).toBe('[]');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Order 3F2A9C1B' }),
     ).toBeInTheDocument();
+  });
+
+  it('sends an Idempotency-Key and keeps it when the network dropped, so a retry cannot create a second order', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    let calls = 0;
+    const requests = mockApi({
+      routes: guestRoutes({
+        'POST /orders': () => {
+          calls += 1;
+          if (calls === 1) return { networkError: true };
+          return { status: 201, body: { order: orderOf(), accessToken: 'tok_abc-DEF' } };
+        },
+        [`GET /orders/${ORDER_ID}`]: ok(orderOf()),
+      }),
+    });
+    const router = renderAt('/checkout');
+    await enterEmail();
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+    expect(await screen.findByText(/could not reach the server/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`));
+    const keys = requests
+      .filter((r) => r.method === 'POST' && r.path === '/orders')
+      .map((r) => r.headers['idempotency-key']);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[0]).toBe(keys[1]);
   });
 
   it('shows the fresh quote and asks for confirmation again when the price changed (409)', async () => {
@@ -546,7 +563,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
         'POST /orders': {
           status: 409,
           body: {
-            type: 'urn:fena:problem:conflict',
+            type: 'urn:fena-test-task:problem:conflict',
             title: 'Conflict',
             status: 409,
             code: 'QUOTE_CHANGED',
@@ -565,7 +582,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
     expect(await screen.findByText('The price changed')).toBeInTheDocument();
     expect(await screen.findByText('£333.33', { selector: 'dd' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/checkout');
-    expect(localStorage.getItem('fena.cart.v1')).not.toBe('[]');
+    expect(localStorage.getItem('fena-test-task.cart.v1')).not.toBe('[]');
   });
 
   it('drops a coupon the server refuses when placing, and prices the cart without it', async () => {
@@ -778,11 +795,10 @@ describe('the order page (AC-11)', () => {
 });
 
 describe('My orders (AC-12)', () => {
-  const list = (orders: OrderListResponse['orders'], hasMore = false): OrderListResponse => ({
-    orders,
-    hasMore,
-    serverTime: new Date().toISOString(),
-  });
+  const list = (
+    items: OrderListResponse['items'],
+    extra: Partial<OrderListResponse> = {},
+  ): OrderListResponse => ({ items, nextCursor: null, prevCursor: null, ...extra });
   const row = (id: string, status: 'pending' | 'paid' | 'expired', totalMinor: number) => ({
     id,
     status,
@@ -823,6 +839,42 @@ describe('My orders (AC-12)', () => {
       'href',
       '/orders/aaaaaaaa-0000-4000-8000-000000000001',
     );
+  });
+
+  it('walks to older orders and back with Next and Previous, keeping the cursor in the URL', async () => {
+    const requests = mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /orders': ok(
+          list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], {
+            nextCursor: 'older',
+          }),
+        ),
+        'GET /orders?cursor=newer': ok(
+          list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], {
+            nextCursor: 'older',
+          }),
+        ),
+        'GET /orders?cursor=older': ok(
+          list([row('bbbbbbbb-0000-4000-8000-000000000002', 'expired', 1999)], {
+            prevCursor: 'newer',
+          }),
+        ),
+      },
+    });
+    const router = renderAt('/account/orders');
+
+    expect(await screen.findByText('Order AAAAAAAA')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    expect(await screen.findByText('Order BBBBBBBB')).toBeInTheDocument();
+    expect(requests.some((r) => r.path === '/orders?cursor=older')).toBe(true);
+    expect(router.state.location.search).toBe('?cursor=older');
+    // The last page: Next is off, Previous leads back.
+    expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
+    expect(await screen.findByText('Order AAAAAAAA')).toBeInTheDocument();
+    expect(requests.some((r) => r.path === '/orders?cursor=newer')).toBe(true);
   });
 
   it('shows an empty state and offers My orders in the account menu', async () => {

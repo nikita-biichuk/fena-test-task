@@ -2,13 +2,18 @@ import { Injectable } from '@nestjs/common';
 import type {
   AdminProductErrorCode,
   AdminProductListQuery,
+  ListPage,
   Product,
   ProductCategory,
   UpdateProductRequest,
 } from '@fena-test-task/shared';
 import { AuditService, changesBetween, type AuditActor } from '../audit';
-import { DatabaseService, isUniqueViolation, TransactionRunner } from '../database';
-import { ConflictError, NotFoundError, ValidationError } from '../errors';
+import {
+  DatabaseService,
+  isUniqueViolation,
+  TransactionRunner,
+} from '../../infrastructure/database';
+import { ConflictError, NotFoundError, ValidationError } from '../../infrastructure/errors';
 import { CatalogRepository } from './catalog.repository';
 import { toRow, type ProductInput } from './catalog.mapper';
 import type { ProductRow } from './catalog.schema';
@@ -75,12 +80,10 @@ export class CatalogService {
     for (const item of sorted) await this.repository.releaseStock(item.productId, item.quantity);
   }
 
-  /** One page of products for the admin page, and how many match in all. */
-  async listForAdmin(
-    query: AdminProductListQuery,
-  ): Promise<{ products: ProductRecord[]; total: number }> {
-    const { rows, total } = await this.repository.listForAdmin(query);
-    return { products: rows.map(toRecord), total };
+  /** One page of products for the admin page. */
+  async listForAdmin(query: AdminProductListQuery): Promise<ListPage<ProductRecord>> {
+    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
+    return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
   /** One product with the time the admin page shows, or null. */

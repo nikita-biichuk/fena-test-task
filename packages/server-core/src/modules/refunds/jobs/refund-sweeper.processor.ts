@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
-import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../queue';
+import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../../infrastructure/queue';
 import { REFUND_SWEEPER_INTERVAL_MS } from '../domain/refund-timing';
 import { RefundProcessingService } from '../refund-processing.service';
 

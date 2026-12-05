@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "e2e": "playwright test --project=headless",
-    "e2e:headed": "playwright test --project=headed"
+    "e2e": "playwright test --project=headless --grep-invert @slow",
+    "e2e:headed": "playwright test --project=headed",
+    "e2e:full": "playwright test --project=headless",
+    "e2e:ui": "playwright test --ui --project=headless"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

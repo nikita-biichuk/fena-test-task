@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { formatMinorAmount, orderReference } from '@fena-test-task/shared';
 import { AuditService } from '../audit';
-import { CustomersService } from '../customers';
-import { TransactionRunner } from '../database';
-import { ConflictError } from '../errors';
+import { CustomersService, greetingNameOf } from '../customers';
+import { TransactionRunner } from '../../infrastructure/database';
+import { ConflictError } from '../../infrastructure/errors';
 import { OutboxService } from '../notifications';
 import { OrderLifecycleService } from '../orders';
 import { PaymentProvider, type RefundResult } from '../payments';
@@ -71,7 +71,7 @@ export class RefundProcessingService {
    * The one path every provider result takes, whether it came from the mock now or from a provider
    * webhook later. Call it inside the transaction that holds the order and refund row locks. A
    * success completes the refund, marks the order `refunded` with its stock back, and writes the
-   * customer's email to the outbox. A failure records why and leaves the refund for an admin to
+   * customer's email (to the address on the order) to the outbox. A failure records why and leaves the refund for an admin to
    * retry, with no email.
    */
   async handleResult(refund: RefundRow, result: RefundResult): Promise<RefundProcessResult> {
@@ -106,18 +106,16 @@ export class RefundProcessingService {
       metadata: base,
     });
     const customer = await this.customers.findById(refund.customerId);
-    if (customer) {
-      await this.outbox.enqueue({
-        type: 'refund_completed',
-        to: customer.email,
-        variables: {
-          name: customer.name,
-          orderId: orderReference(refund.orderId),
-          amount: `${formatMinorAmount(refund.amountMinor)} ${refund.currency}`,
-        },
-        target,
-      });
-    }
+    await this.outbox.enqueue({
+      type: 'refund_completed',
+      to: await this.lifecycle.findEmail(refund.orderId),
+      variables: {
+        name: greetingNameOf(customer),
+        orderId: orderReference(refund.orderId),
+        amount: `${formatMinorAmount(refund.amountMinor)} ${refund.currency}`,
+      },
+      target,
+    });
     return 'refunded';
   }
 

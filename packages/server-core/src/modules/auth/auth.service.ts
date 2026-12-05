@@ -5,12 +5,12 @@ import {
   type LoginLinkErrorCode,
   type SessionUser,
 } from '@fena-test-task/shared';
-import { AdminsService } from '../admins';
+import { AdminAccountsService } from '../admin-accounts';
 import { AuditService, originMetadata, type RequestOrigin } from '../audit';
-import { AppConfig } from '../config';
+import { ApiConfig } from '../../infrastructure/config';
 import { CustomersService } from '../customers';
-import { TransactionRunner } from '../database';
-import { UnauthorizedError } from '../errors';
+import { TransactionRunner } from '../../infrastructure/database';
+import { UnauthorizedError } from '../../infrastructure/errors';
 import { OutboxService } from '../notifications';
 import { AuthRepository } from './auth.repository';
 import { buildLoginLink } from './domain/login-link';
@@ -38,11 +38,11 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
-    private readonly config: AppConfig,
+    private readonly config: ApiConfig,
     private readonly repository: AuthRepository,
     private readonly sessions: SessionService,
     private readonly customers: CustomersService,
-    private readonly admins: AdminsService,
+    private readonly admins: AdminAccountsService,
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,

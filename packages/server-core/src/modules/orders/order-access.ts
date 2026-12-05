@@ -1,7 +1,14 @@
-import { assertOwnedBy, type Principal } from '../auth';
-import { NotFoundError } from '../errors';
-import { tokenMatches } from './domain/access-token';
+import { timingSafeEqual } from 'node:crypto';
+import { assertOwnedBy, hashSecret, type Principal } from '../auth';
+import { NotFoundError } from '../../infrastructure/errors';
 import type { OrderRow } from './orders.schema';
+
+/** True when `token` hashes to `storedHash`, compared in constant time. */
+export function tokenMatches(token: string, storedHash: string): boolean {
+  const given = Buffer.from(hashSecret(token), 'hex');
+  const stored = Buffer.from(storedHash, 'hex');
+  return given.length === stored.length && timingSafeEqual(given, stored);
+}
 
 /** What the viewer of an order brings: a session, a private token, or both. */
 export interface OrderViewer {

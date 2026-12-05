@@ -1,5 +1,5 @@
 import type { RefundErrorCode, RefundStatus } from '@fena-test-task/shared';
-import { ConflictError, NotFoundError } from '../errors';
+import { ConflictError, NotFoundError } from '../../infrastructure/errors';
 import type { RefundRefusal } from './domain/refund-request';
 
 const REFUSAL_MESSAGES: Record<RefundRefusal, string> = {

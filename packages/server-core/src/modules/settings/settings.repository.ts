@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { DatabaseService } from '../database';
+import { DatabaseService } from '../../infrastructure/database';
 import { settings, type SettingRow } from './settings.schema';
 
 /** Reads and writes setting rows. Uses the current transaction when there is one. */

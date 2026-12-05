@@ -40,6 +40,7 @@ With Docker running, you can start the stack, migrate and seed the database, and
 - The outbox row, not Redis, is the record of every email: its status (`pending`, `queued`, `sent`, `failed`), `last_error`, and an optional target (for example the order it belongs to).
 - Template Markdown is rendered with raw HTML disabled and the output sanitised. Any preview uses the same renderer.
 - Every API route is under `/api`.
+- Every API route except health checks has a general rate limit of 300 reads and 60 writes per minute per client (the session when present, else the IP), admins included, on top of the stricter per endpoint limits; over it returns 429 problem details with `Retry-After`.
 
 ## Non goals
 

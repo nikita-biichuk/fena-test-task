@@ -3,10 +3,11 @@ import {
   isUuid,
   type AdminOrderListQuery,
   type Currency,
+  type ListPage,
   type Order,
   type OrderPaymentStatus,
 } from '@fena-test-task/shared';
-import { NotFoundError } from '../errors';
+import { NotFoundError } from '../../infrastructure/errors';
 import { toOrder } from './orders.mapper';
 import { OrdersRepository, type OrderDashboardRows } from './orders.repository';
 
@@ -40,10 +41,10 @@ export class OrdersAdminService {
   constructor(private readonly repository: OrdersRepository) {}
 
   /** One page of orders, filtered by status, currency, created date and a search, sorted on the server. */
-  async list(query: AdminOrderListQuery): Promise<{ orders: AdminOrderSummary[]; total: number }> {
-    const { rows, total } = await this.repository.listForAdmin(query);
+  async list(query: AdminOrderListQuery): Promise<ListPage<AdminOrderSummary>> {
+    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
     return {
-      orders: rows.map((row) => ({
+      items: items.map((row) => ({
         id: row.id,
         customerId: row.customerId,
         customerEmail: row.customerEmail,
@@ -54,7 +55,8 @@ export class OrdersAdminService {
         createdAt: row.createdAt,
         paidAt: row.paidAt,
       })),
-      total,
+      nextCursor,
+      prevCursor,
     };
   }
 

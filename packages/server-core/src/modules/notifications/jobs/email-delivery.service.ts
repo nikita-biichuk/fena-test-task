@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { QUEUE_NAMES, type EmailType } from '@fena-test-task/shared';
 import { AuditService } from '../../audit';
-import { TransactionRunner } from '../../database';
-import { scrubEmails } from '../../logging';
-import { QueuesService } from '../../queue';
+import { TransactionRunner } from '../../../infrastructure/database';
+import { scrubEmails } from '../../../infrastructure/logging';
+import { QueuesService } from '../../../infrastructure/queue';
 import { SettingsService } from '../../settings';
 import { secretVariableNames } from '../domain/email-variables';
 import { renderEmail } from '../domain/render-email';

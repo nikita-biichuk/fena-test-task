@@ -18,7 +18,7 @@ import {
   ORDER_PAYMENT_STATUSES,
   PRODUCT_CATEGORIES,
 } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 const amount = (name: string) => bigint(name, { mode: 'number' }).notNull();
 
@@ -61,9 +61,15 @@ export const orders = pgTable(
       .default(sql`now()`),
   },
   (t) => [
-    index('orders_customer_created_idx').on(t.customerId, t.createdAt),
-    // The admin orders list (default sort) and the dashboard windows.
+    // My orders: one customer's orders newest first, ID as the keyset tie break.
+    index('orders_customer_created_idx').on(t.customerId, t.createdAt, t.id),
+    // The admin orders list, one index per sort column, each ended by the ID (the keyset tie break). `created_at` also serves the dashboard windows.
     index('orders_created_idx').on(t.createdAt, t.id),
+    index('orders_total_idx').on(t.totalMinor, t.id),
+    index('orders_status_idx').on(t.paymentStatus, t.id),
+    index('orders_currency_idx').on(t.currency, t.id),
+    // The most common filter, a status, with the default sort.
+    index('orders_status_created_idx').on(t.paymentStatus, t.createdAt, t.id),
     index('orders_paid_at_idx')
       .on(t.paidAt)
       .where(sql`${t.paidAt} is not null`),

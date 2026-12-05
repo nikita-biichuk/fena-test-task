@@ -11,10 +11,16 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=../../.env src/cli/migrate.ts",
-    "db:seed": "tsx --env-file-if-exists=../../.env src/cli/seed.ts",
-    "db:reset": "tsx --env-file-if-exists=../../.env src/cli/reset.ts",
-    "email:test": "tsx --env-file-if-exists=../../.env src/cli/send-test-email.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env src/cli/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env src/cli/seed.ts",
+    "db:seed:admins": "tsx --env-file-if-exists=.env src/cli/seed.ts admins",
+    "db:seed:customers": "tsx --env-file-if-exists=.env src/cli/seed.ts customers",
+    "db:seed:coupons": "tsx --env-file-if-exists=.env src/cli/seed.ts coupons",
+    "db:seed:products": "tsx --env-file-if-exists=.env src/cli/seed.ts products",
+    "db:seed:settings": "tsx --env-file-if-exists=.env src/cli/seed.ts settings",
+    "db:seed:templates": "tsx --env-file-if-exists=.env src/cli/seed.ts templates",
+    "db:reset": "tsx --env-file-if-exists=.env src/cli/reset.ts",
+    "email:test": "tsx --env-file-if-exists=.env src/cli/send-test-email.ts"
   },
   "dependencies": {
     "@fena-test-task/shared": "workspace:*",

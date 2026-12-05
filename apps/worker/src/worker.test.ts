@@ -13,7 +13,9 @@ describe('worker', () => {
     close = undefined;
   });
 
-  it('boots as an application context without an HTTP server', async () => {
+  it('boots as an application context without an HTTP server, with no PORT and no WEB_ORIGIN', async () => {
+    expect(inject('infra').appEnv.worker).not.toHaveProperty('PORT');
+    expect(inject('infra').appEnv.worker).not.toHaveProperty('WEB_ORIGIN');
     const app = await createWorker({ logger: false });
     close = () => app.close();
     expect('getHttpServer' in app).toBe(false);

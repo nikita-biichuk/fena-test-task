@@ -1,19 +1,19 @@
-# Local infrastructure: `docker compose up -d`. Credentials match .env.example.
-name: fena
+# Local infrastructure: `pnpm infra:up`. Credentials match the `.env.example` files (`apps/api`, `apps/worker`, `packages/server-core`).
+name: fena-test-task
 
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: fena
-      POSTGRES_PASSWORD: fena
-      POSTGRES_DB: fena
+      POSTGRES_USER: fena_test_task
+      POSTGRES_PASSWORD: fena_test_task
+      POSTGRES_DB: fena_test_task
     ports:
       - '5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U fena -d fena']
+      test: ['CMD-SHELL', 'pg_isready -U fena_test_task -d fena_test_task']
       interval: 5s
       timeout: 3s
       retries: 10

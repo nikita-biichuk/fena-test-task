@@ -1,6 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { RouterProvider } from 'react-router/dom';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   EMAIL_TEMPLATE_DEFINITIONS,
@@ -14,23 +12,10 @@ import {
   type EmailType,
   type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
-import { createQueryClient } from '@/shared/api';
-import { createTestRouter } from './router';
-import { ADMIN, mockApi, problem, type FakeResponse } from './test-api';
+import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ok = (body: unknown): FakeResponse => ({ body });
-
-function renderAt(path: string) {
-  const queryClient = createQueryClient();
-  const router = createTestRouter(queryClient, [path]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return router;
-}
 
 const dashboardOf = (overrides: Partial<DashboardResponse> = {}): DashboardResponse => ({
   range: '7d',
@@ -243,7 +228,7 @@ const failedEmail = (overrides: Partial<AdminFailedEmail> = {}): AdminFailedEmai
   ...overrides,
 });
 const emailPage = (emails: AdminFailedEmail[]): FakeResponse =>
-  ok({ emails, page: 1, pageSize: 20, total: emails.length } satisfies AdminEmailListResponse);
+  ok({ items: emails, nextCursor: null, prevCursor: null } satisfies AdminEmailListResponse);
 
 describe('admin failed emails (AC-4)', () => {
   it('lists the failed emails with their last error and a Retry on each', async () => {
@@ -426,7 +411,7 @@ describe('admin settings (AC-5)', () => {
         'PATCH /admin/settings': {
           status: 400,
           body: {
-            type: 'urn:fena:problem:validation-failed',
+            type: 'urn:fena-test-task:problem:validation-failed',
             title: 'Error',
             status: 400,
             detail: 'The request has invalid fields.',
@@ -481,7 +466,7 @@ const templatesRoute = (
 ): FakeResponse => ok({ templates: EMAIL_TYPES.map((type) => templateOf(type, overrides[type])) });
 
 const previewOf = (overrides: Partial<TemplatePreviewResponse> = {}): TemplatePreviewResponse => ({
-  subject: 'Test email from Fena',
+  subject: 'Test email from Fena Test Task',
   bodyHtml: '<p>Hello <strong>Ada Example</strong></p>',
   bodyText: 'Hello Ada Example',
   issues: [],
@@ -512,7 +497,7 @@ describe('admin email templates (AC-6)', () => {
       ),
     );
 
-    expect(await screen.findByLabelText('Subject')).toHaveValue('Test email from Fena');
+    expect(await screen.findByLabelText('Subject')).toHaveValue('Test email from Fena Test Task');
     const variables = screen.getByText('Variables').closest('[data-slot="card"]') as HTMLElement;
     expect(within(variables).getByText('{{name}}')).toBeInTheDocument();
     expect(within(variables).getByText('Required')).toBeInTheDocument();
@@ -522,7 +507,7 @@ describe('admin email templates (AC-6)', () => {
     expect(await within(preview).findByText('Ada Example')).toBeInTheDocument();
     expect(within(preview).getByText('Ada Example').tagName).toBe('STRONG');
     expect(within(preview).getByTestId('preview-subject')).toHaveTextContent(
-      'Test email from Fena',
+      'Test email from Fena Test Task',
     );
   });
 
@@ -626,7 +611,7 @@ describe('admin email templates (AC-6)', () => {
         'PUT /admin/templates/test': {
           status: 400,
           body: {
-            type: 'urn:fena:problem:validation-failed',
+            type: 'urn:fena-test-task:problem:validation-failed',
             title: 'Error',
             status: 400,
             detail: 'The test template is invalid.',
@@ -697,7 +682,7 @@ describe('admin email templates (AC-6)', () => {
         requests.some((r) => r.method === 'POST' && r.path === '/admin/templates/test/reset'),
       ).toBe(true),
     );
-    expect(await screen.findByDisplayValue('Test email from Fena')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Test email from Fena Test Task')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

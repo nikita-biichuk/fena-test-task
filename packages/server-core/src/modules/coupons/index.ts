@@ -13,5 +13,7 @@ export { COUPON_SEED_CUSTOMER_EMAILS } from './coupons.seed';
 export { CouponRejectedError } from './coupons.service';
 /** A coupon as the admin page shows it. */
 export type { CouponRecord } from './coupons.service';
-/** A coupon with who holds it and its latest redemptions. */
+/** A coupon with who holds it. */
 export type { CouponDetail } from './coupons.service';
+/** One use of a coupon, customer and order by ID. */
+export type { CouponRedemptionRecord } from './coupons.service';

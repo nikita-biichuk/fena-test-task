@@ -6,7 +6,7 @@ export default defineConfig({
     name: 'worker',
     environment: 'node',
     // Same Testcontainers setup as server-core: the apps boot against real Postgres and Redis.
-    globalSetup: ['../../packages/server-core/src/testing/global-setup.ts'],
+    globalSetup: ['../../packages/server-core/test/helpers/global-setup.ts'],
     testTimeout: 30_000,
     hookTimeout: 120_000,
   },

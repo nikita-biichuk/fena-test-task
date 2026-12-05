@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { runMigrations } from '../modules/database';
+import { runMigrations } from '../infrastructure/database';
 import { run, withDatabase } from './run';
 
 // `pnpm db:migrate`. The only thing that changes the schema. Apps never migrate on startup,

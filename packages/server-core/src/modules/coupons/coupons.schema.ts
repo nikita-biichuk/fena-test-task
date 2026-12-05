@@ -10,7 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { COUPON_REDEMPTION_STATUSES, PRODUCT_CATEGORIES } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 /**
  * Discount coupons. `category` null applies to every line, otherwise only to lines of that
@@ -36,6 +36,11 @@ export const coupons = pgTable(
       .default(sql`now()`),
   },
   (t) => [
+    // The admin coupons list, one index per sort column, each ended by the ID (the keyset tie break). A coupon that never expires sorts as `infinity`.
+    index('coupons_code_idx').on(t.code, t.id),
+    index('coupons_created_idx').on(t.createdAt, t.id),
+    index('coupons_discount_idx').on(t.discountPercentage, t.id),
+    index('coupons_expires_idx').on(sql`coalesce(${t.expiresAt}, 'infinity'::timestamptz)`, t.id),
     check('coupons_code_upper_check', sql`${t.code} = upper(${t.code})`),
     check(
       'coupons_discount_check',
@@ -95,9 +100,14 @@ export const couponRedemptions = pgTable(
   },
   (t) => [
     index('coupon_redemptions_coupon_status_idx').on(t.couponId, t.status),
+    // The redemptions of one coupon, newest first, ID as the keyset tie break.
+    index('coupon_redemptions_coupon_created_idx').on(t.couponId, t.createdAt, t.id),
     check('coupon_redemptions_status_check', inList(t.status, COUPON_REDEMPTION_STATUSES)),
   ],
 );
+
+/** A stored coupon redemption row. */
+export type RedemptionRow = typeof couponRedemptions.$inferSelect;
 
 /** A stored coupon row. */
 export type CouponRow = typeof coupons.$inferSelect;

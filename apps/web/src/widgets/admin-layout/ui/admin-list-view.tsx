@@ -1,23 +1,17 @@
 import type { ReactNode } from 'react';
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  TriangleAlertIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { TriangleAlertIcon, type LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import type { ListPage } from '@fena-test-task/shared';
+import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
+import { CursorPager } from '@/shared/ui/cursor-pager';
+import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-interface Paged {
-  page: number;
-  pageSize: number;
-  total: number;
-}
-
-interface AdminListViewProps<D extends Paged> {
-  query: UseQueryResult<D>;
+interface AdminListViewProps<Item> {
+  query: UseQueryResult<ListPage<Item>>;
   /** The plural of what is listed, such as "orders". */
   noun: string;
   icon: LucideIcon;
@@ -25,28 +19,29 @@ interface AdminListViewProps<D extends Paged> {
   emptyHint: string;
   /** True when a filter is set: an empty answer then says to loosen the filters. */
   filtered: boolean;
-  onPage: (page: number) => void;
-  /** Renders the rows of a page. Called only when the page has data. */
-  children: (data: D) => ReactNode;
+  /** Shows the page with this cursor, or the first page for `null`. */
+  onCursor: (cursor: string | null) => void;
+  /** Renders the rows of a page. Called only when the page has rows. */
+  children: (items: Item[]) => ReactNode;
 }
 
 /**
  * The frame every admin list shares: a loading skeleton, an error with a retry, an empty state that
- * says what to do, and below the rows the page count with Previous and Next. The server pages, so a
- * page number past the end shows a way back instead of a blank table.
+ * says what to do, and below the rows Previous and Next, each disabled at its end of the list.
+ * There are no page numbers and no totals: the server pages by cursor. A cursor in the URL that no
+ * longer fits (a hand edited link) shows a way back to the first page instead of a blank table.
  */
-export function AdminListView<D extends Paged>({
+export function AdminListView<Item>({
   query,
   noun,
   icon: Icon,
   emptyTitle,
   emptyHint,
   filtered,
-  onPage,
+  onCursor,
   children,
-}: AdminListViewProps<D>) {
+}: AdminListViewProps<Item>) {
   const data = query.data;
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   if (query.isPending) {
     return (
@@ -59,23 +54,34 @@ export function AdminListView<D extends Paged>({
     );
   }
 
-  if (query.isError && !data) {
+  if (query.isError && isApiError(query.error, 'INVALID_CURSOR')) {
     return (
       <Alert variant="destructive">
         <TriangleAlertIcon aria-hidden="true" />
         <AlertDescription className="flex flex-wrap items-center gap-3">
-          We could not load the {noun}.
-          <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-            Try again
+          This page of the {noun} is no longer available.
+          <Button type="button" variant="outline" size="sm" onClick={() => onCursor(null)}>
+            Back to the first page
           </Button>
         </AlertDescription>
       </Alert>
     );
   }
 
+  if (query.isError && !data) {
+    return (
+      <LoadErrorAlert
+        text={`We could not load the ${noun}.`}
+        error={query.error}
+        onRetry={query.refetch}
+      />
+    );
+  }
+
   if (!data) return null;
 
-  if (data.total === 0) {
+  // Empty with no way to either side: the list itself is empty. An empty page with a cursor is not (see below).
+  if (data.items.length === 0 && data.prevCursor === null && data.nextCursor === null) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">
         <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -95,45 +101,27 @@ export function AdminListView<D extends Paged>({
         <Alert variant="destructive">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription className="flex flex-wrap items-center gap-3">
-            The {noun} could not be refreshed. This is the last list we loaded.
+            {isRateLimited(query.error)
+              ? rateLimitedMessage(query.error)
+              : `The ${noun} could not be refreshed. This is the last list we loaded.`}
             <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
               Try again
             </Button>
           </AlertDescription>
         </Alert>
       ) : null}
-      {children(data)}
-      <nav
-        aria-label={`Pages of ${noun}`}
-        className="flex flex-wrap items-center justify-between gap-3"
-      >
-        <p role="status" className="text-sm text-muted-foreground">
-          {data.total} {data.total === 1 ? noun.replace(/s$/, '') : noun} · page {data.page} of{' '}
-          {pages}
-        </p>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={data.page <= 1}
-            onClick={() => onPage(Math.min(data.page - 1, pages))}
-          >
-            <ChevronLeftIcon aria-hidden="true" />
-            Previous
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={data.page >= pages}
-            onClick={() => onPage(data.page + 1)}
-          >
-            Next
-            <ChevronRightIcon aria-hidden="true" />
-          </Button>
-        </div>
-      </nav>
+      {data.items.length > 0 ? (
+        children(data.items)
+      ) : (
+        <EmptyPageNotice onFirstPage={() => onCursor(null)} />
+      )}
+      <CursorPager
+        nextCursor={data.nextCursor}
+        prevCursor={data.prevCursor}
+        onCursor={onCursor}
+        noun={noun}
+        status={`${data.items.length} ${data.items.length === 1 ? noun.replace(/s$/, '') : noun} on this page`}
+      />
     </div>
   );
 }

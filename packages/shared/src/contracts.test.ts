@@ -13,7 +13,6 @@ import {
   auditMetadataSchema,
   customerRefundSchema,
   emailTemplateSchemaFor,
-  extractTemplateVariables,
   isSafeRedirectPath,
   loginLinkRequestSchema,
   meResponseSchema,
@@ -26,6 +25,7 @@ import {
   simulateRefundRequestSchema,
   validateEmailTemplate,
 } from './index';
+import { extractTemplateVariables } from './email/email';
 
 describe('settings contract', () => {
   it('has a default for every key and each default passes its own schema', () => {
@@ -226,15 +226,17 @@ describe('refund contract', () => {
   });
 
   it('gives the admin queue query its defaults and bounds', () => {
-    expect(adminRefundListQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
-    expect(adminRefundListQuerySchema.parse({ status: 'open', page: '2', pageSize: '50' })).toEqual(
-      {
-        status: 'open',
-        page: 2,
-        pageSize: 50,
-      },
-    );
-    expect(adminRefundListQuerySchema.safeParse({ pageSize: '101' }).success).toBe(false);
+    expect(adminRefundListQuerySchema.parse({})).toEqual({ limit: 20 });
+    expect(
+      adminRefundListQuerySchema.parse({ status: 'open', cursor: 'abc', limit: '50' }),
+    ).toEqual({
+      status: 'open',
+      cursor: 'abc',
+      limit: 50,
+    });
+    expect(adminRefundListQuerySchema.parse({ cursor: '' }).cursor).toBeUndefined();
+    expect(adminRefundListQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
+    expect(adminRefundListQuerySchema.safeParse({ limit: '0' }).success).toBe(false);
     expect(adminRefundListQuerySchema.safeParse({ status: 'nope' }).success).toBe(false);
   });
 

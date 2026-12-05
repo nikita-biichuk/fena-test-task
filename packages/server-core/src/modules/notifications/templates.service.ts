@@ -8,8 +8,8 @@ import {
   type EmailType,
 } from '@fena-test-task/shared';
 import { AuditService, changesBetween, type AuditActor } from '../audit';
-import { TransactionRunner } from '../database';
-import { ValidationError, zodFieldErrors } from '../errors';
+import { TransactionRunner } from '../../infrastructure/database';
+import { ValidationError, zodFieldErrors } from '../../infrastructure/errors';
 import { renderEmail, type RenderedEmail } from './domain/render-email';
 import type { EmailTemplateRow } from './notifications.schema';
 import { TemplatesRepository } from './templates.repository';

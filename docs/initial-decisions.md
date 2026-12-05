@@ -1,6 +1,6 @@
 # Initial decisions
 
-**Status: initial.** Decisions agreed during planning on 2026-12-04, before any code was written. Every spec reads this file. When a decision changes during implementation, update it here and note the change in the spec that caused it.
+**Status: planning snapshot.** Decisions agreed during planning on 2026-12-04, before any code was written. Decisions that changed during the build are recorded in each spec's `reviews/decisions.md` under `ai-tasks/_root/`, which win over this file where they differ.
 
 ## Stack
 
@@ -9,10 +9,10 @@
 | Repo | pnpm workspaces monorepo |
 | Backend | NestJS (TypeScript, strict), modular monolith |
 | Database | PostgreSQL + Drizzle ORM |
-| Queues | Redis + BullMQ (Redis also backs rate limits and cache) |
+| Queues | Redis + BullMQ (Redis also backs rate limits; the settings cache is in process memory, 5 s) |
 | Email (local) | Mailpit (local SMTP + web inbox), sent with Nodemailer |
 | Logger | pino via `nestjs-pino` (pretty in dev, JSON in prod) |
-| Validation and contracts | zod 4 schemas in `packages/shared`, used by Nest via `nestjs-zod` and by the web app; OpenAPI generated from them |
+| Validation and contracts | zod 4 schemas in `packages/shared`, used by Nest via `nestjs-zod` and by the web app (no OpenAPI is generated) |
 | Frontend | React + Vite, Feature-Sliced Design |
 | UI | Tailwind CSS + shadcn/ui; admin tables with TanStack Table (shadcn data-table pattern). Pages designed with the `ui-ux-pro-max` and `frontend-design` skills. Colors from theme tokens only (`bg-primary`, never `text-[#4535]` or `bg-blue-500`), lint enforced |
 | Data fetching | TanStack Query (polling for status changes and the expiry countdown) |
@@ -38,21 +38,31 @@ API and worker load modules from `packages/server-core`; each app imports a diff
 
 ## Backend module layout
 
+Backend code in `packages/server-core/src/` has two parts: `infrastructure/` (technical plumbing) and `modules/` (business). Tests that span modules and their helpers live outside `src/`, in `packages/server-core/test/`.
+
 ```
-packages/server-core/src/modules/<name>/
-  index.ts              public surface; other modules import only this
-  <name>.module.ts
-  <name>.controller.ts  HTTP + DTO validation
-  <name>.service.ts     use cases, transactions, audit and outbox writes
-  <name>.repository.ts  Drizzle queries
-  <name>.schema.ts      the module's own tables (Drizzle); migrations live in packages/server-core/drizzle
-  <name>.seed.ts        the module's seed, when it has one
-  domain/               pure logic (pricing, state machines); unit-tested
-  jobs/                 BullMQ processors, registered only in the worker
+packages/server-core/
+  src/
+    infrastructure/<name>/   config, database, redis, queue, logging, errors, security, health, idempotency
+      index.ts               public surface; the only file modules and other infrastructure import
+    modules/<name>/
+      index.ts               public surface; other modules import only this
+      <name>.module.ts
+      <name>.controller.ts   HTTP + DTO validation
+      <name>.service.ts      use cases, transactions, audit and outbox writes
+      <name>.repository.ts   Drizzle queries
+      <name>.schema.ts       the module's own tables (Drizzle); migrations live in packages/server-core/drizzle
+      <name>.seed.ts         the module's seed, when it has one
+      domain/                pure logic (pricing, state machines); unit-tested
+      jobs/                  BullMQ processors, registered only in the worker
+    roots/                   the root modules of the api and the worker
+  test/
+    integration/             *.int.test.ts tests that span modules
+    helpers/                 Testcontainers setup, test app, shop and Mailpit helpers
 ```
 
-Modules: auth, catalog, customers, coupons, orders, payments, refunds, notifications (outbox and email templates), audit, admin. Spec 2 also adds the infrastructure modules config, logging, database (connection and `TransactionRunner`), redis, errors (problem details), security (rate limit and Origin check), health, queue (BullMQ wiring) and settings.
-Boundaries are enforced by lint (`eslint-plugin-boundaries`): no imports of another module's internals.
+Modules: auth, admin-accounts (the admin identities, table `admins`), catalog, customers, coupons, orders, payments, refunds, notifications (outbox and email templates), audit, settings, admin. Infrastructure (spec 2): config, logging, database (connection and `TransactionRunner`), redis, errors (problem details), security (rate limit and Origin check), health, queue (BullMQ wiring) and idempotency. `admin` is one module grouped into subfolders by area (orders, catalog, coupons, emails, settings, audit, dashboard, refunds, queues); every `/api/admin/*` controller lives in it, thin, calling the owning module's exported service. Unit tests stay next to their code.
+Boundaries are enforced by lint (`eslint-plugin-boundaries`, each rule proven by fixtures in `tools/lint-tests`): a module imports another module or an infrastructure folder only through its `index.ts`; infrastructure folders import each other only through `index.ts`; infrastructure never imports `modules/`; nothing under `src/` imports `test/`; only the roots import `modules/admin`.
 
 ## Frontend layout
 
@@ -76,9 +86,9 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 |---|---|
 | `shared/api` | the one HTTP client (base URL, JSON, error mapping to a typed error) and the `QueryClient`. No business endpoints. The only place that calls `fetch`. |
 | `shared/config` | env read once from `import.meta.env`, route paths, app wide constants |
-| `shared/lib` | generic helpers (`cn`, date formatting); money and VAT helpers come from `@fena/shared` |
+| `shared/lib` | generic helpers (`cn`, date formatting); money and VAT helpers come from `@fena-test-task/shared` |
 | `shared/ui` | shadcn components only, no business meaning |
-| `entities/<x>/model/types.ts` | re-exports the entity's zod schemas and types from `@fena/shared`, plus any view only types |
+| `entities/<x>/model/types.ts` | re-exports the entity's zod schemas and types from `@fena-test-task/shared`, plus any view only types |
 | `entities/<x>/api` | the read side: `<x>-keys.ts` (query key factory) and `<x>-queries.ts` (`queryOptions(...)` per read). Callers use `useQuery(orderQueries.detail(id))`. |
 | `entities/<x>/ui` | presentational pieces of the thing (`OrderStatusBadge`, `ProductCard`), no actions |
 | `features/<action>/api/<action>-mutation.ts` | the `useMutation` for one user action; on success it invalidates the entity keys it affects |
@@ -89,14 +99,17 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 
 ### Rules
 
+- Slice groups (FSD v2.1): where related slices grow, a folder groups them by area, `pages/{shop,account,auth,admin}/<page>` and `features/auth/<action>`. The group holds no code and no `index.ts`; each slice inside keeps its own `index.ts` and is imported by its full path (`@/pages/shop/cart`). Slices in one group never import each other. Entities and widgets stay flat. Steiger accepts the nesting with its recommended config.
 - Reads live in entities, writes live in features. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
-- Contracts are never redefined in the web app; they come from `@fena/shared` through the entity's `model`.
+- Contracts are never redefined in the web app; they come from `@fena-test-task/shared` through the entity's `model`.
 - Entities do not import each other. When a view needs two entities, compose them in a widget or feature.
 - Colors come only from theme tokens, so the palette changes in `src/app/styles/index.css` alone. No literal colors and no Tailwind palette classes (lint enforced).
+- Every enabled button and clickable control shows a pointer cursor on hover.
+- The app supports light and dark themes (default follows the system, a toggle in the header switches and remembers the choice); every color works in both.
 
 ## Infrastructure (local)
 
-- `docker compose up -d`: Postgres, Redis, Mailpit (`docker-compose.yml`). Copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed`.
+- `pnpm infra:up`: Postgres, Redis, Mailpit (`docker-compose.yml`). `pnpm bootstrap` copies each `.env.example` to `.env` beside it, starts the compose services, migrates and seeds.
 - Redis runs with `--appendonly yes --maxmemory-policy noeviction`.
 - Postgres is the source of truth. Redis is a disposable to-do list; every job can be rebuilt from Postgres state.
 
@@ -198,12 +211,13 @@ Append-only `audit_logs` table, written in the same transaction as the change.
 | `request_id` | Same ID as pino logs |
 | `metadata` | jsonb, typed per action: `changes`, `actorLabel`, `ip`, `userAgent`, attempt, amounts, errors |
 
-Indexes: `(target_type, target_id, occurred_at)`, `(category, occurred_at)`, `(actor_type, actor_id, occurred_at)`.
+Indexes: `(target_type, target_id, occurred_at, id)`, `(occurred_at, id)`, `(category, occurred_at, id)`, `(actor_type, actor_id, occurred_at, id)`, each ending in `id` because the list pages by cursor on (`occurred_at`, `id`).
 No secrets in metadata. Written explicitly in services, not by an HTTP interceptor.
 
 ## Protection
 
-- Rate limiting: `@nestjs/throttler` with Redis storage; stricter limits on magic-link requests, checkout email lookup and pay.
+- Rate limiting: every API route except the health checks has a general limit of 300 reads and 60 writes a minute per client (the session when there is one, else the IP, admins included), counted in Redis so it holds across instances; over it is 429 with `Retry-After`. On top of it, stricter limits on magic-link requests, session routes, checkout email lookup, quote, place and pay (`@nestjs/throttler` and `RateLimiter`, both Redis backed).
+- Lists: every list pages by cursor (keyset on the sort column and the ID), `?cursor=&limit=` (default 20, at most 100), answered as `{ items, nextCursor, prevCursor }` with no page numbers or totals; a cursor is opaque and bound to its sort and filters, anything else is 400 `INVALID_CURSOR`; each sort has a composite index ending in `id`.
 - zod validation on every input, Helmet, CORS allowlist, body size limit, SameSite cookies + Origin check for CSRF.
 
 ## Logging and observability
@@ -214,7 +228,7 @@ No secrets in metadata. Written explicitly in services, not by an HTTP intercept
 ## Seed data
 
 Re-runnable scripts (upsert by natural key) in `packages/server-core` (changed in spec 2: apps stay bootstrap only), added by each module in the spec that introduces it: `customers`, `products`, settings and templates (spec 2), `admins` (spec 3), `coupons` (spec 4). Settings and templates are inserted only when missing, so reseeding never overwrites admin edits.
-Commands: `pnpm db:seed`, `pnpm db:seed:<name>` (`customers`, `products`, `settings`, `templates`), `pnpm db:reset`. An existing customer keeps its order counters and an existing product keeps its stock when reseeded.
+Commands: `pnpm db:seed`, `pnpm --filter @fena-test-task/server-core db:seed:<name>` (`admins`, `customers`, `coupons`, `products`, `settings`, `templates`), `pnpm db:reset`. An existing customer keeps its order counters and an existing product keeps its stock when reseeded.
 
 - Customers: `seed-customer-gb@example.com` (GB/GBP), `seed-customer-ie@example.com` (IE/EUR).
 - Admin: `seed-admin@example.com`.
@@ -223,24 +237,16 @@ Commands: `pnpm db:seed`, `pnpm db:seed:<name>` (`customers`, `products`, `setti
 
 ## Environment flags
 
-Env holds infrastructure and dev switches only. Business rules live in admin settings.
+Env holds infrastructure and dev switches only. Business rules live in admin settings. Each process has its own `.env.example` (and `.env`, git ignored) beside it and reads only what it needs:
 
-```
-NODE_ENV=development
-PORT=3000
-LOG_LEVEL=debug
-DATABASE_URL=
-REDIS_URL=
-SMTP_HOST=127.0.0.1
-SMTP_PORT=1025
-SMTP_FROM="Fena <no-reply@fena.local>"
-WEB_ORIGIN=http://localhost:5173
-WORKER_QUEUES=all
-```
+| File                           | Variables                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/.env.example`        | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `WEB_ORIGIN`, `TRUST_PROXY` (optional), `DATABASE_URL`, `REDIS_URL`, `AUTH_LOG_MAGIC_LINKS`                       |
+| `apps/worker/.env.example`     | `NODE_ENV`, `LOG_LEVEL`, `WORKER_QUEUES`, `DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (no `PORT`, no `WEB_ORIGIN`)         |
+| `apps/web/.env.example`        | `VITE_API_URL` (default `/api`), `API_PROXY_TARGET` (Vite dev proxy, default `http://localhost:3000`)                                             |
+| `packages/server-core/.env.example` | `NODE_ENV`, `DATABASE_URL`: the database scripts only                                                                                      |
 
-`.env.example` lists them with local values. `AUTH_LOG_MAGIC_LINKS=true` arrives with spec 3.
-
-All env vars are validated with zod at startup.
+The api, the worker and the database scripts each validate their own variables with zod at startup (`packages/server-core/src/infrastructure/config`, one schema per process built from shared database, Redis, SMTP and logging pieces); the web app validates its `import.meta.env` in `shared/config`. `pnpm setup:env` copies every `.env.example` to `.env` when that `.env` is missing.
 
 ## Admin settings
 

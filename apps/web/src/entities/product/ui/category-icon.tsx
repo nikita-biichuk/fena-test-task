@@ -1,11 +1,9 @@
 import { ArmchairIcon, CpuIcon, PackageIcon } from 'lucide-react';
 import type { ProductCategory } from '@fena-test-task/shared';
+import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { cn } from '@/shared/lib/utils';
 
-const CATEGORY_ICONS = {
-  furniture: { Icon: ArmchairIcon, label: 'Furniture' },
-  electronics: { Icon: CpuIcon, label: 'Electronics' },
-} as const;
+const CATEGORY_ICONS = { furniture: ArmchairIcon, electronics: CpuIcon } as const;
 
 interface CategoryIconProps {
   category: ProductCategory | null;
@@ -17,9 +15,8 @@ interface CategoryIconProps {
  * readers, so the icon is never the only signal.
  */
 export function CategoryIcon({ category, className }: CategoryIconProps) {
-  const { Icon, label } = category
-    ? CATEGORY_ICONS[category]
-    : { Icon: PackageIcon, label: 'General' };
+  const Icon = category ? CATEGORY_ICONS[category] : PackageIcon;
+  const label = category ? PRODUCT_CATEGORY_LABELS[category] : 'General';
   return (
     <span
       className={cn(

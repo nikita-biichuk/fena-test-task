@@ -21,6 +21,15 @@ export { CurrentPrincipal } from './auth.guards';
 /** Who a session belongs to: a customer or an admin, by ID. */
 export type { Principal } from './session.service';
 
+/** The audit actor for a request an admin made. */
+export { adminActor } from './admin-actor';
+
+/** A fresh secret: 32 random bytes, URL safe. Login tokens, session IDs and private order tokens are made with it. */
+export { generateSecret } from './domain/secrets';
+
+/** SHA-256 of a secret as hex, the only form of a token that is stored. */
+export { hashSecret } from './domain/secrets';
+
 /** Returns a record that belongs to the logged in customer, else throws 404. */
 export { assertOwnedBy } from './ownership';
 

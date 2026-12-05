@@ -32,12 +32,13 @@ const sourceRoots = [
 ];
 const entry = join(distDir, relative(repoRoot, appDir), 'src', 'main.js');
 
-// Tests, test helpers and command line scripts (src/cli, src/testing) never ship in an app.
+// Tests and command line scripts (src/cli) never ship in an app. Test helpers and
+// integration tests live in packages/server-core/test, outside every source root.
 const isSource = (file) =>
   /\.ts$/.test(file) &&
   !/\.d\.ts$/.test(file) &&
   !/\.(test|spec)\.ts$/.test(file) &&
-  !/[\\/]server-core[\\/]src[\\/](cli|testing|integration)[\\/]/.test(file);
+  !/[\\/]server-core[\\/]src[\\/]cli[\\/]/.test(file);
 const outputPath = (file) => join(distDir, relative(repoRoot, file)).replace(/\.ts$/, '.js');
 
 const swcOptions = (filename) => ({
@@ -122,8 +123,8 @@ if (mode === 'build') {
     [
       '--watch',
       '--watch-preserve-output',
-      // Local convenience: load the repo's .env when it exists (see .env.example).
-      `--env-file-if-exists=${join(repoRoot, '.env')}`,
+      // Local convenience: load the app's own .env when it exists (see .env.example beside it).
+      `--env-file-if-exists=${join(appDir, '.env')}`,
       `--watch-path=${distDir}`,
       '--enable-source-maps',
       entry,

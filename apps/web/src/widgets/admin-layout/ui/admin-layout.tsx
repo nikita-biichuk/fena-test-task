@@ -18,6 +18,7 @@ import { NavLink, Outlet } from 'react-router';
 import { Badge } from '@/shared/ui/badge';
 import { queuesBoardUrl, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
+import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { AdminAccount } from './admin-account';
 
 interface AdminLink {
@@ -70,8 +71,11 @@ export function AdminLayout() {
     <div data-layout="admin" className="flex min-h-svh flex-col bg-muted/40 md:flex-row">
       <aside className="flex flex-col border-b bg-sidebar text-sidebar-foreground md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:flex-col md:items-start md:gap-3">
-          <span className="text-lg font-semibold tracking-tight">Fena</span>
-          <Badge variant="secondary">Admin console</Badge>
+          <span className="text-lg font-semibold tracking-tight">Fena Test Task</span>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary">Admin console</Badge>
+            <ThemeToggle />
+          </div>
         </div>
         <nav
           aria-label="Admin"
