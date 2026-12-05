@@ -75,6 +75,11 @@ const SKIP_GENERAL_RATE_LIMIT = 'SKIP_GENERAL_RATE_LIMIT';
 export const SkipGeneralRateLimit = (): ClassDecorator & MethodDecorator =>
   SetMetadata(SKIP_GENERAL_RATE_LIMIT, true);
 
+const COUNT_AS_READ = 'COUNT_AS_READ';
+
+/** Marks a route that only reads although it is a POST (a preview), so it spends the read budget. */
+export const CountAsRead = (): MethodDecorator => SetMetadata(COUNT_AS_READ, true);
+
 const READ_METHODS = new Set(['GET', 'HEAD']);
 
 const MESSAGE = 'Too many requests, try again in a moment.';
@@ -110,7 +115,11 @@ export class GeneralRateLimitGuard implements CanActivate {
     if (skip) return true;
 
     const request = context.switchToHttp().getRequest<RateLimitedRequest>();
-    const read = READ_METHODS.has((request.method ?? 'GET').toUpperCase());
+    const countsAsRead = this.reflector.get<boolean | undefined>(
+      COUNT_AS_READ,
+      context.getHandler(),
+    );
+    const read = countsAsRead === true || READ_METHODS.has((request.method ?? 'GET').toUpperCase());
     const rule = (name: string, subject: string, limit: number): RateLimit => ({
       name,
       subject,

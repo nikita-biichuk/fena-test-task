@@ -10,7 +10,7 @@ import {
   ORDER_TOKEN_HEADER,
   adminRefundListResponseSchema,
   adminRefundResponseSchema,
-  formatMinorAmount,
+  formatMoney,
   orderRefundResponseSchema,
   orderReference,
   orderTimelineResponseSchema,
@@ -734,7 +734,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       expect(rows.map((row) => row.type)).toEqual(['refund_completed']);
       const refunded = await refundMessage(scenario.customer.email);
       const text = (await mailpit.message(refunded.ID)).Text;
-      expect(text).toContain(`${formatMinorAmount(scenario.placed.order.totalMinor)} GBP`);
+      expect(text).toContain(formatMoney(scenario.placed.order.totalMinor, 'GBP'));
       expect(text).toContain(orderReference(scenario.id));
     });
 

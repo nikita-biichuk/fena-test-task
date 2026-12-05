@@ -684,11 +684,10 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       for (const expected of [
         product.name,
         '2 x',
-        '200.00',
-        '20.00',
-        '36.00',
-        '216.00',
-        'GBP',
+        '£200.00',
+        `Discount: £20.00 (coupon ${couponCode})`,
+        '£36.00',
+        'Total paid: £216.00',
         couponCode,
       ]) {
         expect(text).toContain(expected);

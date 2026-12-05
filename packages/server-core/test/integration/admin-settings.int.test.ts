@@ -609,11 +609,11 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
       const sample = EMAIL_SAMPLE_VARIABLES[type];
       const result = await preview(type, {
         subject: 'Order {{orderId}} for {{name}}',
-        bodyMarkdown: 'Total **{{total}} {{currency}}**\n\n{{lines}}',
+        bodyMarkdown: 'Total **{{total}}**\n\n{{lines}}',
       });
       expect(result.subject).toBe(`Order ${sample['orderId']} for ${sample['name']}`);
-      expect(result.bodyHtml).toContain('<strong>248.40 GBP</strong>');
-      expect(result.bodyText).toContain('248.40 GBP');
+      expect(result.bodyHtml).toContain('<strong>£248.40</strong>');
+      expect(result.bodyText).toContain('£248.40');
       expect(result.sample).toEqual(sample);
       expect((await list()).find((template) => template.type === type)?.isCustomized).toBe(false);
     });

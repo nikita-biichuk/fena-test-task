@@ -27,6 +27,7 @@ import { routePaths } from '@/shared/config';
 import { AdminLayout } from '@/widgets/admin-layout';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
 import { requireSession } from './require-session';
+import { RouteFallback } from './route-fallback';
 
 function createRoutes(queryClient: QueryClient): RouteObject[] {
   return [
@@ -37,6 +38,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
     { path: routePaths.adminLoginVerify, element: <LoginVerifyPage kind="admin" /> },
     {
       element: <StorefrontLayout />,
+      HydrateFallback: RouteFallback,
       children: [
         { index: true, element: <ProductsPage /> },
         { path: routePaths.cart, element: <CartPage /> },
@@ -61,6 +63,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
       path: routePaths.admin,
       loader: requireSession(queryClient, 'admin'),
       element: <AdminLayout />,
+      HydrateFallback: RouteFallback,
       children: [
         { index: true, element: <AdminPage /> },
         { path: 'orders', element: <AdminOrdersPage /> },

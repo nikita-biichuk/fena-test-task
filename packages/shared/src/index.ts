@@ -333,9 +333,6 @@ export type { ReorderChange } from './payments/payment';
 export type { ReorderResponse } from './payments/payment';
 /** A short, readable order number (first 8 characters of the ID). */
 export { orderReference } from './orders/order';
-/** Minor units as plain two place decimal text, such as `129.00`. */
-export { formatMinorAmount } from './common/money';
-
 /** Every refund status: requested, approved, rejected, processing, refunded, refund_failed. */
 export { REFUND_STATUSES } from './refunds/refund';
 /** The refund statuses a customer sees (a failed attempt reads as processing). */

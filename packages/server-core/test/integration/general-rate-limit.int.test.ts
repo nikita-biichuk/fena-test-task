@@ -19,6 +19,7 @@ import {
   RateLimitClientResolver,
   type GeneralRateLimits,
 } from '../../src/infrastructure/security';
+import { seedEmailTemplates } from '../../src/modules/notifications';
 import { seedSettings } from '../../src/modules/settings';
 
 const SMALL: GeneralRateLimits = { reads: 5, writes: 3, windowMs: 60_000 };
@@ -53,6 +54,7 @@ describe('the general rate limit of every API route', () => {
     otherShop = createShopHarness(other);
     const db = createDatabase(shop.database.pool);
     await seedSettings(db);
+    await seedEmailTemplates(db);
     await seedAdminAccounts(db);
   });
 
@@ -255,6 +257,47 @@ describe('the general rate limit of every API route', () => {
       } finally {
         spy.mockRestore();
       }
+    });
+  });
+
+  describe('the template preview', () => {
+    const PREVIEW = '/api/admin/templates/test/preview';
+    const TEMPLATE = '/api/admin/templates/test';
+    const text = { subject: 'Hello {{name}}', bodyMarkdown: 'Hello {{name}}' };
+
+    it('counts against the read limit: more than the 60 writes a minute pass with the real numbers', async () => {
+      const real = await withLimits(DEFAULT_GENERAL_RATE_LIMITS);
+      try {
+        const realShop = createShopHarness(real);
+        const { cookie } = await realShop.adminSession();
+        // An address the other tests of this file have not spent (the counters live in Redis).
+        const ip = shop.freshIp();
+        const as = (verb: 'post' | 'put', path: string) =>
+          realShop.http()[verb](path).set('Cookie', cookie).set('X-Forwarded-For', ip);
+        for (let n = 0; n < DEFAULT_GENERAL_RATE_LIMITS.writes + 10; n += 1) {
+          await as('post', PREVIEW).send(text).expect(200);
+        }
+        // The write budget is untouched, so Save still works.
+        await as('put', TEMPLATE).send(text).expect(200);
+        await as('post', `${TEMPLATE}/reset`).send({}).expect(200);
+      } finally {
+        await real.close();
+      }
+    });
+
+    it('spends the read budget, and Save spends the write budget', async () => {
+      const { cookie } = await shop.adminSession();
+      const as = shop.asAdmin(cookie);
+      for (let n = 0; n < SMALL.reads; n += 1) await as('post', PREVIEW).send(text).expect(200);
+      await as('post', PREVIEW).send(text).expect(429);
+      await as('get', '/api/admin/dashboard').expect(429);
+
+      const writer = shop.asAdmin((await shop.adminSession()).cookie);
+      for (let n = 0; n < SMALL.writes; n += 1)
+        await writer('put', TEMPLATE).send(text).expect(200);
+      await writer('put', TEMPLATE).send(text).expect(429);
+      // The write budget is gone, but this session's reads are untouched.
+      await writer('post', PREVIEW).send(text).expect(200);
     });
   });
 

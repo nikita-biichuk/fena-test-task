@@ -9,17 +9,21 @@ import { createPool } from '../../src/infrastructure/database';
 const OLD_DEFAULT_BODY =
   'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\nTotal paid: **{{total}} {{currency}}**\n';
 
-describe('migration 0005: the confirmation template upgrade (AC-8)', () => {
+/** The body of the first upgrade (0005): amounts followed by a separate `{{currency}}`. */
+const SECOND_DEFAULT_BODY =
+  'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}} {{currency}}\n- Discount: {{discount}} {{currency}}\n- VAT: {{vat}} {{currency}}\n\nTotal paid: **{{total}} {{currency}}**\n';
+const DEFAULT_SUBJECT = 'Your Fena Test Task order {{orderId}} is confirmed';
+
+describe('the confirmation template upgrades', () => {
   let environment: TestEnvironment;
   let pool: ReturnType<typeof createPool>;
-  const sqlFile = resolve(__dirname, '../../drizzle/0005_upgrade_confirmation_template.sql');
   const newDefault = EMAIL_TEMPLATE_DEFINITIONS.order_confirmation.defaultBodyMarkdown;
 
-  const setBody = (body: string) =>
+  const setTemplate = (body: string, subject = DEFAULT_SUBJECT) =>
     pool.query(
-      `insert into email_templates (type, subject, body_markdown) values ('order_confirmation', 'S', $1)
-       on conflict (type) do update set body_markdown = excluded.body_markdown`,
-      [body],
+      `insert into email_templates (type, subject, body_markdown) values ('order_confirmation', $2, $1)
+       on conflict (type) do update set body_markdown = excluded.body_markdown, subject = excluded.subject`,
+      [body, subject],
     );
   const bodyNow = async () =>
     (
@@ -27,7 +31,8 @@ describe('migration 0005: the confirmation template upgrade (AC-8)', () => {
         `select body_markdown from email_templates where type = 'order_confirmation'`,
       )
     ).rows[0].body_markdown as string;
-  const runMigration = () => pool.query(readFileSync(sqlFile, 'utf8'));
+  const migrationFile = (name: string) => resolve(__dirname, '../../drizzle', name);
+  const run = (name: string) => pool.query(readFileSync(migrationFile(name), 'utf8'));
 
   beforeAll(async () => {
     environment = await createTestEnvironment();
@@ -39,25 +44,58 @@ describe('migration 0005: the confirmation template upgrade (AC-8)', () => {
     await environment.cleanup();
   });
 
-  it('gives a template that still holds the old default the new default', async () => {
-    await setBody(OLD_DEFAULT_BODY);
-    await runMigration();
-    expect(await bodyNow()).toBe(newDefault);
-    expect(newDefault).toContain('{{discount}}');
-    expect(newDefault).toContain('{{vat}}');
+  describe('0005: subtotal, discount and VAT', () => {
+    const migrate = () => run('0005_upgrade_confirmation_template.sql');
+
+    it('gives a template that still holds the old default the next default', async () => {
+      await setTemplate(OLD_DEFAULT_BODY);
+      await migrate();
+      expect(await bodyNow()).toBe(SECOND_DEFAULT_BODY);
+    });
+
+    it('never overwrites a template an admin edited, even a small edit', async () => {
+      const edited = `${OLD_DEFAULT_BODY}Thanks again.\n`;
+      await setTemplate(edited);
+      await migrate();
+      expect(await bodyNow()).toBe(edited);
+    });
+
+    it('a second run changes nothing', async () => {
+      await setTemplate(SECOND_DEFAULT_BODY);
+      await migrate();
+      await migrate();
+      expect(await bodyNow()).toBe(SECOND_DEFAULT_BODY);
+    });
   });
 
-  it('never overwrites a template an admin edited, even a small edit', async () => {
-    const edited = `${OLD_DEFAULT_BODY}Thanks again.\n`;
-    await setBody(edited);
-    await runMigration();
-    expect(await bodyNow()).toBe(edited);
-  });
+  describe('0009: the currency sign inside each amount', () => {
+    const migrate = () => run('0009_emails_show_currency.sql');
 
-  it('leaves a template that already has the new default as it is, and a second run changes nothing', async () => {
-    await setBody(newDefault);
-    await runMigration();
-    await runMigration();
-    expect(await bodyNow()).toBe(newDefault);
+    it('gives a template that still holds the previous default the current default', async () => {
+      await setTemplate(SECOND_DEFAULT_BODY);
+      await migrate();
+      expect(await bodyNow()).toBe(newDefault);
+      expect(newDefault).not.toContain('{{currency}}');
+    });
+
+    it('leaves a template with an edited body as it is', async () => {
+      const edited = `${SECOND_DEFAULT_BODY}Thanks again.\n`;
+      await setTemplate(edited);
+      await migrate();
+      expect(await bodyNow()).toBe(edited);
+    });
+
+    it('leaves a template with an edited subject as it is, even when the body is the old default', async () => {
+      await setTemplate(SECOND_DEFAULT_BODY, 'Thanks for your order {{orderId}}');
+      await migrate();
+      expect(await bodyNow()).toBe(SECOND_DEFAULT_BODY);
+    });
+
+    it('leaves a template that already has the current default as it is, and a second run changes nothing', async () => {
+      await setTemplate(newDefault);
+      await migrate();
+      await migrate();
+      expect(await bodyNow()).toBe(newDefault);
+    });
   });
 });

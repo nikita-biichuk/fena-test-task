@@ -31,14 +31,6 @@ export async function readTotal(page: Page): Promise<string> {
   return (await total.innerText()).trim();
 }
 
-/** `£375.83` as the text an email uses for the same amount: `375.83 GBP`. */
-export function asEmailAmount(total: string): string {
-  const symbols: Record<string, string> = { '£': 'GBP', '€': 'EUR' };
-  const code = symbols[total.charAt(0)];
-  if (!code) throw new Error(`Unknown currency symbol in ${total}.`);
-  return `${total.slice(1).replaceAll(',', '')} ${code}`;
-}
-
 /** The 8 character order number of the order page. */
 export async function readOrderReference(page: Page): Promise<string> {
   const heading = page.getByRole('heading', { level: 1, name: /^Order [0-9A-F]{8}$/ });

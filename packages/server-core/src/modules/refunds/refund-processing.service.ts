@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { formatMinorAmount, orderReference } from '@fena-test-task/shared';
+import { formatMoney, orderReference } from '@fena-test-task/shared';
 import { AuditService } from '../audit';
 import { CustomersService, greetingNameOf } from '../customers';
 import { TransactionRunner } from '../../infrastructure/database';
@@ -112,7 +112,7 @@ export class RefundProcessingService {
       variables: {
         name: greetingNameOf(customer),
         orderId: orderReference(refund.orderId),
-        amount: `${formatMinorAmount(refund.amountMinor)} ${refund.currency}`,
+        amount: formatMoney(refund.amountMinor, refund.currency),
       },
       target,
     });

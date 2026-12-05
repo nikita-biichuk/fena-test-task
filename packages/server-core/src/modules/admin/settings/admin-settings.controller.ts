@@ -19,6 +19,7 @@ import {
   type AdminTemplateResponse,
   type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
+import { CountAsRead } from '../../../infrastructure/security';
 import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../../auth';
 import { AdminSettingsService } from './admin-settings.service';
 import { AdminTemplatesService } from './admin-templates.service';
@@ -73,6 +74,7 @@ export class AdminTemplatesController {
    * the text: an undeclared variable, or a required one missing.
    */
   @Post(':type/preview')
+  @CountAsRead()
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   preview(@Param('type') type: string, @Body() body: PreviewDto): TemplatePreviewResponse {

@@ -14,6 +14,8 @@ export { RateLimitClientResolver } from './general-rate-limit';
 export type { RateLimitedRequest } from './general-rate-limit';
 /** Marks a controller or route that the general rate limit never counts (the health checks). */
 export { SkipGeneralRateLimit } from './general-rate-limit';
+/** Marks a POST route that only reads (a preview), so the general rate limit counts it as a read. */
+export { CountAsRead } from './general-rate-limit';
 /** Injection token of the numbers of the general rate limit; tests override it. */
 export { GENERAL_RATE_LIMITS } from './general-rate-limit';
 /** The numbers of the general rate limit: reads, writes and the window. */

@@ -64,6 +64,13 @@
       "when": 1796431429988,
       "tag": "0008_cursor_paging_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796478676678,
+      "tag": "0009_emails_show_currency",
+      "breakpoints": true
     }
   ]
 }
