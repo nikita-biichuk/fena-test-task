@@ -1,0 +1,77 @@
+import {
+  ArmchairIcon,
+  BackpackIcon,
+  BedDoubleIcon,
+  BikeIcon,
+  BookIcon,
+  CameraIcon,
+  CoffeeIcon,
+  CookingPotIcon,
+  CpuIcon,
+  Gamepad2Icon,
+  GiftIcon,
+  GlassesIcon,
+  HeadphonesIcon,
+  KeyboardIcon,
+  LampDeskIcon,
+  LampIcon,
+  LaptopIcon,
+  LightbulbIcon,
+  MonitorIcon,
+  MouseIcon,
+  MusicIcon,
+  PackageIcon,
+  RefrigeratorIcon,
+  ShirtIcon,
+  ShoppingBagIcon,
+  SmartphoneIcon,
+  SofaIcon,
+  SpeakerIcon,
+  TabletIcon,
+  TvIcon,
+  WatchIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import { PRODUCT_ICON_KEYS, type ProductIconKey } from '@fena-test-task/shared';
+
+/** The component and the words for every curated key; typed over the list so a new key must be added. */
+export const PRODUCT_ICONS: Record<ProductIconKey, { icon: LucideIcon; label: string }> = {
+  armchair: { icon: ArmchairIcon, label: 'Armchair' },
+  sofa: { icon: SofaIcon, label: 'Sofa' },
+  lamp: { icon: LampIcon, label: 'Floor lamp' },
+  'lamp-desk': { icon: LampDeskIcon, label: 'Desk lamp' },
+  'bed-double': { icon: BedDoubleIcon, label: 'Double bed' },
+  refrigerator: { icon: RefrigeratorIcon, label: 'Refrigerator' },
+  lightbulb: { icon: LightbulbIcon, label: 'Light bulb' },
+  'cooking-pot': { icon: CookingPotIcon, label: 'Cooking pot' },
+  cpu: { icon: CpuIcon, label: 'Processor' },
+  laptop: { icon: LaptopIcon, label: 'Laptop' },
+  monitor: { icon: MonitorIcon, label: 'Monitor' },
+  smartphone: { icon: SmartphoneIcon, label: 'Smartphone' },
+  tablet: { icon: TabletIcon, label: 'Tablet' },
+  headphones: { icon: HeadphonesIcon, label: 'Headphones' },
+  speaker: { icon: SpeakerIcon, label: 'Speaker' },
+  camera: { icon: CameraIcon, label: 'Camera' },
+  watch: { icon: WatchIcon, label: 'Watch' },
+  keyboard: { icon: KeyboardIcon, label: 'Keyboard' },
+  mouse: { icon: MouseIcon, label: 'Mouse' },
+  'gamepad-2': { icon: Gamepad2Icon, label: 'Game controller' },
+  tv: { icon: TvIcon, label: 'Television' },
+  package: { icon: PackageIcon, label: 'Package' },
+  'shopping-bag': { icon: ShoppingBagIcon, label: 'Shopping bag' },
+  gift: { icon: GiftIcon, label: 'Gift' },
+  coffee: { icon: CoffeeIcon, label: 'Coffee' },
+  shirt: { icon: ShirtIcon, label: 'Shirt' },
+  book: { icon: BookIcon, label: 'Book' },
+  backpack: { icon: BackpackIcon, label: 'Backpack' },
+  bike: { icon: BikeIcon, label: 'Bike' },
+  glasses: { icon: GlassesIcon, label: 'Glasses' },
+  music: { icon: MusicIcon, label: 'Music' },
+};
+
+/** The curated entry for a stored key, or `null` for no key or one the list no longer holds. */
+export function findProductIcon(key: string | null) {
+  return key !== null && (PRODUCT_ICON_KEYS as readonly string[]).includes(key)
+    ? PRODUCT_ICONS[key as ProductIconKey]
+    : null;
+}

@@ -26,6 +26,7 @@ const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'refund.failed': 'Refund attempt failed',
   'customer.lookup_failed': 'Checkout email lookup failed',
   'customer.updated': 'Customer edited',
+  'product.created': 'Product created',
   'product.updated': 'Product edited',
   'coupon.created': 'Coupon created',
   'coupon.expired': 'Coupon expired',

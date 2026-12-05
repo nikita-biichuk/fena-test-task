@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { PencilIcon } from 'lucide-react';
-import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
-import { MAX_PRODUCT_STOCK, PRODUCT_CATEGORIES, type AdminProduct } from '@fena-test-task/shared';
+import type { AdminProduct } from '@fena-test-task/shared';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
-import { Checkbox } from '@/shared/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -15,11 +13,6 @@ import {
   DialogTrigger,
 } from '@/shared/ui/dialog';
 import { DialogActions } from '@/shared/ui/dialog-actions';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
-import { NativeSelect } from '@/shared/ui/native-select';
-import { Textarea } from '@/shared/ui/textarea';
 import { useUpdateProduct } from '../api/update-product-mutation';
 import { productErrorMessage } from '../model/messages';
 import {
@@ -29,7 +22,7 @@ import {
   type FieldName,
   type ProductFormValues,
 } from '../model/product-form';
-import { PriceFields } from './price-fields';
+import { ProductFields } from './product-fields';
 
 export function EditProductDialog({ product }: { product: AdminProduct }) {
   const update = useUpdateProduct(product.id);
@@ -81,85 +74,18 @@ function EditProductForm({
         </DialogDescription>
       </DialogHeader>
 
-      <Field data-invalid={errors.name ? true : undefined}>
-        <FieldLabel htmlFor="product-name">Name</FieldLabel>
-        <Input
-          id="product-name"
-          value={values.name}
-          maxLength={120}
-          aria-invalid={errors.name ? true : undefined}
-          onChange={(event) => set('name', event.target.value)}
-        />
-        {errors.name ? <FieldError>{errors.name}</FieldError> : null}
-      </Field>
-      <Field data-invalid={errors.shortDescription ? true : undefined}>
-        <FieldLabel htmlFor="product-description">Description</FieldLabel>
-        <Textarea
-          id="product-description"
-          value={values.description}
-          maxLength={500}
-          aria-invalid={errors.shortDescription ? true : undefined}
-          onChange={(event) => set('description', event.target.value)}
-        />
-        {errors.shortDescription ? <FieldError>{errors.shortDescription}</FieldError> : null}
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="product-category">Category</FieldLabel>
-        <NativeSelect
-          id="product-category"
-          value={values.category}
-          onChange={(event) => set('category', event.target.value)}
-        >
-          <option value="">No category</option>
-          {PRODUCT_CATEGORIES.map((value) => (
-            <option key={value} value={value}>
-              {PRODUCT_CATEGORY_LABELS[value]}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-
-      <PriceFields
-        gbp={values.gbp}
-        eur={values.eur}
+      <ProductFields
+        values={values}
         errors={errors}
-        onGbp={(value) => set('gbp', value)}
-        onEur={(value) => set('eur', value)}
+        onChange={set}
+        stockHelp={
+          <>
+            This number replaces the current stock. {product.heldByPendingOrders} unit
+            {product.heldByPendingOrders === 1 ? ' is' : 's are'} held by pending orders and already
+            taken out of it (for information only); they come back if those orders expire.
+          </>
+        }
       />
-
-      <Field data-invalid={errors.inStock ? true : undefined}>
-        <FieldLabel htmlFor="product-stock">Stock available now</FieldLabel>
-        <Input
-          id="product-stock"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={MAX_PRODUCT_STOCK}
-          step={1}
-          value={values.stock}
-          aria-invalid={errors.inStock ? true : undefined}
-          aria-describedby="product-stock-help"
-          onChange={(event) => set('stock', event.target.value)}
-        />
-        <FieldDescription id="product-stock-help">
-          This number replaces the current stock. {product.heldByPendingOrders} unit
-          {product.heldByPendingOrders === 1 ? ' is' : 's are'} held by pending orders and already
-          taken out of it (for information only); they come back if those orders expire.
-        </FieldDescription>
-        {errors.inStock ? <FieldError>{errors.inStock}</FieldError> : null}
-      </Field>
-      <div className="flex items-start gap-2">
-        <Checkbox
-          id="product-oversell"
-          className="mt-0.5"
-          checked={values.allowOversell}
-          onChange={(event) => set('allowOversell', event.target.checked)}
-        />
-        <Label htmlFor="product-oversell" className="flex flex-col items-start gap-0.5 font-normal">
-          <span className="font-medium">Allow selling when out of stock</span>
-          <span className="text-sm text-muted-foreground">Stock may then go below zero.</span>
-        </Label>
-      </div>
 
       {update.isError ? <ErrorAlert>{productErrorMessage(update.error)}</ErrorAlert> : null}
 

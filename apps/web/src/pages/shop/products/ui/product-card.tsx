@@ -1,6 +1,6 @@
 import { ShoppingCartIcon } from 'lucide-react';
 import { formatMoney, type Currency } from '@fena-test-task/shared';
-import { CategoryIcon, StockBadge, type ProductListItem } from '@/entities/product';
+import { ProductIcon, StockBadge, type ProductListItem } from '@/entities/product';
 import { Button } from '@/shared/ui/button';
 
 interface ProductCardProps {
@@ -35,7 +35,7 @@ export function ProductCard({
       className="flex flex-col gap-4 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10"
     >
       <div className="flex items-start gap-3">
-        <CategoryIcon category={product.category} />
+        <ProductIcon icon={product.icon} category={product.category} />
         <div className="flex min-w-0 flex-col gap-1.5">
           <h2 id={labelId} className="text-base leading-snug font-semibold">
             {product.name}

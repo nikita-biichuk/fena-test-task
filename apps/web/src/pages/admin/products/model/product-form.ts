@@ -3,6 +3,7 @@ import {
   PRODUCT_CATEGORIES,
   updateProductRequestSchema,
   type AdminProduct,
+  type ProductIconKey,
   type UpdateProductRequest,
 } from '@fena-test-task/shared';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
@@ -14,6 +15,8 @@ export interface ProductFormValues {
   name: string;
   description: string;
   category: string;
+  /** A curated key, or `''` for none. */
+  icon: string;
   gbp: string;
   eur: string;
   stock: string;
@@ -25,6 +28,7 @@ export function valuesOf(product: AdminProduct): ProductFormValues {
     name: product.name,
     description: product.shortDescription,
     category: product.category ?? '',
+    icon: product.icon ?? '',
     gbp: minorToInput(product.priceList.gbpMinor),
     eur: minorToInput(product.priceList.eurMinor),
     stock: String(product.inStock),
@@ -38,6 +42,7 @@ export function isDirty(values: ProductFormValues, product: AdminProduct): boole
     values.name.trim() !== start.name ||
     values.description.trim() !== start.description ||
     values.category !== start.category ||
+    values.icon !== start.icon ||
     values.gbp !== start.gbp ||
     values.eur !== start.eur ||
     values.stock !== start.stock ||
@@ -45,7 +50,8 @@ export function isDirty(values: ProductFormValues, product: AdminProduct): boole
   );
 }
 
-const PRICE_MESSAGE = 'Enter a price such as 12.50, or leave it empty.';
+export const PRICE_MESSAGE = 'Enter a price such as 12.50, or leave it empty.';
+export const NO_PRICE_MESSAGE = 'A product needs a price in at least one currency.';
 
 function diffPrices(values: ProductFormValues, product: AdminProduct) {
   const errors: Partial<Record<FieldName, string>> = {};
@@ -57,21 +63,26 @@ function diffPrices(values: ProductFormValues, product: AdminProduct) {
   if (eurMinor === undefined) errors.eur = PRICE_MESSAGE;
   else if (eurMinor !== (product.priceList.eurMinor ?? null)) changes.eurMinor = eurMinor;
   if (gbpMinor === null && eurMinor === null) {
-    errors.priceList = 'A product needs a price in at least one currency.';
+    errors.priceList = NO_PRICE_MESSAGE;
   }
   return { changes, errors };
+}
+
+export const STOCK_MESSAGE = `Enter a whole number from 0 to ${MAX_PRODUCT_STOCK.toLocaleString('en-GB')}.`;
+
+/** The stock text as a number, or `undefined` when it is not a whole number in range. */
+export function parseStock(text: string): number | undefined {
+  const stockNumber = text.trim() === '' ? Number.NaN : Number(text);
+  const valid =
+    Number.isInteger(stockNumber) && stockNumber >= 0 && stockNumber <= MAX_PRODUCT_STOCK;
+  return valid ? stockNumber : undefined;
 }
 
 /** An untouched stock is not validated. */
 function diffStock(values: ProductFormValues, product: AdminProduct) {
   if (values.stock === String(product.inStock)) return {};
-  const stockNumber = values.stock.trim() === '' ? Number.NaN : Number(values.stock);
-  if (!Number.isInteger(stockNumber) || stockNumber < 0 || stockNumber > MAX_PRODUCT_STOCK) {
-    return {
-      error: `Enter a whole number from 0 to ${MAX_PRODUCT_STOCK.toLocaleString('en-GB')}.`,
-    };
-  }
-  return { stock: stockNumber };
+  const stock = parseStock(values.stock);
+  return stock === undefined ? { error: STOCK_MESSAGE } : { stock };
 }
 
 /** Returns the changed fields as `request` (null when invalid) and `errors` by field. */
@@ -84,6 +95,9 @@ export function diffProduct(values: ProductFormValues, product: AdminProduct) {
   const category =
     values.category === '' ? null : (values.category as (typeof PRODUCT_CATEGORIES)[number]);
   if (category !== product.category) changes.category = category;
+  if (values.icon !== (product.icon ?? '')) {
+    changes.icon = values.icon === '' ? null : (values.icon as ProductIconKey);
+  }
 
   const prices = diffPrices(values, product);
   const errors = prices.errors;

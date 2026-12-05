@@ -1,5 +1,6 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { formatMoney, type AdminProduct, type ProductCategory } from '@fena-test-task/shared';
+import { ProductIcon } from '@/entities/product';
 import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
@@ -12,11 +13,18 @@ export const PRODUCT_COLUMNS = [
     header: 'Product',
     enableSorting: true,
     cell: (info) => (
-      <div className="flex min-w-48 flex-col">
-        <span className="font-medium">{info.getValue()}</span>
-        <span className="line-clamp-2 text-xs text-muted-foreground">
-          {info.row.original.shortDescription}
-        </span>
+      <div className="flex min-w-48 items-center gap-3">
+        <ProductIcon
+          icon={info.row.original.icon}
+          category={info.row.original.category}
+          className="size-9"
+        />
+        <div className="flex flex-col">
+          <span className="font-medium">{info.getValue()}</span>
+          <span className="line-clamp-2 text-xs text-muted-foreground">
+            {info.row.original.shortDescription}
+          </span>
+        </div>
       </div>
     ),
   }),

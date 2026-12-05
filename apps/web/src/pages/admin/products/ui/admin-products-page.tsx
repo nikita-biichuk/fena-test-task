@@ -13,6 +13,7 @@ import { useListParams } from '@/shared/lib/use-list-params';
 import { DataTable } from '@/shared/ui/data-table';
 import { adminProductQueries } from '../api/admin-products-queries';
 import { PRODUCT_LIST } from '../model/list-config';
+import { CreateProductDialog } from './create-product-dialog';
 import { PRODUCT_COLUMNS } from './products-columns';
 
 /** `/admin/products`: the catalog, with how many units pending orders hold (information only). */
@@ -25,7 +26,8 @@ export function AdminProductsPage() {
     <div className="flex flex-col gap-6">
       <AdminPageHeader
         title="Products"
-        description="Edit what the shop sells and how much of it. Stock you set is the number available now."
+        description="Add products and edit what the shop sells and how much of it. Stock you set is the number available now."
+        actions={<CreateProductDialog />}
       />
       <ListFilters label="Filter products" hasFilters={list.hasFilters} onClear={list.clearFilters}>
         <SearchField
@@ -61,7 +63,7 @@ export function AdminProductsPage() {
         noun="products"
         icon={PackageIcon}
         emptyTitle="No products yet"
-        emptyHint="Products come from the seed data. Run the seed to add some."
+        emptyHint="Add the first product with New product."
         filtered={list.hasFilters}
         onCursor={list.setCursor}
       >

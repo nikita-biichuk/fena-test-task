@@ -26,6 +26,7 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
       productId: TABLE,
       name: 'Oak Coffee Table',
       category: 'furniture',
+      icon: null,
       unitPriceMinor: 12900,
       quantity: 2,
       subtotalMinor: 25800,

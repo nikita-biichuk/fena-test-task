@@ -3,6 +3,7 @@ import {
   buyAndPay,
   logInAdmin,
   logInCustomerFromOrder,
+  productCard,
   requestRefund,
   SEED,
 } from '../support/shop';
@@ -142,5 +143,33 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
     await page.getByRole('button', { name: 'Theme: Dark' }).click();
     await page.getByRole('menuitemradio', { name: 'Light' }).click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
+  });
+
+  await test.step('Create a product with an icon: it shows in the shop with that icon', async () => {
+    const name = `Desk Lamp ${Date.now().toString(36)}`;
+    await adminNav.getByRole('link', { name: 'Products' }).click();
+    await page.getByRole('button', { name: 'New product' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New product' });
+    await dialog.getByLabel('Name').fill(name);
+    await dialog.getByLabel('Description').fill('A small lamp for a desk.');
+    await dialog.getByLabel('Price in GBP (£)').fill('24.50');
+    await dialog.getByLabel('Stock available now').fill('7');
+    await dialog.getByRole('button', { name: 'Icon: category icon' }).click();
+    await page.getByRole('searchbox', { name: 'Search icons' }).fill('desk lamp');
+    await page.getByRole('radio', { name: 'Desk lamp' }).click();
+    await expect(dialog.getByRole('button', { name: 'Icon: Desk lamp' })).toBeVisible();
+    await beat(page);
+    await dialog.getByRole('button', { name: 'Create product' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill(name);
+    await page.getByRole('searchbox', { name: 'Search by name' }).press('Enter');
+    await expect(page.getByRole('table', { name: 'Products' }).getByText(name)).toBeVisible();
+
+    await page.goto('/');
+    const card = productCard(page, name);
+    await expect(card).toBeVisible();
+    await expect(card.locator('svg.lucide-lamp-desk')).toBeVisible();
+    await expect(card).toContainText('£29.40');
+    await beat(page);
   });
 });

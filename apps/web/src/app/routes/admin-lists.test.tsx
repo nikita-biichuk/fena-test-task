@@ -548,6 +548,7 @@ const productRow = (overrides: Partial<AdminProduct> = {}): AdminProduct => ({
   name: 'Oak Coffee Table',
   shortDescription: 'Solid oak.',
   category: 'furniture',
+  icon: null,
   priceList: { gbpMinor: 21000, eurMinor: 24000 },
   inStock: 25,
   allowSellingWhenOutOfStock: false,

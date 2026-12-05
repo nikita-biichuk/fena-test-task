@@ -25,6 +25,7 @@ const detailOf = (overrides: Partial<AdminOrderDetail> = {}): AdminOrderDetail =
         productId: 'pr1',
         name: 'Oak Coffee Table',
         category: 'furniture',
+        icon: null,
         unitPriceMinor: 12000,
         quantity: 2,
         subtotalMinor: 24000,

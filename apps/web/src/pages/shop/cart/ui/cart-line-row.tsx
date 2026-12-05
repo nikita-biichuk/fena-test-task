@@ -1,6 +1,6 @@
 import { Trash2Icon } from 'lucide-react';
 import { formatMoney, type Currency } from '@fena-test-task/shared';
-import { CategoryIcon, StockBadge, type ProductListItem } from '@/entities/product';
+import { ProductIcon, StockBadge, type ProductListItem } from '@/entities/product';
 import { Button } from '@/shared/ui/button';
 import { QuantityStepper } from './quantity-stepper';
 
@@ -29,7 +29,11 @@ export function CartLineRow({
   return (
     <li className="flex flex-col gap-3 py-4">
       <div className="flex items-start gap-3">
-        <CategoryIcon category={product?.category ?? null} className="size-10" />
+        <ProductIcon
+          icon={product?.icon ?? null}
+          category={product?.category ?? null}
+          className="size-10"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-medium">{product ? product.name : 'Product no longer sold'}</span>
           {product && !unavailable && product.unitPriceMinor !== null ? (
