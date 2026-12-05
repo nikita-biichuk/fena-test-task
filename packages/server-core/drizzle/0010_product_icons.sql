@@ -1,8 +1,9 @@
 ALTER TABLE "products" ADD COLUMN "icon" text;--> statement-breakpoint
 ALTER TABLE "order_lines" ADD COLUMN "icon" text;--> statement-breakpoint
--- Names become unique ignoring case. Rows that already clash (only possible by hand, the app never
--- allowed it) keep the oldest name and the others get their ID prefix appended, so the index builds.
-UPDATE "products" SET "name" = "name" || ' (' || left("id"::text, 8) || ')'
+-- Names become unique ignoring case. Admin edits compared names exactly, so rows can clash now: the
+-- oldest keeps its name and the others get their ID prefix appended, so the index builds. The base
+-- is cut so the new name stays within the 120 characters a write allows.
+UPDATE "products" SET "name" = left("name", 109) || ' (' || left("id"::text, 8) || ')', "updated_at" = now()
 WHERE "id" IN (
   SELECT "id" FROM (
     SELECT "id", row_number() OVER (PARTITION BY lower("name") ORDER BY "created_at", "id") AS "rank"

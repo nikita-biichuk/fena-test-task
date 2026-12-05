@@ -77,16 +77,19 @@ export function ProductIconPicker({ id, value, onChange, disabled }: ProductIcon
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        {keys.length === 0 ? (
-          <p role="status" className="py-4 text-center text-muted-foreground">
-            No icon matches &ldquo;{query.trim()}&rdquo;.
-          </p>
-        ) : (
+        {/* Always mounted: a live region is announced only when text changes inside an existing one. */}
+        <p
+          role="status"
+          className={keys.length === 0 ? 'py-4 text-center text-muted-foreground' : 'sr-only'}
+        >
+          {keys.length === 0 ? `No icon matches \u201c${query.trim()}\u201d.` : ''}
+        </p>
+        {keys.length > 0 ? (
           <ToggleGroup
             type="single"
             aria-label="Icons"
             value={current ? (value ?? '') : ''}
-            onValueChange={(key) => key && pick(key)}
+            onValueChange={(key) => (key ? pick(key) : change(false))}
             spacing={1}
             className="grid w-full grid-cols-6"
           >
@@ -105,7 +108,7 @@ export function ProductIconPicker({ id, value, onChange, disabled }: ProductIcon
               );
             })}
           </ToggleGroup>
-        )}
+        ) : null}
         <Button type="button" variant="ghost" size="sm" onClick={() => pick(null)}>
           Use the category icon
         </Button>

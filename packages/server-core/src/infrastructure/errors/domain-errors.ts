@@ -4,12 +4,15 @@ interface DomainErrorOptions {
   code?: string;
   /** Never put secrets here. */
   extensions?: Record<string, unknown>;
+  /** Failed fields, for an error the form can show beside the field. */
+  errors?: ProblemFieldError[];
 }
 
 /** Base of the typed errors; one exception filter turns it into `application/problem+json`. */
 export class DomainError extends Error {
   readonly code: string;
   readonly extensions: Record<string, unknown>;
+  readonly errors: ProblemFieldError[] | undefined;
 
   constructor(
     message: string,
@@ -21,6 +24,7 @@ export class DomainError extends Error {
     this.name = new.target.name;
     this.code = options.code ?? code;
     this.extensions = options.extensions ?? {};
+    this.errors = options.errors;
   }
 }
 
@@ -31,11 +35,8 @@ export class BadRequestError extends DomainError {
 }
 
 export class ValidationError extends DomainError {
-  constructor(
-    readonly errors: ProblemFieldError[],
-    message = 'The request has invalid fields.',
-  ) {
-    super(message, 400, 'VALIDATION_FAILED');
+  constructor(errors: ProblemFieldError[], message = 'The request has invalid fields.') {
+    super(message, 400, 'VALIDATION_FAILED', { errors });
   }
 }
 

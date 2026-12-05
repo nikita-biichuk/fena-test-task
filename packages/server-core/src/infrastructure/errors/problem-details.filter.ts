@@ -3,7 +3,7 @@ import { ArgumentsHost, Catch, HttpException, Logger, type ExceptionFilter } fro
 import { ZodValidationException } from 'nestjs-zod';
 import type { ProblemDetails, ProblemFieldError } from '@fena-test-task/shared';
 import { RequestContext } from '../logging';
-import { DomainError, RateLimitedError, ValidationError } from './domain-errors';
+import { DomainError, RateLimitedError } from './domain-errors';
 import { zodFieldErrors } from './zod-field-errors';
 
 const HTTP_CODES: Record<number, string> = {
@@ -71,9 +71,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       requestId: RequestContext.requestId(),
     };
 
-    if (exception instanceof ValidationError) {
-      return this.build(400, 'VALIDATION_FAILED', exception.message, base, {}, exception.errors);
-    }
     if (exception instanceof DomainError) {
       return this.build(
         exception.status,
@@ -81,6 +78,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         exception.message,
         base,
         exception.extensions,
+        exception.errors,
       );
     }
     if (exception instanceof ZodValidationException) {

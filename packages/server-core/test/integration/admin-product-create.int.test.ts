@@ -17,10 +17,13 @@ import {
 import { createApiTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
+import { seedProducts } from '../../src/modules/catalog';
 import { seedAdminAccounts } from '../../src/modules/admin-accounts';
 import { AuditService } from '../../src/modules/audit';
 import { createDatabase } from '../../src/infrastructure/database';
 import { seedSettings } from '../../src/modules/settings';
+
+const SEED_NAME = 'Oak Coffee Table';
 
 describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
   let environment: TestEnvironment;
@@ -142,6 +145,9 @@ describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
       for (const name of [input.name, input.name.toUpperCase(), input.name.toLowerCase()]) {
         const taken = await call('post', '/api/admin/products').send(body({ name })).expect(409);
         expect(problem(taken).code).toBe('PRODUCT_NAME_TAKEN');
+        expect(problem(taken).errors).toEqual([
+          { path: 'name', message: 'Another product already has this name.' },
+        ]);
       }
       expect(await count(input.name)).toBe(1);
     });
@@ -219,6 +225,51 @@ describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
     });
   });
 
+  describe('edit name uniqueness', () => {
+    const rename = (id: string, name: string) =>
+      call('patch', `/api/admin/products/${id}`).send({ name });
+    const created = async (name: string) =>
+      adminProductResponseSchema.parse((await create({ name }).expect(201)).body).product;
+
+    it('answers 409 for another product name in a different letter case', async () => {
+      const other = await created(unique('Taken'));
+      const mine = await created(unique('Mine'));
+      const taken = await rename(mine.id, other.name.toUpperCase()).expect(409);
+      expect(problem(taken).code).toBe('PRODUCT_NAME_TAKEN');
+      expect(problem(taken).errors?.[0]?.path).toBe('name');
+    });
+
+    it('lets a product change only the letter case of its own name', async () => {
+      const mine = await created(unique('Own Case'));
+      const response = await rename(mine.id, mine.name.toLowerCase()).expect(200);
+      expect(adminProductResponseSchema.parse(response.body).product.name).toBe(
+        mine.name.toLowerCase(),
+      );
+    });
+  });
+
+  describe('seed after a case only rename', () => {
+    it('updates the renamed row instead of crashing or adding a duplicate', async () => {
+      const db = createDatabase(shop.database.pool);
+      await seedProducts(db);
+      const [row] = await shop.query('select id from products where name = $1', [SEED_NAME]);
+      await call('patch', `/api/admin/products/${row.id}`)
+        .send({ name: SEED_NAME.toLowerCase(), icon: 'sofa' })
+        .expect(200);
+      await seedProducts(db);
+      const rows = await shop.query(
+        `select id, name, icon from products where lower(name) = lower($1)`,
+        [SEED_NAME],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        id: row.id,
+        name: SEED_NAME.toLowerCase(),
+        icon: 'armchair',
+      });
+    });
+  });
+
   describe('icons (AC-11)', () => {
     it('changes and clears the icon on an edit, audited with before and after', async () => {
       const { product } = adminProductResponseSchema.parse((await create().expect(201)).body);
@@ -288,23 +339,33 @@ describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
         .split('--> statement-breakpoint')
         .slice(2);
       await shop.query('drop index products_name_lower_unique');
-      const base = unique('Clash');
       const insert = (name: string, createdAt: string) =>
         shop.query(
-          `insert into products (name, short_description, in_stock, price_gbp_minor, created_at)
-           values ($1, 'x', 1, 100, $2) returning id`,
+          `insert into products (name, short_description, in_stock, price_gbp_minor, created_at, updated_at)
+           values ($1, 'x', 1, 100, $2, $2) returning id`,
           [name, createdAt],
         );
+      const base = unique('Clash');
       const [oldest] = await insert(base.toLowerCase(), '2026-01-01');
       const [newer] = await insert(base.toUpperCase(), '2026-01-02');
+      const longName = unique('Long').padEnd(120, 'x');
+      const [longOldest] = await insert(longName, '2026-01-01');
+      const [longNewer] = await insert(longName.toUpperCase(), '2026-01-02');
       for (const statement of statements) await shop.query(statement);
-      const names = await shop.query('select id, name from products where lower(name) like $1', [
-        `${base.toLowerCase()}%`,
-      ]);
-      expect(names.find((row) => row.id === oldest.id).name).toBe(base.toLowerCase());
-      expect(names.find((row) => row.id === newer.id).name).toBe(
-        `${base.toUpperCase()} (${newer.id.slice(0, 8)})`,
+      const read = async (id: string) =>
+        (await shop.query('select name, updated_at from products where id = $1', [id]))[0];
+
+      expect((await read(oldest.id)).name).toBe(base.toLowerCase());
+      const renamed = await read(newer.id);
+      expect(renamed.name).toBe(`${base.toUpperCase()} (${newer.id.slice(0, 8)})`);
+      expect(renamed.updated_at.getTime()).toBeGreaterThan(Date.parse('2026-01-02'));
+      expect((await read(oldest.id)).updated_at.getTime()).toBe(Date.parse('2026-01-01'));
+      const cut = await read(longNewer.id);
+      expect(cut.name).toHaveLength(120);
+      expect(cut.name).toBe(
+        `${longName.toUpperCase().slice(0, 109)} (${longNewer.id.slice(0, 8)})`,
       );
+      expect((await read(longOldest.id)).name).toBe(longName);
     });
   });
 });

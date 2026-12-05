@@ -7,8 +7,8 @@ import {
   keysetPage,
   type KeysetColumn,
 } from '../../infrastructure/database';
-import { productUpsertSet } from './catalog.mapper';
 import { products, type ProductRow } from './catalog.schema';
+import { upsertProductByName } from './catalog.upsert';
 
 /** `name` is compared case insensitively; products with no category sort as the largest value. */
 const PRODUCT_SORT_COLUMNS: Record<AdminProductListQuery['sort'], KeysetColumn> = {
@@ -71,15 +71,7 @@ export class CatalogRepository {
   }
 
   async upsertByName(values: typeof products.$inferInsert): Promise<ProductRow> {
-    const [row] = await this.database.db
-      .insert(products)
-      .values(values)
-      .onConflictDoUpdate({
-        target: products.name,
-        set: { ...productUpsertSet(values), updatedAt: new Date() },
-      })
-      .returning();
-    return row as ProductRow;
+    return upsertProductByName(this.database.db, values);
   }
 
   async insert(values: typeof products.$inferInsert): Promise<ProductRow> {

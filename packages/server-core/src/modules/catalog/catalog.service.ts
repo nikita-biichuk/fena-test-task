@@ -143,8 +143,10 @@ export class CatalogService {
       return await write();
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictError('Another product already has this name.', {
+        const message = 'Another product already has this name.';
+        throw new ConflictError(message, {
           code: 'PRODUCT_NAME_TAKEN' satisfies AdminProductErrorCode,
+          errors: [{ path: 'name', message }],
         });
       }
       throw error;

@@ -23,6 +23,12 @@ const emptyPage = ok({
   prevCursor: null,
 } satisfies AdminProductListResponse);
 
+// jsdom does not turn Enter on a button into a click as browsers do, so a keydown nothing has
+// cancelled is followed by that click.
+function pressEnter(element: HTMLElement) {
+  if (fireEvent.keyDown(element, { key: 'Enter' })) fireEvent.click(element);
+}
+
 async function openCreateDialog() {
   fireEvent.click(await screen.findByRole('button', { name: 'New product' }));
   return screen.findByRole('dialog', { name: 'New product' });
@@ -85,6 +91,28 @@ describe('admin create product and icon picker (AC-10, AC-11)', () => {
     expect(screen.getByRole('dialog', { name: 'New product' })).toBeInTheDocument();
   });
 
+  it('drops the name taken error once the name is changed', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/products?*': emptyPage,
+        'POST /admin/products': problem(409, 'PRODUCT_NAME_TAKEN', 'taken'),
+      },
+    });
+    renderAt('/admin/products');
+    const dialog = await openCreateDialog();
+    fillBasics(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create product' }));
+    await within(dialog).findByText('Another product already has this name.');
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Desk Lamp 2' } });
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByText('Another product already has this name.'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(within(dialog).getByLabelText('Name')).toBeValid();
+  });
+
   it('asks for a name, a description and one price before sending anything', async () => {
     const requests = mockApi({ user: ADMIN, routes: { 'GET /admin/products?*': emptyPage } });
     renderAt('/admin/products');
@@ -110,8 +138,39 @@ describe('admin create product and icon picker (AC-10, AC-11)', () => {
       'Desk lamp',
     ]);
     fireEvent.change(search, { target: { value: 'zzz' } });
-    expect(await screen.findByRole('status')).toHaveTextContent('No icon matches');
+    expect(screen.getByRole('status')).toHaveTextContent('No icon matches');
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    fireEvent.change(search, { target: { value: 'sofa' } });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('keeps the status region mounted while the search finds icons, so a change is announced', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/products?*': emptyPage } });
+    renderAt('/admin/products');
+    const dialog = await openCreateDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Icon: category icon' }));
+    const status = await screen.findByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search icons' }), {
+      target: { value: 'zzz' },
+    });
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('No icon matches');
+  });
+
+  it('closes the picker when the icon that is already chosen is activated again', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/products?*': emptyPage } });
+    renderAt('/admin/products');
+    const dialog = await openCreateDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Icon: category icon' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sofa' }));
+    expect(screen.queryByRole('searchbox', { name: 'Search icons' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Icon: Sofa' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sofa' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('searchbox', { name: 'Search icons' })).toBeNull(),
+    );
+    expect(within(dialog).getByRole('button', { name: 'Icon: Sofa' })).toBeInTheDocument();
   });
 
   it('can be used from the keyboard: arrows move between icons and Enter picks one', async () => {
@@ -124,7 +183,7 @@ describe('admin create product and icon picker (AC-10, AC-11)', () => {
     fireEvent.keyDown(first, { key: 'ArrowRight' });
     const second = screen.getByRole('radio', { name: 'Sofa' });
     await waitFor(() => expect(second).toHaveFocus());
-    fireEvent.click(second);
+    pressEnter(second);
     expect(within(dialog).getByRole('button', { name: 'Icon: Sofa' })).toBeInTheDocument();
   });
 

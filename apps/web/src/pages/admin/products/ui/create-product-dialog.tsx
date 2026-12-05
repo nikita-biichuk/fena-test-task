@@ -48,8 +48,12 @@ function CreateProductForm({
 }) {
   const [values, setValues] = useState(EMPTY_PRODUCT);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
-  const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) =>
+  const nameTaken = isApiError(create.error, 'PRODUCT_NAME_TAKEN');
+  const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) => {
+    // The server's answer was about the old name, so it must not stay on the new one.
+    if (key === 'name' && nameTaken) create.reset();
     setValues((current) => ({ ...current, [key]: value }));
+  };
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -58,7 +62,6 @@ function CreateProductForm({
     if (request) create.mutate(request, { onSuccess: onDone });
   }
 
-  const nameTaken = isApiError(create.error, 'PRODUCT_NAME_TAKEN');
   const shown = nameTaken ? { ...errors, name: productErrorMessage(create.error) } : errors;
 
   return (

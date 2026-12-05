@@ -1,10 +1,14 @@
+import type { ProductIconKey } from '@fena-test-task/shared';
 import type { Database } from '../../infrastructure/database';
-import { products } from './catalog.schema';
-import { productUpsertSet, toRow, type ProductInput } from './catalog.mapper';
+import { toRow, type ProductInput } from './catalog.mapper';
+import { upsertProductByName } from './catalog.upsert';
+
+// A seed icon must be on the curated list, which a plain `string` would not check.
+type SeedProduct = ProductInput & { icon: ProductIconKey | null };
 
 // Covers every business rule: GBP only, EUR only, out of stock with and without selling allowed,
 // stock of 1, no category, furniture and electronics.
-const SEED_PRODUCTS: ProductInput[] = [
+const SEED_PRODUCTS: SeedProduct[] = [
   {
     name: 'Oak Coffee Table',
     shortDescription: 'Solid oak coffee table with a natural oil finish.',
@@ -83,10 +87,6 @@ const SEED_PRODUCTS: ProductInput[] = [
 // re-seeding never undoes stock that orders reserved.
 export async function seedProducts(db: Database): Promise<void> {
   for (const product of SEED_PRODUCTS) {
-    const values = toRow(product);
-    await db
-      .insert(products)
-      .values(values)
-      .onConflictDoUpdate({ target: products.name, set: productUpsertSet(values) });
+    await upsertProductByName(db, toRow(product));
   }
 }
