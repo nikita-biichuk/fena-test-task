@@ -316,6 +316,7 @@ describe('HTTP behaviour of the API', () => {
       expect(response.headers['x-powered-by']).toBeUndefined();
       expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173');
       expect(response.headers['access-control-allow-credentials']).toBe('true');
+      expect(response.headers['access-control-expose-headers']).toBe('Retry-After');
 
       const other = await http().get('/api/health/live').set('origin', 'https://evil.test');
       expect(other.headers['access-control-allow-origin']).toBeUndefined();

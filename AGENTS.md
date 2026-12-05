@@ -18,13 +18,13 @@ One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each
 pnpm install                 # install, sets up git hooks
 pnpm bootstrap               # setup:env, infra:up, db:migrate, db:seed (named `bootstrap` because `pnpm setup` is a pnpm built-in that edits your shell profile)
 pnpm setup:env               # copy each .env.example to .env beside it, only where that .env is missing (never overwrites)
-pnpm infra:up                # docker compose up -d --wait: Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
+pnpm infra:up                # scripts/infra-up.mjs: starts Docker Desktop if it is down, then docker compose up -d --wait: Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
 pnpm infra:down              # stop them, data kept (a volume is only removed by docker compose down -v)
 pnpm infra:logs              # follow the logs of all three
 pnpm db:migrate              # apply SQL migrations (apps never migrate on startup)
 pnpm db:seed                 # re-runnable
 pnpm db:reset                # drop, migrate, seed (refuses NODE_ENV=production)
-pnpm dev                     # api :3000 (/api), worker, web :5173 (proxies /api)
+pnpm dev                     # setup:env and infra:up first, then api :8888 (/api), worker, web :3000 (proxies /api)
 pnpm build
 pnpm test                    # every Vitest project; integration tests start containers, Docker must be running
 pnpm e2e                     # the Playwright journeys, headless, without the `@slow` expiry one; starts compose, its own database, api, worker and web

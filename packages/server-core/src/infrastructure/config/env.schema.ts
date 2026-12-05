@@ -37,7 +37,7 @@ const workerQueues = z
 /** WEB_ORIGIN: one or more comma separated browser origins. */
 const webOrigins = z
   .string()
-  .default('http://localhost:5173')
+  .default('http://localhost:3000')
   .transform((value, context): string[] => {
     const origins: string[] = [];
     for (const part of value.split(',')) {
@@ -107,7 +107,7 @@ export const apiEnvSchema = z.object({
   ...loggingEnv,
   ...databaseEnv,
   ...redisEnv,
-  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  PORT: z.coerce.number().int().min(1).max(65_535).default(8888),
   WEB_ORIGIN: webOrigins,
   TRUST_PROXY: trustProxy,
   AUTH_LOG_MAGIC_LINKS: logMagicLinks,

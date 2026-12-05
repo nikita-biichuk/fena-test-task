@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 /** The repository root. */
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-/** Where the stack listens. Different from `pnpm dev` (3000 and 5173) so both can run together. */
+/** Where the stack listens. Different from `pnpm dev` (8888 and 3000) so both can run together. */
 export const ports = { api: 3100, web: 5273 };
 
 /** Name of the Postgres database the end to end run owns. */
@@ -69,6 +69,6 @@ export function stackEnv() {
     WORKER_QUEUES: 'all',
     LOG_LEVEL: 'warn',
     AUTH_LOG_MAGIC_LINKS: 'false',
-    API_PROXY_TARGET: `http://localhost:${ports.api}`,
+    VITE_API_URL: `http://localhost:${ports.api}/api`,
   };
 }

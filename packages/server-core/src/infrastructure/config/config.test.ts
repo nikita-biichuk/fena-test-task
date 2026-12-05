@@ -25,8 +25,8 @@ describe('loadApiConfig', () => {
   it('applies defaults for everything except the database and Redis URLs', () => {
     const config = loadApiConfig(VALID);
     expect(config.nodeEnv).toBe('development');
-    expect(config.port).toBe(3000);
-    expect(config.webOrigins).toEqual(['http://localhost:5173']);
+    expect(config.port).toBe(8888);
+    expect(config.webOrigins).toEqual(['http://localhost:3000']);
     expect(config.isProduction).toBe(false);
   });
 
@@ -61,7 +61,7 @@ describe('loadApiConfig', () => {
 
   it('ignores the variables only the worker reads', () => {
     const config = loadApiConfig({ ...VALID, WORKER_QUEUES: 'bogus', SMTP_PORT: '0' });
-    expect(config.port).toBe(3000);
+    expect(config.port).toBe(8888);
   });
 
   it('normalises WEB_ORIGIN to origins and accepts a list', () => {

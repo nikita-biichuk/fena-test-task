@@ -14,7 +14,8 @@ interface RequestOptions<T> {
 
 /**
  * The one HTTP client of the web app and the only place that calls `fetch`. Sends and reads
- * JSON, relies on the same origin session cookie, and turns every failure into an `ApiError`.
+ * JSON, sends the session cookie to the api (its own origin, `VITE_API_URL`), and turns every
+ * failure into an `ApiError`.
  */
 export async function apiRequest<T = void>(
   path: string,
@@ -24,7 +25,7 @@ export async function apiRequest<T = void>(
   try {
     response = await fetch(`${apiUrl}${path}`, {
       method: options.method ?? 'GET',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: {
         Accept: 'application/json, application/problem+json',
         ...options.headers,

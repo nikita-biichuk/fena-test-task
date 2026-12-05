@@ -33,7 +33,13 @@ export function configureApi(app: NestExpressApplication): void {
   app.set('trust proxy', config.trustProxy);
   app.setGlobalPrefix('api');
   app.use(helmet());
-  app.enableCors({ origin: [...config.webOrigins], credentials: true });
+  // The web app calls the api from its own origin with the session cookie; Retry-After must be
+  // exposed or the browser hides it from the 429 handling.
+  app.enableCors({
+    origin: [...config.webOrigins],
+    credentials: true,
+    exposedHeaders: ['Retry-After'],
+  });
   app.useBodyParser('json', { limit: BODY_LIMIT });
   app.useBodyParser('urlencoded', { limit: BODY_LIMIT, extended: true });
 }
