@@ -27,7 +27,7 @@ import { seedSettings } from '../../src/modules/settings';
 
 type Customer = Awaited<ReturnType<ShopHarness['newCustomer']>>;
 
-describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
+describe('admin customers, products and coupons', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
   let shop: ShopHarness;
@@ -64,7 +64,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
     await environment.cleanup();
   });
 
-  describe('customers (AC-7)', () => {
+  describe('customers', () => {
     const customerList = async (query: Record<string, string | number> = {}) =>
       adminCustomerListResponseSchema.parse(
         (await call('get', '/api/admin/customers').query(query).expect(200)).body,
@@ -356,7 +356,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
     });
   });
 
-  describe('products (AC-8)', () => {
+  describe('products', () => {
     const productList = async (query: Record<string, string | number> = {}) =>
       adminProductListResponseSchema.parse(
         (await call('get', '/api/admin/products').query(query).expect(200)).body,
@@ -615,7 +615,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
     });
   });
 
-  describe('coupons (AC-9)', () => {
+  describe('coupons', () => {
     const couponList = async (query: Record<string, string | number> = {}) =>
       adminCouponListResponseSchema.parse(
         (await call('get', '/api/admin/coupons').query(query).expect(200)).body,

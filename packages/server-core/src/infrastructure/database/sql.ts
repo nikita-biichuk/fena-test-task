@@ -1,5 +1,6 @@
 import { sql, type AnyColumn, type SQL } from 'drizzle-orm';
 
+/** `in (...)` over string literals. CHECK constraints need literals, so call it only with constant lists. */
 export function inList(column: AnyColumn, values: readonly string[]): SQL {
   const literals = values.map((value) => sql.raw(`'${value.replaceAll("'", "''")}'`));
   return sql`${column} in (${sql.join(literals, sql`, `)})`;

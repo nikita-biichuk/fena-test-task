@@ -156,8 +156,9 @@ export class CouponsService {
     });
   }
 
-  // Orders that already reserved the coupon keep their reservation; the
-  // row lock stops this interleaving with an order counting redemptions.
+  // Orders that already reserved the coupon keep their reservation. The row lock orders this
+  // against an order counting redemptions, but only for a coupon with `maxRedemptions`: an
+  // unlimited one is read without a lock, so an order in flight can still apply it.
   async expireByAdmin(id: string, actor: AuditActor): Promise<CouponRecord> {
     return this.transactions.run(async () => {
       const current = await this.repository.findForAdmin(id, true);

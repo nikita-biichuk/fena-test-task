@@ -163,7 +163,7 @@ describe('catalog and ordering', () => {
     await environment.cleanup();
   });
 
-  describe('the products page (AC-1, AC-2)', () => {
+  describe('the products page', () => {
     const list = (country?: string, cookie?: string) => {
       const req = http().get(`/api/products${country ? `?country=${country}` : ''}`);
       if (cookie) req.set('Cookie', cookie);
@@ -239,7 +239,7 @@ describe('catalog and ordering', () => {
     });
   });
 
-  describe('the checkout email lookup (AC-4)', () => {
+  describe('the checkout email lookup', () => {
     const lookup = (email: string, ip = freshIp()) =>
       http().post('/api/checkout/customer').set('X-Forwarded-For', ip).send({ email });
 
@@ -301,7 +301,7 @@ describe('catalog and ordering', () => {
     });
   });
 
-  describe('the quote (AC-5, AC-6)', () => {
+  describe('the quote', () => {
     it('prices a GBP customer with GB VAT: per line net, VAT and total, then the order totals', async () => {
       const customer = await newCustomer('GB');
       const table = await newProduct({ priceList: { gbpMinor: 12900, eurMinor: 14900 } });
@@ -576,7 +576,7 @@ describe('catalog and ordering', () => {
     });
   });
 
-  describe('placing an order (AC-7, AC-8, AC-10)', () => {
+  describe('placing an order', () => {
     it('creates a pending order with snapshots, reserves stock and the coupon, and audits it', async () => {
       const customer = await newCustomer('GB');
       const sofa = await newProduct({
@@ -1132,7 +1132,7 @@ describe('catalog and ordering', () => {
     });
   });
 
-  describe('concurrency (AC-9)', () => {
+  describe('concurrency', () => {
     /** Quotes for every customer first, then fires all the place requests at the same moment. */
     const raceToPlace = async (customerList: Customer[], items: Item[], couponCode?: string) => {
       const prepared = await Promise.all(
@@ -1318,7 +1318,7 @@ describe('catalog and ordering', () => {
     });
   });
 
-  describe('the order page (AC-11, AC-12)', () => {
+  describe('the order page', () => {
     const open = (orderId: string, token?: string, cookie?: string) => {
       const req = http().get(`/api/orders/${orderId}`);
       if (token) req.set(ORDER_TOKEN_HEADER, token);

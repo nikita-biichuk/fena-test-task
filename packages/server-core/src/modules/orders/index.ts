@@ -15,4 +15,4 @@ export type { OrderViewer } from './access/order-access';
 /** 409 `ORDER_EXPIRED`: the order expired, so it can no longer be paid. */
 export { OrderExpiredError } from './orders.errors';
 /** What an admin reads from orders: list, one order, dashboard numbers and a few facts. */
-export { OrdersAdminService } from './admin-reads/orders-admin.service';
+export { OrdersAdminService } from './listing/orders-admin.service';

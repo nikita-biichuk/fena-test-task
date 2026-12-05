@@ -160,7 +160,7 @@ describe('auth: magic links, sessions and guards', () => {
     await environment.cleanup();
   });
 
-  describe('asking for a link (AC-1)', () => {
+  describe('asking for a link', () => {
     it('emails a known customer through the outbox and audits the request', async () => {
       const customer = await newCustomer();
       const response = await askForLink('customer', customer.email).expect(202);
@@ -244,7 +244,7 @@ describe('auth: magic links, sessions and guards', () => {
     });
   });
 
-  describe('opening the link (AC-2)', () => {
+  describe('opening the link', () => {
     it('creates a session cookie with the right attributes and logs the customer in', async () => {
       const customer = await newCustomer('IE');
       const { token } = await receiveLink('customer', customer.email);
@@ -386,7 +386,7 @@ describe('auth: magic links, sessions and guards', () => {
     });
   });
 
-  describe('admin login (AC-3)', () => {
+  describe('admin login', () => {
     it('logs the seeded admin in from /admin/login and sends an admin link', async () => {
       const { link } = await receiveLink('admin', adminEmail);
       expect(link.pathname).toBe('/admin/login/verify');
@@ -426,7 +426,7 @@ describe('auth: magic links, sessions and guards', () => {
     });
   });
 
-  describe('sessions (AC-4)', () => {
+  describe('sessions', () => {
     it('slides the expiry to 7 days from the last use and refreshes the cookie', async () => {
       const customer = await newCustomer();
       const { cookie } = await logIn('customer', customer.email);
@@ -506,7 +506,7 @@ describe('auth: magic links, sessions and guards', () => {
     });
   });
 
-  describe('guards and ownership (AC-5)', () => {
+  describe('guards and ownership', () => {
     it('gives 401 without a session on customer and admin endpoints', async () => {
       for (const path of [
         '/api/probe/customer-only',
@@ -573,7 +573,7 @@ describe('auth: magic links, sessions and guards', () => {
     });
   });
 
-  describe('rate limits (AC-6)', () => {
+  describe('rate limits', () => {
     it('allows 5 link requests per email in 15 minutes, then 429 problem details with Retry-After', async () => {
       const email = `limited-${randomUUID()}@example.com`; // unknown: limits count them too
       for (let i = 0; i < 5; i += 1) await askForLink('customer', email).expect(202);
@@ -632,7 +632,7 @@ describe('auth: magic links, sessions and guards', () => {
     });
   });
 
-  describe('logging links (AC-7, the false case)', () => {
+  describe('logging links (the false case)', () => {
     it('never logs a link or a token when it is false', () => {
       const everything = JSON.stringify(logLines);
       expect(logLines.length).toBeGreaterThan(0);

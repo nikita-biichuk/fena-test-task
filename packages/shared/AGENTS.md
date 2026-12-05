@@ -14,7 +14,7 @@ pnpm --filter @fena-test-task/shared typecheck
 ## Conventions
 
 - Define each contract once as a zod schema and export its type with `z.infer`. Neither side redefines it.
-- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (the area file's one line JSDoc on the symbol; `src/index.ts` re-exports the whole file). A more specific code set per error with `DomainErrorOptions.code` is not listed here, except the code sets a module's errors file is typed against (`ORDER_ERROR_CODES` and `COUPON_ERROR_CODES` in `orders/order.ts`, `PAYMENT_ERROR_CODES`, `REFUND_ERROR_CODES`, `LOGIN_LINK_ERROR_CODES`).
+- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (the area file's one line JSDoc on the symbol; `src/index.ts` re-exports the whole file). A more specific code set per error with `DomainErrorOptions.code` is not listed here, except the code sets a module's errors file is typed against (`ORDER_ERROR_CODES` and `COUPON_ERROR_CODES` in `orders/order.ts`, `PAYMENT_ERROR_CODES`, `IDEMPOTENCY_ERROR_CODES`, `REFUND_ERROR_CODES`, `LOGIN_LINK_ERROR_CODES`).
 - What `src/index.ts` exports: `export * from` each area file, so every export of an area file is public. Export from an area file every zod schema and its inferred type (the contract, even before a consumer needs it), every constant, enum list and label set a contract defines, and the helpers that more than one consumer calls; a helper only its own file uses stays unexported (the one exception, `extractTemplateVariables`, is public because its placeholder rule is unit tested directly), and there is no placeholder export. Every export has a one line JSDoc where it is defined.
 - Pure TypeScript only: no Node APIs (its tsconfig has no Node types, so typecheck fails), no NestJS, no React.
 - Imports nothing from `apps/` or `packages/server-core` (lint enforced).
@@ -29,5 +29,6 @@ pnpm --filter @fena-test-task/shared typecheck
 - `ai-tasks/_root/0005-payments-and-lifecycle/spec.md`
 - `ai-tasks/_root/0006-refunds/spec.md`
 - `ai-tasks/_root/0007-admin-panel/spec.md`
+- `ai-tasks/_root/0008-polish/spec.md`
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

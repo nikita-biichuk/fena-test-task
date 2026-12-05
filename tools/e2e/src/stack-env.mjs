@@ -1,8 +1,7 @@
 // The environment of the Playwright stack: the example values of the api, the worker, the web app
-// and
-// the database scripts (their `.env.example` files, never a `.env`), pointed at a database, a Redis
-// database and ports of its own, so an end to end run never touches the data or the servers of
-// `pnpm dev`. Every variable those examples define is set here, so a `.env` beside an app (which
+// and the database scripts (their `.env.example` files, never a `.env`), pointed at a database, a
+// Redis database and ports of its own, so an end to end run never touches the data or the servers
+// of `pnpm dev`. Every variable those examples define is set here, so a `.env` beside an app (which
 // Node loads without overriding what is already set) cannot change the run.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

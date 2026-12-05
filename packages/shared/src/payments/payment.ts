@@ -36,15 +36,19 @@ export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
 /** How a key may look: 8 to 128 letters, digits and `_ . : -`. A random UUID fits. */
 export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,128}$/;
 
-/** Stable error codes of the payment flow. Web and tests depend on them. */
-export const PAYMENT_ERROR_CODES = [
+/** Stable error codes of every request that carries an Idempotency-Key (orders, payments, refunds). */
+export const IDEMPOTENCY_ERROR_CODES = [
   'IDEMPOTENCY_KEY_REQUIRED',
   'IDEMPOTENCY_KEY_INVALID',
   'IDEMPOTENCY_KEY_REUSED',
   'REQUEST_IN_PROGRESS',
-  'ORDER_ALREADY_PAID',
-  'ORDER_EXPIRED',
 ] as const;
+
+/** One error code of the idempotency check. */
+export type IdempotencyErrorCode = (typeof IDEMPOTENCY_ERROR_CODES)[number];
+
+/** Stable error codes of the payment flow itself. Web and tests depend on them. */
+export const PAYMENT_ERROR_CODES = ['ORDER_ALREADY_PAID', 'ORDER_EXPIRED'] as const;
 
 /** One error code of the payment flow. */
 export type PaymentErrorCode = (typeof PAYMENT_ERROR_CODES)[number];

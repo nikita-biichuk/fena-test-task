@@ -84,6 +84,21 @@ describe('loadApiConfig', () => {
     );
   });
 
+  it('refuses AUTH_LOG_MAGIC_LINKS=true in production and names the variable', () => {
+    const production = { ...VALID, NODE_ENV: 'production' };
+    expect(problemsOf({ ...production, AUTH_LOG_MAGIC_LINKS: 'true' })).toEqual([
+      'AUTH_LOG_MAGIC_LINKS must be false when NODE_ENV is production: it writes login links to the log',
+    ]);
+    expect(loadApiConfig({ ...production, AUTH_LOG_MAGIC_LINKS: 'false' }).authLogMagicLinks).toBe(
+      false,
+    );
+    expect(loadApiConfig({ ...production }).authLogMagicLinks).toBe(false);
+    expect(
+      loadApiConfig({ ...VALID, NODE_ENV: 'development', AUTH_LOG_MAGIC_LINKS: 'true' })
+        .authLogMagicLinks,
+    ).toBe(true);
+  });
+
   it('parses TRUST_PROXY as a hop count, a boolean or an address list, and trusts nothing by default', () => {
     expect(loadApiConfig(VALID).trustProxy).toBe(false);
     expect(loadApiConfig({ ...VALID, TRUST_PROXY: '1' }).trustProxy).toBe(1);

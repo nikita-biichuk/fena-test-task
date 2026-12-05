@@ -25,7 +25,7 @@ import { seedSettings } from '../../src/modules/settings';
 
 const SEED_NAME = 'Oak Coffee Table';
 
-describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
+describe('admin product create and icons', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
   let shop: ShopHarness;
@@ -69,7 +69,7 @@ describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
     await environment.cleanup();
   });
 
-  describe('create (AC-10)', () => {
+  describe('create', () => {
     it('creates a product with every field, answers 201, and audits the after values', async () => {
       const input = body();
       const response = await call('post', '/api/admin/products').send(input).expect(201);
@@ -270,7 +270,7 @@ describe('admin product create and icons (AC-10, AC-11 of spec 8)', () => {
     });
   });
 
-  describe('icons (AC-11)', () => {
+  describe('icons', () => {
     it('changes and clears the icon on an edit, audited with before and after', async () => {
       const { product } = adminProductResponseSchema.parse((await create().expect(201)).body);
       await call('patch', `/api/admin/products/${product.id}`).send({ icon: 'sofa' }).expect(200);

@@ -23,7 +23,7 @@ import { SettingsService } from '../settings';
 import type { OrderViewer } from './access/order-access';
 import { OrderExpiryScheduler } from './lifecycle/order-expiry.scheduler';
 import { OrderAccessService } from './access/order-access.service';
-import { OrderListingRepository } from './admin-reads/order-listing.repository';
+import { OrderListingRepository } from './listing/order-listing.repository';
 import { OrderPricingService } from './placement/order-pricing.service';
 import { newLineValues, newOrderValues } from './placement/order-records';
 import { CustomerChangedError, OutOfStockError, QuoteChangedError } from './orders.errors';

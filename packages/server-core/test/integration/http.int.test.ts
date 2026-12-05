@@ -100,7 +100,7 @@ describe('HTTP behaviour of the API', () => {
 
   const http = () => browserRequest(app.getHttpServer());
 
-  describe('request ids (AC-3)', () => {
+  describe('request ids', () => {
     it('adds a generated x-request-id to every response, success or failure', async () => {
       const ok = await http().get('/api/health/live').expect(200);
       expect(ok.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
@@ -146,7 +146,7 @@ describe('HTTP behaviour of the API', () => {
     });
   });
 
-  describe('error format (AC-4)', () => {
+  describe('error format', () => {
     it('answers a zod validation failure with 400 and a field list', async () => {
       const response = await http()
         .post('/api/probe/things')

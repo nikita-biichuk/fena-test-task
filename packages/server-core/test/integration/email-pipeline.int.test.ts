@@ -104,7 +104,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
     await environment.cleanup();
   });
 
-  describe('delivery (AC-9)', () => {
+  describe('delivery', () => {
     it('turns a committed outbox row into an email in Mailpit, marks it sent and audits it', async () => {
       const to = recipient();
       const entry = await send(to, { name: 'Ada' });
@@ -349,7 +349,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
     });
   });
 
-  describe('templates and rendering (AC-10)', () => {
+  describe('templates and rendering', () => {
     it('seeds a default template for every email type, with its declared variables', async () => {
       const all = await templates.list();
       expect(all.map((template) => template.type)).toEqual([...EMAIL_TYPES]);
@@ -506,7 +506,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
     });
   });
 
-  describe('queues and restarts (AC-11)', () => {
+  describe('queues and restarts', () => {
     it('queues again a row stuck in queued past the timeout, so a killed worker loses no email', async () => {
       const to = recipient();
       const entry = await transactions.run(() =>

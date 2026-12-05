@@ -7,7 +7,7 @@ import type {
   Country,
   Currency,
 } from '@fena-test-task/shared';
-import type { OrderSummaryRow } from './admin-reads/order-listing.repository';
+import type { OrderSummaryRow } from './listing/order-listing.repository';
 import type { OrderLineRow, OrderRow } from './orders.schema';
 
 function toPricedLine(row: OrderLineRow): PricedLine {

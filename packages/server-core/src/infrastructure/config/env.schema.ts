@@ -93,15 +93,26 @@ const smtpEnv = {
 };
 
 /** The HTTP process reads no SMTP and no queue list: it never sends email or runs a consumer. */
-export const apiEnvSchema = z.object({
-  ...loggingEnv,
-  ...databaseEnv,
-  ...redisEnv,
-  PORT: z.coerce.number().int().min(1).max(65_535).default(8888),
-  WEB_ORIGIN: webOrigins,
-  TRUST_PROXY: trustProxy,
-  AUTH_LOG_MAGIC_LINKS: logMagicLinks,
-});
+export const apiEnvSchema = z
+  .object({
+    ...loggingEnv,
+    ...databaseEnv,
+    ...redisEnv,
+    PORT: z.coerce.number().int().min(1).max(65_535).default(8888),
+    WEB_ORIGIN: webOrigins,
+    TRUST_PROXY: trustProxy,
+    AUTH_LOG_MAGIC_LINKS: logMagicLinks,
+  })
+  .superRefine((env, context) => {
+    // A logged login link signs anyone in who can read the log.
+    if (env.NODE_ENV === 'production' && env.AUTH_LOG_MAGIC_LINKS) {
+      context.addIssue({
+        code: 'custom',
+        path: ['AUTH_LOG_MAGIC_LINKS'],
+        message: 'must be false when NODE_ENV is production: it writes login links to the log',
+      });
+    }
+  });
 
 /** The worker has no HTTP port and no browser origin. */
 export const workerEnvSchema = z.object({

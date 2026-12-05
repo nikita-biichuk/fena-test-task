@@ -193,7 +193,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     await environment.cleanup();
   });
 
-  describe('requesting a refund (AC-1, AC-2)', () => {
+  describe('requesting a refund', () => {
     it('creates a requested refund for the full stored total of the customer own paid order, and the order stays paid', async () => {
       const scenario = await paidOrder({ coupon: true });
       const response = await requestRefund(scenario.cookie, scenario.id).expect(201);
@@ -210,7 +210,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       expect(await refundRows(scenario.id)).toHaveLength(1);
     });
 
-    it('shows the refund on the order and in the customer list, and only to its owner (AC-2)', async () => {
+    it('shows the refund on the order and in the customer list, and only to its owner', async () => {
       const scenario = await paidOrder();
       const none = orderRefundResponseSchema.parse(
         (await customerGet(scenario.cookie, `/api/orders/${scenario.id}/refund`).expect(200)).body,
@@ -334,7 +334,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     });
   });
 
-  describe('idempotency of the request (AC-1)', () => {
+  describe('idempotency of the request', () => {
     it('returns the stored answer for a repeated key and creates and audits one refund only', async () => {
       const scenario = await paidOrder();
       const key = randomUUID();
@@ -480,7 +480,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     });
   });
 
-  describe('the admin queue and decisions (AC-3)', () => {
+  describe('the admin queue and decisions', () => {
     it('refuses a customer (403) and a visitor (401)', async () => {
       const scenario = await paidOrder();
       await shop
@@ -696,7 +696,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     });
   });
 
-  describe('simulating the outcome and the worker (AC-4, AC-6)', () => {
+  describe('simulating the outcome and the worker', () => {
     it('success: stores the outcome with processing, then the worker ends refunded, the order refunded, stock back once, the coupon consumed, counters unchanged, one email', async () => {
       const scenario = await paidOrder({ coupon: true });
       const before = await counters(scenario.customer.id);
@@ -889,7 +889,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     });
   });
 
-  describe('a refund stuck in processing (AC-5)', () => {
+  describe('a refund stuck in processing', () => {
     it('is put back on the queue by the sweeper and ends refunded', async () => {
       const scenario = await paidOrder();
       const refund = await approved(scenario);
@@ -967,7 +967,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     });
   });
 
-  describe('audit (AC-7)', () => {
+  describe('audit', () => {
     it('records every transition of a completed refund with its actor', async () => {
       const scenario = await paidOrder();
       const refund = await approved(scenario);
@@ -1070,7 +1070,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
     });
   });
 
-  describe('counters and order status (AC-6)', () => {
+  describe('counters and order status', () => {
     it('leaves completed and abandoned counters untouched through request, rejection, approval and completion', async () => {
       const scenario = await paidOrder();
       const before = await counters(scenario.customer.id);
