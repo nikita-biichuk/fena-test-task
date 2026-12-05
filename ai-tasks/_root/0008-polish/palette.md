@@ -10,7 +10,7 @@ Light (`:root`): background, card and popover `oklch(1 0 0)`; foreground, card a
 
 Dark (`.dark`): background `oklch(0.145 0 0)`; foreground `oklch(0.985 0 0)`; card and popover `oklch(0.205 0 0)` with foreground `oklch(0.985 0 0)`; secondary `oklch(0.274 0.006 286.033)` with foreground `oklch(0.985 0 0)`; muted and accent `oklch(0.269 0 0)`; muted foreground `oklch(0.708 0 0)`; accent foreground `oklch(0.985 0 0)`; destructive `oklch(0.704 0.191 22.216)`; border `oklch(1 0 0 / 10%)`; input `oklch(1 0 0 / 15%)`; ring `oklch(0.556 0 0)`; charts as in light; sidebar `oklch(0.205 0 0)`, sidebar foreground `oklch(0.985 0 0)`, sidebar accent `oklch(0.269 0 0)` with foreground `oklch(0.985 0 0)`, sidebar border `oklch(1 0 0 / 10%)`, sidebar ring `oklch(0.556 0 0)`.
 
-Navy in place of the theme's blues: light primary and sidebar primary `#14273f` (about `oklch(0.274 0.051 255.5)`); dark primary and sidebar primary a lifted navy (about `oklch(0.48 0.09 258)`, `#3c5e90`), the lightest navy that keeps 3:1 against the dark page; primary foreground and sidebar primary foreground `oklch(0.97 0.014 254.604)` in both themes.
+Navy in place of the theme's blues: primary and sidebar primary are exactly `#14273f` (`oklch(0.2697 0.0515 255.021)`) in both themes, as the engineer asked after seeing the build; primary foreground and sidebar primary foreground `oklch(0.97 0.014 254.604)` in both themes.
 
 ## Acceptance criteria
 
@@ -21,3 +21,8 @@ Navy in place of the theme's blues: light primary and sidebar primary `#14273f` 
 ## Left to the builder
 
 The values of the app's extra tokens, any AA adjustment of a theme value, and how selected states show navy on each control.
+
+## Same navy in dark
+
+- **AC-41**: dark theme buttons use the same `#14273f` as light. A filled button with a text label needs no 3:1 against the page (WCAG 1.4.11 asks it only of what identifies a control or its state), so the contrast script drops the primary on page pair for button fills and keeps every text pair. In dark, anything that shows a state or a link with navy alone (link text, the active tab and nav markers, the unsaved changes dot, the selected page size, a checked control's box edge, decorative navy text) uses a light token instead, so it keeps 3:1 or 4.5:1; buttons and filled tiles with white content stay navy. (`script` + `verify`)
+

@@ -8,7 +8,7 @@ export const EMAIL_THEME = {
   mutedText: '#707070',
   border: '#e5e5e5',
   surface: '#f5f5f5',
-  primary: '#162840',
+  primary: '#14273f',
   primaryHover: '#243954',
   primaryText: '#eff6ff',
 } as const;

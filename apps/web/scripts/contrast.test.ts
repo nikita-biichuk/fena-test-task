@@ -30,7 +30,7 @@ describe('theme contrast', () => {
     expect(parseColor('oklch(0 0 0)')).toEqual({ hex: '#000000', alpha: 1 });
     expect(parseColor('oklch(100% 0 0 / 10%)')).toEqual({ hex: '#ffffff', alpha: 0.1 });
     expect(parseColor('oklch(0.145 0 0 / 0.5)')?.alpha).toBe(0.5);
-    expect(parseColor('oklch(0.274 0.051 255.5)')?.hex).toBe('#162840');
+    expect(parseColor('oklch(0.2697 0.0515 255.021)')?.hex).toBe('#14273f');
     expect(parseColor('rgb(0 0 0)')).toBeUndefined();
   });
 
@@ -82,6 +82,24 @@ describe('theme contrast', () => {
         .map((result) => result.back),
     );
     for (const back of ['background', 'card', 'popover']) expect(pairs).toContain(back);
+  });
+
+  it('uses the same navy in both themes and checks the indicators with the token each theme draws', () => {
+    const { light, dark } = readThemes();
+    for (const token of ['primary', 'sidebar-primary', 'gradient-from']) {
+      expect(parseColor(light[token] ?? '')?.hex).toBe('#14273f');
+    }
+    for (const token of ['primary', 'sidebar-primary']) {
+      expect(parseColor(dark[token] ?? '')?.hex).toBe('#14273f');
+    }
+    const checked = checkContrast();
+    const hasIndicator = (theme: string, front: string, back: string) =>
+      checked.some((r) => r.theme === theme && r.front === front && r.back === back && r.ok);
+    for (const back of ['background', 'card', 'popover', 'muted']) {
+      expect(hasIndicator('light', 'primary', back)).toBe(true);
+      expect(hasIndicator('dark', 'foreground', back)).toBe(true);
+    }
+    expect(checked.some((r) => r.theme === 'dark' && r.front === 'primary')).toBe(false);
   });
 
   it('checks both themes', () => {

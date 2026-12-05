@@ -28,7 +28,7 @@ describe('wrapInEmailLayout', () => {
       contentHtml: '<p><a href="https://a.test" rel="noopener noreferrer">Go</a></p>',
     });
     expect(button).toMatch(
-      /<td align="center" bgcolor="#162840" style="[^"]*mso-padding-alt:12px 24px;[^"]*background-color:#162840;?[^"]*"><a style="[^"]*padding:12px 24px/,
+      /<td align="center" bgcolor="#14273f" style="[^"]*mso-padding-alt:12px 24px;[^"]*background-color:#14273f;?[^"]*"><a style="[^"]*padding:12px 24px/,
     );
   });
 
@@ -54,7 +54,7 @@ describe('wrapInEmailLayout', () => {
   });
 });
 
-/** `oklch(L C H)` to a 6 digit sRGB hex (Ottosson's matrices), the same conversion as the web contrast script. */
+/** `oklch(L C H)` to a 6 digit sRGB hex (Ottosson's matrices). A server test cannot import the web app, so this twins `oklchToChannels` in `apps/web/scripts/contrast.ts`: change both together. */
 function oklchToHex(value: string): string {
   const [lightness = 0, chroma = 0, hue = 0] = (/^oklch\(([^)]*)\)$/.exec(value)?.[1] ?? '')
     .split(/\s+/)

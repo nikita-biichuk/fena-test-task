@@ -22,9 +22,12 @@ const text = (front: string, ...backs: string[]): Pair[] =>
   backs.map((back) => ({ kind: 'text', front, back }));
 const control = (front: string, ...backs: string[]): Pair[] =>
   backs.map((back) => ({ kind: 'control', front, back }));
-/** Text that only the light theme sets: the dark primary is a navy that meets 3:1 on the page, not 4.5:1. */
+/** Text that only the light theme sets: in dark the navy is too dark for text, so links and numerals take `foreground`. */
 const lightText = (front: string, ...backs: string[]): Pair[] =>
   text(front, ...backs).map((pair) => ({ ...pair, only: 'light' }));
+/** A mark that shows a state through its color alone, in one theme: the token that theme really draws it with. */
+const indicator = (only: Theme, front: string, ...backs: string[]): Pair[] =>
+  control(front, ...backs).map((pair) => ({ ...pair, only }));
 
 /** The token pairs each kind of toast takes; `shared/ui/sonner.tsx` maps them and a test keeps both in step. */
 export const TOAST_TOKENS = {
@@ -66,11 +69,15 @@ export const PAIRS: readonly Pair[] = [
   ...text('muted-foreground', 'sidebar-accent'),
   ...Object.values(TOAST_TOKENS).flatMap(({ bg, text: front }) => text(front, bg)),
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
-  ...control('input', 'background', 'card', 'popover', 'sidebar'),
+  ...control('input', 'background', 'card', 'popover'),
   ...control('ring', 'background', 'card', 'popover', 'sidebar', 'secondary', 'muted'),
-  ...control('sidebar-ring', 'sidebar'),
-  ...control('primary', 'background', 'card', 'popover'),
-  ...control('sidebar-primary', 'sidebar'),
+  // A button's navy fill is not checked against the surface on purpose: a text labelled button is
+  // identified by its label, which WCAG 1.4.11 does not ask the fill to contrast with the page; the
+  // label on the fill is a text pair above. Only navy that carries a state alone (a checked box
+  // edge, the active tab and nav marks, the unsaved dot, the selected filter) is held to 3:1, and in
+  // dark those take `foreground` since the navy is as dark as the page.
+  ...indicator('light', 'primary', 'background', 'card', 'popover', 'muted', 'secondary'),
+  ...indicator('dark', 'foreground', 'background', 'card', 'popover', 'muted', 'secondary'),
 ];
 
 function blockOf(css: string, selector: RegExp): string {

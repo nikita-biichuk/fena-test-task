@@ -22,7 +22,10 @@ export function CustomerPanel({ content }: { content: LoginCopy }) {
           </p>
           <p className="text-base">{content.lead}</p>
         </div>
-        <PanelPoints points={content.points} tileClassName="bg-primary text-primary-foreground" />
+        <PanelPoints
+          points={content.points}
+          tileClassName="bg-card text-foreground ring-1 ring-border"
+        />
       </div>
       <p className="hidden max-w-xs text-sm lg:block">
         Prices include VAT. Furniture and electronics, shipped to the UK and Ireland.
