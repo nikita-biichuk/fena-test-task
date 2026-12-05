@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import {
   COUPON_DETAIL_CUSTOMER_LIMIT,
-  COUPON_DETAIL_REDEMPTION_LIMIT,
   type AdminCouponErrorCode,
   type AdminCouponListQuery,
+  type AdminCouponRedemptionListQuery,
   type AuditMetadata,
   type CouponErrorCode,
   type CouponRedemptionStatus,
   type CreateCouponRequest,
+  type ListPage,
   type ProductCategory,
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
@@ -69,18 +70,20 @@ export interface CouponRecord {
   createdAt: Date;
 }
 
-/** A coupon with who holds it and its latest redemptions, customers and orders by ID. */
+/** A coupon with who holds it, customers by ID. */
 export interface CouponDetail {
   coupon: CouponRecord;
   assigned: { customerId: string; assignedAt: Date }[];
-  redemptions: {
-    id: string;
-    customerId: string;
-    orderId: string;
-    status: CouponRedemptionStatus;
-    createdAt: Date;
-    updatedAt: Date;
-  }[];
+}
+
+/** One use of a coupon, the customer and the order by ID. */
+export interface CouponRedemptionRecord {
+  id: string;
+  customerId: string;
+  orderId: string;
+  status: CouponRedemptionStatus;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 /** Coupons, who may use them and how often they were used. */
@@ -92,26 +95,31 @@ export class CouponsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** One page of coupons for the admin page, and how many match in all. */
-  async listForAdmin(
-    query: AdminCouponListQuery,
-  ): Promise<{ coupons: CouponRecord[]; total: number }> {
-    const { rows, total } = await this.repository.listForAdmin(query);
-    return { coupons: rows.map(toRecord), total };
+  /** One page of coupons for the admin page. */
+  async listForAdmin(query: AdminCouponListQuery): Promise<ListPage<CouponRecord>> {
+    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
+    return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
-  /** One coupon with the customers who hold it and its latest redemptions, or 404. */
+  /** One coupon with the customers who hold it, or 404. */
   async detailForAdmin(id: string): Promise<CouponDetail> {
     const row = await this.repository.findForAdmin(id);
     if (!row) throw new NotFoundError('Coupon not found.');
-    const [assigned, redemptions] = await Promise.all([
-      this.repository.listAssigned(id, COUPON_DETAIL_CUSTOMER_LIMIT),
-      this.repository.listRedemptions(id, COUPON_DETAIL_REDEMPTION_LIMIT),
-    ]);
     return {
       coupon: toRecord(row),
-      assigned,
-      redemptions: redemptions.map((redemption) => ({
+      assigned: await this.repository.listAssigned(id, COUPON_DETAIL_CUSTOMER_LIMIT),
+    };
+  }
+
+  /** One page of the redemptions of a coupon, newest first, or 404 when there is no such coupon. */
+  async listRedemptionsForAdmin(
+    id: string,
+    query: AdminCouponRedemptionListQuery,
+  ): Promise<ListPage<CouponRedemptionRecord>> {
+    if (!(await this.repository.findForAdmin(id))) throw new NotFoundError('Coupon not found.');
+    const { items, nextCursor, prevCursor } = await this.repository.listRedemptions(id, query);
+    return {
+      items: items.map((redemption) => ({
         id: redemption.id,
         customerId: redemption.customerId,
         orderId: redemption.orderId,
@@ -119,6 +127,8 @@ export class CouponsService {
         createdAt: redemption.createdAt,
         updatedAt: redemption.updatedAt,
       })),
+      nextCursor,
+      prevCursor,
     };
   }
 

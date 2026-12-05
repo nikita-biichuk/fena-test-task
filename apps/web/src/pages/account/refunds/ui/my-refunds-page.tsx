@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Undo2Icon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
@@ -6,6 +5,7 @@ import { formatMoney } from '@fena-test-task/shared';
 import { orderReference } from '@/entities/order';
 import { RefundStatusBadge, refundQueries, type CustomerRefund } from '@/entities/refund';
 import { orderPath, routePaths } from '@/shared/config';
+import { useCursorParam } from '@/shared/lib/use-list-params';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Button } from '@/shared/ui/button';
 import { CustomerListPage } from '@/shared/ui/customer-list-page';
@@ -35,8 +35,8 @@ function refundDetail(refund: CustomerRefund): string {
  * the customer sees such a refund as still processing.
  */
 export function MyRefundsPage() {
-  const [page, setPage] = useState(1);
-  const refunds = useQuery(refundQueries.list(page));
+  const { cursor, setCursor } = useCursorParam();
+  const refunds = useQuery(refundQueries.list(cursor));
 
   return (
     <CustomerListPage
@@ -44,14 +44,12 @@ export function MyRefundsPage() {
       heading="My refund requests"
       description="Every refund you asked for, newest first. A refund is always the full amount of the order. Open an order to request one."
       query={refunds}
-      page={page}
-      onPage={setPage}
+      onCursor={setCursor}
       noun="requests"
       loadingLabel="Loading your refunds"
       skeletonCount={2}
       skeletonClassName="h-24 rounded-xl"
       errorText="We could not load your refund requests."
-      isEmpty={(data) => data.refunds.length === 0}
       empty={{
         icon: Undo2Icon,
         title: 'No refund requests yet',
@@ -64,8 +62,8 @@ export function MyRefundsPage() {
       }}
       listLabel="Refund requests"
     >
-      {(data) =>
-        data.refunds.map((refund) => (
+      {(items) =>
+        items.map((refund) => (
           <li key={refund.id}>
             <ListRowLink
               to={orderPath(refund.orderId)}

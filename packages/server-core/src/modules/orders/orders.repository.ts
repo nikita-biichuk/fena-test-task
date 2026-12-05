@@ -1,17 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gt, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import {
   isUuid,
   type AdminOrderListQuery,
+  type CustomerListQuery,
   type Currency,
+  type ListPage,
   type OrderPaymentStatus,
 } from '@fena-test-task/shared';
 import {
   containsPattern,
   dayRange,
   DatabaseService,
+  keysetPage,
   startsWithPattern,
   withinLastDays,
+  type KeysetColumn,
 } from '../../infrastructure/database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
@@ -38,6 +42,17 @@ function searchMatch(search: string): SQL | undefined {
     sql`${orders.customerEmail} ilike ${containsPattern(search)}`,
   );
 }
+
+const ORDER_ID: KeysetColumn = { expression: orders.id, type: 'uuid' };
+const ORDER_CREATED: KeysetColumn = { expression: orders.createdAt, type: 'timestamptz' };
+
+/** The sort columns of the admin orders list. */
+const ADMIN_ORDER_SORT_COLUMNS: Record<AdminOrderListQuery['sort'], KeysetColumn> = {
+  createdAt: ORDER_CREATED,
+  totalMinor: { expression: orders.totalMinor, type: 'bigint' },
+  status: { expression: orders.paymentStatus, type: 'text' },
+  currency: { expression: orders.currency, type: 'text' },
+};
 
 /** An order row with the database clock at the time it was read, for the countdown. */
 export interface OrderWithClock {
@@ -119,24 +134,40 @@ export class OrdersRepository {
       .orderBy(asc(orderLines.position));
   }
 
-  /** One page of the customer's orders, newest first. */
-  listForCustomer(customerId: string, limit: number, offset: number): Promise<OrderSummaryRow[]> {
-    return this.database.db
-      .select({
-        id: orders.id,
-        paymentStatus: orders.paymentStatus,
-        currency: orders.currency,
-        totalMinor: orders.totalMinor,
-        // Written with explicit table names: Drizzle leaves columns unqualified inside a subquery.
-        itemCount: ITEM_COUNT,
-        createdAt: orders.createdAt,
-        expiresAt: orders.expiresAt,
-      })
-      .from(orders)
-      .where(eq(orders.customerId, customerId))
-      .orderBy(desc(orders.createdAt), desc(orders.id))
-      .limit(limit)
-      .offset(offset);
+  /** One page of the customer's orders, newest first, by keyset on (created_at, id). */
+  listForCustomer(
+    customerId: string,
+    query: CustomerListQuery,
+  ): Promise<ListPage<OrderSummaryRow>> {
+    return keysetPage({
+      request: {
+        scope: 'orders.mine',
+        sort: 'createdAt',
+        dir: 'desc',
+        filters: { customerId },
+        cursor: query.cursor,
+        limit: query.limit,
+      },
+      sort: ORDER_CREATED,
+      id: ORDER_ID,
+      fetch: ({ keys, keyset, orderBy, limit }) =>
+        this.database.db
+          .select({
+            id: orders.id,
+            paymentStatus: orders.paymentStatus,
+            currency: orders.currency,
+            totalMinor: orders.totalMinor,
+            // Written with explicit table names: Drizzle leaves columns unqualified inside a subquery.
+            itemCount: ITEM_COUNT,
+            createdAt: orders.createdAt,
+            expiresAt: orders.expiresAt,
+            ...keys,
+          })
+          .from(orders)
+          .where(and(eq(orders.customerId, customerId), keyset))
+          .orderBy(...orderBy)
+          .limit(limit),
+    });
   }
 
   /** The database clock, the one `expires_at` is set and judged by. */
@@ -236,45 +267,40 @@ export class OrdersRepository {
     return rows.map((row) => row.id);
   }
 
-  /** One page of orders for the admin page. Ties break on the ID, so a page never repeats or skips a row. */
-  async listForAdmin(
-    query: AdminOrderListQuery,
-  ): Promise<{ rows: AdminOrderRow[]; total: number }> {
+  /** One page of orders for the admin page, by keyset on (sort column, id): ties break on the ID, so a walk never repeats or skips a row. */
+  listForAdmin(query: AdminOrderListQuery): Promise<ListPage<AdminOrderRow>> {
+    const { cursor, limit, sort, dir, ...filters } = query;
     // A search is an order ID (or its first characters, such as the 8 character order number) or part of the email on the order.
     // A full ID and the 8 character order number use the primary key index (`searchMatch`).
-    const search = query.search;
     const where = and(
       query.status ? eq(orders.paymentStatus, query.status) : undefined,
       query.currency ? eq(orders.currency, query.currency) : undefined,
       ...dayRange(orders.createdAt, query.from, query.to),
-      search ? searchMatch(search) : undefined,
+      query.search ? searchMatch(query.search) : undefined,
     );
-    const column = {
-      createdAt: orders.createdAt,
-      totalMinor: orders.totalMinor,
-      status: orders.paymentStatus,
-      currency: orders.currency,
-    }[query.sort];
-    const direction = query.dir === 'asc' ? asc : desc;
-    const rows = await this.database.db
-      .select({
-        id: orders.id,
-        customerId: orders.customerId,
-        customerEmail: orders.customerEmail,
-        paymentStatus: orders.paymentStatus,
-        currency: orders.currency,
-        totalMinor: orders.totalMinor,
-        itemCount: ITEM_COUNT,
-        createdAt: orders.createdAt,
-        paidAt: orders.paidAt,
-      })
-      .from(orders)
-      .where(where)
-      .orderBy(direction(column), direction(orders.id))
-      .limit(query.pageSize)
-      .offset((query.page - 1) * query.pageSize);
-    const [totals] = await this.database.db.select({ total: count() }).from(orders).where(where);
-    return { rows, total: totals?.total ?? 0 };
+    return keysetPage({
+      request: { scope: 'admin.orders', sort, dir, filters, cursor, limit },
+      sort: ADMIN_ORDER_SORT_COLUMNS[sort],
+      id: ORDER_ID,
+      fetch: ({ keys, keyset, orderBy, limit: rows }) =>
+        this.database.db
+          .select({
+            id: orders.id,
+            customerId: orders.customerId,
+            customerEmail: orders.customerEmail,
+            paymentStatus: orders.paymentStatus,
+            currency: orders.currency,
+            totalMinor: orders.totalMinor,
+            itemCount: ITEM_COUNT,
+            createdAt: orders.createdAt,
+            paidAt: orders.paidAt,
+            ...keys,
+          })
+          .from(orders)
+          .where(and(where, keyset))
+          .orderBy(...orderBy)
+          .limit(rows),
+    });
   }
 
   /**

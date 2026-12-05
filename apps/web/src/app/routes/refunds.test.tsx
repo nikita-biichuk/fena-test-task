@@ -68,13 +68,8 @@ const adminRefundOf = (overrides: Partial<AdminRefund> = {}): AdminRefund => ({
   ...overrides,
 });
 
-const queue = (...refunds: AdminRefund[]): FakeResponse =>
-  ok({
-    refunds,
-    page: 1,
-    pageSize: 20,
-    total: refunds.length,
-  } satisfies AdminRefundListResponse);
+const queue = (...items: AdminRefund[]): FakeResponse =>
+  ok({ items, nextCursor: null, prevCursor: null } satisfies AdminRefundListResponse);
 
 const timelineRoute = {
   [`GET /orders/${ORDER_ID}/timeline`]: ok({
@@ -95,7 +90,11 @@ describe('requesting a refund on the order page (AC-1, AC-2)', () => {
           refund = refundOf();
           return { status: 201, body: { refund } };
         },
-        'GET /refunds': ok({ refunds: [], hasMore: false } satisfies RefundListResponse),
+        'GET /refunds': ok({
+          items: [],
+          nextCursor: null,
+          prevCursor: null,
+        } satisfies RefundListResponse),
       },
     });
     renderAt(`/orders/${ORDER_ID}`);
@@ -133,7 +132,7 @@ describe('requesting a refund on the order page (AC-1, AC-2)', () => {
           refund = refundOf();
           return { status: 201, body: { refund } };
         },
-        'GET /refunds': ok({ refunds: [], hasMore: false }),
+        'GET /refunds': ok({ items: [], nextCursor: null, prevCursor: null }),
       },
     });
     renderAt(`/orders/${ORDER_ID}`);
@@ -162,7 +161,7 @@ describe('requesting a refund on the order page (AC-1, AC-2)', () => {
           'REFUND_WINDOW_CLOSED',
           'The refund window for this order has closed.',
         ),
-        'GET /refunds': ok({ refunds: [], hasMore: false }),
+        'GET /refunds': ok({ items: [], nextCursor: null, prevCursor: null }),
       },
     });
     renderAt(`/orders/${ORDER_ID}`);
@@ -258,7 +257,7 @@ describe('My refund requests (AC-8)', () => {
       user: CUSTOMER,
       routes: {
         'GET /refunds': ok({
-          refunds: [
+          items: [
             refundOf({ id: 'r1', status: 'requested' }),
             refundOf({
               id: 'r2',
@@ -273,7 +272,8 @@ describe('My refund requests (AC-8)', () => {
               amountMinor: 1000,
             }),
           ],
-          hasMore: false,
+          nextCursor: null,
+          prevCursor: null,
         } satisfies RefundListResponse),
       },
     });
@@ -297,7 +297,7 @@ describe('My refund requests (AC-8)', () => {
   it('shows an empty state, and an error with a retry', async () => {
     mockApi({
       user: CUSTOMER,
-      routes: { 'GET /refunds': ok({ refunds: [], hasMore: false }) },
+      routes: { 'GET /refunds': ok({ items: [], nextCursor: null, prevCursor: null }) },
     });
     renderAt('/account/refunds');
     expect(await screen.findByText('No refund requests yet')).toBeInTheDocument();
@@ -313,7 +313,9 @@ describe('My refund requests (AC-8)', () => {
       user: CUSTOMER,
       routes: {
         'GET /refunds': () =>
-          fail ? problem(500, 'INTERNAL_ERROR', 'Boom') : ok({ refunds: [], hasMore: false }),
+          fail
+            ? problem(500, 'INTERNAL_ERROR', 'Boom')
+            : ok({ items: [], nextCursor: null, prevCursor: null }),
       },
     });
     renderAt('/account/refunds');
@@ -344,12 +346,8 @@ describe('My refund requests (AC-8)', () => {
     mockApi({
       user: CUSTOMER,
       routes: {
-        'GET /orders': ok({
-          orders: [order(ORDER_ID, 'paid')],
-          hasMore: false,
-          serverTime: at,
-        }),
-        'GET /refunds': ok({ refunds: [refundOf()], hasMore: false }),
+        'GET /orders': ok({ items: [order(ORDER_ID, 'paid')], nextCursor: null, prevCursor: null }),
+        'GET /refunds': ok({ items: [refundOf()], nextCursor: null, prevCursor: null }),
       },
     });
     renderAt('/account/orders');
@@ -362,7 +360,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
   it('lists requests with order, customer, amount and age, and asks for the open ones first', async () => {
     const requests = mockApi({
       user: ADMIN,
-      routes: { 'GET /admin/refunds?page=1&pageSize=20&status=open': queue(adminRefundOf()) },
+      routes: { 'GET /admin/refunds?status=open&limit=20': queue(adminRefundOf()) },
     });
     renderAt('/admin/refunds');
 
@@ -383,7 +381,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': () =>
+        'GET /admin/refunds?status=open&limit=20': () =>
           queue(adminRefundOf({ status: approved ? 'approved' : 'requested' })),
         [`POST /admin/refunds/${REFUND_ID}/approve`]: () => {
           approved = true;
@@ -405,7 +403,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': () =>
+        'GET /admin/refunds?status=open&limit=20': () =>
           rejected ? queue() : queue(adminRefundOf()),
         [`POST /admin/refunds/${REFUND_ID}/reject`]: () => {
           rejected = true;
@@ -444,7 +442,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': () =>
+        'GET /admin/refunds?status=open&limit=20': () =>
           queue(
             adminRefundOf({ status, simulatedOutcome: status === 'processing' ? 'success' : null }),
           ),
@@ -470,7 +468,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': queue(
+        'GET /admin/refunds?status=open&limit=20': queue(
           adminRefundOf({
             status: 'refund_failed',
             simulatedOutcome: 'failure',
@@ -499,7 +497,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': queue(adminRefundOf()),
+        'GET /admin/refunds?status=open&limit=20': queue(adminRefundOf()),
         [`POST /admin/refunds/${REFUND_ID}/approve`]: problem(
           409,
           'REFUND_INVALID_TRANSITION',
@@ -518,8 +516,8 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     const requests = mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': queue(adminRefundOf()),
-        'GET /admin/refunds?page=1&pageSize=20&status=refunded': queue(),
+        'GET /admin/refunds?status=open&limit=20': queue(adminRefundOf()),
+        'GET /admin/refunds?status=refunded&limit=20': queue(),
       },
     });
     const router = renderAt('/admin/refunds');
@@ -535,60 +533,58 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     expect(requests.some((request) => request.path.includes('status=refunded'))).toBe(true);
   });
 
-  it('pages through the queue', async () => {
-    const page = (n: number): FakeResponse =>
+  it('pages through the queue with Next and Previous, each off at its end of the list', async () => {
+    const page = (n: number, extra: Partial<AdminRefundListResponse>): FakeResponse =>
       ok({
-        refunds: [adminRefundOf({ id: `r${n}` })],
-        page: n,
-        pageSize: 20,
-        total: 25,
+        items: [adminRefundOf({ id: `r${n}` })],
+        nextCursor: null,
+        prevCursor: null,
+        ...extra,
       } satisfies AdminRefundListResponse);
     mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': page(1),
-        'GET /admin/refunds?page=2&pageSize=20&status=open': page(2),
+        'GET /admin/refunds?status=open&limit=20': page(1, { nextCursor: 'c2' }),
+        'GET /admin/refunds?status=open&cursor=c2&limit=20': page(2, { prevCursor: 'c1' }),
       },
     });
-    renderAt('/admin/refunds');
-    expect(await screen.findByText('25 refunds · page 1 of 2')).toBeInTheDocument();
+    const router = renderAt('/admin/refunds');
+    expect(await screen.findByText('1 refund on this page')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('25 refunds · page 2 of 2')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+    expect(router.state.location.search).toBe('?cursor=c2');
   });
 
-  it('does not say the queue is empty when the page is past the end, and offers the way back', async () => {
+  it('does not say the queue is empty when a page emptied under the reader, and offers the way back', async () => {
     mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=3&pageSize=20&status=open': ok({
-          refunds: [],
-          page: 3,
-          pageSize: 20,
-          total: 25,
+        'GET /admin/refunds?status=open&cursor=c9&limit=20': ok({
+          items: [],
+          nextCursor: null,
+          prevCursor: 'c8',
         } satisfies AdminRefundListResponse),
-        'GET /admin/refunds?page=2&pageSize=20&status=open': ok({
-          refunds: [adminRefundOf({ id: 'r2' })],
-          page: 2,
-          pageSize: 20,
-          total: 25,
+        'GET /admin/refunds?status=open&cursor=c8&limit=20': ok({
+          items: [adminRefundOf({ id: 'r2' })],
+          nextCursor: 'c9',
+          prevCursor: null,
         } satisfies AdminRefundListResponse),
       },
     });
-    const router = renderAt('/admin/refunds?page=3');
-    expect(await screen.findByText(/There are no refunds on this page/)).toBeInTheDocument();
+    const router = renderAt('/admin/refunds?cursor=c9');
+    expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
     expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
-    expect(screen.getByText('25 refunds · page 3 of 2')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
-    expect(router.state.location.search).toBe('?page=2');
+    expect(router.state.location.search).toBe('?cursor=c8');
   });
 
   it('shows the empty state only when the queue has no refunds at all', async () => {
     mockApi({
       user: ADMIN,
-      routes: { 'GET /admin/refunds?page=1&pageSize=20&status=open': queue() },
+      routes: { 'GET /admin/refunds?status=open&limit=20': queue() },
     });
     renderAt('/admin/refunds');
     expect(await screen.findByText('Nothing waiting')).toBeInTheDocument();
@@ -599,7 +595,7 @@ describe('the admin refunds queue (AC-3, AC-4)', () => {
     mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/refunds?page=1&pageSize=20&status=open': queue(
+        'GET /admin/refunds?status=open&limit=20': queue(
           adminRefundOf(),
           adminRefundOf({ id: 'r2', orderId: otherOrder }),
         ),

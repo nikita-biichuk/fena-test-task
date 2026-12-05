@@ -13,13 +13,13 @@ const isFilter = isOneOf(ADMIN_REFUND_FILTERS);
 /**
  * `/admin/refunds`: the queue of refund requests. Open ones (everything not final) come oldest
  * first, so the longest waiting is on top. Each row shows the order, the customer, the amount and
- * the age, and offers the actions its status allows. The filter and the page are in the URL.
+ * the age, and offers the actions its status allows. The filter and the cursor of the page are in the URL.
  */
 export function AdminRefundsPage() {
   const list = useListParams(REFUND_LIST);
   const filter = isFilter(list.values.status) ? list.values.status : 'open';
   const refunds = useQuery(
-    refundQueries.admin({ status: filter, page: list.page, pageSize: list.query.pageSize }),
+    refundQueries.admin({ status: filter, cursor: list.cursor, limit: list.query.limit }),
   );
 
   return (
@@ -51,17 +51,9 @@ export function AdminRefundsPage() {
         emptyTitle="Nothing waiting"
         emptyHint="There are no open refund requests. New ones appear here."
         filtered={filter !== 'open'}
-        onPage={list.setPage}
+        onCursor={list.setCursor}
       >
-        {(data) =>
-          data.refunds.length > 0 ? (
-            <RefundsTable refunds={data.refunds} />
-          ) : (
-            <p className="rounded-xl bg-muted p-6 text-muted-foreground">
-              There are no refunds on this page. Use Previous to go back to the last page.
-            </p>
-          )
-        }
+        {(items) => <RefundsTable refunds={items} />}
       </AdminListView>
     </div>
   );

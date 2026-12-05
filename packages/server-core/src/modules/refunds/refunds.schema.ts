@@ -68,8 +68,14 @@ export const refunds = pgTable(
     uniqueIndex('refunds_one_open_per_order_idx')
       .on(t.orderId)
       .where(sql`${t.status} <> 'rejected'`),
-    index('refunds_customer_created_idx').on(t.customerId, t.createdAt),
-    index('refunds_status_created_idx').on(t.status, t.createdAt),
+    // My refunds, the whole admin queue and one status of it, newest first, ID as the keyset tie break.
+    index('refunds_customer_created_idx').on(t.customerId, t.createdAt, t.id),
+    index('refunds_created_idx').on(t.createdAt, t.id),
+    index('refunds_status_created_idx').on(t.status, t.createdAt, t.id),
+    // The `open` queue, oldest first: only the refunds that still need someone to act.
+    index('refunds_open_created_idx')
+      .on(t.createdAt, t.id)
+      .where(sql`${t.status} in ('requested', 'approved', 'processing', 'refund_failed')`),
     // The dashboard's revenue window counts refunds by their completion time.
     index('refunds_completed_idx')
       .on(t.completedAt)

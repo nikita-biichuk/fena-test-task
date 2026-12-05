@@ -81,7 +81,7 @@ export class PayOrderController {
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
-  /** One page (50, `?page=`) of the logged in customer's payment attempts, newest first. */
+  /** One page (`?cursor=&limit=`) of the logged in customer's payment attempts, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')
@@ -89,6 +89,6 @@ export class PaymentsController {
     @CurrentPrincipal() principal: Principal,
     @Query() query: CustomerListQueryDto,
   ): Promise<PaymentListResponse> {
-    return this.payments.listMine(principal, query.page);
+    return this.payments.listMine(principal, query);
   }
 }

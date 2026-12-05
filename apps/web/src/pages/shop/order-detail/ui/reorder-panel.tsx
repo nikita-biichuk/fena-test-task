@@ -2,7 +2,7 @@ import { Loader2Icon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useCart } from '@/entities/cart';
 import { reorderHandoffState } from '@/entities/order';
-import { isApiError } from '@/shared/api';
+import { isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { routePaths } from '@/shared/config';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
@@ -60,8 +60,8 @@ export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
         <Alert variant="destructive" role="alert">
           <TriangleAlertIcon aria-hidden="true" />
           <AlertDescription>
-            {isApiError(reorder.error, 'RATE_LIMITED')
-              ? 'Too many requests. Try again in a minute.'
+            {isRateLimited(reorder.error)
+              ? rateLimitedMessage(reorder.error)
               : 'We could not prepare your reorder. Try again in a moment.'}
           </AlertDescription>
         </Alert>

@@ -5,7 +5,6 @@ import {
   type AdminProductListQuery,
   type AdminProductListResponse,
   type UpdateProductRequest,
-  pageOf,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../../audit';
 import { CatalogService, type ProductRecord } from '../../catalog';
@@ -25,11 +24,12 @@ export class AdminProductsService {
 
   /** One page of products, each with the units pending orders hold. */
   async list(query: AdminProductListQuery): Promise<AdminProductListResponse> {
-    const { products, total } = await this.catalog.listForAdmin(query);
-    const held = await this.orders.pendingUnitsByProduct(products.map((product) => product.id));
+    const { items, nextCursor, prevCursor } = await this.catalog.listForAdmin(query);
+    const held = await this.orders.pendingUnitsByProduct(items.map((product) => product.id));
     return {
-      products: products.map((product) => toAdminProduct(product, held.get(product.id) ?? 0)),
-      ...pageOf(query, total),
+      items: items.map((product) => toAdminProduct(product, held.get(product.id) ?? 0)),
+      nextCursor,
+      prevCursor,
     };
   }
 

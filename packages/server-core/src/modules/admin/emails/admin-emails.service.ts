@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import {
-  pageOf,
   type AdminEmailListQuery,
   type AdminEmailListResponse,
   type AdminEmailRetryResponse,
@@ -17,11 +16,8 @@ export class AdminEmailsService {
 
   /** One page of outbox rows with status `failed` and their last error. */
   async list(query: AdminEmailListQuery): Promise<AdminEmailListResponse> {
-    const { emails, total } = await this.outbox.pageFailed(query);
-    return {
-      emails: emails.map(toFailedEmail),
-      ...pageOf(query, total),
-    };
+    const { items, nextCursor, prevCursor } = await this.outbox.pageFailed(query);
+    return { items: items.map(toFailedEmail), nextCursor, prevCursor };
   }
 
   /** Moves a failed email back to `pending`. 404 for an unknown ID, 409 if the row is not `failed`. */

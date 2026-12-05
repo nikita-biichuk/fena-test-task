@@ -47,6 +47,13 @@ export class ValidationError extends DomainError {
   }
 }
 
+/** 400 `INVALID_CURSOR`: a list cursor is malformed, tampered with, or belongs to another sort or filter. */
+export class InvalidCursorError extends DomainError {
+  constructor(message = 'The cursor is not valid for this list. Start again from the first page.') {
+    super(message, 400, 'INVALID_CURSOR');
+  }
+}
+
 /** 401: the caller is not logged in. */
 export class UnauthorizedError extends DomainError {
   constructor(message = 'Authentication is required.', options?: DomainErrorOptions) {

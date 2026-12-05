@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  CUSTOMER_LIST_PAGE_SIZE,
-  takePage,
+  type CustomerListQuery,
   type Currency,
   type PayOrderRequest,
   type PayOrderResponse,
@@ -194,16 +193,14 @@ export class PaymentsService {
     return { outcome: 'succeeded', reason: null, order: paid.order };
   }
 
-  /** One page (50) of the logged in customer's payment attempts, newest first. */
-  async listMine(principal: Principal, page = 1): Promise<PaymentListResponse> {
+  /** One page of the logged in customer's payment attempts, newest first. */
+  async listMine(principal: Principal, query: CustomerListQuery): Promise<PaymentListResponse> {
     if (principal.kind !== 'customer') throw new NotFoundError('Not found.');
-    const rows = await this.repository.listForCustomer(
+    const { items, nextCursor, prevCursor } = await this.repository.listForCustomer(
       principal.id,
-      CUSTOMER_LIST_PAGE_SIZE + 1,
-      (page - 1) * CUSTOMER_LIST_PAGE_SIZE,
+      query,
     );
-    const { items, hasMore } = takePage(rows);
-    return { payments: items.map(toPaymentAttempt), hasMore };
+    return { items: items.map(toPaymentAttempt), nextCursor, prevCursor };
   }
 }
 

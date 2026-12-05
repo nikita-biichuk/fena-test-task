@@ -398,11 +398,13 @@ describe('reorder (AC-10)', () => {
 
 describe('My payments (AC-13)', () => {
   const list = (
-    payments: PaymentListResponse['payments'],
-    hasMore = false,
+    items: PaymentListResponse['items'],
+    extra: Partial<PaymentListResponse> = {},
   ): PaymentListResponse => ({
-    payments,
-    hasMore,
+    items,
+    nextCursor: null,
+    prevCursor: null,
+    ...extra,
   });
 
   it('lists attempts newest first with order, amount, outcome, time and the failure reason', async () => {

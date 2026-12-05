@@ -1,5 +1,5 @@
 import { LOGIN_LINK_TTL_MINUTES, type LoginLinkErrorCode } from '@fena-test-task/shared';
-import { isApiError } from '@/shared/api';
+import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 
 /** What to tell someone whose login link could not be used, and whether a new link will help. */
 export interface Refusal {
@@ -32,10 +32,10 @@ export function refusalFor(error: unknown): Refusal {
   if (isApiError(error)) {
     const known = LINK_REFUSALS[error.code as LoginLinkErrorCode];
     if (known) return known;
-    if (isApiError(error, 'RATE_LIMITED')) {
+    if (isRateLimited(error)) {
       return {
-        title: 'Too many attempts',
-        description: 'Wait a minute, then try again.',
+        title: 'Too many requests',
+        description: rateLimitedMessage(error),
         needsNewLink: false,
       };
     }

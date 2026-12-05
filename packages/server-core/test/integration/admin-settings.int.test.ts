@@ -138,8 +138,8 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
       await redis.flushdb();
       await redis.quit();
 
-      const page = await failedList({ pageSize: 100 });
-      const listed = page.emails.find((email) => email.id === entry.id);
+      const page = await failedList({ limit: 100 });
+      const listed = page.items.find((email) => email.id === entry.id);
       expect(listed).toMatchObject({
         type: 'test',
         to,
@@ -150,7 +150,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
       // Only failed rows are listed, whatever else is in the outbox.
       const statuses = await shop.query(
         `select status from email_outbox where id = any($1::uuid[])`,
-        [page.emails.map((email) => email.id)],
+        [page.items.map((email) => email.id)],
       );
       expect(statuses.every((r: { status: string }) => r.status === 'failed')).toBe(true);
 
@@ -160,9 +160,9 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
         .expect(200);
       expect(retried.body.email).toEqual({ id: entry.id, status: 'pending' });
       expect((await row(entry.id)).status).toBe('pending');
-      expect(
-        (await failedList({ pageSize: 100 })).emails.some((email) => email.id === entry.id),
-      ).toBe(false);
+      expect((await failedList({ limit: 100 })).items.some((email) => email.id === entry.id)).toBe(
+        false,
+      );
 
       // ...and sent once SMTP works again.
       await workerSettings.update('emailFailureRate', 0, { type: 'system' });
@@ -194,7 +194,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
       await call('post', '/api/admin/emails/nope/retry').send({}).expect(404);
     });
 
-    it('filters by type, sorts and pages on the server', async () => {
+    it('filters by type, sorts and pages by cursor', async () => {
       await workerSettings.update('emailFailureRate', 1, { type: 'system' });
       const ids: string[] = [];
       for (let i = 0; i < 3; i += 1) {
@@ -204,19 +204,18 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
       }
       await workerSettings.update('emailFailureRate', 0, { type: 'system' });
 
-      const all = await failedList({ pageSize: 100, sort: 'failedAt', dir: 'desc' });
-      expect(all.total).toBeGreaterThanOrEqual(3);
-      const times = all.emails.map((email) => Date.parse(email.failedAt ?? ''));
+      const all = await failedList({ limit: 100, sort: 'failedAt', dir: 'desc' });
+      expect(all.items.length).toBeGreaterThanOrEqual(3);
+      const times = all.items.map((email) => Date.parse(email.failedAt ?? ''));
       expect(times).toEqual([...times].sort((a, b) => b - a));
 
-      const first = await failedList({ pageSize: 2, page: 1 });
-      const second = await failedList({ pageSize: 2, page: 2 });
-      expect(first.emails.map((e) => e.id)).toEqual(all.emails.slice(0, 2).map((e) => e.id));
-      expect(second.emails.map((e) => e.id)).toEqual(all.emails.slice(2, 4).map((e) => e.id));
-      expect(first.total).toBe(all.total);
+      const first = await failedList({ limit: 2 });
+      const second = await failedList({ limit: 2, cursor: first.nextCursor ?? '' });
+      expect(first.items.map((e) => e.id)).toEqual(all.items.slice(0, 2).map((e) => e.id));
+      expect(second.items.map((e) => e.id)).toEqual(all.items.slice(2, 4).map((e) => e.id));
 
-      expect((await failedList({ type: 'magic_link' })).total).toBe(0);
-      expect((await failedList({ type: 'test', pageSize: 100 })).total).toBe(all.total);
+      expect((await failedList({ type: 'magic_link' })).items).toEqual([]);
+      expect((await failedList({ type: 'test', limit: 100 })).items).toHaveLength(all.items.length);
       await call('get', '/api/admin/emails').query({ type: 'nope' }).expect(400);
       await call('get', '/api/admin/emails').query({ sort: 'to' }).expect(400);
     });

@@ -162,13 +162,13 @@ export function AdminProductsPage() {
         emptyTitle="No products yet"
         emptyHint="Products come from the seed data. Run the seed to add some."
         filtered={list.hasFilters}
-        onPage={list.setPage}
+        onCursor={list.setCursor}
       >
-        {(data) => (
+        {(items) => (
           <DataTable
             label="Products"
             columns={columns}
-            data={data.products}
+            data={items}
             minWidth="60rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}
           />

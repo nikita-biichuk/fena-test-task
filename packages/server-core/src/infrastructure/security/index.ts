@@ -5,3 +5,24 @@ export { SecurityModule } from './security.module';
 
 /** Rate limits that code applies itself, for example per email address. */
 export { RateLimiter } from './rate-limiter';
+
+/** The general rate limit of every API route, per client. Registered by the auth module. */
+export { GeneralRateLimitGuard } from './general-rate-limit';
+/** Tells the general limit who a request is when it has a live session; the auth module provides it. */
+export { RateLimitClientResolver } from './general-rate-limit';
+/** The members of the Express request the general limit reads. */
+export type { RateLimitedRequest } from './general-rate-limit';
+/** Marks a controller or route that the general rate limit never counts (the health checks). */
+export { SkipGeneralRateLimit } from './general-rate-limit';
+/** Injection token of the numbers of the general rate limit; tests override it. */
+export { GENERAL_RATE_LIMITS } from './general-rate-limit';
+/** The numbers of the general rate limit: reads, writes and the window. */
+export type { GeneralRateLimits } from './general-rate-limit';
+/** The production numbers of the general rate limit: 300 reads and 60 writes per minute. */
+export { DEFAULT_GENERAL_RATE_LIMITS } from './general-rate-limit';
+/** Reads (GET, HEAD) per client per minute on the whole API. */
+export { GENERAL_READ_LIMIT } from './general-rate-limit';
+/** Writes per client per minute on the whole API. */
+export { GENERAL_WRITE_LIMIT } from './general-rate-limit';
+/** Window of the general rate limit, in milliseconds. */
+export { GENERAL_RATE_LIMIT_WINDOW_MS } from './general-rate-limit';

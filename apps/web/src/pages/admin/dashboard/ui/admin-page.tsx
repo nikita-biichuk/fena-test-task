@@ -82,7 +82,11 @@ export function AdminPage() {
       ) : null}
 
       {dashboard.isError && !data ? (
-        <LoadErrorAlert text="We could not load the dashboard." onRetry={dashboard.refetch} />
+        <LoadErrorAlert
+          text="We could not load the dashboard."
+          error={dashboard.error}
+          onRetry={dashboard.refetch}
+        />
       ) : null}
 
       {data ? (

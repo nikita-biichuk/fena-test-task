@@ -25,3 +25,13 @@ export { containsPattern } from './sql';
 export { startsWithPattern } from './sql';
 /** True when a query error is a Postgres unique violation. */
 export { isUniqueViolation } from './sql';
+/** Keyset (cursor) paging of one list: `{ items, nextCursor, prevCursor }`, never `OFFSET`. */
+export { keysetPage } from './keyset';
+/** A column a list is ordered by, with its SQL type and whether it may be NULL. */
+export type { KeysetColumn } from './keyset';
+/** The key columns a keyset query selects, so the next cursors can be built. */
+export type { KeysetKeys } from './keyset';
+/** What a repository runs for a keyset page: the key columns, the condition, the order and the limit. */
+export type { KeysetQuery } from './keyset';
+/** What one list request needs to page by keyset: list, sort, direction, filters, cursor and limit. */
+export type { KeysetRequest } from './keyset';

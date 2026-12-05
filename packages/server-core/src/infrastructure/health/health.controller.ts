@@ -1,11 +1,13 @@
 import { Controller, Get } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { DependencyUnavailableError } from '../errors';
+import { SkipGeneralRateLimit } from '../security';
 import { HealthService, type Readiness } from './health.service';
 
 /** Liveness and readiness probes for the orchestrator. */
 @Controller('health')
 @SkipThrottle()
+@SkipGeneralRateLimit()
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 

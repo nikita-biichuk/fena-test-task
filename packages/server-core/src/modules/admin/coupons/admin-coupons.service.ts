@@ -5,8 +5,9 @@ import {
   type AdminCouponDetail,
   type AdminCouponListQuery,
   type AdminCouponListResponse,
+  type AdminCouponRedemptionListQuery,
+  type AdminCouponRedemptionListResponse,
   type CreateCouponRequest,
-  pageOf,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../../audit';
 import { CouponsService, type CouponDetail, type CouponRecord } from '../../coupons';
@@ -27,14 +28,34 @@ export class AdminCouponsService {
 
   /** One page of coupons. */
   async list(query: AdminCouponListQuery): Promise<AdminCouponListResponse> {
-    const { coupons, total } = await this.coupons.listForAdmin(query);
+    const { items, nextCursor, prevCursor } = await this.coupons.listForAdmin(query);
+    return { items: items.map(toAdminCoupon), nextCursor, prevCursor };
+  }
+
+  /** One page of the redemptions of a coupon, newest first, each with its customer. */
+  async redemptions(
+    id: string,
+    query: AdminCouponRedemptionListQuery,
+  ): Promise<AdminCouponRedemptionListResponse> {
+    requireUuid(id, 'Coupon not found.');
+    const { items, nextCursor, prevCursor } = await this.coupons.listRedemptionsForAdmin(id, query);
+    const customers = await this.customers.findManyByIds(items.map((row) => row.customerId));
+    const byId = new Map(customers.map((customer) => [customer.id, toPerson(customer)]));
     return {
-      coupons: coupons.map(toAdminCoupon),
-      ...pageOf(query, total),
+      items: items.map((row) => ({
+        id: row.id,
+        customer: byId.get(row.customerId) ?? null,
+        orderId: row.orderId,
+        status: row.status,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+      nextCursor,
+      prevCursor,
     };
   }
 
-  /** One coupon with the customers who hold it and its redemptions. */
+  /** One coupon with the customers who hold it. */
   async detail(id: string): Promise<AdminCouponDetail> {
     requireUuid(id, 'Coupon not found.');
     return this.toDetail(await this.coupons.detailForAdmin(id));
@@ -74,29 +95,16 @@ export class AdminCouponsService {
   }
 
   private async toDetail(detail: CouponDetail): Promise<AdminCouponDetail> {
-    const customers = await this.customers.findManyByIds([
-      ...detail.assigned.map((row) => row.customerId),
-      ...detail.redemptions.map((row) => row.customerId),
-    ]);
-    const byId = new Map(customers.map((customer) => [customer.id, customer]));
-    const person = (id: string) => {
-      const customer = byId.get(id);
-      return customer ? toPerson(customer) : null;
-    };
+    const customers = await this.customers.findManyByIds(
+      detail.assigned.map((row) => row.customerId),
+    );
+    const byId = new Map(customers.map((customer) => [customer.id, toPerson(customer)]));
     return {
       coupon: toAdminCoupon(detail.coupon),
       customers: detail.assigned.flatMap((row) => {
-        const customer = person(row.customerId);
+        const customer = byId.get(row.customerId);
         return customer ? [{ ...customer, assignedAt: row.assignedAt.toISOString() }] : [];
       }),
-      redemptions: detail.redemptions.map((row) => ({
-        id: row.id,
-        customer: person(row.customerId),
-        orderId: row.orderId,
-        status: row.status,
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-      })),
     };
   }
 }

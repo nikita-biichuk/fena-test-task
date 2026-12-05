@@ -1,12 +1,8 @@
-import { NETWORK_ERROR_MESSAGE, isApiError } from '@/shared/api';
+import { NETWORK_ERROR_MESSAGE, isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 
 /** What to tell someone when a checkout call failed. Server messages that name a product are kept. */
 export function checkoutErrorMessage(error: unknown): string {
-  if (isApiError(error, 'RATE_LIMITED')) {
-    return error.retryAfterSeconds
-      ? `Too many attempts. Try again in ${error.retryAfterSeconds} seconds.`
-      : 'Too many attempts. Try again in a minute.';
-  }
+  if (isRateLimited(error)) return rateLimitedMessage(error);
   if (isApiError(error, 'NETWORK_ERROR')) {
     return NETWORK_ERROR_MESSAGE;
   }

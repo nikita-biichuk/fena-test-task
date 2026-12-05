@@ -57,6 +57,13 @@
       "when": 1796421526877,
       "tag": "0007_admin_list_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796431429988,
+      "tag": "0008_cursor_paging_indexes",
+      "breakpoints": true
     }
   ]
 }

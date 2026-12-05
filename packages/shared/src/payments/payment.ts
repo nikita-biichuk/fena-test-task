@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { listPageSchema } from '../common/paging';
 import { COUPON_ERROR_CODES, orderItemInputSchema, orderSchema } from '../orders/order';
 
 /** How a payment attempt ended. Each attempt is its own row. */
@@ -81,11 +82,7 @@ export const paymentAttemptSchema = z.object({
 export type PaymentAttempt = z.infer<typeof paymentAttemptSchema>;
 
 /** Answer of "My payments", newest first. */
-export const paymentListResponseSchema = z.object({
-  payments: z.array(paymentAttemptSchema),
-  /** True when older attempts exist beyond this page (ask for the next `page`). */
-  hasMore: z.boolean(),
-});
+export const paymentListResponseSchema = listPageSchema(paymentAttemptSchema);
 
 /** Type of the "My payments" answer. */
 export type PaymentListResponse = z.infer<typeof paymentListResponseSchema>;

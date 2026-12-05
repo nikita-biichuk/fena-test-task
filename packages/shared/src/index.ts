@@ -228,11 +228,7 @@ export { placeOrderResponseSchema } from './orders/order';
 export { orderSummarySchema } from './orders/order';
 /** Schema of the My orders answer. */
 export { orderListResponseSchema } from './orders/order';
-/** How many rows one page of a customer's own list holds. */
-export { CUSTOMER_LIST_PAGE_SIZE } from './orders/order';
-/** Cuts the rows read for a customer list page (one extra) to the page and says whether older rows exist. */
-export { takePage } from './orders/order';
-/** Schema of the query (a page) of the customer's own lists: orders, payments and refund requests. */
+/** Schema of the query (cursor and limit) of the customer's own lists: orders, payments and refund requests. */
 export { customerListQuerySchema } from './orders/order';
 /** Type of the query of the customer's own lists. */
 export type { CustomerListQuery } from './orders/order';
@@ -455,20 +451,26 @@ export type { TemplatePreviewRequest } from './email/email';
 export { templatePreviewResponseSchema } from './email/email';
 /** Type of the preview answer. */
 export type { TemplatePreviewResponse } from './email/email';
-/** Largest page any admin list returns. */
-export { ADMIN_MAX_PAGE_SIZE } from './common/paging';
-/** Page size of an admin list when the request names none. */
-export { ADMIN_DEFAULT_PAGE_SIZE } from './common/paging';
-/** Which way an admin list is sorted. */
+/** Largest page any list returns. */
+export { LIST_MAX_LIMIT } from './common/paging';
+/** Page size of a list when the request names none. */
+export { LIST_DEFAULT_LIMIT } from './common/paging';
+/** Longest cursor a request may carry. */
+export { CURSOR_MAX_LENGTH } from './common/paging';
+/** Which way a list is sorted. */
 export { SORT_DIRECTIONS } from './common/paging';
 /** One sort direction. */
 export type { SortDirection } from './common/paging';
-/** The query members every admin list shares: the page, its size and the sort direction. */
+/** The query members every list shares: the opaque `cursor` and the `limit`. */
+export { cursorQueryShape } from './common/paging';
+/** The query members of a list with a sort column: the cursor members and the direction. */
 export { pagingQueryShape } from './common/paging';
-/** The page members every admin list answer carries. `total` counts every row the filters match. */
-export { pageInfoShape } from './common/paging';
-/** The `page`, `pageSize` and `total` of an admin list answer. */
-export { pageOf } from './common/paging';
+/** The `nextCursor` and `prevCursor` every list answer carries (`null` at either end). */
+export { cursorPageShape } from './common/paging';
+/** Builds the schema of a list answer, `{ items, nextCursor, prevCursor }`, from the schema of one item. */
+export { listPageSchema } from './common/paging';
+/** A page of a list: its rows and the cursors to the pages around it. */
+export type { ListPage } from './common/paging';
 /** The windows the dashboard can look at: the last 7 days, the last 30 days, or all time. */
 export { DASHBOARD_RANGES } from './admin/admin';
 /** One dashboard window. */
@@ -641,12 +643,18 @@ export type { AssignCouponRequest } from './admin/admin-shop';
 export { adminCouponRedemptionSchema } from './admin/admin-shop';
 /** Type of one coupon redemption for admins. */
 export type { AdminCouponRedemption } from './admin/admin-shop';
-/** A coupon with the customers who hold it and its latest redemptions. */
+/** A coupon with the customers who hold it. */
 export { adminCouponDetailSchema } from './admin/admin-shop';
 /** Type of a coupon detail. */
 export type { AdminCouponDetail } from './admin/admin-shop';
-/** How many redemptions a coupon detail lists at most. */
-export { COUPON_DETAIL_REDEMPTION_LIMIT } from './admin/admin-shop';
+/** Query of the redemptions of one coupon: the cursor members. */
+export { adminCouponRedemptionListQuerySchema } from './admin/admin-shop';
+/** Type of the coupon redemptions query, after defaults. */
+export type { AdminCouponRedemptionListQuery } from './admin/admin-shop';
+/** Answer of the redemptions of one coupon, newest first. */
+export { adminCouponRedemptionListResponseSchema } from './admin/admin-shop';
+/** Type of the coupon redemptions answer. */
+export type { AdminCouponRedemptionListResponse } from './admin/admin-shop';
 /** How many holders a coupon detail lists at most. */
 export { COUPON_DETAIL_CUSTOMER_LIMIT } from './admin/admin-shop';
 /** Stable error codes of the admin product edit. */

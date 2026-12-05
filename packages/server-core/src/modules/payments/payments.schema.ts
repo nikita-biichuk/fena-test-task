@@ -43,7 +43,12 @@ export const paymentAttempts = pgTable(
       .on(t.orderId)
       .where(sql`${t.outcome} = 'succeeded'`),
     index('payment_attempts_order_idx').on(t.orderId, t.createdAt),
-    index('payment_attempts_customer_idx').on(t.customerId, t.createdAt),
+    // My payments: one customer's attempts newest first, ID as the keyset tie break.
+    index('payment_attempts_customer_idx').on(t.customerId, t.createdAt, t.id),
+    // The admin transactions list, one index per sort column, each ended by the ID.
+    index('payment_attempts_created_idx').on(t.createdAt, t.id),
+    index('payment_attempts_amount_idx').on(t.amountMinor, t.id),
+    index('payment_attempts_outcome_idx').on(t.outcome, t.id),
     check('payment_attempts_outcome_check', inList(t.outcome, PAYMENT_OUTCOMES)),
     check('payment_attempts_currency_check', inList(t.currency, CURRENCIES)),
     check(

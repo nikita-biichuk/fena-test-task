@@ -211,12 +211,13 @@ Append-only `audit_logs` table, written in the same transaction as the change.
 | `request_id` | Same ID as pino logs |
 | `metadata` | jsonb, typed per action: `changes`, `actorLabel`, `ip`, `userAgent`, attempt, amounts, errors |
 
-Indexes: `(target_type, target_id, occurred_at)`, `(category, occurred_at)`, `(actor_type, actor_id, occurred_at)`.
+Indexes: `(target_type, target_id, occurred_at, id)`, `(occurred_at, id)`, `(category, occurred_at, id)`, `(actor_type, actor_id, occurred_at, id)`, each ending in `id` because the list pages by cursor on (`occurred_at`, `id`).
 No secrets in metadata. Written explicitly in services, not by an HTTP interceptor.
 
 ## Protection
 
-- Rate limiting: `@nestjs/throttler` with Redis storage; stricter limits on magic-link requests, checkout email lookup and pay.
+- Rate limiting: every API route except the health checks has a general limit of 300 reads and 60 writes a minute per client (the session when there is one, else the IP, admins included), counted in Redis so it holds across instances; over it is 429 with `Retry-After`. On top of it, stricter limits on magic-link requests, session routes, checkout email lookup, quote, place and pay (`@nestjs/throttler` and `RateLimiter`, both Redis backed).
+- Lists: every list pages by cursor (keyset on the sort column and the ID), `?cursor=&limit=` (default 20, at most 100), answered as `{ items, nextCursor, prevCursor }` with no page numbers or totals; a cursor is opaque and bound to its sort and filters, anything else is 400 `INVALID_CURSOR`; each sort has a composite index ending in `id`.
 - zod validation on every input, Helmet, CORS allowlist, body size limit, SameSite cookies + Origin check for CSRF.
 
 ## Logging and observability

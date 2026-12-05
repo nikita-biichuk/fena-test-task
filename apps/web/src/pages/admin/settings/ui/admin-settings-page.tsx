@@ -85,7 +85,11 @@ export function AdminSettingsPage() {
         </div>
       ) : null}
       {settings.isError ? (
-        <LoadErrorAlert text="We could not load the settings." onRetry={settings.refetch} />
+        <LoadErrorAlert
+          text="We could not load the settings."
+          error={settings.error}
+          onRetry={settings.refetch}
+        />
       ) : null}
       {/* Keyed by what was stored last, so after a save the form starts again from the stored values. */}
       {settings.data ? (

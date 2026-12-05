@@ -1372,7 +1372,7 @@ describe('catalog and ordering', () => {
       await open(order.id, undefined, await sessionCookie('admin', admin.id)).expect(404);
     });
 
-    it('pages "My orders" 50 at a time: page 2 holds the older ones, and a bad page is 400', async () => {
+    it('pages "My orders" by cursor: the next page holds the older ones, and a bad limit or cursor is 400', async () => {
       const mine = await newCustomer();
       const product = await newProduct({ inStock: 200 });
       const items = [{ productId: product.id, quantity: 1 }];
@@ -1380,17 +1380,29 @@ describe('catalog and ordering', () => {
       for (let n = 0; n < 52; n += 1) ids.push((await placed(mine, items)).order.id);
       const cookie = await sessionCookie('customer', mine.id);
 
-      const first = await http().get('/api/orders').set('Cookie', cookie).expect(200);
-      expect(first.body.orders).toHaveLength(50);
-      expect(first.body.hasMore).toBe(true);
-      expect(first.body.orders[0].id).toBe(ids[51]);
-      const second = await http().get('/api/orders?page=2').set('Cookie', cookie).expect(200);
-      expect(second.body.orders.map((o: { id: string }) => o.id)).toEqual([ids[1], ids[0]]);
-      expect(second.body.hasMore).toBe(false);
-      const beyond = await http().get('/api/orders?page=3').set('Cookie', cookie).expect(200);
-      expect(beyond.body).toMatchObject({ orders: [], hasMore: false });
-      for (const page of ['0', 'x', '-1']) {
-        await http().get(`/api/orders?page=${page}`).set('Cookie', cookie).expect(400);
+      const first = await http().get('/api/orders?limit=50').set('Cookie', cookie).expect(200);
+      expect(first.body.items).toHaveLength(50);
+      expect(first.body.prevCursor).toBeNull();
+      expect(first.body.items[0].id).toBe(ids[51]);
+      const second = await http()
+        .get(`/api/orders?limit=50&cursor=${first.body.nextCursor}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(second.body.items.map((o: { id: string }) => o.id)).toEqual([ids[1], ids[0]]);
+      expect(second.body.nextCursor).toBeNull();
+      const back = await http()
+        .get(`/api/orders?limit=50&cursor=${second.body.prevCursor}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(back.body.items.map((o: { id: string }) => o.id)).toEqual(
+        first.body.items.map((o: { id: string }) => o.id),
+      );
+      // The default is 20 a page.
+      expect(
+        (await http().get('/api/orders').set('Cookie', cookie).expect(200)).body.items,
+      ).toHaveLength(20);
+      for (const bad of ['limit=0', 'limit=x', 'limit=101', 'cursor=garbage']) {
+        await http().get(`/api/orders?${bad}`).set('Cookie', cookie).expect(400);
       }
     });
 
@@ -1405,12 +1417,12 @@ describe('catalog and ordering', () => {
 
       const cookie = await sessionCookie('customer', mine.id);
       const response = await http().get('/api/orders').set('Cookie', cookie).expect(200);
-      expect(response.body.hasMore).toBe(false);
-      expect(response.body.orders.map((o: { id: string }) => o.id)).toEqual([
+      expect(response.body.nextCursor).toBeNull();
+      expect(response.body.items.map((o: { id: string }) => o.id)).toEqual([
         second.order.id,
         first.order.id,
       ]);
-      expect(response.body.orders[0]).toMatchObject({
+      expect(response.body.items[0]).toMatchObject({
         status: 'pending',
         currency: 'GBP',
         itemCount: 3,

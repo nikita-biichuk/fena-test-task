@@ -312,7 +312,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       await setFailureRate(1);
       const entry = await send(recipient());
       await waitForStatus(entry.id, 'failed');
-      const { emails: failed } = await outbox.pageFailed(adminEmailListQuerySchema.parse({}));
+      const { items: failed } = await outbox.pageFailed(adminEmailListQuerySchema.parse({}));
       expect(failed.find((item) => item.id === entry.id)).toMatchObject({
         status: 'failed',
         lastError: expect.stringContaining('Simulated'),

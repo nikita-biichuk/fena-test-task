@@ -6,7 +6,6 @@ import {
   type AdminCustomerListQuery,
   type AdminCustomerListResponse,
   type UpdateCustomerRequest,
-  pageOf,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../../audit';
 import { CustomersService, type CustomerRecord } from '../../customers';
@@ -29,11 +28,12 @@ export class AdminCustomersService {
 
   /** One page of customers, each with whether it has a pending order. */
   async list(query: AdminCustomerListQuery): Promise<AdminCustomerListResponse> {
-    const { customers, total } = await this.customers.listForAdmin(query);
-    const pending = await this.orders.customersWithPendingOrder(customers.map((c) => c.id));
+    const { items, nextCursor, prevCursor } = await this.customers.listForAdmin(query);
+    const pending = await this.orders.customersWithPendingOrder(items.map((c) => c.id));
     return {
-      customers: customers.map((customer) => toAdminCustomer(customer, pending.has(customer.id))),
-      ...pageOf(query, total),
+      items: items.map((customer) => toAdminCustomer(customer, pending.has(customer.id))),
+      nextCursor,
+      prevCursor,
     };
   }
 

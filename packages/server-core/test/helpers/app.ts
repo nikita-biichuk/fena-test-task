@@ -5,10 +5,22 @@ import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { API_APP_OPTIONS, configureApi, configureWorker } from '../../src/bootstrap';
 import { ApiModule } from '../../src/roots/api.module';
 import { WorkerModule } from '../../src/roots/worker.module';
+import { GENERAL_RATE_LIMITS, type GeneralRateLimits } from '../../src/infrastructure/security';
 
 type Customize = (builder: TestingModuleBuilder) => void;
 
-/** Builds the real API app, set up exactly like `apps/api` does, and starts it. */
+/**
+ * The general rate limit of the test apps: out of the way. A test file sends far more than 60
+ * writes a minute from one address, and no test but the rate limit tests may trip it. A test of
+ * the limit itself passes its own numbers through `customize` (see `general-rate-limit.int.test.ts`).
+ */
+export const TEST_GENERAL_RATE_LIMITS: GeneralRateLimits = {
+  reads: 1_000_000,
+  writes: 1_000_000,
+  windowMs: 60_000,
+};
+
+/** Builds the real API app, set up exactly like `apps/api` does, and starts it. The general rate limit is lifted unless `customize` overrides it. */
 export async function createApiTestApp(
   options: { extra?: ModuleMetadata; customize?: Customize } = {},
 ): Promise<NestExpressApplication> {
@@ -17,6 +29,7 @@ export async function createApiTestApp(
     controllers: options.extra?.controllers ?? [],
     providers: options.extra?.providers ?? [],
   });
+  builder.overrideProvider(GENERAL_RATE_LIMITS).useValue(TEST_GENERAL_RATE_LIMITS);
   options.customize?.(builder);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ ...API_APP_OPTIONS });

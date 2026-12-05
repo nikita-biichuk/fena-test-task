@@ -52,6 +52,16 @@ export class SessionService {
     };
   }
 
+  /**
+   * Whether the raw session ID names an active session, read only (the expiry does not slide).
+   * Gives a stable key of the session, or null. The general rate limit counts a session as one client.
+   */
+  async identify(rawId: string | undefined): Promise<string | null> {
+    if (!rawId) return null;
+    const session = await this.repository.findActiveSession(hashSecret(rawId));
+    return session ? session.id : null;
+  }
+
   /** Ends the session at once. Returns who it belonged to, or null if it was not active. */
   async revoke(rawId: string | undefined): Promise<Principal | null> {
     if (!rawId) return null;

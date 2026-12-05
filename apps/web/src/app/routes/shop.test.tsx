@@ -378,7 +378,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
     await enterEmail('a@example.com');
     expect(
-      await screen.findByText('Too many attempts. Try again in 42 seconds.'),
+      await screen.findByText('Too many requests, try again in a moment.'),
     ).toBeInTheDocument();
   });
 
@@ -795,11 +795,10 @@ describe('the order page (AC-11)', () => {
 });
 
 describe('My orders (AC-12)', () => {
-  const list = (orders: OrderListResponse['orders'], hasMore = false): OrderListResponse => ({
-    orders,
-    hasMore,
-    serverTime: new Date().toISOString(),
-  });
+  const list = (
+    items: OrderListResponse['items'],
+    extra: Partial<OrderListResponse> = {},
+  ): OrderListResponse => ({ items, nextCursor: null, prevCursor: null, ...extra });
   const row = (id: string, status: 'pending' | 'paid' | 'expired', totalMinor: number) => ({
     id,
     status,
@@ -842,27 +841,40 @@ describe('My orders (AC-12)', () => {
     );
   });
 
-  it('walks to older orders and back with Show older and Show newer', async () => {
+  it('walks to older orders and back with Next and Previous, keeping the cursor in the URL', async () => {
     const requests = mockApi({
       user: CUSTOMER,
       routes: {
-        'GET /orders': ok(list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], true)),
-        'GET /orders?page=2': ok(
-          list([row('bbbbbbbb-0000-4000-8000-000000000002', 'expired', 1999)]),
+        'GET /orders': ok(
+          list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], {
+            nextCursor: 'older',
+          }),
+        ),
+        'GET /orders?cursor=newer': ok(
+          list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], {
+            nextCursor: 'older',
+          }),
+        ),
+        'GET /orders?cursor=older': ok(
+          list([row('bbbbbbbb-0000-4000-8000-000000000002', 'expired', 1999)], {
+            prevCursor: 'newer',
+          }),
         ),
       },
     });
-    renderAt('/account/orders');
+    const router = renderAt('/account/orders');
 
     expect(await screen.findByText('Order AAAAAAAA')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Show newer orders' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Show older orders' }));
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     expect(await screen.findByText('Order BBBBBBBB')).toBeInTheDocument();
-    expect(requests.some((r) => r.path === '/orders?page=2')).toBe(true);
-    // The last page: no older button, a way back.
-    expect(screen.queryByRole('button', { name: 'Show older orders' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Show newer orders' }));
+    expect(requests.some((r) => r.path === '/orders?cursor=older')).toBe(true);
+    expect(router.state.location.search).toBe('?cursor=older');
+    // The last page: Next is off, Previous leads back.
+    expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
     expect(await screen.findByText('Order AAAAAAAA')).toBeInTheDocument();
+    expect(requests.some((r) => r.path === '/orders?cursor=newer')).toBe(true);
   });
 
   it('shows an empty state and offers My orders in the account menu', async () => {

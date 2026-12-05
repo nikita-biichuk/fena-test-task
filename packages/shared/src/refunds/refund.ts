@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CURRENCIES } from '../common/market';
-import { pageInfoShape, pagingQueryShape } from '../common/paging';
+import { cursorQueryShape, listPageSchema } from '../common/paging';
 
 /** Every status of a refund. `rejected` and `refunded` are final. */
 export const REFUND_STATUSES = [
@@ -117,11 +117,7 @@ export const orderRefundResponseSchema = z.object({ refund: customerRefundSchema
 export type OrderRefundResponse = z.infer<typeof orderRefundResponseSchema>;
 
 /** Answer of the customer's refund requests, newest first. */
-export const refundListResponseSchema = z.object({
-  refunds: z.array(customerRefundSchema),
-  /** True when older requests exist beyond this page (ask for the next `page`). */
-  hasMore: z.boolean(),
-});
+export const refundListResponseSchema = listPageSchema(customerRefundSchema);
 
 /** Type of the customer's refund requests answer. */
 export type RefundListResponse = z.infer<typeof refundListResponseSchema>;
@@ -155,21 +151,17 @@ export const ADMIN_REFUND_FILTERS = ['open', ...REFUND_STATUSES] as const;
 /** One value of the admin queue filter. */
 export type AdminRefundFilter = (typeof ADMIN_REFUND_FILTERS)[number];
 
-/** Query of the admin queue: an optional filter and the page. No filter lists every refund. */
+/** Query of the admin queue: an optional filter and the cursor members. No filter lists every refund. The order is fixed by the filter: open refunds oldest first, the rest newest first. */
 export const adminRefundListQuerySchema = z.object({
   status: z.enum(ADMIN_REFUND_FILTERS).optional(),
-  page: pagingQueryShape.page,
-  pageSize: pagingQueryShape.pageSize,
+  ...cursorQueryShape,
 });
 
 /** Type of the admin queue query, after defaults. */
 export type AdminRefundListQuery = z.infer<typeof adminRefundListQuerySchema>;
 
-/** Answer of the admin queue. `total` counts every refund the filter matches. */
-export const adminRefundListResponseSchema = z.object({
-  refunds: z.array(adminRefundSchema),
-  ...pageInfoShape,
-});
+/** Answer of the admin queue. */
+export const adminRefundListResponseSchema = listPageSchema(adminRefundSchema);
 
 /** Type of the admin queue answer. */
 export type AdminRefundListResponse = z.infer<typeof adminRefundListResponseSchema>;

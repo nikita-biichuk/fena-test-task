@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
-  CUSTOMER_LIST_PAGE_SIZE,
+  type CustomerListQuery,
   priceIn,
-  takePage,
   type Customer,
   type Order,
   type OrderItemInput,
@@ -280,19 +279,13 @@ export class OrdersService {
     return toOrder(order, await this.repository.findLines(order.id), serverTime);
   }
 
-  /** One page (50) of the customer's orders, newest first. */
-  async listMine(principal: Principal, page = 1): Promise<OrderListResponse> {
-    const rows = await this.repository.listForCustomer(
+  /** One page of the customer's orders, newest first. */
+  async listMine(principal: Principal, query: CustomerListQuery): Promise<OrderListResponse> {
+    const { items, nextCursor, prevCursor } = await this.repository.listForCustomer(
       principal.id,
-      CUSTOMER_LIST_PAGE_SIZE + 1,
-      (page - 1) * CUSTOMER_LIST_PAGE_SIZE,
+      query,
     );
-    const { items, hasMore } = takePage(rows);
-    return {
-      orders: items.map(toOrderSummary),
-      hasMore,
-      serverTime: (await this.repository.databaseNow()).toISOString(),
-    };
+    return { items: items.map(toOrderSummary), nextCursor, prevCursor };
   }
 
   /**

@@ -1,6 +1,33 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { ADMIN_DEFAULT_PAGE_SIZE, type SortDirection } from '@fena-test-task/shared';
+import { LIST_DEFAULT_LIMIT, type SortDirection } from '@fena-test-task/shared';
+
+/** The name of the URL parameter that holds the cursor of the page on screen. */
+export const CURSOR_PARAM = 'cursor';
+
+/**
+ * The cursor of the page on screen, kept in the URL (`?cursor=`), so Back, Forward and a reload
+ * show the same page. No cursor is the first page. `setCursor(null)` goes back to the first page.
+ * Every call adds a history entry, which is what makes the browser's Back button a way to Previous.
+ */
+export function useCursorParam() {
+  const [params, setParams] = useSearchParams();
+  const cursor = params.get(CURSOR_PARAM) || undefined;
+  const setCursor = useCallback(
+    (next: string | null) =>
+      setParams(
+        (current) => {
+          const updated = new URLSearchParams(current);
+          if (next) updated.set(CURSOR_PARAM, next);
+          else updated.delete(CURSOR_PARAM);
+          return updated;
+        },
+        { replace: false },
+      ),
+    [setParams],
+  );
+  return { cursor, setCursor };
+}
 
 interface ListParamsOptions<Sort extends string, Filter extends string> {
   /** The sort columns the server knows. */
@@ -11,13 +38,13 @@ interface ListParamsOptions<Sort extends string, Filter extends string> {
   ascendingFirst?: readonly Sort[];
   /** The filter names kept in the URL, each a plain string value. */
   filters: readonly Filter[];
-  pageSize?: number;
+  limit?: number;
 }
 
-/** What a list page asks the server for. */
+/** What a list page asks the server for. No `cursor` is the first page. */
 export type ListQuery<Sort extends string, Filter extends string> = {
-  page: number;
-  pageSize: number;
+  cursor?: string;
+  limit: number;
   sort: Sort;
   dir: SortDirection;
 } & Partial<Record<Filter, string>>;
@@ -34,10 +61,17 @@ export function listSearchString(query: ListSearch): string {
   return search.toString();
 }
 
+/** A list URL with its query string: `/orders`, or `/orders?cursor=...` when there is anything to send. */
+export function listPath(path: string, query: ListSearch): string {
+  const search = listSearchString(query);
+  return search ? `${path}?${search}` : path;
+}
+
 /**
  * The state of a server side list, kept in the URL so a filtered, sorted page can be shared and the
- * back button works: the page, the sort column and direction, and each filter. Anything that changes
- * a filter or the sort goes back to page 1. Defaults are left out of the URL.
+ * back button works: the cursor of the page, the sort column and direction, and each filter.
+ * Anything that changes a filter or the sort goes back to the first page (the cursor is dropped,
+ * because a cursor only fits the sort and filters it was made for). Defaults are left out of the URL.
  */
 export function useListParams<Sort extends string, Filter extends string>(
   options: ListParamsOptions<Sort, Filter>,
@@ -48,7 +82,7 @@ export function useListParams<Sort extends string, Filter extends string>(
     defaultDir,
     ascendingFirst,
     filters,
-    pageSize = ADMIN_DEFAULT_PAGE_SIZE,
+    limit = LIST_DEFAULT_LIMIT,
   } = options;
   const [params, setParams] = useSearchParams();
 
@@ -56,7 +90,7 @@ export function useListParams<Sort extends string, Filter extends string>(
   const sort = sorts.find((candidate) => candidate === rawSort) ?? defaultSort;
   const rawDir = params.get('dir');
   const dir: SortDirection = rawDir === 'asc' || rawDir === 'desc' ? rawDir : defaultDir;
-  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
+  const cursor = params.get(CURSOR_PARAM) || undefined;
 
   const values = useMemo(() => {
     const found: Partial<Record<Filter, string>> = {};
@@ -68,17 +102,18 @@ export function useListParams<Sort extends string, Filter extends string>(
   }, [filters, params]);
 
   const query = useMemo(
-    () => ({ page, pageSize, sort, dir, ...values }) as ListQuery<Sort, Filter>,
-    [page, pageSize, sort, dir, values],
+    () =>
+      ({ ...(cursor ? { cursor } : {}), limit, sort, dir, ...values }) as ListQuery<Sort, Filter>,
+    [cursor, limit, sort, dir, values],
   );
 
   const change = useCallback(
-    (mutate: (next: URLSearchParams) => void, resetPage: boolean) => {
+    (mutate: (next: URLSearchParams) => void, resetCursor: boolean) => {
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
           mutate(next);
-          if (resetPage) next.delete('page');
+          if (resetCursor) next.delete(CURSOR_PARAM);
           return next;
         },
         { replace: false },
@@ -96,11 +131,12 @@ export function useListParams<Sort extends string, Filter extends string>(
     [change],
   );
 
-  const setPage = useCallback(
-    (nextPage: number) =>
+  /** Shows the page with this cursor, or the first page for `null`. Sort and filters stay. */
+  const setCursor = useCallback(
+    (nextCursor: string | null) =>
       change((next) => {
-        if (nextPage <= 1) next.delete('page');
-        else next.set('page', String(nextPage));
+        if (nextCursor) next.set(CURSOR_PARAM, nextCursor);
+        else next.delete(CURSOR_PARAM);
       }, false),
     [change],
   );
@@ -138,12 +174,12 @@ export function useListParams<Sort extends string, Filter extends string>(
   return {
     query,
     values,
-    page,
+    cursor,
     sort,
     dir,
     hasFilters: Object.keys(values).length > 0,
     setFilter,
-    setPage,
+    setCursor,
     toggleSort,
     clearFilters,
   };

@@ -1,8 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, lt, sql } from 'drizzle-orm';
-import type { AdminEmailListQuery } from '@fena-test-task/shared';
-import { DatabaseService } from '../../infrastructure/database';
+import { and, asc, count, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm';
+import type { AdminEmailListQuery, ListPage } from '@fena-test-task/shared';
+import { DatabaseService, keysetPage, type KeysetColumn } from '../../infrastructure/database';
 import { emailOutbox, type OutboxRow } from './notifications.schema';
+
+/** The sort columns of the failed emails list. A failed row always has `failed_at`, but the column is nullable, so a NULL sorts as the largest value. */
+const FAILED_EMAIL_SORT_COLUMNS: Record<AdminEmailListQuery['sort'], KeysetColumn> = {
+  failedAt: { expression: emailOutbox.failedAt, type: 'timestamptz', nullable: true },
+  createdAt: { expression: emailOutbox.createdAt, type: 'timestamptz' },
+  attempts: { expression: emailOutbox.attempts, type: 'integer' },
+};
 
 const SECRET_REMOVED = '[removed after sending]';
 
@@ -38,27 +45,25 @@ export class OutboxRepository {
     return row?.n ?? 0;
   }
 
-  /** One page of failed rows for the admin page: an optional type filter and a sort. Ties break on the ID. */
-  async pageFailed(query: AdminEmailListQuery): Promise<{ rows: OutboxRow[]; total: number }> {
+  /** One page of failed rows for the admin page: an optional type filter and a sort. Keyset on (sort column, id). */
+  pageFailed(query: AdminEmailListQuery): Promise<ListPage<OutboxRow>> {
+    const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
       eq(emailOutbox.status, 'failed'),
       query.type ? eq(emailOutbox.type, query.type) : undefined,
     );
-    const column = {
-      failedAt: emailOutbox.failedAt,
-      createdAt: emailOutbox.createdAt,
-      attempts: emailOutbox.attempts,
-    }[query.sort];
-    const direction = query.dir === 'asc' ? asc : desc;
-    const rows = await this.database.db
-      .select()
-      .from(emailOutbox)
-      .where(where)
-      .orderBy(direction(column), direction(emailOutbox.id))
-      .limit(query.pageSize)
-      .offset((query.page - 1) * query.pageSize);
-    const [totals] = await this.database.db.select({ n: count() }).from(emailOutbox).where(where);
-    return { rows, total: totals?.n ?? 0 };
+    return keysetPage({
+      request: { scope: 'admin.emails', sort, dir, filters, cursor, limit },
+      sort: FAILED_EMAIL_SORT_COLUMNS[sort],
+      id: { expression: emailOutbox.id, type: 'uuid' },
+      fetch: ({ keys, keyset, orderBy, limit: rows }) =>
+        this.database.db
+          .select({ ...getTableColumns(emailOutbox), ...keys })
+          .from(emailOutbox)
+          .where(and(where, keyset))
+          .orderBy(...orderBy)
+          .limit(rows),
+    });
   }
 
   /** Moves up to `limit` pending rows to `queued` and returns them. Concurrent relays skip locked rows. */

@@ -65,6 +65,8 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - Money is integer minor units and only the server prices an order: discount before VAT, each line rounded half up, snapshots on the order, products locked in ascending ID order (`packages/server-core/AGENTS.md`).
 - Every admin route is under `/api/admin`, lives in a controller of `modules/admin` (grouped by area), behind `AdminGuard`, calls module services, and audits each write with before and after values in the same transaction (spec 7). Bull Board is mounted at `/api/admin/queues` behind the same guard.
 - Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` infrastructure folder.
+- Every list pages by cursor (keyset), never by page number or offset: `?cursor=&limit=` (limit 1 to 100, default 20) on top of the sort and filters, answered as `{ items, nextCursor, prevCursor }` (`null` at either end), no totals. The contract is in `packages/shared` (`common/paging.ts`), the SQL is `keysetPage` in `infrastructure/database`, each sort has a composite `(sort column, id)` index, and a cursor of another sort or filter, or a bad one, is 400 `INVALID_CURSOR`. Details in `packages/server-core/AGENTS.md`.
+- Every API route except the health checks has a general rate limit of 300 reads and 60 writes a minute per client (the session, else the IP), admins included, on top of the stricter per route limits; over it is 429 with `Retry-After`. Details in `packages/server-core/AGENTS.md`.
 
 ## Git
 

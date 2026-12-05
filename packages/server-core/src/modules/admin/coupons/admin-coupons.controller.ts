@@ -12,16 +12,19 @@ import {
 import { createZodDto } from 'nestjs-zod';
 import {
   adminCouponListQuerySchema,
+  adminCouponRedemptionListQuerySchema,
   assignCouponRequestSchema,
   createCouponRequestSchema,
   type AdminCoupon,
   type AdminCouponDetail,
   type AdminCouponListResponse,
+  type AdminCouponRedemptionListResponse,
 } from '@fena-test-task/shared';
 import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../../auth';
 import { AdminCouponsService } from './admin-coupons.service';
 
 class CouponListQueryDto extends createZodDto(adminCouponListQuerySchema) {}
+class RedemptionListQueryDto extends createZodDto(adminCouponRedemptionListQuerySchema) {}
 class CreateCouponDto extends createZodDto(createCouponRequestSchema) {}
 class AssignCouponDto extends createZodDto(assignCouponRequestSchema) {}
 
@@ -38,11 +41,21 @@ export class AdminCouponsController {
     return this.coupons.list(query);
   }
 
-  /** A coupon with the customers who hold it and its redemptions. */
+  /** A coupon with the customers who hold it. */
   @Get(':id')
   @Header('Cache-Control', 'no-store')
   detail(@Param('id') id: string): Promise<AdminCouponDetail> {
     return this.coupons.detail(id);
+  }
+
+  /** One page of the redemptions of a coupon, newest first. */
+  @Get(':id/redemptions')
+  @Header('Cache-Control', 'no-store')
+  redemptions(
+    @Param('id') id: string,
+    @Query() query: RedemptionListQueryDto,
+  ): Promise<AdminCouponRedemptionListResponse> {
+    return this.coupons.redemptions(id, query);
   }
 
   /** Creates a coupon. 409 `COUPON_CODE_TAKEN` for a code that exists. */

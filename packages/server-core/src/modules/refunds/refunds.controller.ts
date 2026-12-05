@@ -84,7 +84,7 @@ export class OrderRefundController {
 export class CustomerRefundsController {
   constructor(private readonly refunds: RefundsService) {}
 
-  /** One page (50, `?page=`) of the logged in customer's refund requests, newest first. */
+  /** One page (`?cursor=&limit=`) of the logged in customer's refund requests, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')
@@ -92,6 +92,6 @@ export class CustomerRefundsController {
     @CurrentPrincipal() principal: Principal,
     @Query() query: CustomerListQueryDto,
   ): Promise<RefundListResponse> {
-    return this.refunds.listMine(principal, query.page);
+    return this.refunds.listMine(principal, query);
   }
 }

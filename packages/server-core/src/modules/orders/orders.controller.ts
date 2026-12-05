@@ -119,7 +119,7 @@ export class OrdersController {
     return result.body;
   }
 
-  /** One page (50, `?page=`) of the logged in customer's own orders, newest first. */
+  /** One page (`?cursor=&limit=`) of the logged in customer's own orders, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')
@@ -127,7 +127,7 @@ export class OrdersController {
     @CurrentPrincipal() principal: Principal,
     @Query() query: CustomerListQueryDto,
   ): Promise<OrderListResponse> {
-    return this.orders.listMine(principal, query.page);
+    return this.orders.listMine(principal, query);
   }
 
   /** One order: for its owner's session, or for the private token in the `X-Order-Token` header. Else 404. */

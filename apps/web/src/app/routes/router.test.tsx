@@ -272,7 +272,9 @@ describe('asking for a login link (AC-1)', () => {
     });
     renderAt('/login');
     await submit('anyone@example.com');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Try again in 10 minutes');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many requests, try again in 10 minutes.',
+    );
     // The form stays, so they can try again later.
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
   });

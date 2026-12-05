@@ -1,9 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import type { PgColumn } from 'drizzle-orm/pg-core';
-import type { AdminCouponListQuery } from '@fena-test-task/shared';
-import { containsPattern, DatabaseService } from '../../infrastructure/database';
-import { couponRedemptions, coupons, customerCoupons, type CouponRow } from './coupons.schema';
+import { and, count, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import type {
+  AdminCouponListQuery,
+  AdminCouponRedemptionListQuery,
+  ListPage,
+} from '@fena-test-task/shared';
+import {
+  containsPattern,
+  DatabaseService,
+  keysetPage,
+  type KeysetColumn,
+} from '../../infrastructure/database';
+import {
+  couponRedemptions,
+  coupons,
+  customerCoupons,
+  type CouponRow,
+  type RedemptionRow,
+} from './coupons.schema';
 
 /** A coupon with the facts its rules need, read in one go. */
 export interface CouponFacts extends CouponRow {
@@ -17,6 +31,22 @@ export interface RedemptionCounts {
   consumed: number;
   released: number;
 }
+
+const COUPON_ID: KeysetColumn = { expression: coupons.id, type: 'uuid' };
+
+/**
+ * The sort columns of the admin coupons list. A coupon that never expires sorts after every dated
+ * one when ascending, like a far future date (`infinity`), so the sort value is never NULL.
+ */
+const COUPON_SORT_COLUMNS: Record<AdminCouponListQuery['sort'], KeysetColumn> = {
+  code: { expression: coupons.code, type: 'text' },
+  createdAt: { expression: coupons.createdAt, type: 'timestamptz' },
+  discountPercentage: { expression: coupons.discountPercentage, type: 'integer' },
+  expiresAt: {
+    expression: sql`coalesce(${coupons.expiresAt}, 'infinity'::timestamptz)`,
+    type: 'timestamptz',
+  },
+};
 
 /** A coupon is expired when its expiry is set and has passed on the database clock. */
 const EXPIRED = sql`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`;
@@ -109,33 +139,27 @@ export class CouponsRepository {
     };
   }
 
-  /** One page of coupons for the admin page: search by code, an active or expired filter, a sort. Ties break on the ID. */
-  async listForAdmin(
-    query: AdminCouponListQuery,
-  ): Promise<{ rows: CouponListRow[]; total: number }> {
+  /** One page of coupons for the admin page: search by code, an active or expired filter, a sort. Keyset on (sort column, id). */
+  async listForAdmin(query: AdminCouponListQuery): Promise<ListPage<CouponListRow>> {
+    const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
       query.search ? sql`${coupons.code} ilike ${containsPattern(query.search)}` : undefined,
       query.status === 'expired' ? EXPIRED : undefined,
       query.status === 'active' ? sql`not (${EXPIRED})` : undefined,
     );
-    const direction = query.dir === 'asc' ? asc : desc;
-    const column: Record<AdminCouponListQuery['sort'], SQL | PgColumn> = {
-      code: coupons.code,
-      createdAt: coupons.createdAt,
-      discountPercentage: coupons.discountPercentage,
-      // Coupons that never expire sort after every dated one when ascending, like a far future date.
-      expiresAt: sql`coalesce(${coupons.expiresAt}, 'infinity'::timestamptz)`,
-    };
-    const rows = await this.database.db
-      .select(this.factsColumns())
-      .from(coupons)
-      .where(where)
-      .orderBy(direction(column[query.sort]), direction(coupons.id))
-      .limit(query.pageSize)
-      .offset((query.page - 1) * query.pageSize);
-    const [totals] = await this.database.db.select({ total: count() }).from(coupons).where(where);
-
-    return { rows: await this.withCounts(rows), total: totals?.total ?? 0 };
+    const page = await keysetPage({
+      request: { scope: 'admin.coupons', sort, dir, filters, cursor, limit },
+      sort: COUPON_SORT_COLUMNS[sort],
+      id: COUPON_ID,
+      fetch: ({ keys, keyset, orderBy, limit: rows }) =>
+        this.database.db
+          .select({ ...this.factsColumns(), ...keys })
+          .from(coupons)
+          .where(and(where, keyset))
+          .orderBy(...orderBy)
+          .limit(rows),
+    });
+    return { ...page, items: await this.withCounts(page.items) };
   }
 
   /** One coupon with the same counts, or nothing. With `lock` the coupon row is locked (`FOR UPDATE`) until the transaction ends. */
@@ -235,13 +259,29 @@ export class CouponsRepository {
       .limit(limit);
   }
 
-  /** The newest redemptions of the coupon. */
-  listRedemptions(couponId: string, limit: number) {
-    return this.database.db
-      .select()
-      .from(couponRedemptions)
-      .where(eq(couponRedemptions.couponId, couponId))
-      .orderBy(desc(couponRedemptions.createdAt), desc(couponRedemptions.id))
-      .limit(limit);
+  /** One page of the coupon's redemptions, newest first. Keyset on (created_at, id). */
+  listRedemptions(
+    couponId: string,
+    query: AdminCouponRedemptionListQuery,
+  ): Promise<ListPage<RedemptionRow>> {
+    return keysetPage({
+      request: {
+        scope: 'admin.coupon-redemptions',
+        sort: 'createdAt',
+        dir: 'desc',
+        filters: { couponId },
+        cursor: query.cursor,
+        limit: query.limit,
+      },
+      sort: { expression: couponRedemptions.createdAt, type: 'timestamptz' },
+      id: { expression: couponRedemptions.id, type: 'uuid' },
+      fetch: ({ keys, keyset, orderBy, limit }) =>
+        this.database.db
+          .select({ ...getTableColumns(couponRedemptions), ...keys })
+          .from(couponRedemptions)
+          .where(and(eq(couponRedemptions.couponId, couponId), keyset))
+          .orderBy(...orderBy)
+          .limit(limit),
+    });
   }
 }

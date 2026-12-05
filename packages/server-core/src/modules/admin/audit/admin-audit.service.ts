@@ -4,7 +4,6 @@ import {
   type AdminAuditEntry,
   type AdminAuditListQuery,
   type AdminAuditListResponse,
-  pageOf,
 } from '@fena-test-task/shared';
 import { AdminAccountsService } from '../../admin-accounts';
 import { AuditService, type AuditRecord } from '../../audit';
@@ -25,11 +24,8 @@ export class AdminAuditService {
 
   /** One page of the audit log, filtered by category, action, outcome, actor, target and day. */
   async list(query: AdminAuditListQuery): Promise<AdminAuditListResponse> {
-    const { records, total } = await this.audit.list(query);
-    return {
-      entries: await this.toEntries(records),
-      ...pageOf(query, total),
-    };
+    const { items, nextCursor, prevCursor } = await this.audit.list(query);
+    return { items: await this.toEntries(items), nextCursor, prevCursor };
   }
 
   /** Every audit row about one order, oldest first: the full timeline an admin sees. */

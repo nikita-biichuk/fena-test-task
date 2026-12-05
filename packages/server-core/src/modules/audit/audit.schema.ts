@@ -27,11 +27,11 @@ export const auditLogs = pgTable(
     metadata: jsonb('metadata').$type<AuditMetadata>().notNull().default({}),
   },
   (t) => [
-    index('audit_logs_target_idx').on(t.targetType, t.targetId, t.occurredAt),
-    // The unfiltered admin audit list: newest first, ID as the tie break.
+    // The admin audit list is ordered by (occurred_at, id) in either direction (keyset paging), so every filter index ends with both.
+    index('audit_logs_target_idx').on(t.targetType, t.targetId, t.occurredAt, t.id),
     index('audit_logs_occurred_idx').on(t.occurredAt, t.id),
-    index('audit_logs_category_idx').on(t.category, t.occurredAt),
-    index('audit_logs_actor_idx').on(t.actorType, t.actorId, t.occurredAt),
+    index('audit_logs_category_idx').on(t.category, t.occurredAt, t.id),
+    index('audit_logs_actor_idx').on(t.actorType, t.actorId, t.occurredAt, t.id),
     check('audit_logs_category_check', inList(t.category, AUDIT_CATEGORIES)),
     check('audit_logs_outcome_check', inList(t.outcome, AUDIT_OUTCOMES)),
     check('audit_logs_actor_type_check', inList(t.actorType, AUDIT_ACTOR_TYPES)),

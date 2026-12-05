@@ -1,40 +1,50 @@
 import { z } from 'zod';
 
-/** Largest page any admin list returns. */
-export const ADMIN_MAX_PAGE_SIZE = 100;
+/** Largest page any list returns (`limit`). */
+export const LIST_MAX_LIMIT = 100;
 
-/** Page size of an admin list when the request names none. */
-export const ADMIN_DEFAULT_PAGE_SIZE = 20;
+/** Page size of a list when the request names none. */
+export const LIST_DEFAULT_LIMIT = 20;
 
-/** Which way an admin list is sorted. */
+/** Longest cursor a request may carry. Real cursors are far shorter; this only bounds abuse. */
+export const CURSOR_MAX_LENGTH = 1024;
+
+/** Which way a list is sorted. */
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 
 /** One sort direction. */
 export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 
-/** The query members every admin list shares: the page, its size and the sort direction. */
+/** The query members every list shares: the opaque `cursor` of the page to show and its `limit`. No cursor is the first page. */
+export const cursorQueryShape = {
+  cursor: z
+    .string()
+    .max(CURSOR_MAX_LENGTH)
+    .transform((value) => (value === '' ? undefined : value))
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(LIST_MAX_LIMIT).default(LIST_DEFAULT_LIMIT),
+};
+
+/** The query members of a list with a sort column: the cursor members and the sort direction. */
 export const pagingQueryShape = {
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(ADMIN_MAX_PAGE_SIZE)
-    .default(ADMIN_DEFAULT_PAGE_SIZE),
+  ...cursorQueryShape,
   dir: z.enum(SORT_DIRECTIONS).default('desc'),
 };
 
-/** The page members every admin list answer carries. `total` counts every row the filters match. */
-export const pageInfoShape = {
-  page: z.number().int().min(1),
-  pageSize: z.number().int().min(1),
-  total: z.number().int().min(0),
+/** The members every list answer has next to its `items`: the cursor of the next and of the previous page, `null` at either end. */
+export const cursorPageShape = {
+  nextCursor: z.string().nullable(),
+  prevCursor: z.string().nullable(),
 };
 
-/** The page members of an admin list answer, from the query that asked for it and the number of rows the filters match. */
-export function pageOf(
-  query: { page: number; pageSize: number },
-  total: number,
-): { page: number; pageSize: number; total: number } {
-  return { page: query.page, pageSize: query.pageSize, total };
+/** Schema of a list answer: `{ items, nextCursor, prevCursor }`. No page numbers and no totals. */
+export function listPageSchema<Item extends z.ZodType>(item: Item) {
+  return z.object({ items: z.array(item), ...cursorPageShape });
+}
+
+/** A page of a list: its rows and the cursors that lead to the pages around it (`null` at either end). */
+export interface ListPage<Item> {
+  items: Item[];
+  nextCursor: string | null;
+  prevCursor: string | null;
 }

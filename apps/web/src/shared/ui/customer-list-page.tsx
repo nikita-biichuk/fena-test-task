@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import type { ListPage } from '@fena-test-task/shared';
+import { isApiError } from '@/shared/api';
+import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { OlderNewer } from '@/shared/ui/older-newer';
+import { CursorPager } from '@/shared/ui/cursor-pager';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-interface CustomerListPageProps<D extends { hasMore: boolean }> {
+interface CustomerListPageProps<Item> {
   /** The browser tab title, without the shop name. */
   documentTitle: string;
   heading: string;
   description: string;
-  query: UseQueryResult<D>;
-  page: number;
-  onPage: (page: number) => void;
+  query: UseQueryResult<ListPage<Item>>;
+  /** Shows the page with this cursor, or the first page for `null`. */
+  onCursor: (cursor: string | null) => void;
   /** What the rows are, plural, for the paging buttons: "orders". */
   noun: string;
   /** How the loading state reads out, such as "Loading your orders". */
@@ -22,37 +25,36 @@ interface CustomerListPageProps<D extends { hasMore: boolean }> {
   skeletonClassName: string;
   /** The sentence of the error alert, such as "We could not load your orders.". */
   errorText: string;
-  isEmpty: (data: D) => boolean;
   empty: { icon: LucideIcon; title: string; hint: string; action: ReactNode };
   /** Names the list for assistive tech. */
   listLabel?: string;
   /** The `<li>` rows of a page that has some. */
-  children: (data: D) => ReactNode;
+  children: (items: Item[]) => ReactNode;
 }
 
 /**
  * The page shell of the three "My ..." lists (orders, payments, refunds): the header, a loading
- * skeleton, an error with a retry, an empty state with a way on, the rows and Older/Newer paging.
+ * skeleton, an error with a retry, an empty state with a way on, the rows and Previous and Next
+ * (by cursor, kept in the URL by the page).
  */
-export function CustomerListPage<D extends { hasMore: boolean }>({
+export function CustomerListPage<Item>({
   documentTitle,
   heading,
   description,
   query,
-  page,
-  onPage,
+  onCursor,
   noun,
   loadingLabel,
   skeletonCount,
   skeletonClassName,
   errorText,
-  isEmpty,
   empty: { icon: EmptyIcon, title, hint, action },
   listLabel,
   children,
-}: CustomerListPageProps<D>) {
+}: CustomerListPageProps<Item>) {
   const data = query.data;
-  const hasRows = data !== undefined && !isEmpty(data);
+  const hasRows = data !== undefined && data.items.length > 0;
+  const invalidCursor = query.isError && isApiError(query.error, 'INVALID_CURSOR');
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,9 +72,18 @@ export function CustomerListPage<D extends { hasMore: boolean }>({
         </div>
       ) : null}
 
-      {query.isError ? <LoadErrorAlert text={errorText} onRetry={query.refetch} /> : null}
+      {invalidCursor ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-4">
+          <p>This page of your {noun} is no longer available.</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => onCursor(null)}>
+            Back to the first page
+          </Button>
+        </div>
+      ) : query.isError ? (
+        <LoadErrorAlert text={errorText} error={query.error} onRetry={query.refetch} />
+      ) : null}
 
-      {data && !hasRows ? (
+      {data && !hasRows && data.prevCursor === null ? (
         <div className="flex flex-col items-start gap-4 rounded-xl bg-muted p-6 sm:p-8">
           <EmptyIcon className="size-8 text-muted-foreground" aria-hidden="true" />
           <div className="flex flex-col gap-1">
@@ -83,12 +94,23 @@ export function CustomerListPage<D extends { hasMore: boolean }>({
         </div>
       ) : null}
 
-      {data && hasRows ? (
+      {data && (hasRows || data.prevCursor !== null) ? (
         <>
-          <ul aria-label={listLabel} className="flex flex-col gap-3">
-            {children(data)}
-          </ul>
-          <OlderNewer page={page} hasMore={data.hasMore} onPage={onPage} noun={noun} />
+          {hasRows ? (
+            <ul aria-label={listLabel} className="flex flex-col gap-3">
+              {children(data.items)}
+            </ul>
+          ) : (
+            <p className="rounded-xl bg-muted p-6 text-muted-foreground">
+              Nothing is left on this page. Use Previous to go back.
+            </p>
+          )}
+          <CursorPager
+            nextCursor={data.nextCursor}
+            prevCursor={data.prevCursor}
+            onCursor={onCursor}
+            noun={noun}
+          />
         </>
       ) : null}
     </div>

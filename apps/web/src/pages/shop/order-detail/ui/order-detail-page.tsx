@@ -74,7 +74,11 @@ export function OrderDetailPage() {
       ) : null}
 
       {order.isError && !notFound ? (
-        <LoadErrorAlert text="We could not load this order." onRetry={order.refetch} />
+        <LoadErrorAlert
+          text="We could not load this order."
+          error={order.error}
+          onRetry={order.refetch}
+        />
       ) : null}
 
       {data ? (

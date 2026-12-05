@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   adminCouponDetailSchema,
   adminCouponListResponseSchema,
+  adminCouponRedemptionListResponseSchema,
   adminCouponSchema,
   COUPON_DETAIL_CUSTOMER_LIMIT,
   adminCustomerListResponseSchema,
@@ -90,42 +91,41 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
         orderCurrency: 'GBP',
       });
       const bySearch = await customerList({ search: unique, sort: 'name', dir: 'asc' });
-      expect(bySearch.customers.map((c) => c.id)).toEqual([b.id, a.id]);
-      expect(bySearch.total).toBe(2);
-      expect((await customerList({ search: `ZED-${unique}` })).customers.map((c) => c.id)).toEqual([
+      expect(bySearch.items.map((c) => c.id)).toEqual([b.id, a.id]);
+      expect((await customerList({ search: `ZED-${unique}` })).items.map((c) => c.id)).toEqual([
         a.id,
       ]);
       expect(
-        (await customerList({ search: unique, country: 'IE' })).customers.map((c) => c.id),
+        (await customerList({ search: unique, country: 'IE' })).items.map((c) => c.id),
       ).toEqual([a.id]);
       expect(
-        (await customerList({ search: unique, currency: 'GBP' })).customers.map((c) => c.id),
+        (await customerList({ search: unique, currency: 'GBP' })).items.map((c) => c.id),
       ).toEqual([b.id]);
       expect(
-        (await customerList({ search: unique, sort: 'name', dir: 'desc' })).customers.map(
-          (c) => c.id,
-        ),
+        (await customerList({ search: unique, sort: 'name', dir: 'desc' })).items.map((c) => c.id),
       ).toEqual([a.id, b.id]);
+      const firstPage = await customerList({ search: unique, sort: 'name', dir: 'asc', limit: 1 });
+      expect(firstPage.items.map((c) => c.id)).toEqual([b.id]);
       const page = await customerList({
         search: unique,
         sort: 'name',
         dir: 'asc',
-        pageSize: 1,
-        page: 2,
+        limit: 1,
+        cursor: firstPage.nextCursor ?? '',
       });
-      expect(page.customers.map((c) => c.id)).toEqual([a.id]);
-      expect(page.total).toBe(2);
-      expect((await customerList({ search: '%' })).total).toBe(0);
+      expect(page.items.map((c) => c.id)).toEqual([a.id]);
+      expect(page.nextCursor).toBeNull();
+      expect((await customerList({ search: '%' })).items).toEqual([]);
       await call('get', '/api/admin/customers').query({ sort: 'phone' }).expect(400);
     });
 
     it('shows whether a customer has a pending order', async () => {
       const customer = await shop.newCustomer();
-      expect((await customerList({ search: customer.email })).customers[0]?.hasPendingOrder).toBe(
+      expect((await customerList({ search: customer.email })).items[0]?.hasPendingOrder).toBe(
         false,
       );
       await placePending(customer);
-      expect((await customerList({ search: customer.email })).customers[0]).toMatchObject({
+      expect((await customerList({ search: customer.email })).items[0]).toMatchObject({
         hasPendingOrder: true,
         completedOrdersCount: 0,
       });
@@ -381,31 +381,33 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       const mug = await shop.newProduct({ name: `Mug ${tag}`, category: null, inStock: 12 });
 
       const all = await productList({ search: tag, sort: 'name', dir: 'asc' });
-      expect(all.products.map((p) => p.id)).toEqual([chair.id, mug.id, phone.id]);
-      expect(all.total).toBe(3);
+      expect(all.items.map((p) => p.id)).toEqual([chair.id, mug.id, phone.id]);
       expect(
-        (await productList({ search: tag, category: 'furniture' })).products.map((p) => p.id),
+        (await productList({ search: tag, category: 'furniture' })).items.map((p) => p.id),
       ).toEqual([chair.id]);
-      expect(
-        (await productList({ search: tag, category: 'none' })).products.map((p) => p.id),
-      ).toEqual([mug.id]);
-      expect((await productList({ search: tag, stock: 'out' })).products.map((p) => p.id)).toEqual([
+      expect((await productList({ search: tag, category: 'none' })).items.map((p) => p.id)).toEqual(
+        [mug.id],
+      );
+      expect((await productList({ search: tag, stock: 'out' })).items.map((p) => p.id)).toEqual([
         phone.id,
       ]);
       expect(
-        (await productList({ search: tag, sort: 'inStock', dir: 'desc' })).products.map(
-          (p) => p.id,
-        ),
+        (await productList({ search: tag, sort: 'inStock', dir: 'desc' })).items.map((p) => p.id),
       ).toEqual([mug.id, chair.id, phone.id]);
       expect(
-        (await productList({ search: tag, sort: 'category', dir: 'asc' })).products.map(
-          (p) => p.id,
-        ),
+        (await productList({ search: tag, sort: 'category', dir: 'asc' })).items.map((p) => p.id),
       ).toEqual([phone.id, chair.id, mug.id]);
+      const firstTwo = await productList({ search: tag, sort: 'name', dir: 'asc', limit: 2 });
       expect(
         (
-          await productList({ search: tag, sort: 'name', dir: 'asc', pageSize: 2, page: 2 })
-        ).products.map((p) => p.id),
+          await productList({
+            search: tag,
+            sort: 'name',
+            dir: 'asc',
+            limit: 2,
+            cursor: firstTwo.nextCursor ?? '',
+          })
+        ).items.map((p) => p.id),
       ).toEqual([phone.id]);
       await call('get', '/api/admin/products').query({ category: 'toys' }).expect(400);
       await call('get', '/api/admin/products').query({ sort: 'price' }).expect(400);
@@ -416,11 +418,11 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       const customer = await shop.newCustomer();
       const first = await shop.placeOrder(customer, [{ productId: product.id, quantity: 3 }]);
       await shop.placeOrder(customer, [{ productId: product.id, quantity: 2 }]);
-      const row = (await productList({ search: product.name })).products[0];
+      const row = (await productList({ search: product.name })).items[0];
       // Stock already has the 5 held units taken out.
       expect(row).toMatchObject({ id: product.id, inStock: 5, heldByPendingOrders: 5 });
       await shop.payWithToken(first).expect(200);
-      expect((await productList({ search: product.name })).products[0]).toMatchObject({
+      expect((await productList({ search: product.name })).items[0]).toMatchObject({
         inStock: 5,
         heldByPendingOrders: 2,
       });
@@ -669,9 +671,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
           },
         },
       });
-      expect((await couponList({ search: lowered })).coupons.map((c) => c.id)).toEqual([
-        created.id,
-      ]);
+      expect((await couponList({ search: lowered })).items.map((c) => c.id)).toEqual([created.id]);
     });
 
     it('creates an open ended coupon with defaults', async () => {
@@ -893,7 +893,11 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       expect(usage.coupon.redemptions).toEqual({ reserved: 1, consumed: 1, released: 1 });
       expect(usage.coupon.assignedCount).toBe(2);
       expect(usage.customers.map((c) => c.email).sort()).toEqual([buyer.email, other.email].sort());
-      const byOrder = new Map(usage.redemptions.map((r) => [r.orderId, r]));
+      const redemptions = adminCouponRedemptionListResponseSchema.parse(
+        (await call('get', `/api/admin/coupons/${id}/redemptions`).expect(200)).body,
+      );
+      expect(redemptions.nextCursor).toBeNull();
+      const byOrder = new Map(redemptions.items.map((r) => [r.orderId, r]));
       expect(byOrder.get(paid.order.id)).toMatchObject({
         status: 'consumed',
         customer: { id: buyer.id, email: buyer.email },
@@ -904,7 +908,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       });
       expect(byOrder.get(expiring.order.id)).toMatchObject({ status: 'released' });
       // Newest first.
-      const times = usage.redemptions.map((r) => Date.parse(r.createdAt));
+      const times = redemptions.items.map((r) => Date.parse(r.createdAt));
       expect(times).toEqual([...times].sort((a, b) => b - a));
     });
 
@@ -921,7 +925,7 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       const b = await make('B', 10, true);
       const c = await make('C', 20, false);
 
-      const ids = (page: { coupons: { id: string }[] }) => page.coupons.map((coupon) => coupon.id);
+      const ids = (page: { items: { id: string }[] }) => page.items.map((coupon) => coupon.id);
       expect(ids(await couponList({ search: `LST${tag}`, sort: 'code', dir: 'asc' }))).toEqual([
         a,
         b,
@@ -934,17 +938,23 @@ describe('admin customers, products and coupons (AC-7, AC-8, AC-9)', () => {
       expect(
         ids(await couponList({ search: `LST${tag}`, sort: 'discountPercentage', dir: 'desc' })),
       ).toEqual([a, c, b]);
+      const firstTwo = await couponList({
+        search: `LST${tag}`,
+        sort: 'code',
+        dir: 'asc',
+        limit: 2,
+      });
       const page = await couponList({
         search: `LST${tag}`,
         sort: 'code',
         dir: 'asc',
-        pageSize: 2,
-        page: 2,
+        limit: 2,
+        cursor: firstTwo.nextCursor ?? '',
       });
       expect(ids(page)).toEqual([c]);
-      expect(page.total).toBe(3);
+      expect(page.nextCursor).toBeNull();
       expect(
-        (await couponList({ search: `LST${tag}` })).coupons.find((coupon) => coupon.id === b)
+        (await couponList({ search: `LST${tag}` })).items.find((coupon) => coupon.id === b)
           ?.expired,
       ).toBe(true);
       await call('get', '/api/admin/coupons').query({ status: 'soon' }).expect(400);

@@ -134,13 +134,13 @@ export function AdminOrdersPage() {
         emptyTitle="No orders yet"
         emptyHint="Orders show up here as soon as a customer places one."
         filtered={list.hasFilters}
-        onPage={list.setPage}
+        onCursor={list.setCursor}
       >
-        {(data) => (
+        {(items) => (
           <DataTable
             label="Orders"
             columns={columns}
-            data={data.orders}
+            data={items}
             minWidth="48rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}
           />

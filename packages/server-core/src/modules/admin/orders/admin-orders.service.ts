@@ -6,7 +6,6 @@ import {
   type AdminPaymentAttempt,
   type AdminTransactionListQuery,
   type AdminTransactionListResponse,
-  pageOf,
 } from '@fena-test-task/shared';
 import { CustomersService } from '../../customers';
 import { OrdersAdminService } from '../../orders';
@@ -28,14 +27,15 @@ export class AdminOrdersService {
 
   /** One page of orders. */
   async list(query: AdminOrderListQuery): Promise<AdminOrderListResponse> {
-    const { orders, total } = await this.orders.list(query);
+    const { items, nextCursor, prevCursor } = await this.orders.list(query);
     return {
-      orders: orders.map((order) => ({
+      items: items.map((order) => ({
         ...order,
         createdAt: order.createdAt.toISOString(),
         paidAt: order.paidAt?.toISOString() ?? null,
       })),
-      ...pageOf(query, total),
+      nextCursor,
+      prevCursor,
     };
   }
 
@@ -61,16 +61,15 @@ export class AdminOrdersService {
 
   /** One page of payment attempts, each with its customer. */
   async transactions(query: AdminTransactionListQuery): Promise<AdminTransactionListResponse> {
-    const { attempts, total } = await this.payments.list(query);
+    const { items: attempts, nextCursor, prevCursor } = await this.payments.list(query);
     const customers = await this.customers.findManyByIds(attempts.map((a) => a.customerId));
     const byId = new Map<string, Person>(
       customers.map((customer) => [customer.id, toPerson(customer)]),
     );
     return {
-      transactions: attempts.map((attempt) =>
-        toAttempt(attempt, byId.get(attempt.customerId) ?? null),
-      ),
-      ...pageOf(query, total),
+      items: attempts.map((attempt) => toAttempt(attempt, byId.get(attempt.customerId) ?? null)),
+      nextCursor,
+      prevCursor,
     };
   }
 }

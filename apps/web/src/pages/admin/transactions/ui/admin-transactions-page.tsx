@@ -156,13 +156,13 @@ export function AdminTransactionsPage() {
         emptyTitle="No payment attempts yet"
         emptyHint="Attempts appear here when a customer pays an order."
         filtered={list.hasFilters}
-        onPage={list.setPage}
+        onCursor={list.setCursor}
       >
-        {(data) => (
+        {(items) => (
           <DataTable
             label="Payment attempts"
             columns={columns}
-            data={data.transactions}
+            data={items}
             minWidth="48rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}
           />

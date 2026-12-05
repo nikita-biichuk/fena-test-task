@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COUNTRIES, CURRENCIES } from '../common/market';
+import { cursorQueryShape, listPageSchema } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
 
 /** Payment status of an order: `refunded` is set when a full refund completes. It is the one "order status" of the brief. */
@@ -200,35 +201,17 @@ export const orderSummarySchema = z.object({
 /** Type of one row of "My orders". */
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
-/** How many rows one page of a customer's own list (My orders, My payments, My refunds) holds. */
-export const CUSTOMER_LIST_PAGE_SIZE = 50;
-
 /**
- * Cuts the rows read for one page of a customer's own list (the repository reads one more than
- * the page size) down to the page, and says whether older rows exist beyond it.
+ * Query of the customer's own lists (My orders, My payments, My refund requests): a `cursor` and
+ * a `limit`, newest first. No `cursor` is the first page.
  */
-export function takePage<T>(rows: readonly T[], size = CUSTOMER_LIST_PAGE_SIZE) {
-  return { items: rows.slice(0, size), hasMore: rows.length > size };
-}
-
-/**
- * Query of the customer's own lists (My orders, My payments, My refund requests): the page, 50
- * rows each, newest first. No `page` is the first.
- */
-export const customerListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).max(1000).default(1),
-});
+export const customerListQuerySchema = z.object(cursorQueryShape);
 
 /** Type of the customer's own list query. */
 export type CustomerListQuery = z.infer<typeof customerListQuerySchema>;
 
 /** Answer of the "My orders" list, newest first. */
-export const orderListResponseSchema = z.object({
-  orders: z.array(orderSummarySchema),
-  /** True when older orders exist beyond this page (ask for the next `page`). */
-  hasMore: z.boolean(),
-  serverTime: z.iso.datetime(),
-});
+export const orderListResponseSchema = listPageSchema(orderSummarySchema);
 
 /** Type of the "My orders" answer. */
 export type OrderListResponse = z.infer<typeof orderListResponseSchema>;

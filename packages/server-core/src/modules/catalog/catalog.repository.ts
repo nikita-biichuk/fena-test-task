@@ -1,23 +1,22 @@
 import { Injectable } from '@nestjs/common';
+import { and, asc, eq, getTableColumns, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import type { AdminProductListQuery, ListPage } from '@fena-test-task/shared';
 import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  lte,
-  or,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
-import type { PgColumn } from 'drizzle-orm/pg-core';
-import type { AdminProductListQuery } from '@fena-test-task/shared';
-import { containsPattern, DatabaseService } from '../../infrastructure/database';
+  containsPattern,
+  DatabaseService,
+  keysetPage,
+  type KeysetColumn,
+} from '../../infrastructure/database';
 import { productUpsertSet } from './catalog.mapper';
 import { products, type ProductRow } from './catalog.schema';
+
+/** The sort columns of the admin products list. `name` is compared case insensitively; products with no category sort as the largest value. */
+const PRODUCT_SORT_COLUMNS: Record<AdminProductListQuery['sort'], KeysetColumn> = {
+  name: { expression: sql`lower(${products.name})`, type: 'text' },
+  inStock: { expression: products.inStock, type: 'integer' },
+  category: { expression: products.category, type: 'text', nullable: true },
+  updatedAt: { expression: products.updatedAt, type: 'timestamptz' },
+};
 
 /** Product queries. Only this module's service and seed touch the `products` table. */
 @Injectable()
@@ -90,8 +89,9 @@ export class CatalogRepository {
     return row as ProductRow;
   }
 
-  /** One page of products for the admin page: search by name, category and stock filters, a sort. Ties break on the ID. */
-  async listForAdmin(query: AdminProductListQuery): Promise<{ rows: ProductRow[]; total: number }> {
+  /** One page of products for the admin page: search by name, category and stock filters, a sort. Keyset on (sort column, id). */
+  listForAdmin(query: AdminProductListQuery): Promise<ListPage<ProductRow>> {
+    const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
       query.search ? sql`${products.name} ilike ${containsPattern(query.search)}` : undefined,
       query.category === 'none'
@@ -101,24 +101,18 @@ export class CatalogRepository {
           : undefined,
       query.stock === 'out' ? lte(products.inStock, 0) : undefined,
     );
-    const direction = query.dir === 'asc' ? asc : desc;
-    const column: Record<AdminProductListQuery['sort'], SQL | PgColumn> = {
-      name: sql`lower(${products.name})`,
-      inStock: products.inStock,
-      // Products without a category always come last.
-      category: sql`${products.category} ${sql.raw(query.dir)} nulls last`,
-      updatedAt: products.updatedAt,
-    };
-    const order = query.sort === 'category' ? column.category : direction(column[query.sort]);
-    const rows = await this.database.db
-      .select()
-      .from(products)
-      .where(where)
-      .orderBy(order, direction(products.id))
-      .limit(query.pageSize)
-      .offset((query.page - 1) * query.pageSize);
-    const [totals] = await this.database.db.select({ total: count() }).from(products).where(where);
-    return { rows, total: totals?.total ?? 0 };
+    return keysetPage({
+      request: { scope: 'admin.products', sort, dir, filters, cursor, limit },
+      sort: PRODUCT_SORT_COLUMNS[sort],
+      id: { expression: products.id, type: 'uuid' },
+      fetch: ({ keys, keyset, orderBy, limit: rows }) =>
+        this.database.db
+          .select({ ...getTableColumns(products), ...keys })
+          .from(products)
+          .where(and(where, keyset))
+          .orderBy(...orderBy)
+          .limit(rows),
+    });
   }
 
   /** Writes the edited fields of a product. Call it for a row locked by `lockByIds`. */

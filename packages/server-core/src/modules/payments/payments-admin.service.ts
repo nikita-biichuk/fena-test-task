@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type {
   AdminTransactionListQuery,
   Currency,
+  ListPage,
   PaymentFailureReason,
   PaymentOutcome,
 } from '@fena-test-task/shared';
@@ -27,12 +28,10 @@ export interface PaymentAttemptRecord {
 export class PaymentsAdminService {
   constructor(private readonly repository: PaymentsRepository) {}
 
-  /** One page of payment attempts, filtered and sorted on the server, and how many match in all. */
-  async list(
-    query: AdminTransactionListQuery,
-  ): Promise<{ attempts: PaymentAttemptRecord[]; total: number }> {
-    const { rows, total } = await this.repository.listForAdmin(query);
-    return { attempts: rows.map(toRecord), total };
+  /** One page of payment attempts, filtered and sorted on the server, by keyset. */
+  async list(query: AdminTransactionListQuery): Promise<ListPage<PaymentAttemptRecord>> {
+    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
+    return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
   /** Every attempt of one order, oldest first. */

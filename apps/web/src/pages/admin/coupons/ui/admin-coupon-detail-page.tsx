@@ -1,24 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
 import type { AdminCouponDetail } from '@fena-test-task/shared';
-import { OrderLink } from '@/entities/order';
 import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/format-date';
-import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { AssignCouponForm } from './assign-coupon-form';
+import { CouponRedemptions } from './coupon-redemptions';
 import { CouponStatusBadge } from './coupon-status-badge';
 import { ExpireCouponDialog } from './expire-coupon-dialog';
-
-const REDEMPTION_LABELS = {
-  reserved: 'Held by a pending order',
-  consumed: 'Used',
-  released: 'Given back',
-} as const;
 
 /**
  * `/admin/coupons/:couponId`: one coupon. Its rules and usage, the customers who hold it (and a way to
@@ -43,7 +35,7 @@ export function AdminCouponDetailPage() {
 }
 
 function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React.ReactNode }) {
-  const { coupon, customers, redemptions } = detail;
+  const { coupon, customers } = detail;
   const used = coupon.redemptions.consumed + coupon.redemptions.reserved;
 
   return (
@@ -137,52 +129,7 @@ function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle role="heading" aria-level={2}>
-            Redemptions ({redemptions.length})
-          </CardTitle>
-          <CardDescription>Newest first.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {redemptions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No order has used this coupon yet.</p>
-          ) : (
-            <Table aria-label="Redemptions" style={{ minWidth: '32rem' }}>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead scope="col">Customer</TableHead>
-                  <TableHead scope="col">Order</TableHead>
-                  <TableHead scope="col">Status</TableHead>
-                  <TableHead scope="col">Time</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {redemptions.map((redemption) => (
-                  <TableRow key={redemption.id}>
-                    <TableCell className="break-all">
-                      {redemption.customer?.email ?? 'Unknown customer'}
-                    </TableCell>
-                    <TableCell>
-                      <OrderLink orderId={redemption.orderId} />
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={redemption.status === 'consumed' ? 'default' : 'secondary'}>
-                        {REDEMPTION_LABELS[redemption.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">
-                      <time dateTime={redemption.createdAt}>
-                        {formatDateTime(redemption.createdAt)}
-                      </time>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <CouponRedemptions couponId={coupon.id} />
     </div>
   );
 }

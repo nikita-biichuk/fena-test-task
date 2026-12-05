@@ -136,13 +136,13 @@ export function AdminCouponsPage() {
         emptyTitle="No coupons yet"
         emptyHint="Create the first coupon with New coupon."
         filtered={list.hasFilters}
-        onPage={list.setPage}
+        onCursor={list.setCursor}
       >
-        {(data) => (
+        {(items) => (
           <DataTable
             label="Coupons"
             columns={columns}
-            data={data.coupons}
+            data={items}
             minWidth="52rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}
           />

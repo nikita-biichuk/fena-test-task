@@ -225,7 +225,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       const list = refundListResponseSchema.parse(
         (await customerGet(scenario.cookie, '/api/refunds').expect(200)).body,
       );
-      expect(list.refunds.map((entry) => [entry.id, entry.status])).toEqual([
+      expect(list.items.map((entry) => [entry.id, entry.status])).toEqual([
         [refund.id, 'requested'],
       ]);
 
@@ -235,7 +235,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       expect(
         refundListResponseSchema.parse(
           (await customerGet(strangerCookie, '/api/refunds').expect(200)).body,
-        ).refunds,
+        ).items,
       ).toEqual([]);
     });
 
@@ -518,7 +518,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
             .expect(200)
         ).body,
       );
-      const entry = list.refunds.find((candidate) => candidate.id === refund.id);
+      const entry = list.items.find((candidate) => candidate.id === refund.id);
       expect(entry).toMatchObject({
         orderId: scenario.id,
         status: 'requested',
@@ -530,7 +530,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
         failureReason: null,
       });
       expect(new Date(entry!.requestedAt).getTime()).toBeLessThanOrEqual(Date.now());
-      expect(list.total).toBeGreaterThanOrEqual(1);
+      expect(list.items.length).toBeGreaterThanOrEqual(1);
 
       const rejectedOnly = adminRefundListResponseSchema.parse(
         (
@@ -542,21 +542,20 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
             .expect(200)
         ).body,
       );
-      expect(rejectedOnly.refunds.find((candidate) => candidate.id === refund.id)).toBeUndefined();
+      expect(rejectedOnly.items.find((candidate) => candidate.id === refund.id)).toBeUndefined();
 
       const paged = adminRefundListResponseSchema.parse(
         (
           await shop
             .http()
-            .get('/api/admin/refunds?pageSize=1&page=1')
+            .get('/api/admin/refunds?limit=1')
             .set('Cookie', adminCookie)
             .set('X-Forwarded-For', shop.freshIp())
             .expect(200)
         ).body,
       );
-      expect(paged.refunds).toHaveLength(1);
-      expect(paged.pageSize).toBe(1);
-      for (const query of ['page=0', 'pageSize=1000', 'status=nope']) {
+      expect(paged.items).toHaveLength(1);
+      for (const query of ['limit=0', 'limit=1000', 'status=nope', 'cursor=garbage']) {
         await shop
           .http()
           .get(`/api/admin/refunds?${query}`)
@@ -792,7 +791,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
             .expect(200)
         ).body,
       );
-      expect(admins.refunds.find((entry) => entry.id === refund.id)).toMatchObject({
+      expect(admins.items.find((entry) => entry.id === refund.id)).toMatchObject({
         status: 'refund_failed',
         failureReason: 'provider_unavailable',
       });
@@ -1086,7 +1085,7 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
       expect((await orderRow(scenario.id)).payment_status).toBe('refunded');
     });
 
-    it('pages the customer refund list 50 at a time', async () => {
+    it('pages the customer refund list by cursor', async () => {
       const scenario = await paidOrder();
       await shop.query(
         `insert into refunds (order_id, customer_id, amount_minor, currency, status, rejection_reason, decided_at, created_at)
@@ -1095,16 +1094,21 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
         [scenario.id, scenario.customer.id],
       );
       const first = refundListResponseSchema.parse(
-        (await customerGet(scenario.cookie, '/api/refunds').expect(200)).body,
+        (await customerGet(scenario.cookie, '/api/refunds?limit=50').expect(200)).body,
       );
-      expect(first.refunds).toHaveLength(50);
-      expect(first.hasMore).toBe(true);
+      expect(first.items).toHaveLength(50);
+      expect(first.prevCursor).toBeNull();
       const second = refundListResponseSchema.parse(
-        (await customerGet(scenario.cookie, '/api/refunds?page=2').expect(200)).body,
+        (
+          await customerGet(
+            scenario.cookie,
+            `/api/refunds?limit=50&cursor=${first.nextCursor}`,
+          ).expect(200)
+        ).body,
       );
-      expect(second.refunds).toHaveLength(2);
-      expect(second.hasMore).toBe(false);
-      await customerGet(scenario.cookie, '/api/refunds?page=0').expect(400);
+      expect(second.items).toHaveLength(2);
+      expect(second.nextCursor).toBeNull();
+      await customerGet(scenario.cookie, '/api/refunds?limit=0').expect(400);
     });
 
     it('shows refunded orders in My orders and on the order page with the status refunded', async () => {
@@ -1116,9 +1120,9 @@ describe('refunds: request, approval, simulated outcome, worker, sweeper', () =>
         .body as { status: string };
       expect(order.status).toBe('refunded');
       const list = (await customerGet(scenario.cookie, '/api/orders').expect(200)).body as {
-        orders: { id: string; status: string }[];
+        items: { id: string; status: string }[];
       };
-      expect(list.orders.find((entry) => entry.id === scenario.id)?.status).toBe('refunded');
+      expect(list.items.find((entry) => entry.id === scenario.id)?.status).toBe('refunded');
     });
 
     it('does not let a refunded order be paid or expired again', async () => {

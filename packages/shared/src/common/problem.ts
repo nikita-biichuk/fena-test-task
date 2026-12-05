@@ -15,6 +15,7 @@ export const ERROR_CODES = [
   'INTERNAL_ERROR',
   'DEPENDENCY_UNAVAILABLE',
   'TEMPLATE_INVALID',
+  'INVALID_CURSOR',
 ] as const;
 
 /** One of the stable error codes. */

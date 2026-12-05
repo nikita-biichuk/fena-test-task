@@ -791,21 +791,22 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       const body = paymentListResponseSchema.parse(
         (await shop.http().get('/api/payments').set('Cookie', cookie).expect(200)).body,
       );
-      expect(body.hasMore).toBe(false);
-      expect(body.payments.map((attempt) => [attempt.orderId, attempt.outcome])).toEqual([
+      expect(body.nextCursor).toBeNull();
+      expect(body.prevCursor).toBeNull();
+      expect(body.items.map((attempt) => [attempt.orderId, attempt.outcome])).toEqual([
         [second.order.id, 'succeeded'],
         [first.id, 'failed'],
       ]);
-      expect(body.payments[0]).toMatchObject({
+      expect(body.items[0]).toMatchObject({
         amountMinor: second.order.totalMinor,
         currency: 'GBP',
         reason: null,
       });
-      expect(body.payments[1]?.reason).not.toBeNull();
+      expect(body.items[1]?.reason).not.toBeNull();
       expect(JSON.stringify(body)).not.toContain(stranger.id);
     });
 
-    it('pages 50 at a time: page 2 holds the older attempts', async () => {
+    it('pages by cursor: the next page holds the older attempts, the previous one leads back', async () => {
       const scenario = await placeScenario();
       await shop.query(
         `insert into payment_attempts (order_id, customer_id, amount_minor, currency, outcome, failure_reason, provider, created_at)
@@ -815,14 +816,22 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       );
       const cookie = await shop.sessionCookie('customer', scenario.customer.id);
       const get = (query: string) => shop.http().get(`/api/payments${query}`).set('Cookie', cookie);
-      const first = paymentListResponseSchema.parse((await get('').expect(200)).body);
-      expect(first.payments).toHaveLength(50);
-      expect(first.hasMore).toBe(true);
-      const second = paymentListResponseSchema.parse((await get('?page=2').expect(200)).body);
-      expect(second.payments).toHaveLength(2);
-      expect(second.hasMore).toBe(false);
-      expect(new Set([...first.payments, ...second.payments].map((a) => a.id)).size).toBe(52);
-      await get('?page=0').expect(400);
+      const first = paymentListResponseSchema.parse((await get('?limit=50').expect(200)).body);
+      expect(first.items).toHaveLength(50);
+      expect(first.prevCursor).toBeNull();
+      const second = paymentListResponseSchema.parse(
+        (await get(`?limit=50&cursor=${first.nextCursor}`).expect(200)).body,
+      );
+      expect(second.items).toHaveLength(2);
+      expect(second.nextCursor).toBeNull();
+      expect(new Set([...first.items, ...second.items].map((a) => a.id)).size).toBe(52);
+      const back = paymentListResponseSchema.parse(
+        (await get(`?limit=50&cursor=${second.prevCursor}`).expect(200)).body,
+      );
+      expect(back.items.map((a) => a.id)).toEqual(first.items.map((a) => a.id));
+      await get('?limit=0').expect(400);
+      await get('?limit=101').expect(400);
+      await get('?cursor=garbage').expect(400);
     });
 
     it('needs a customer session: 401 for a visitor, 403 for an admin', async () => {

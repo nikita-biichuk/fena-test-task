@@ -1,8 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
-import type { AdminCustomerListQuery } from '@fena-test-task/shared';
-import { containsPattern, DatabaseService } from '../../infrastructure/database';
+import { and, eq, getTableColumns, inArray, or, sql } from 'drizzle-orm';
+import type { AdminCustomerListQuery, ListPage } from '@fena-test-task/shared';
+import {
+  containsPattern,
+  DatabaseService,
+  keysetPage,
+  type KeysetColumn,
+} from '../../infrastructure/database';
 import { customers, customerUpsertSet, type CustomerRow } from './customers.schema';
+
+/** The sort columns of the admin customers list. `name` is compared case insensitively. */
+const CUSTOMER_SORT_COLUMNS: Record<AdminCustomerListQuery['sort'], KeysetColumn> = {
+  name: { expression: sql`lower(${customers.name})`, type: 'text' },
+  email: { expression: customers.email, type: 'text' },
+  createdAt: { expression: customers.createdAt, type: 'timestamptz' },
+  completedOrdersCount: { expression: customers.completedOrdersCount, type: 'integer' },
+  abandonedOrdersCount: { expression: customers.abandonedOrdersCount, type: 'integer' },
+};
 
 /** Customer queries. Only this module's service and seed touch the `customers` table. */
 @Injectable()
@@ -59,10 +73,9 @@ export class CustomersRepository {
       .where(eq(customers.id, id));
   }
 
-  /** One page of customers for the admin page: search by name or email, country and currency filters, a sort. Ties break on the ID. */
-  async listForAdmin(
-    query: AdminCustomerListQuery,
-  ): Promise<{ rows: CustomerRow[]; total: number }> {
+  /** One page of customers for the admin page: search by name or email, country and currency filters, a sort. Keyset on (sort column, id). */
+  listForAdmin(query: AdminCustomerListQuery): Promise<ListPage<CustomerRow>> {
+    const { cursor, limit, sort, dir, ...filters } = query;
     const pattern = query.search ? containsPattern(query.search) : undefined;
     const where = and(
       pattern
@@ -71,23 +84,18 @@ export class CustomersRepository {
       query.country ? eq(customers.deliveryCountry, query.country) : undefined,
       query.currency ? eq(customers.orderCurrency, query.currency) : undefined,
     );
-    const direction = query.dir === 'asc' ? asc : desc;
-    const column: Record<AdminCustomerListQuery['sort'], SQL | AnyColumn> = {
-      name: sql`lower(${customers.name})`,
-      email: customers.email,
-      createdAt: customers.createdAt,
-      completedOrdersCount: customers.completedOrdersCount,
-      abandonedOrdersCount: customers.abandonedOrdersCount,
-    };
-    const rows = await this.database.db
-      .select()
-      .from(customers)
-      .where(where)
-      .orderBy(direction(column[query.sort]), direction(customers.id))
-      .limit(query.pageSize)
-      .offset((query.page - 1) * query.pageSize);
-    const [totals] = await this.database.db.select({ total: count() }).from(customers).where(where);
-    return { rows, total: totals?.total ?? 0 };
+    return keysetPage({
+      request: { scope: 'admin.customers', sort, dir, filters, cursor, limit },
+      sort: CUSTOMER_SORT_COLUMNS[sort],
+      id: { expression: customers.id, type: 'uuid' },
+      fetch: ({ keys, keyset, orderBy, limit: rows }) =>
+        this.database.db
+          .select({ ...getTableColumns(customers), ...keys })
+          .from(customers)
+          .where(and(where, keyset))
+          .orderBy(...orderBy)
+          .limit(rows),
+    });
   }
 
   /** Locks the row until the transaction ends (`FOR UPDATE`): nobody places an order for the customer or edits it meanwhile. */

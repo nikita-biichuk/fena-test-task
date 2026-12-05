@@ -24,6 +24,7 @@ pnpm --filter @fena-test-task/e2e exec playwright install chromium   # once, ins
 ## Conventions
 
 - The run owns the `fena_test_task_e2e` database (reset to the seed on every start), Redis database 14, api port 3100 and web port 5273, so it never touches `pnpm dev` or its data. Locally an already running stack on those ports is reused, and a reused stack is not reset (the seed product's stock of 25 drops by one each run), so stop it to start clean. The run shares the dev Mailpit inbox (:8025) and the compose Postgres and Redis.
+- The api runs with the real general rate limit (300 reads and 60 writes a minute per client, `packages/server-core/AGENTS.md`); the journey sends a few dozen requests from one address, far below it, so nothing is raised. A new journey that sends more than a few dozen writes a minute has to be split or paced, not given a bigger limit.
 - Select by role and label, like a user would. Seed data comes from `pnpm db:seed` (`seed-customer-gb@example.com`, `Oak Coffee Table`).
 - CI runs it as its own `e2e` job. Playwright stops the stack with SIGTERM (`gracefulShutdown`), so the servers do not stay behind.
 

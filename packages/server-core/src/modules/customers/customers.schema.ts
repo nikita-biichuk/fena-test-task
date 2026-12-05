@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { COUNTRIES, CURRENCIES } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
@@ -25,6 +25,12 @@ export const customers = pgTable(
       .default(sql`now()`),
   },
   (t) => [
+    // The admin customers list, one index per sort column, each ended by the ID (the keyset tie break).
+    index('customers_name_idx').on(sql`lower(${t.name})`, t.id),
+    index('customers_email_idx').on(t.email, t.id),
+    index('customers_created_idx').on(t.createdAt, t.id),
+    index('customers_completed_idx').on(t.completedOrdersCount, t.id),
+    index('customers_abandoned_idx').on(t.abandonedOrdersCount, t.id),
     check('customers_email_lower_check', sql`${t.email} = lower(${t.email})`),
     check('customers_country_check', inList(t.deliveryCountry, COUNTRIES)),
     check('customers_currency_check', inList(t.orderCurrency, CURRENCIES)),

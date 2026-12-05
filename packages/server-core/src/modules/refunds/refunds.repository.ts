@@ -1,15 +1,25 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, lte, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, inArray, lte, ne, sql, type SQL } from 'drizzle-orm';
 import type {
   AdminRefundListQuery,
   Currency,
+  CustomerListQuery,
+  ListPage,
   RefundFailureReason,
   RefundSimulatedOutcome,
   RefundStatus,
 } from '@fena-test-task/shared';
-import { DatabaseService, withinLastDays } from '../../infrastructure/database';
+import {
+  DatabaseService,
+  keysetPage,
+  withinLastDays,
+  type KeysetColumn,
+} from '../../infrastructure/database';
 import { allowedSources, OPEN_REFUND_STATUSES } from './domain/refund-state';
 import { refunds, type RefundRow } from './refunds.schema';
+
+const REFUND_ID: KeysetColumn = { expression: refunds.id, type: 'uuid' };
+const REFUND_CREATED: KeysetColumn = { expression: refunds.createdAt, type: 'timestamptz' };
 
 /** What a new refund is created with. The rest has defaults. */
 export interface NewRefund {
@@ -23,12 +33,6 @@ export interface NewRefund {
 type RefundPatch = {
   [K in keyof typeof refunds.$inferInsert]?: (typeof refunds.$inferInsert)[K] | SQL;
 };
-
-/** A page of refunds for the admin queue and how many match in all. */
-export interface RefundPage {
-  rows: RefundRow[];
-  total: number;
-}
 
 /** A refund that has been processing for too long, and the attempt that was lost. */
 export interface StuckRefund {
@@ -85,39 +89,57 @@ export class RefundsRepository {
     return row;
   }
 
-  /** The customer's refunds, newest first. */
-  listForCustomer(customerId: string, limit: number, offset: number): Promise<RefundRow[]> {
-    return this.database.db
-      .select()
-      .from(refunds)
-      .where(eq(refunds.customerId, customerId))
-      .orderBy(desc(refunds.createdAt), desc(refunds.id))
-      .limit(limit)
-      .offset(offset);
+  /** One page of the customer's refunds, newest first, by keyset on (created_at, id). */
+  listForCustomer(customerId: string, query: CustomerListQuery): Promise<ListPage<RefundRow>> {
+    return keysetPage({
+      request: {
+        scope: 'refunds.mine',
+        sort: 'createdAt',
+        dir: 'desc',
+        filters: { customerId },
+        cursor: query.cursor,
+        limit: query.limit,
+      },
+      sort: REFUND_CREATED,
+      id: REFUND_ID,
+      fetch: ({ keys, keyset, orderBy, limit }) =>
+        this.database.db
+          .select({ ...getTableColumns(refunds), ...keys })
+          .from(refunds)
+          .where(and(eq(refunds.customerId, customerId), keyset))
+          .orderBy(...orderBy)
+          .limit(limit),
+    });
   }
 
-  /** One page of the admin queue. Open refunds come oldest first (the oldest waits longest), the rest newest first. */
-  async listForAdmin(query: AdminRefundListQuery): Promise<RefundPage> {
-    const { status: filter, page, pageSize } = query;
+  /** One page of the admin queue. Open refunds come oldest first (the oldest waits longest), the rest newest first. Keyset on (created_at, id). */
+  listForAdmin(query: AdminRefundListQuery): Promise<ListPage<RefundRow>> {
+    const { status: filter, cursor, limit } = query;
     const where =
       filter === undefined
         ? undefined
         : filter === 'open'
           ? inArray(refunds.status, [...OPEN_REFUND_STATUSES])
           : eq(refunds.status, filter);
-    const rows = await this.database.db
-      .select()
-      .from(refunds)
-      .where(where)
-      .orderBy(
-        ...(filter === 'open'
-          ? [asc(refunds.createdAt), asc(refunds.id)]
-          : [desc(refunds.createdAt), desc(refunds.id)]),
-      )
-      .limit(pageSize)
-      .offset((page - 1) * pageSize);
-    const [totals] = await this.database.db.select({ total: count() }).from(refunds).where(where);
-    return { rows, total: totals?.total ?? 0 };
+    return keysetPage({
+      request: {
+        scope: 'admin.refunds',
+        sort: 'createdAt',
+        dir: filter === 'open' ? 'asc' : 'desc',
+        filters: { status: filter },
+        cursor,
+        limit,
+      },
+      sort: REFUND_CREATED,
+      id: REFUND_ID,
+      fetch: ({ keys, keyset, orderBy, limit: rows }) =>
+        this.database.db
+          .select({ ...getTableColumns(refunds), ...keys })
+          .from(refunds)
+          .where(and(where, keyset))
+          .orderBy(...orderBy)
+          .limit(rows),
+    });
   }
 
   /** `requested` to `approved`. */

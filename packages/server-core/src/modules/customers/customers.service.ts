@@ -6,6 +6,7 @@ import {
   type Country,
   type Currency,
   type Customer,
+  type ListPage,
   type UpdateCustomerRequest,
 } from '@fena-test-task/shared';
 import { AuditService, changesBetween, type AuditActor } from '../audit';
@@ -76,12 +77,10 @@ export class CustomersService {
     return this.repository.incrementCounter(id, 'abandonedOrdersCount');
   }
 
-  /** One page of customers for the admin page, and how many match in all. */
-  async listForAdmin(
-    query: AdminCustomerListQuery,
-  ): Promise<{ customers: CustomerRecord[]; total: number }> {
-    const { rows, total } = await this.repository.listForAdmin(query);
-    return { customers: rows.map(toRecord), total };
+  /** One page of customers for the admin page. */
+  async listForAdmin(query: AdminCustomerListQuery): Promise<ListPage<CustomerRecord>> {
+    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
+    return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
   /** One customer with the times the admin page shows, or null. */

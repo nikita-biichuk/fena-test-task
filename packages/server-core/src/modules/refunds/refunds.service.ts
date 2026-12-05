@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  CUSTOMER_LIST_PAGE_SIZE,
-  takePage,
+  type CustomerListQuery,
   orderReference,
   type Currency,
   type AdminRefund,
@@ -11,7 +10,6 @@ import {
   type RefundListResponse,
   type RefundResponse,
   type RefundSimulatedOutcome,
-  pageOf,
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
@@ -120,16 +118,14 @@ export class RefundsService {
     );
   }
 
-  /** One page (50) of the logged in customer's refund requests, newest first. */
-  async listMine(principal: Principal, page = 1): Promise<RefundListResponse> {
+  /** One page of the logged in customer's refund requests, newest first. */
+  async listMine(principal: Principal, query: CustomerListQuery): Promise<RefundListResponse> {
     const customerId = this.customerIdOf(principal);
-    const rows = await this.repository.listForCustomer(
+    const { items, nextCursor, prevCursor } = await this.repository.listForCustomer(
       customerId,
-      CUSTOMER_LIST_PAGE_SIZE + 1,
-      (page - 1) * CUSTOMER_LIST_PAGE_SIZE,
+      query,
     );
-    const { items, hasMore } = takePage(rows);
-    return { refunds: items.map(toCustomerRefund), hasMore };
+    return { items: items.map(toCustomerRefund), nextCursor, prevCursor };
   }
 
   /** The refund to show on the order page of the customer's own order: its open or completed one, else the latest rejected, else none. */
@@ -152,12 +148,13 @@ export class RefundsService {
 
   /** One page of the admin queue with each refund's customer. */
   async listForAdmin(query: AdminRefundListQuery): Promise<AdminRefundListResponse> {
-    const { rows, total } = await this.repository.listForAdmin(query);
-    const customers = await this.customers.findManyByIds(rows.map((row) => row.customerId));
+    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
+    const customers = await this.customers.findManyByIds(items.map((row) => row.customerId));
     const byId = new Map(customers.map((customer) => [customer.id, customer]));
     return {
-      refunds: rows.map((row) => toAdminRefund(row, byId.get(row.customerId))),
-      ...pageOf(query, total),
+      items: items.map((row) => toAdminRefund(row, byId.get(row.customerId))),
+      nextCursor,
+      prevCursor,
     };
   }
 

@@ -62,7 +62,11 @@ export function AdminTemplatesPage() {
         </div>
       ) : null}
       {templates.isError ? (
-        <LoadErrorAlert text="We could not load the templates." onRetry={templates.refetch} />
+        <LoadErrorAlert
+          text="We could not load the templates."
+          error={templates.error}
+          onRetry={templates.refetch}
+        />
       ) : null}
       {selected ? (
         // Keyed by what is stored, so after a save or a reset the editor starts from the stored text.

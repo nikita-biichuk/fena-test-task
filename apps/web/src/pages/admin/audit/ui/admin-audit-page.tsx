@@ -247,13 +247,13 @@ export function AdminAuditPage() {
         emptyTitle="Nothing recorded yet"
         emptyHint="Rows appear as people use the shop and the admin."
         filtered={list.hasFilters}
-        onPage={list.setPage}
+        onCursor={list.setCursor}
       >
-        {(data) => (
+        {(items) => (
           <DataTable
             label="Audit log"
             columns={columns}
-            data={data.entries}
+            data={items}
             minWidth="52rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}
           />

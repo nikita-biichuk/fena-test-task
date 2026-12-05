@@ -228,7 +228,7 @@ const failedEmail = (overrides: Partial<AdminFailedEmail> = {}): AdminFailedEmai
   ...overrides,
 });
 const emailPage = (emails: AdminFailedEmail[]): FakeResponse =>
-  ok({ emails, page: 1, pageSize: 20, total: emails.length } satisfies AdminEmailListResponse);
+  ok({ items: emails, nextCursor: null, prevCursor: null } satisfies AdminEmailListResponse);
 
 describe('admin failed emails (AC-4)', () => {
   it('lists the failed emails with their last error and a Retry on each', async () => {

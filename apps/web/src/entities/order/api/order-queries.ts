@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { ORDER_TOKEN_HEADER, type QuoteRequest } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
+import { listPath } from '@/shared/lib/use-list-params';
 import {
   orderListResponseSchema,
   orderSchema,
@@ -86,12 +87,12 @@ export const orderQueries = {
       },
     }),
 
-  /** One page (50) of the logged in customer's orders, newest first. */
-  list: (page = 1) =>
+  /** One page of the logged in customer's orders, newest first. No cursor is the first page. */
+  list: (cursor?: string) =>
     queryOptions({
-      queryKey: orderKeys.listPage(page),
+      queryKey: orderKeys.listPage(cursor),
       queryFn: ({ signal }) =>
-        apiRequest(page > 1 ? `/orders?page=${page}` : '/orders', {
+        apiRequest(listPath('/orders', { cursor }), {
           signal,
           parse: (data) => orderListResponseSchema.parse(data),
         }),

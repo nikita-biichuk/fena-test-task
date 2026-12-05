@@ -148,13 +148,13 @@ export function AdminCustomersPage() {
         emptyTitle="No customers yet"
         emptyHint="Customers come from the seed data. Run the seed to add some."
         filtered={list.hasFilters}
-        onPage={list.setPage}
+        onCursor={list.setCursor}
       >
-        {(data) => (
+        {(items) => (
           <DataTable
             label="Customers"
             columns={columns}
-            data={data.customers}
+            data={items}
             minWidth="56rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}
           />

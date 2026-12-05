@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { adminPersonSchema, searchText } from './admin';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 import { COUPON_REDEMPTION_STATUSES } from '../orders/order';
-import { SORT_DIRECTIONS, pageInfoShape, pagingQueryShape } from '../common/paging';
+import {
+  SORT_DIRECTIONS,
+  cursorQueryShape,
+  listPageSchema,
+  pagingQueryShape,
+} from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
 
 // ---------------------------------------------------------------------------------------------
@@ -29,7 +34,7 @@ export const ADMIN_CUSTOMER_SORTS = [
 /** One sort column of the customers list. */
 export type AdminCustomerSort = (typeof ADMIN_CUSTOMER_SORTS)[number];
 
-/** Query of the customers page: a search by name or email, filters by country and currency, a sort and a page. */
+/** Query of the customers page: a search by name or email, filters by country and currency, a sort and the cursor members. */
 export const adminCustomerListQuerySchema = z.object({
   search: searchText,
   country: z.enum(COUNTRIES).optional(),
@@ -59,10 +64,7 @@ export const adminCustomerSchema = z.object({
 export type AdminCustomer = z.infer<typeof adminCustomerSchema>;
 
 /** Answer of the customers list. */
-export const adminCustomerListResponseSchema = z.object({
-  customers: z.array(adminCustomerSchema),
-  ...pageInfoShape,
-});
+export const adminCustomerListResponseSchema = listPageSchema(adminCustomerSchema);
 
 /** Type of the customers list answer. */
 export type AdminCustomerListResponse = z.infer<typeof adminCustomerListResponseSchema>;
@@ -105,7 +107,7 @@ export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
 /** The category filter of the products list: a category, or `none` for products with no category. */
 export const ADMIN_PRODUCT_CATEGORY_FILTERS = [...PRODUCT_CATEGORIES, 'none'] as const;
 
-/** Query of the products page: a search by name, a category filter, a stock filter, a sort and a page. */
+/** Query of the products page: a search by name, a category filter, a stock filter, a sort and the cursor members. */
 export const adminProductListQuerySchema = z.object({
   search: searchText,
   category: z.enum(ADMIN_PRODUCT_CATEGORY_FILTERS).optional(),
@@ -142,10 +144,7 @@ export const adminProductSchema = z.object({
 export type AdminProduct = z.infer<typeof adminProductSchema>;
 
 /** Answer of the products list. */
-export const adminProductListResponseSchema = z.object({
-  products: z.array(adminProductSchema),
-  ...pageInfoShape,
-});
+export const adminProductListResponseSchema = listPageSchema(adminProductSchema);
 
 /** Type of the products list answer. */
 export type AdminProductListResponse = z.infer<typeof adminProductListResponseSchema>;
@@ -198,7 +197,7 @@ export const ADMIN_COUPON_SORTS = ['code', 'createdAt', 'discountPercentage', 'e
 /** One sort column of the coupons list. */
 export type AdminCouponSort = (typeof ADMIN_COUPON_SORTS)[number];
 
-/** Query of the coupons page: a search by code, an active or expired filter, a sort and a page. */
+/** Query of the coupons page: a search by code, an active or expired filter, a sort and the cursor members. */
 export const adminCouponListQuerySchema = z.object({
   search: searchText,
   status: z.enum(['active', 'expired']).optional(),
@@ -232,10 +231,7 @@ export const adminCouponSchema = z.object({
 export type AdminCoupon = z.infer<typeof adminCouponSchema>;
 
 /** Answer of the coupons list. */
-export const adminCouponListResponseSchema = z.object({
-  coupons: z.array(adminCouponSchema),
-  ...pageInfoShape,
-});
+export const adminCouponListResponseSchema = listPageSchema(adminCouponSchema);
 
 /** Type of the coupons list answer. */
 export type AdminCouponListResponse = z.infer<typeof adminCouponListResponseSchema>;
@@ -287,20 +283,29 @@ export const adminCouponRedemptionSchema = z.object({
 /** Type of one coupon redemption for admins. */
 export type AdminCouponRedemption = z.infer<typeof adminCouponRedemptionSchema>;
 
-/** A coupon with the customers who hold it and its latest redemptions. */
+/** Query of the redemptions of one coupon: the cursor members. Newest first. */
+export const adminCouponRedemptionListQuerySchema = z.object(cursorQueryShape);
+
+/** Type of the coupon redemptions query, after defaults. */
+export type AdminCouponRedemptionListQuery = z.infer<typeof adminCouponRedemptionListQuerySchema>;
+
+/** Answer of the redemptions of one coupon, newest first. */
+export const adminCouponRedemptionListResponseSchema = listPageSchema(adminCouponRedemptionSchema);
+
+/** Type of the coupon redemptions answer. */
+export type AdminCouponRedemptionListResponse = z.infer<
+  typeof adminCouponRedemptionListResponseSchema
+>;
+
+/** A coupon with the customers who hold it. Its redemptions are paged apart (`/admin/coupons/:id/redemptions`). */
 export const adminCouponDetailSchema = z.object({
   coupon: adminCouponSchema,
   /** The most recently assigned first. At most `COUPON_DETAIL_CUSTOMER_LIMIT` (`coupon.assignedCount` is the total). */
   customers: z.array(adminPersonSchema.extend({ assignedAt: z.iso.datetime() })),
-  /** Newest first. At most `COUPON_DETAIL_REDEMPTION_LIMIT`. */
-  redemptions: z.array(adminCouponRedemptionSchema),
 });
 
 /** Type of a coupon detail. */
 export type AdminCouponDetail = z.infer<typeof adminCouponDetailSchema>;
-
-/** How many redemptions a coupon detail lists at most. */
-export const COUPON_DETAIL_REDEMPTION_LIMIT = 100;
 
 /** How many holders a coupon detail lists at most. */
 export const COUPON_DETAIL_CUSTOMER_LIMIT = 100;

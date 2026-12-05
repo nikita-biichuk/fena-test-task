@@ -52,6 +52,16 @@ export const emailOutbox = pgTable(
   (t) => [
     index('email_outbox_status_idx').on(t.status, t.createdAt),
     index('email_outbox_target_idx').on(t.targetType, t.targetId),
+    // The admin failed emails list: only failed rows, one index per sort column, each ended by the ID.
+    index('email_outbox_failed_failed_at_idx')
+      .on(t.failedAt, t.id)
+      .where(sql`${t.status} = 'failed'`),
+    index('email_outbox_failed_created_idx')
+      .on(t.createdAt, t.id)
+      .where(sql`${t.status} = 'failed'`),
+    index('email_outbox_failed_attempts_idx')
+      .on(t.attempts, t.id)
+      .where(sql`${t.status} = 'failed'`),
     check('email_outbox_status_check', inList(t.status, OUTBOX_STATUSES)),
     check(
       'email_outbox_target_pair_check',

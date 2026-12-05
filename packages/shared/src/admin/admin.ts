@@ -10,7 +10,7 @@ import { CURRENCIES } from '../common/market';
 import { EMAIL_TYPES } from '../email/email';
 import { orderSchema, ORDER_PAYMENT_STATUSES } from '../orders/order';
 import { PAYMENT_FAILURE_REASONS, PAYMENT_OUTCOMES } from '../payments/payment';
-import { pageInfoShape, pagingQueryShape } from '../common/paging';
+import { listPageSchema, pagingQueryShape } from '../common/paging';
 import { adminRefundSchema } from '../refunds/refund';
 
 /** Who an admin screen shows for a customer: the ID, the name and the email. */
@@ -92,7 +92,7 @@ export type AdminOrderSort = (typeof ADMIN_ORDER_SORTS)[number];
 /**
  * Query of the admin orders list: filters by status, currency and created date (both days
  * inclusive), a search by order ID (or its first characters) or by the customer email on the
- * order, a sort and a page. The server does all of it.
+ * order, a sort and the cursor members. The server does all of it.
  */
 export const adminOrderListQuerySchema = z.object({
   status: z.enum(ORDER_PAYMENT_STATUSES).optional(),
@@ -125,10 +125,7 @@ export const adminOrderListItemSchema = z.object({
 export type AdminOrderListItem = z.infer<typeof adminOrderListItemSchema>;
 
 /** Answer of the admin orders list. */
-export const adminOrderListResponseSchema = z.object({
-  orders: z.array(adminOrderListItemSchema),
-  ...pageInfoShape,
-});
+export const adminOrderListResponseSchema = listPageSchema(adminOrderListItemSchema);
 
 /** Type of the admin orders list answer. */
 export type AdminOrderListResponse = z.infer<typeof adminOrderListResponseSchema>;
@@ -193,7 +190,7 @@ export const ADMIN_TRANSACTION_SORTS = ['createdAt', 'amountMinor', 'outcome'] a
 /** One sort column of the transactions list. */
 export type AdminTransactionSort = (typeof ADMIN_TRANSACTION_SORTS)[number];
 
-/** Query of the transactions page: filters by outcome, currency and date, a search by order, a sort and a page. */
+/** Query of the transactions page: filters by outcome, currency and date, a search by order, a sort and the cursor members. */
 export const adminTransactionListQuerySchema = z.object({
   outcome: z.enum(PAYMENT_OUTCOMES).optional(),
   currency: z.enum(CURRENCIES).optional(),
@@ -208,10 +205,7 @@ export const adminTransactionListQuerySchema = z.object({
 export type AdminTransactionListQuery = z.infer<typeof adminTransactionListQuerySchema>;
 
 /** Answer of the transactions list. */
-export const adminTransactionListResponseSchema = z.object({
-  transactions: z.array(adminPaymentAttemptSchema),
-  ...pageInfoShape,
-});
+export const adminTransactionListResponseSchema = listPageSchema(adminPaymentAttemptSchema);
 
 /** Type of the transactions list answer. */
 export type AdminTransactionListResponse = z.infer<typeof adminTransactionListResponseSchema>;
@@ -225,7 +219,7 @@ export const ADMIN_EMAIL_SORTS = ['failedAt', 'createdAt', 'attempts'] as const;
 /** One sort column of the failed emails list. */
 export type AdminEmailSort = (typeof ADMIN_EMAIL_SORTS)[number];
 
-/** Query of the failed emails page: an optional type filter, a sort and a page. */
+/** Query of the failed emails page: an optional type filter, a sort and the cursor members. */
 export const adminEmailListQuerySchema = z.object({
   type: z.enum(EMAIL_TYPES).optional(),
   sort: z.enum(ADMIN_EMAIL_SORTS).default('failedAt'),
@@ -252,10 +246,7 @@ export const adminFailedEmailSchema = z.object({
 export type AdminFailedEmail = z.infer<typeof adminFailedEmailSchema>;
 
 /** Answer of the failed emails list. */
-export const adminEmailListResponseSchema = z.object({
-  emails: z.array(adminFailedEmailSchema),
-  ...pageInfoShape,
-});
+export const adminEmailListResponseSchema = listPageSchema(adminFailedEmailSchema);
 
 /** Type of the failed emails answer. */
 export type AdminEmailListResponse = z.infer<typeof adminEmailListResponseSchema>;
@@ -271,7 +262,7 @@ export type AdminEmailRetryResponse = z.infer<typeof adminEmailRetryResponseSche
 // ---------------------------------------------------------------------------------------------
 // Audit log
 
-/** Query of the audit log page: filters by category, actor, target and date, the sort direction (by time) and a page. */
+/** Query of the audit log page: filters by category, actor, target and date, the sort direction (by time) and the cursor members. */
 export const adminAuditListQuerySchema = z.object({
   category: z.enum(AUDIT_CATEGORIES).optional(),
   action: z.string().trim().min(1).max(80).optional(),
@@ -289,10 +280,7 @@ export const adminAuditListQuerySchema = z.object({
 export type AdminAuditListQuery = z.infer<typeof adminAuditListQuerySchema>;
 
 /** Answer of the audit log list. */
-export const adminAuditListResponseSchema = z.object({
-  entries: z.array(adminAuditEntrySchema),
-  ...pageInfoShape,
-});
+export const adminAuditListResponseSchema = listPageSchema(adminAuditEntrySchema);
 
 /** Type of the audit log answer. */
 export type AdminAuditListResponse = z.infer<typeof adminAuditListResponseSchema>;
