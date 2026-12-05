@@ -2,7 +2,7 @@
 /** Global module: pino logger plus request ID handling. */
 export { LoggingModule } from './logging.module';
 /** The request ID of the current request or job, kept in AsyncLocalStorage. */
-export { RequestContext } from './request-context';
+export { RequestContext } from './request-context/request-context';
 /** The pino logger Nest uses as its application logger. */
 export { Logger as PinoAppLogger } from 'nestjs-pino';
 /** Injection token to replace the log stream, used by tests. */

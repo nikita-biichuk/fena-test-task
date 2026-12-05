@@ -4,7 +4,7 @@ import type { Pool } from 'pg';
 import { AppConfig } from '../config';
 import { createDatabase, createPool } from './client';
 import type { Database } from './database.types';
-import { transactionStorage } from './transaction-context';
+import { transactionStorage } from './transaction/transaction-context';
 
 /**
  * The database connection. Repositories always query through `db`, which is the open

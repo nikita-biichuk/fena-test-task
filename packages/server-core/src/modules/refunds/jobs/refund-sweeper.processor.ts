@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../../infrastructure/queue';
 import { REFUND_SWEEPER_INTERVAL_MS } from '../domain/refund-timing';
-import { RefundProcessingService } from '../refund-processing.service';
+import { RefundProcessingService } from '../processing/refund-processing.service';
 
 /**
  * Every 30 seconds: puts refunds that have been `processing` for too long back on the refunds

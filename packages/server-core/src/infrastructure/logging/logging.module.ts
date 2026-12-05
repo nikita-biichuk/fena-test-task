@@ -3,7 +3,7 @@ import { LoggerModule } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
 import { AppConfig } from '../config';
 import { buildLoggerParams } from './logger-options';
-import { RequestContextMiddleware } from './request-context.middleware';
+import { RequestContextMiddleware } from './request-context/request-context.middleware';
 
 /** Injection token for an optional pino destination stream, so tests can read the log lines. */
 export const LOG_DESTINATION = Symbol('LOG_DESTINATION');

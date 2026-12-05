@@ -19,7 +19,7 @@ export { OptionalPrincipal } from './auth.guards';
 export { CurrentPrincipal } from './auth.guards';
 
 /** Who a session belongs to: a customer or an admin, by ID. */
-export type { Principal } from './session.service';
+export type { Principal } from './session/session.service';
 
 /** The audit actor for a request an admin made. */
 export { adminActor } from './admin-actor';
@@ -34,4 +34,4 @@ export { hashSecret } from './domain/secrets';
 export { assertOwnedBy } from './ownership';
 
 /** Name of the session cookie. */
-export { SESSION_COOKIE_NAME } from './session-cookie';
+export { SESSION_COOKIE_NAME } from './session/session-cookie';

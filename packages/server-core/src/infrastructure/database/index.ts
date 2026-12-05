@@ -4,7 +4,7 @@ export { DatabaseModule } from './database.module';
 /** The database connection; repositories query through its `db`. */
 export { DatabaseService } from './database.service';
 /** Runs a function in one transaction that spans several modules. */
-export { TransactionRunner } from './transaction-runner';
+export { TransactionRunner } from './transaction/transaction-runner';
 /** A Drizzle handle, either the pool or a transaction. */
 export type { Database } from './database.types';
 /** Creates a Postgres connection pool for scripts and tests. */
@@ -26,12 +26,12 @@ export { startsWithPattern } from './sql';
 /** True when a query error is a Postgres unique violation. */
 export { isUniqueViolation } from './sql';
 /** Keyset (cursor) paging of one list: `{ items, nextCursor, prevCursor }`, never `OFFSET`. */
-export { keysetPage } from './keyset';
+export { keysetPage } from './paging/keyset';
 /** A column a list is ordered by, with its SQL type and whether it may be NULL. */
-export type { KeysetColumn } from './keyset';
+export type { KeysetColumn } from './paging/keyset';
 /** The key columns a keyset query selects, so the next cursors can be built. */
-export type { KeysetKeys } from './keyset';
+export type { KeysetKeys } from './paging/keyset';
 /** What a repository runs for a keyset page: the key columns, the condition, the order and the limit. */
-export type { KeysetQuery } from './keyset';
+export type { KeysetQuery } from './paging/keyset';
 /** What one list request needs to page by keyset: list, sort, direction, filters, cursor and limit. */
-export type { KeysetRequest } from './keyset';
+export type { KeysetRequest } from './paging/keyset';

@@ -21,7 +21,7 @@ import { OutboxService } from '../notifications';
 import { OrderLifecycleService } from '../orders';
 import { SettingsService } from '../settings';
 import { refundRequestRefusal } from './domain/refund-request';
-import { RefundJobScheduler } from './refund-job.scheduler';
+import { RefundJobScheduler } from './processing/refund-job.scheduler';
 import {
   RefundInvalidTransitionError,
   RefundNotFoundError,

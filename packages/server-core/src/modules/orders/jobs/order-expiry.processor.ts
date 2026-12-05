@@ -3,8 +3,8 @@ import { DelayedError, type Job } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { QueueProcessor, type QueueJobHandler } from '../../../infrastructure/queue';
 import { EXPIRY_JOB_MARGIN_MS } from '../domain/expiry';
-import { OrderLifecycleService } from '../order-lifecycle.service';
-import type { OrderExpiryJobData } from '../order-expiry.scheduler';
+import { OrderLifecycleService } from '../lifecycle/order-lifecycle.service';
+import type { OrderExpiryJobData } from '../lifecycle/order-expiry.scheduler';
 
 /**
  * Runs the delayed job of one order at its deadline and expires the order if it is still pending

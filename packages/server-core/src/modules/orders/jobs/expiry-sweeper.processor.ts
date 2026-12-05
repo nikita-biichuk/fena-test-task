@@ -3,7 +3,7 @@ import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { IdempotencyService } from '../../../infrastructure/idempotency';
 import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../../infrastructure/queue';
 import { EXPIRY_SWEEPER_INTERVAL_MS } from '../domain/expiry';
-import { OrderLifecycleService } from '../order-lifecycle.service';
+import { OrderLifecycleService } from '../lifecycle/order-lifecycle.service';
 
 /**
  * Every minute: expires pending orders past their deadline whose delayed job was lost, and

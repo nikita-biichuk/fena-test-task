@@ -3,8 +3,8 @@ import type { DestinationStream } from 'pino';
 import type { Params } from 'nestjs-pino';
 import type { Options } from 'pino-http';
 import type { AppConfig } from '../config';
-import { RequestContext } from './request-context';
-import { ensureRequestId } from './request-id';
+import { RequestContext } from './request-context/request-context';
+import { ensureRequestId } from './request-context/request-id';
 import { scrubEmails } from './scrub';
 
 // Property names that never reach a log line. Matching is by key, at the top level and up to

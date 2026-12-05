@@ -5,10 +5,10 @@ import { THROTTLER_LIMIT } from '@nestjs/throttler/dist/throttler.constants';
 import type { ExecutionContext } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { REDIS_CLIENT } from '../redis';
-import { DEFAULT_GENERAL_RATE_LIMITS, GENERAL_RATE_LIMITS } from './general-rate-limit';
+import { DEFAULT_GENERAL_RATE_LIMITS, GENERAL_RATE_LIMITS } from './rate-limit/general-rate-limit';
 import { OriginGuard } from './origin.guard';
-import { RateLimiter } from './rate-limiter';
-import { RedisThrottlerStorage } from './redis-throttler.storage';
+import { RateLimiter } from './rate-limit/rate-limiter';
+import { RedisThrottlerStorage } from './rate-limit/redis-throttler.storage';
 
 // Only a route that sets its own `@Throttle({ default: ... })` is counted by the route throttler: every
 // other route is limited by the general limit (`GeneralRateLimitGuard`), per client, not per address.

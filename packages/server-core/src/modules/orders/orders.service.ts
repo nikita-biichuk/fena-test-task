@@ -26,9 +26,9 @@ import { SettingsService } from '../settings';
 import { firstLineQuantityIssue } from './domain/line-quantity';
 import { priceOrder } from './domain/pricing';
 import { buildQuote } from './domain/quote';
-import type { OrderViewer } from './order-access';
-import { OrderExpiryScheduler } from './order-expiry.scheduler';
-import { OrderAccessService } from './order-access.service';
+import type { OrderViewer } from './access/order-access';
+import { OrderExpiryScheduler } from './lifecycle/order-expiry.scheduler';
+import { OrderAccessService } from './access/order-access.service';
 import {
   CustomerChangedError,
   OutOfStockError,

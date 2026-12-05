@@ -21,8 +21,8 @@ import {
   SESSION_COOKIE_NAME,
   setSessionCookie,
   type CookieResponse,
-} from './session-cookie';
-import { SessionService } from './session.service';
+} from './session/session-cookie';
+import { SessionService } from './session/session.service';
 
 class LoginLinkRequestDto extends createZodDto(loginLinkRequestSchema) {}
 class CreateSessionRequestDto extends createZodDto(createSessionRequestSchema) {}

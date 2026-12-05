@@ -12,8 +12,8 @@ import {
   SESSION_COOKIE_NAME,
   setSessionCookie,
   type CookieResponse,
-} from './session-cookie';
-import { SessionService, type ActiveSession, type Principal } from './session.service';
+} from './session/session-cookie';
+import { SessionService, type ActiveSession, type Principal } from './session/session.service';
 
 /** The members of the Express request the guards read and set. */
 export interface AuthenticatedRequest {

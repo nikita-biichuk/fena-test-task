@@ -3,8 +3,8 @@ import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
 import { loadApiConfig } from '../config';
 import { buildLoggerParams } from './logger-options';
-import { RequestContext } from './request-context';
-import { ensureRequestId, isValidRequestId } from './request-id';
+import { RequestContext } from './request-context/request-context';
+import { ensureRequestId, isValidRequestId } from './request-context/request-id';
 
 const config = loadApiConfig({
   DATABASE_URL: 'postgres://x:x@localhost/x',

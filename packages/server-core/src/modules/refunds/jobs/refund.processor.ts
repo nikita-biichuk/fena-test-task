@@ -2,8 +2,11 @@ import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { QueueProcessor, type QueueJobHandler } from '../../../infrastructure/queue';
-import type { RefundJobData } from '../refund-job.scheduler';
-import { RefundProcessingService, type RefundProcessResult } from '../refund-processing.service';
+import type { RefundJobData } from '../processing/refund-job.scheduler';
+import {
+  RefundProcessingService,
+  type RefundProcessResult,
+} from '../processing/refund-processing.service';
 
 /**
  * Processes one refund. The simulated outcome is read from the refund row in Postgres, never from

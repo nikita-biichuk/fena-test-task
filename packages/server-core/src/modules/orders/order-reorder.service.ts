@@ -6,8 +6,8 @@ import { CustomersService } from '../customers';
 import { NotFoundError } from '../../infrastructure/errors';
 import { SettingsService } from '../settings';
 import { planReorder } from './domain/reorder';
-import type { OrderViewer } from './order-access';
-import { OrderAccessService } from './order-access.service';
+import type { OrderViewer } from './access/order-access';
+import { OrderAccessService } from './access/order-access.service';
 import { OrderNotExpiredError } from './orders.errors';
 import { OrdersRepository } from './orders.repository';
 

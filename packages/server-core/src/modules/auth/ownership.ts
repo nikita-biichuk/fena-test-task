@@ -1,5 +1,5 @@
 import { NotFoundError } from '../../infrastructure/errors';
-import type { Principal } from './session.service';
+import type { Principal } from './session/session.service';
 
 /**
  * Every customer read goes through this check. A record that belongs to another customer is

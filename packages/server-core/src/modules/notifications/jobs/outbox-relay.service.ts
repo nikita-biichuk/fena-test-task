@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { JobsOptions } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { QueuesService } from '../../../infrastructure/queue';
-import { OutboxRepository } from '../outbox.repository';
+import { OutboxRepository } from '../outbox/outbox.repository';
 import { EMAIL_JOB_OPTIONS, type EmailJobData } from './email-job';
 
 /** How long a row may sit in `queued` before the relay queues it again. */

@@ -8,9 +8,9 @@ import { SettingsService } from '../../settings';
 import { secretVariableNames } from '../domain/email-variables';
 import { renderEmail } from '../domain/render-email';
 import type { OutboxRow } from '../notifications.schema';
-import { outboxTargetOf } from '../outbox-target';
-import { OutboxRepository } from '../outbox.repository';
-import { EmailTemplatesService } from '../templates.service';
+import { outboxTargetOf } from '../outbox/outbox-target';
+import { OutboxRepository } from '../outbox/outbox.repository';
+import { EmailTemplatesService } from '../templates/templates.service';
 import type { DeadLetterData } from './email-job';
 import { MailTransport } from './mail-transport';
 

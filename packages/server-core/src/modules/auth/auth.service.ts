@@ -17,7 +17,7 @@ import { buildLoginLink } from './domain/login-link';
 import { LOGIN_LINK_MIN_DURATION_MS } from './domain/login-limits';
 import { generateSecret, hashSecret, refusalReason } from './domain/secrets';
 import { atLeast } from './min-duration';
-import { SessionService, type OpenedSession, type Principal } from './session.service';
+import { SessionService, type OpenedSession, type Principal } from './session/session.service';
 
 /** A person who can log in: what the login needs to address and greet them. */
 interface LoginSubject {
