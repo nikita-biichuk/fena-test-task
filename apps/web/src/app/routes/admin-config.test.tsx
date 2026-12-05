@@ -12,7 +12,7 @@ import {
   type EmailType,
   type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
-import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from './test-api';
+import { ADMIN, chooseOption, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ok = (body: unknown): FakeResponse => ({ body });
@@ -319,7 +319,7 @@ describe('admin failed emails (AC-4)', () => {
     });
     renderAt('/admin/emails');
     await screen.findByRole('table', { name: 'Failed emails' });
-    fireEvent.change(screen.getByLabelText('Email type'), { target: { value: 'magic_link' } });
+    await chooseOption('Email type', 'Login link');
     await waitFor(() => expect(requests.at(-1)?.path).toContain('type=magic_link'));
     fireEvent.click(
       within(screen.getByRole('columnheader', { name: /Attempts/ })).getByRole('button'),

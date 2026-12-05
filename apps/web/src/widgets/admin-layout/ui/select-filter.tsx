@@ -1,4 +1,4 @@
-import { NativeSelect } from '@/shared/ui/native-select';
+import { OptionSelect } from '@/shared/ui/option-select';
 import { FilterField } from './list-filters';
 
 interface FilterOption {
@@ -18,18 +18,13 @@ export function SelectFilter({ label, anyLabel, value, onChange, options }: Sele
   return (
     <FilterField label={label}>
       {(id) => (
-        <NativeSelect
+        <OptionSelect
           id={id}
           value={value ?? ''}
-          onChange={(event) => onChange(event.target.value || undefined)}
-        >
-          <option value="">{anyLabel}</option>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect>
+          emptyLabel={anyLabel}
+          options={options}
+          onChange={(next) => onChange(next || undefined)}
+        />
       )}
     </FilterField>
   );

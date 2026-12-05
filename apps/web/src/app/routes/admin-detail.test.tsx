@@ -174,8 +174,8 @@ describe('admin order detail (AC-2)', () => {
   it('opens the details of a timeline step', async () => {
     mockApi({ user: ADMIN, routes: { [`GET /admin/orders/${ORDER_ID}`]: ok(detailOf()) } });
     renderAt(`/admin/orders/${ORDER_ID}`);
-    const summaries = await screen.findAllByText('Details', { selector: 'summary' });
-    fireEvent.click(summaries[1] as HTMLElement); // the failed attempt
+    const toggles = await screen.findAllByRole('button', { name: /^Details/ });
+    fireEvent.click(toggles[1] as HTMLElement); // the failed attempt
     expect(await screen.findByText('reason')).toBeInTheDocument();
     expect(screen.getByText('card_declined')).toBeInTheDocument();
   });

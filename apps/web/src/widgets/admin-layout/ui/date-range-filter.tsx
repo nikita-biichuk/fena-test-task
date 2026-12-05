@@ -1,4 +1,4 @@
-import { Input } from '@/shared/ui/input';
+import { DatePicker } from '@/shared/ui/date-picker';
 import { FilterField } from './list-filters';
 
 interface DateRangeFilterProps {
@@ -15,23 +15,23 @@ export function DateRangeFilter({ fromLabel, toLabel, from, to, setFilter }: Dat
     <>
       <FilterField label={fromLabel}>
         {(id) => (
-          <Input
+          <DatePicker
             id={id}
-            type="date"
-            value={from ?? ''}
+            value={from}
             max={to}
-            onChange={(event) => setFilter('from', event.target.value || undefined)}
+            placeholder="Any date"
+            onChange={(value) => setFilter('from', value)}
           />
         )}
       </FilterField>
       <FilterField label={toLabel}>
         {(id) => (
-          <Input
+          <DatePicker
             id={id}
-            type="date"
-            value={to ?? ''}
+            value={to}
             min={from}
-            onChange={(event) => setFilter('to', event.target.value || undefined)}
+            placeholder="Any date"
+            onChange={(value) => setFilter('to', value)}
           />
         )}
       </FilterField>

@@ -23,9 +23,12 @@ import {
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
-import { NativeSelect } from '@/shared/ui/native-select';
+import { OptionSelect } from '@/shared/ui/option-select';
 import { useUpdateCustomer } from '../api/update-customer-mutation';
 import { customerErrorMessage } from '../model/messages';
+
+const COUNTRY_OPTIONS = COUNTRIES.map((value) => ({ value, label: COUNTRY_LABELS[value] }));
+const CURRENCY_OPTIONS = CURRENCIES.map((value) => ({ value, label: CURRENCY_LABELS[value] }));
 
 /** Edits a customer; country and currency are locked while an order is pending, and it says why. */
 export function EditCustomerDialog({ customer }: { customer: AdminCustomer }) {
@@ -117,35 +120,25 @@ function EditCustomerForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="customer-country">Delivery country</FieldLabel>
-          <NativeSelect
+          <OptionSelect
             id="customer-country"
             value={country}
             disabled={locked}
             aria-describedby={locked ? 'customer-lock-note' : undefined}
-            onChange={(event) => setCountry(event.target.value as typeof country)}
-          >
-            {COUNTRIES.map((value) => (
-              <option key={value} value={value}>
-                {COUNTRY_LABELS[value]}
-              </option>
-            ))}
-          </NativeSelect>
+            options={COUNTRY_OPTIONS}
+            onChange={(value) => setCountry(value as typeof country)}
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="customer-currency">Currency</FieldLabel>
-          <NativeSelect
+          <OptionSelect
             id="customer-currency"
             value={currency}
             disabled={locked}
             aria-describedby={locked ? 'customer-lock-note' : undefined}
-            onChange={(event) => setCurrency(event.target.value as typeof currency)}
-          >
-            {CURRENCIES.map((value) => (
-              <option key={value} value={value}>
-                {CURRENCY_LABELS[value]}
-              </option>
-            ))}
-          </NativeSelect>
+            options={CURRENCY_OPTIONS}
+            onChange={(value) => setCurrency(value as typeof currency)}
+          />
         </Field>
       </div>
       {locked ? (

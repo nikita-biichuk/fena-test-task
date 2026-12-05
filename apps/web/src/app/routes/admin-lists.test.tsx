@@ -17,11 +17,14 @@ import type {
 } from '@fena-test-task/shared';
 import {
   ADMIN,
+  chooseOption,
   mockApi,
+  pickDate,
   problem,
   type FakeResponse,
   type RecordedRequest,
   renderAt,
+  todayIso,
 } from './test-api';
 
 const at = '2026-12-04T10:00:00.000Z';
@@ -116,13 +119,13 @@ describe('admin orders list (AC-2)', () => {
     expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Next/ })).toBeEnabled();
 
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'paid' } });
+    await chooseOption('Status', 'Paid');
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').status).toBe('paid'));
-    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'EUR' } });
+    await chooseOption('Currency', 'EUR');
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').currency).toBe('EUR'));
-    fireEvent.change(screen.getByLabelText('Created from'), { target: { value: '2026-12-01' } });
+    await pickDate('Created from', '2026-12-01');
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').from).toBe('2026-12-01'));
-    fireEvent.change(screen.getByLabelText('Created to'), { target: { value: '2026-12-04' } });
+    await pickDate('Created to', '2026-12-04');
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').to).toBe('2026-12-04'));
     fireEvent.change(
       screen.getByRole('searchbox', { name: 'Search by order ID or customer email' }),
@@ -160,7 +163,7 @@ describe('admin orders list (AC-2)', () => {
     await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
 
     // A new filter goes back to the first page: the cursor is dropped.
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'expired' } });
+    await chooseOption('Status', 'Expired');
     await waitFor(() => {
       const query = lastQuery(requests, '/admin/orders');
       expect(query.status).toBe('expired');
@@ -181,7 +184,7 @@ describe('admin orders list (AC-2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     // The unfiltered page is already cached, so the proof is the URL and the controls.
     await waitFor(() => expect(router.state.location.search).not.toContain('status='));
-    expect(screen.getByLabelText('Status')).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Any status');
     expect(
       screen.getByRole('searchbox', { name: 'Search by order ID or customer email' }),
     ).toHaveValue('');
@@ -391,7 +394,7 @@ describe('admin transactions (AC-3)', () => {
     expect(within(table).getByText('Card declined')).toBeInTheDocument();
     expect(within(table).getAllByRole('link', { name: 'Open order 3F2A9C1B' })).toHaveLength(2);
 
-    fireEvent.change(screen.getByLabelText('Outcome'), { target: { value: 'failed' } });
+    await chooseOption('Outcome', 'Failed');
     await waitFor(() => expect(lastQuery(requests, '/admin/transactions').outcome).toBe('failed'));
     fireEvent.click(
       within(screen.getByRole('columnheader', { name: /Amount/ })).getByRole('button'),
@@ -439,7 +442,7 @@ describe('admin customers (AC-7)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => expect(lastQuery(requests, '/admin/customers').search).toBe('ada'));
-    fireEvent.change(screen.getByLabelText('Delivery country'), { target: { value: 'IE' } });
+    await chooseOption('Delivery country', 'Ireland');
     await waitFor(() => expect(lastQuery(requests, '/admin/customers').country).toBe('IE'));
   });
 
@@ -462,10 +465,8 @@ describe('admin customers (AC-7)', () => {
     expect(save).toBeDisabled();
 
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Grace Hopper' } });
-    fireEvent.change(within(dialog).getByLabelText('Delivery country'), {
-      target: { value: 'IE' },
-    });
-    fireEvent.change(within(dialog).getByLabelText('Currency'), { target: { value: 'EUR' } });
+    await chooseOption('Delivery country', 'Ireland', dialog);
+    await chooseOption('Currency', 'Euro (EUR, €)', dialog);
     fireEvent.click(save);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -511,9 +512,7 @@ describe('admin customers (AC-7)', () => {
     renderAt('/admin/customers');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Grace Thompson' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Delivery country'), {
-      target: { value: 'IE' },
-    });
+    await chooseOption('Delivery country', 'Ireland', dialog);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save customer' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       /pending order, so the delivery country and currency cannot change/,
@@ -586,9 +585,9 @@ describe('admin products (AC-8)', () => {
       within(table).getByRole('columnheader', { name: /Held by pending orders/ }),
     ).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Stock'), { target: { value: 'out' } });
+    await chooseOption('Stock', 'Out of stock');
     await waitFor(() => expect(lastQuery(requests, '/admin/products').stock).toBe('out'));
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'none' } });
+    await chooseOption('Category', 'No category');
     await waitFor(() => expect(lastQuery(requests, '/admin/products').category).toBe('none'));
     expect(lastQuery(requests, '/admin/products')).toMatchObject({ sort: 'name', dir: 'asc' });
   });
@@ -743,7 +742,7 @@ describe('admin coupons list and create (AC-9)', () => {
       '/admin/coupons/cp1',
     );
 
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'expired' } });
+    await chooseOption('Status', 'Expired');
     await waitFor(() => expect(lastQuery(requests, '/admin/coupons').status).toBe('expired'));
   });
 
@@ -772,9 +771,7 @@ describe('admin coupons list and create (AC-9)', () => {
 
     fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'spring15' } });
     fireEvent.change(within(dialog).getByLabelText('Discount (%)'), { target: { value: '15' } });
-    fireEvent.change(within(dialog).getByLabelText('Applies to'), {
-      target: { value: 'furniture' },
-    });
+    await chooseOption('Applies to', 'Furniture only', dialog);
     fireEvent.change(within(dialog).getByLabelText('Most uses (optional)'), {
       target: { value: '20' },
     });
@@ -797,9 +794,8 @@ describe('admin coupons list and create (AC-9)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New coupon' }));
     const dialog = await screen.findByRole('dialog', { name: 'New coupon' });
     fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'OLDNEWS' } });
-    fireEvent.change(within(dialog).getByLabelText('Expires (optional)'), {
-      target: { value: '2020-01-01T10:00' },
-    });
+    await pickDate('Expires (optional)', todayIso(), dialog);
+    fireEvent.change(within(dialog).getByLabelText('Expiry time'), { target: { value: '00:00' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create coupon' }));
     expect(await within(dialog).findByText('Choose a time in the future.')).toBeInTheDocument();
     expect(requests.some((request) => request.method === 'POST')).toBe(false);
@@ -863,13 +859,13 @@ describe('admin audit log (AC-10)', () => {
     expect(within(table).getByText('Seed Admin (seed-admin@example.com)')).toBeInTheDocument();
     expect(within(table).getByRole('link', { name: 'Open order 3F2A9C1B' })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'order' } });
+    await chooseOption('Category', 'Orders');
     await waitFor(() => expect(lastQuery(requests, '/admin/audit').category).toBe('order'));
-    fireEvent.change(screen.getByLabelText('Actor type'), { target: { value: 'admin' } });
+    await chooseOption('Actor type', 'Admin');
     await waitFor(() => expect(lastQuery(requests, '/admin/audit').actorType).toBe('admin'));
-    fireEvent.change(screen.getByLabelText('Target type'), { target: { value: 'order' } });
+    await chooseOption('Target type', 'Order');
     await waitFor(() => expect(lastQuery(requests, '/admin/audit').targetType).toBe('order'));
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } });
+    await pickDate('From', '2026-12-01');
     await waitFor(() => expect(lastQuery(requests, '/admin/audit').from).toBe('2026-12-01'));
     const targetId = screen.getByLabelText('Target ID');
     fireEvent.change(targetId, { target: { value: 'abc-123' } });

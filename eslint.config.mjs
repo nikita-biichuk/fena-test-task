@@ -49,6 +49,18 @@ const webColorRules = [
   },
 ];
 
+// Every control is a shadcn component: no native dropdown and no native date picker.
+const nativeControlRules = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: 'Use the shadcn Select (shared/ui/select, or OptionSelect), not a native <select>.',
+  },
+  {
+    selector: "JSXAttribute[name.name='type'][value.value=/^(date|datetime-local|month|week)$/]",
+    message: 'Use the shadcn DatePicker (Popover and Calendar), not a native date input.',
+  },
+];
+
 // Config is read from the environment once, in the config module, validated and injected.
 const noProcessEnv = {
   selector: "MemberExpression[object.name='process'][property.name='env']",
@@ -114,7 +126,7 @@ export default tseslint.config(
   },
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', ...webColorRules] },
+    rules: { 'no-restricted-syntax': ['error', ...webColorRules, ...nativeControlRules] },
   },
   {
     // Import boundaries. Violations are errors, never warnings.

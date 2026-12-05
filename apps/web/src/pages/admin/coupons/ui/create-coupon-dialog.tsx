@@ -17,10 +17,16 @@ import {
 } from '@/shared/ui/dialog';
 import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
+import { DateTimeField } from '@/shared/ui/date-time-field';
 import { Input } from '@/shared/ui/input';
-import { NativeSelect } from '@/shared/ui/native-select';
+import { OptionSelect } from '@/shared/ui/option-select';
 import { useCreateCoupon } from '../api/create-coupon-mutation';
 import { couponErrorMessage } from '../model/messages';
+
+const CATEGORY_OPTIONS = PRODUCT_CATEGORIES.map((value) => ({
+  value,
+  label: `${PRODUCT_CATEGORY_LABELS[value]} only`,
+}));
 
 type FieldName = 'code' | 'discountPercentage' | 'maxRedemptions' | 'expiresAt';
 
@@ -127,27 +133,22 @@ function CreateCouponForm({
         </Field>
         <Field>
           <FieldLabel htmlFor="coupon-category">Applies to</FieldLabel>
-          <NativeSelect
+          <OptionSelect
             id="coupon-category"
             value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="">All items</option>
-            {PRODUCT_CATEGORIES.map((value) => (
-              <option key={value} value={value}>
-                {PRODUCT_CATEGORY_LABELS[value]} only
-              </option>
-            ))}
-          </NativeSelect>
+            emptyLabel="All items"
+            options={CATEGORY_OPTIONS}
+            onChange={setCategory}
+          />
         </Field>
         <Field data-invalid={errors.expiresAt ? true : undefined}>
           <FieldLabel htmlFor="coupon-expires">Expires (optional)</FieldLabel>
-          <Input
+          <DateTimeField
             id="coupon-expires"
-            type="datetime-local"
             value={expires}
-            aria-invalid={errors.expiresAt ? true : undefined}
-            onChange={(event) => setExpires(event.target.value)}
+            timeLabel="Expiry time"
+            invalid={Boolean(errors.expiresAt)}
+            onChange={setExpires}
           />
           {errors.expiresAt ? <FieldError>{errors.expiresAt}</FieldError> : null}
         </Field>

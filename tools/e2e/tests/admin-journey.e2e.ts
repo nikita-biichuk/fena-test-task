@@ -122,7 +122,8 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
   await test.step('The audit log shows the refund entries', async () => {
     await adminNav.getByRole('link', { name: 'Audit log' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Audit log' })).toBeVisible();
-    await page.getByLabel('Category').selectOption({ label: 'Refunds' });
+    await page.getByLabel('Category').click();
+    await page.getByRole('option', { name: 'Refunds' }).click();
     const audit = page.getByRole('table', { name: 'Audit log' });
     for (const action of [
       'Refund requested',

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { orderQueries, OrderTimeline } from '@/entities/order';
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 
@@ -30,13 +31,14 @@ export function ActivityCard({ orderId, token, enabled }: ActivityCardProps) {
         {timeline.isError ? (
           <p className="text-sm text-muted-foreground">
             We could not load the activity.{' '}
-            <button
+            <Button
               type="button"
+              variant="link"
+              className="h-auto p-0 text-sm text-primary"
               onClick={() => void timeline.refetch()}
-              className="rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               Try again
-            </button>
+            </Button>
           </p>
         ) : null}
         {timeline.data ? <OrderTimeline entries={timeline.data.entries} /> : null}

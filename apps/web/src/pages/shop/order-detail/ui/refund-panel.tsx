@@ -55,7 +55,7 @@ export function RefundPanel({ order }: RefundPanelProps) {
           Need a refund? Refunds are requested from your account.{' '}
           <NavLink
             to={routePaths.login}
-            className="rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
           >
             Log in
           </NavLink>{' '}
@@ -79,13 +79,14 @@ export function RefundPanel({ order }: RefundPanelProps) {
       <Section>
         <p className="text-sm text-muted-foreground">
           We could not load the refund status.{' '}
-          <button
+          <Button
             type="button"
+            variant="link"
+            className="h-auto p-0 text-sm text-primary"
             onClick={() => void refund.refetch()}
-            className="rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Try again
-          </button>
+          </Button>
         </p>
       </Section>
     );

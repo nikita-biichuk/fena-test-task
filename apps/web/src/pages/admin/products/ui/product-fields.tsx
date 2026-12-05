@@ -6,10 +6,15 @@ import { Checkbox } from '@/shared/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import { NativeSelect } from '@/shared/ui/native-select';
+import { OptionSelect } from '@/shared/ui/option-select';
 import { Textarea } from '@/shared/ui/textarea';
 import { iconOf, type FieldName, type ProductFormValues } from '../model/product-form';
 import { PriceFields } from './price-fields';
+
+const CATEGORY_OPTIONS = PRODUCT_CATEGORIES.map((value) => ({
+  value,
+  label: PRODUCT_CATEGORY_LABELS[value],
+}));
 
 interface ProductFieldsProps {
   values: ProductFormValues;
@@ -48,18 +53,13 @@ export function ProductFields({ values, errors, onChange, stockHelp }: ProductFi
       <div className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="product-category">Category</FieldLabel>
-          <NativeSelect
+          <OptionSelect
             id="product-category"
             value={values.category}
-            onChange={(event) => onChange('category', event.target.value)}
-          >
-            <option value="">No category</option>
-            {PRODUCT_CATEGORIES.map((value) => (
-              <option key={value} value={value}>
-                {PRODUCT_CATEGORY_LABELS[value]}
-              </option>
-            ))}
-          </NativeSelect>
+            emptyLabel="No category"
+            options={CATEGORY_OPTIONS}
+            onChange={(value) => onChange('category', value)}
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="product-icon">Icon</FieldLabel>
@@ -101,7 +101,7 @@ export function ProductFields({ values, errors, onChange, stockHelp }: ProductFi
           id="product-oversell"
           className="mt-0.5"
           checked={values.allowOversell}
-          onChange={(event) => onChange('allowOversell', event.target.checked)}
+          onCheckedChange={(checked) => onChange('allowOversell', checked === true)}
         />
         <Label htmlFor="product-oversell" className="flex flex-col items-start gap-0.5 font-normal">
           <span className="font-medium">Allow selling when out of stock</span>
