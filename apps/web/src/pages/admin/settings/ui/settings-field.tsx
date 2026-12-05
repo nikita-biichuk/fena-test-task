@@ -1,6 +1,6 @@
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
-import { boundsOf, type SettingField } from '../lib/settings-form';
+import { boundsOf, type SettingField } from '../model/settings-form';
 
 interface SettingsFieldProps {
   field: SettingField;

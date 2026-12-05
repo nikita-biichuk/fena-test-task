@@ -1,13 +1,6 @@
-import { useMemo } from 'react';
 import { PackageIcon } from 'lucide-react';
-import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import {
-  PRODUCT_CATEGORIES,
-  formatMoney,
-  type AdminProduct,
-  type ProductCategory,
-} from '@fena-test-task/shared';
+import { PRODUCT_CATEGORIES } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
@@ -17,14 +10,10 @@ import {
 } from '@/widgets/admin-layout';
 import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
-import { DateTime } from '@/shared/ui/date-time';
-import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { adminProductQueries } from '../api/admin-products-queries';
 import { PRODUCT_LIST } from '../model/list-config';
-import { EditProductDialog } from './edit-product-dialog';
-
-const column = createColumnHelper<AdminProduct>();
+import { PRODUCT_COLUMNS } from './products-columns';
 
 /**
  * `/admin/products`: the catalog and its stock. Search by name, filter by category and by what is out of
@@ -34,80 +23,6 @@ const column = createColumnHelper<AdminProduct>();
 export function AdminProductsPage() {
   const list = useListParams(PRODUCT_LIST);
   const products = useQuery(adminProductQueries.list(list.query));
-
-  const columns = useMemo(
-    () => [
-      column.accessor('name', {
-        header: 'Product',
-        enableSorting: true,
-        cell: (info) => (
-          <div className="flex min-w-48 flex-col">
-            <span className="font-medium">{info.getValue()}</span>
-            <span className="line-clamp-2 text-xs text-muted-foreground">
-              {info.row.original.shortDescription}
-            </span>
-          </div>
-        ),
-      }),
-      column.accessor('category', {
-        header: 'Category',
-        enableSorting: true,
-        cell: (info) =>
-          info.getValue() ? (
-            PRODUCT_CATEGORY_LABELS[info.getValue() as ProductCategory]
-          ) : (
-            <span className="text-muted-foreground">None</span>
-          ),
-      }),
-      column.display({
-        id: 'prices',
-        header: 'Prices (excl. VAT)',
-        cell: (info) => {
-          const { gbpMinor, eurMinor } = info.row.original.priceList;
-          return (
-            <div className="flex flex-col tabular-nums">
-              <span>{gbpMinor === undefined ? 'No GBP price' : formatMoney(gbpMinor, 'GBP')}</span>
-              <span>{eurMinor === undefined ? 'No EUR price' : formatMoney(eurMinor, 'EUR')}</span>
-            </div>
-          );
-        },
-      }),
-      column.accessor('inStock', {
-        header: 'In stock',
-        enableSorting: true,
-        cell: (info) => (
-          <div className="flex flex-col items-start gap-1">
-            <span className="font-medium tabular-nums">{info.getValue()}</span>
-            {info.getValue() <= 0 ? <Badge variant="destructive">Out of stock</Badge> : null}
-          </div>
-        ),
-      }),
-      column.accessor('heldByPendingOrders', {
-        header: 'Held by pending orders',
-        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
-      }),
-      column.accessor('allowSellingWhenOutOfStock', {
-        header: 'Sell when out of stock',
-        cell: (info) =>
-          info.getValue() ? (
-            <Badge variant="secondary">Allowed</Badge>
-          ) : (
-            <span className="text-muted-foreground">No</span>
-          ),
-      }),
-      column.accessor('updatedAt', {
-        header: 'Updated',
-        enableSorting: true,
-        cell: (info) => <DateTime value={info.getValue()} />,
-      }),
-      column.display({
-        id: 'actions',
-        header: 'Action',
-        cell: (info) => <EditProductDialog product={info.row.original} />,
-      }),
-    ],
-    [],
-  );
 
   const { values, setFilter } = list;
   return (
@@ -157,7 +72,7 @@ export function AdminProductsPage() {
         {(items) => (
           <DataTable
             label="Products"
-            columns={columns}
+            columns={PRODUCT_COLUMNS}
             data={items}
             minWidth="60rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}

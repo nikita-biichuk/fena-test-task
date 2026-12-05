@@ -1,8 +1,6 @@
-import { useMemo } from 'react';
-import { ClockIcon, UsersIcon } from 'lucide-react';
-import { createColumnHelper } from '@tanstack/react-table';
+import { UsersIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { COUNTRIES, type AdminCustomer } from '@fena-test-task/shared';
+import { COUNTRIES } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
@@ -13,14 +11,10 @@ import {
 } from '@/widgets/admin-layout';
 import { COUNTRY_LABELS } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
-import { DateTime } from '@/shared/ui/date-time';
-import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { adminCustomerQueries } from '../api/admin-customers-queries';
 import { CUSTOMER_LIST } from '../model/list-config';
-import { EditCustomerDialog } from './edit-customer-dialog';
-
-const column = createColumnHelper<AdminCustomer>();
+import { CUSTOMER_COLUMNS } from './customers-columns';
 
 /**
  * `/admin/customers`: every customer. Search by name or email, filter by country and currency, sort
@@ -30,64 +24,6 @@ const column = createColumnHelper<AdminCustomer>();
 export function AdminCustomersPage() {
   const list = useListParams(CUSTOMER_LIST);
   const customers = useQuery(adminCustomerQueries.list(list.query));
-
-  const columns = useMemo(
-    () => [
-      column.accessor('name', {
-        header: 'Name',
-        enableSorting: true,
-        cell: (info) => <span className="font-medium">{info.getValue()}</span>,
-      }),
-      column.accessor('email', {
-        header: 'Email',
-        enableSorting: true,
-        cell: (info) => <span className="break-all">{info.getValue()}</span>,
-      }),
-      column.display({
-        id: 'region',
-        header: 'Delivery and currency',
-        cell: (info) => (
-          <div className="flex flex-col">
-            <span>{COUNTRY_LABELS[info.row.original.deliveryCountry]}</span>
-            <span className="text-xs text-muted-foreground">{info.row.original.orderCurrency}</span>
-          </div>
-        ),
-      }),
-      column.accessor('completedOrdersCount', {
-        header: 'Paid orders',
-        enableSorting: true,
-        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
-      }),
-      column.accessor('abandonedOrdersCount', {
-        header: 'Expired orders',
-        enableSorting: true,
-        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
-      }),
-      column.accessor('hasPendingOrder', {
-        header: 'Pending order',
-        cell: (info) =>
-          info.getValue() ? (
-            <Badge variant="secondary">
-              <ClockIcon aria-hidden="true" />
-              Pending
-            </Badge>
-          ) : (
-            <span className="text-muted-foreground">None</span>
-          ),
-      }),
-      column.accessor('createdAt', {
-        header: 'Joined',
-        enableSorting: true,
-        cell: (info) => <DateTime value={info.getValue()} />,
-      }),
-      column.display({
-        id: 'actions',
-        header: 'Action',
-        cell: (info) => <EditCustomerDialog customer={info.row.original} />,
-      }),
-    ],
-    [],
-  );
 
   const { values, setFilter } = list;
   return (
@@ -132,7 +68,7 @@ export function AdminCustomersPage() {
         {(items) => (
           <DataTable
             label="Customers"
-            columns={columns}
+            columns={CUSTOMER_COLUMNS}
             data={items}
             minWidth="56rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}

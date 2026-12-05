@@ -4,45 +4,20 @@ import { Undo2Icon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { formatMoney } from '@fena-test-task/shared';
 import { orderKeys, type Order } from '@/entities/order';
-import { RefundStatusBadge, refundQueries, type CustomerRefund } from '@/entities/refund';
+import { refundQueries } from '@/entities/refund';
 import { useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
 import { routePaths } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/time';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
-import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog';
-import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Separator } from '@/shared/ui/separator';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { useRequestRefund } from '../api/request-refund-mutation';
-import { refundErrorMessage } from '../model/messages';
+import { RefundSummary } from './refund-summary';
+import { RequestRefundDialog } from './request-refund-dialog';
 
 interface RefundPanelProps {
   order: Order;
-}
-
-/** What the customer is told about a refund that is on its way or done. */
-function refundNote(refund: CustomerRefund): string {
-  switch (refund.status) {
-    case 'requested':
-      return 'We received your request. A member of our team will look at it, and you hear from us by email if it is rejected or once the money is on its way back.';
-    case 'approved':
-      return 'Your request was approved. The refund is being prepared.';
-    case 'processing':
-      return 'We are sending the money back. This page updates by itself.';
-    case 'refunded':
-      return 'The full amount was refunded. A confirmation was emailed to you.';
-    case 'rejected':
-      return 'Your request was not approved.';
-  }
 }
 
 /** A divider above the refund part of the payment card, drawn only when there is a refund part. */
@@ -133,24 +108,7 @@ export function RefundPanel({ order }: RefundPanelProps) {
   return (
     <Section>
       <div className="flex flex-col gap-3">
-        {current ? (
-          <div className="flex flex-col gap-2" role="status" aria-label="Refund status">
-            <div className="flex flex-wrap items-center gap-2">
-              <RefundStatusBadge status={current.status} />
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {formatMoney(current.amountMinor, current.currency)} · requested{' '}
-                {formatDateTime(current.requestedAt)}
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground">{refundNote(current)}</p>
-            {current.status === 'rejected' && current.rejectionReason ? (
-              <p className="rounded-lg bg-muted p-3 text-sm">
-                <span className="font-medium">Reason: </span>
-                {current.rejectionReason}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
+        {current ? <RefundSummary refund={current} /> : null}
 
         {canRequest ? (
           <div className="flex flex-col gap-2">
@@ -171,27 +129,14 @@ export function RefundPanel({ order }: RefundPanelProps) {
           </div>
         ) : null}
 
-        <Dialog open={dialog.open} onOpenChange={dialog.change}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Request a full refund?</DialogTitle>
-              <DialogDescription>
-                You are asking for the full {total} of this order back. We review every request, and
-                the order stays as it is until the refund is approved and completed. Refunds are not
-                partial.
-              </DialogDescription>
-            </DialogHeader>
-            {request.isError ? <ErrorAlert>{refundErrorMessage(request.error)}</ErrorAlert> : null}
-            <DialogActions
-              cancelLabel={request.isError ? 'Close' : 'Cancel'}
-              type="button"
-              pending={request.isPending}
-              onClick={() => request.mutate(undefined, { onSuccess: dialog.close })}
-            >
-              Request refund
-            </DialogActions>
-          </DialogContent>
-        </Dialog>
+        <RequestRefundDialog
+          open={dialog.open}
+          onOpenChange={dialog.change}
+          onConfirm={() => request.mutate(undefined, { onSuccess: dialog.close })}
+          pending={request.isPending}
+          failure={request.isError ? { error: request.error } : null}
+          total={total}
+        />
       </div>
     </Section>
   );
