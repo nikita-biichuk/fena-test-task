@@ -34,7 +34,7 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
   test: {
     description: 'Sent by the `email:test` command to check that email works.',
     variables: [{ name: 'name', required: true, description: 'Recipient name' }],
-    defaultSubject: 'Test email from Fena',
+    defaultSubject: 'Test email from Fena Test Task',
     defaultBodyMarkdown:
       'Hello {{name}},\n\nThis is a **test email**. If you can read it, email delivery works.\n',
   },
@@ -45,9 +45,9 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
       { name: 'link', required: true, description: 'One time login link', secret: true },
       { name: 'expiresInMinutes', required: true, description: 'Minutes until the link expires' },
     ],
-    defaultSubject: 'Your Fena login link',
+    defaultSubject: 'Your Fena Test Task login link',
     defaultBodyMarkdown:
-      'Hello {{name}},\n\n[Log in to Fena]({{link}})\n\nThis link works once and expires in {{expiresInMinutes}} minutes. If you did not ask for it, you can ignore this email.\n',
+      'Hello {{name}},\n\n[Log in to Fena Test Task]({{link}})\n\nThis link works once and expires in {{expiresInMinutes}} minutes. If you did not ask for it, you can ignore this email.\n',
   },
   order_confirmation: {
     description: 'Sent after a successful payment.',
@@ -61,7 +61,7 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
       { name: 'vat', required: false, description: 'VAT amount' },
       { name: 'total', required: true, description: 'Total paid' },
     ],
-    defaultSubject: 'Your Fena order {{orderId}} is confirmed',
+    defaultSubject: 'Your Fena Test Task order {{orderId}} is confirmed',
     defaultBodyMarkdown:
       'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}} {{currency}}\n- Discount: {{discount}} {{currency}}\n- VAT: {{vat}} {{currency}}\n\nTotal paid: **{{total}} {{currency}}**\n',
   },

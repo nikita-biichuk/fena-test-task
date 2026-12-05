@@ -330,7 +330,7 @@ describe('reorder (AC-10)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reorder these items' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
 
-    expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')).toEqual(plan.items);
+    expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual(plan.items);
     expect(
       await screen.findByText('We refilled your cart from your expired order'),
     ).toBeInTheDocument();
@@ -392,7 +392,7 @@ describe('reorder (AC-10)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reorder these items' }));
     expect(await screen.findByText(/None of the items from this order/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`);
-    expect(localStorage.getItem('fena.cart.v1')).toBeNull();
+    expect(localStorage.getItem('fena-test-task.cart.v1')).toBeNull();
   });
 });
 

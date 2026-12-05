@@ -2,7 +2,7 @@
 
 ## Overview
 
-The HTTP process: bootstraps NestJS with `ApiModule` from `@fena-test-task/server-core`. Stateless and meant to run as several instances. Holds bootstrap code only; every controller and service lives in `packages/server-core`. Needs Postgres and Redis (see root `AGENTS.md` for `docker compose` and `.env`); an invalid or missing env var makes it exit with code 1 and a message naming the variable.
+The HTTP process: bootstraps NestJS with `ApiModule` from `@fena-test-task/server-core`. Stateless and meant to run as several instances. Holds bootstrap code only; every controller and service lives in `packages/server-core`. Needs Postgres and Redis (see root `AGENTS.md` for `pnpm infra:up` and `.env`); an invalid or missing env var makes it exit with code 1 and a message naming the variable.
 
 ## Commands
 

@@ -9,7 +9,7 @@ One Playwright journey in a real browser against the whole stack: browse, add to
 | File                            | Owns                                                                                         |
 | ------------------------------- | -------------------------------------------------------------------------------------------- |
 | `playwright.config.ts`          | projects `headless` and `headed` (slowMo 400 ms), and the `webServer` that starts the stack  |
-| `src/stack.mjs`                 | compose up, a database of its own, build and start api and worker, then Vite                 |
+| `src/stack.mjs`                 | pnpm infra:up, a database of its own, build and start api and worker, then Vite              |
 | `src/stack-env.mjs`             | the env of the stack: `.env` (else `.env.example`) with its own database, Redis db and ports |
 | `tests/checkout-journey.e2e.ts` | the journey (files end in `.e2e.ts` so Vitest never picks them up)                           |
 
@@ -23,7 +23,7 @@ pnpm --filter @fena-test-task/e2e exec playwright install chromium   # once, ins
 
 ## Conventions
 
-- The run owns the `fena_e2e` database (reset to the seed on every start), Redis database 14, api port 3100 and web port 5273, so it never touches `pnpm dev` or its data. Locally an already running stack on those ports is reused, and a reused stack is not reset (the seed product's stock of 25 drops by one each run), so stop it to start clean. The run shares the dev Mailpit inbox (:8025) and the compose Postgres and Redis.
+- The run owns the `fena_test_task_e2e` database (reset to the seed on every start), Redis database 14, api port 3100 and web port 5273, so it never touches `pnpm dev` or its data. Locally an already running stack on those ports is reused, and a reused stack is not reset (the seed product's stock of 25 drops by one each run), so stop it to start clean. The run shares the dev Mailpit inbox (:8025) and the compose Postgres and Redis.
 - Select by role and label, like a user would. Seed data comes from `pnpm db:seed` (`seed-customer-gb@example.com`, `Oak Coffee Table`).
 - CI runs it as its own `e2e` job. Playwright stops the stack with SIGTERM (`gracefulShutdown`), so the servers do not stay behind.
 

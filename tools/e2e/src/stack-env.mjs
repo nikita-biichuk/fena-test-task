@@ -12,7 +12,7 @@ export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '
 export const ports = { api: 3100, web: 5273 };
 
 /** Name of the Postgres database the end to end run owns. */
-export const e2eDatabase = 'fena_e2e';
+export const e2eDatabase = 'fena_test_task_e2e';
 
 /** Number of the Redis database the end to end run owns. */
 export const e2eRedisDatabase = 14;
@@ -33,7 +33,9 @@ export function stackEnv() {
   const file = ['.env', '.env.example'].map((name) => join(repoRoot, name)).find(existsSync);
   const base = file ? parseEnvFile(readFileSync(file, 'utf8')) : {};
 
-  const database = new URL(base.DATABASE_URL ?? 'postgres://fena:fena@localhost:5432/fena');
+  const database = new URL(
+    base.DATABASE_URL ?? 'postgres://fena_test_task:fena_test_task@localhost:5432/fena_test_task',
+  );
   database.pathname = `/${e2eDatabase}`;
   const redis = new URL(base.REDIS_URL ?? 'redis://localhost:6379');
   redis.pathname = `/${e2eRedisDatabase}`;

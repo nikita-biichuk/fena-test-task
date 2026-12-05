@@ -1,4 +1,4 @@
-# Fena
+# fena-test-task
 
 ## Stack
 
@@ -17,7 +17,9 @@ One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each
 ```bash
 pnpm install                 # install, sets up git hooks
 cp .env.example .env         # once; local values for the compose services
-docker compose up -d         # Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
+pnpm infra:up                # docker compose up -d --wait: Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
+pnpm infra:down              # stop them, data kept (a volume is only removed by docker compose down -v)
+pnpm infra:logs              # follow the logs of all three
 pnpm db:migrate              # apply SQL migrations (apps never migrate on startup)
 pnpm db:seed                 # re-runnable; also db:seed:admins|customers|coupons|products|settings|templates
 pnpm db:reset                # drop, migrate, seed (refuses NODE_ENV=production)
@@ -54,7 +56,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
 - Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else in backend code (lint enforced), except `src/testing` and `*.test.ts`, which set it on purpose.
 - One transaction spans modules through `TransactionRunner.run`; repositories query through `DatabaseService.db`, which is the open transaction. Audit rows and outbox rows are written inside it. Business code never talks to SMTP: it calls `OutboxService.enqueue`.
-- Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena_session` cookie; never store a session ID unhashed; a login token is stored only as a hash, except the raw link on its unsent or failed `email_outbox` row, which is scrubbed once sent (D-11).
+- Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena-test-task-session` cookie; never store a session ID unhashed; a login token is stored only as a hash, except the raw link on its unsent or failed `email_outbox` row, which is scrubbed once sent (D-11).
 - Payment status changes only through guarded updates on `pending`: pay locks the order row for the whole call, expiry waits for it, so exactly one wins; pay refuses an order past its deadline (database clock) and expires it itself. Pay, refund request and order placement need an `Idempotency-Key` (claimed first, stored in Postgres for 24 hours per endpoint and resource). Details in `packages/server-core/AGENTS.md`.
 - Refund status changes only through guarded updates on the statuses a transition may start from, and an order has at most one refund that is not `rejected` (a partial unique index). The admin's simulated outcome is stored on the refund row in the update that moves it to `processing`, and the worker job reads it from there, and the sweeper only puts a stuck refund back on the queue. Details in `packages/server-core/AGENTS.md`.
 - Money is integer minor units and only the server prices an order: discount before VAT, each line rounded half up, snapshots on the order, products locked in ascending ID order (`packages/server-core/AGENTS.md`).
@@ -69,8 +71,10 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 
 ## Agent skills
 
-- [pnpm](.agents/skills/pnpm/): `antfu/skills`, workspaces, catalogs, filters
 - [vitest](.agents/skills/vitest/): `antfu/skills`, tests, mocking, config
+
+User level skills that also apply: `clean-code` (`sickn33/agentic-awesome-skills`; repo conventions win). Declined: vercel-react-best-practices, vite, pnpm, redis-core, redis-connections.
+
 - [supabase-postgres-best-practices](.agents/skills/supabase-postgres-best-practices/): `supabase/agent-skills`, Postgres schema, indexes, locking
 
 Area skills are listed in each workspace's `AGENTS.md`. MCP servers: GitHub (recommended), TanStack docs (recommended), Redis (recommended), Postgres (recommended).

@@ -13,7 +13,7 @@ export function LoginVerifyPage({ kind }: LoginVerifyPageProps) {
   const [params] = useSearchParams();
   return (
     <AuthShell kind={kind}>
-      <title>Confirm your login · Fena</title>
+      <title>Confirm your login · Fena Test Task</title>
       <div className="flex flex-col gap-8">
         <h1 className="text-2xl font-semibold tracking-tight">{LOGIN_COPY[kind].title}</h1>
         <OpenSessionPanel kind={kind} next={params.get('next')} />

@@ -8,7 +8,7 @@ export const LOGIN_LINK_TTL_MINUTES = 15;
 export const SESSION_TTL_DAYS = 7;
 
 /** Name of the session cookie. Its value is the raw session ID; only a hash of it is stored. */
-export const SESSION_COOKIE_NAME = 'fena_session';
+export const SESSION_COOKIE_NAME = 'fena-test-task-session';
 
 /** The two kinds of people who log in. Their sessions and login links never mix. */
 export const AUTH_KINDS = ['customer', 'admin'] as const;

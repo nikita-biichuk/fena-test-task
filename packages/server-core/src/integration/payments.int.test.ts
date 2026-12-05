@@ -674,7 +674,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
 
       const [message] = await mailpit.waitForMessages(customer.email);
       const orderId = placed.order.id.slice(0, 8).toUpperCase();
-      expect(message?.Subject).toBe(`Your Fena order ${orderId} is confirmed`);
+      expect(message?.Subject).toBe(`Your Fena Test Task order ${orderId} is confirmed`);
       const text = (await mailpit.message(message!.ID)).Text;
       // 2 x 100.00 = 200.00, 10% off = 20.00, net 180.00, VAT 20% = 36.00, total 216.00.
       for (const expected of [

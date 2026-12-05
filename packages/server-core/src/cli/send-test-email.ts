@@ -9,7 +9,7 @@ run(() =>
     const row = await enqueueEmail(db, {
       type: 'test',
       to,
-      variables: { name: 'Fena developer' },
+      variables: { name: 'Fena Test Task developer' },
     });
     console.log(
       `Queued test email ${row.id} for ${to}. Start the worker, then open http://localhost:8025`,

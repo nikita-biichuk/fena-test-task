@@ -173,7 +173,7 @@ describe('HTTP behaviour of the API', () => {
       const response = await http().get('/api/probe/conflict').expect(409);
       expect(response.headers['content-type']).toContain('application/problem+json');
       expect(response.body).toMatchObject({
-        type: 'urn:fena:problem:out-of-stock',
+        type: 'urn:fena-test-task:problem:out-of-stock',
         title: 'Conflict',
         status: 409,
         detail: 'Product Sofa is out of stock.',
@@ -260,7 +260,9 @@ describe('HTTP behaviour of the API', () => {
 
     describe('a state changing request with a session cookie and no Origin', () => {
       const withCookie = () =>
-        request(app.getHttpServer()).post('/api/probe/echo').set('Cookie', 'fena_session=abc');
+        request(app.getHttpServer())
+          .post('/api/probe/echo')
+          .set('Cookie', 'fena-test-task-session=abc');
 
       it('is refused when nothing shows it comes from our app', async () => {
         const refused = await withCookie().send({}).expect(403);
@@ -286,7 +288,7 @@ describe('HTTP behaviour of the API', () => {
           .expect(201);
         await request(app.getHttpServer())
           .get('/api/probe/log')
-          .set('Cookie', 'fena_session=abc')
+          .set('Cookie', 'fena-test-task-session=abc')
           .expect(200);
       });
     });

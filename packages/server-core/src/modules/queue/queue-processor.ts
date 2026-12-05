@@ -2,7 +2,7 @@ import { Injectable, SetMetadata } from '@nestjs/common';
 import type { Job } from 'bullmq';
 
 /** Metadata key under which `@QueueProcessor` stores its queue name. */
-export const QUEUE_PROCESSOR_METADATA = 'fena:queue-processor';
+export const QUEUE_PROCESSOR_METADATA = 'fena-test-task:queue-processor';
 
 /** Options of a queue processor. */
 export interface QueueProcessorOptions {

@@ -14,7 +14,7 @@ export function AccountInfoPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <title>Account info · Fena</title>
+      <title>Account info · Fena Test Task</title>
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Account info</h1>
         <p className="max-w-prose text-sm text-muted-foreground">

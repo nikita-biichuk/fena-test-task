@@ -90,7 +90,13 @@ export function mockApi(
 export function problem(status: number, code: string, detail: string) {
   return {
     status,
-    body: { type: `urn:fena:problem:${code.toLowerCase()}`, title: 'Error', status, detail, code },
+    body: {
+      type: `urn:fena-test-task:problem:${code.toLowerCase()}`,
+      title: 'Error',
+      status,
+      detail,
+      code,
+    },
   };
 }
 

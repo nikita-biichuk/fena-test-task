@@ -411,7 +411,7 @@ describe('admin settings (AC-5)', () => {
         'PATCH /admin/settings': {
           status: 400,
           body: {
-            type: 'urn:fena:problem:validation-failed',
+            type: 'urn:fena-test-task:problem:validation-failed',
             title: 'Error',
             status: 400,
             detail: 'The request has invalid fields.',
@@ -466,7 +466,7 @@ const templatesRoute = (
 ): FakeResponse => ok({ templates: EMAIL_TYPES.map((type) => templateOf(type, overrides[type])) });
 
 const previewOf = (overrides: Partial<TemplatePreviewResponse> = {}): TemplatePreviewResponse => ({
-  subject: 'Test email from Fena',
+  subject: 'Test email from Fena Test Task',
   bodyHtml: '<p>Hello <strong>Ada Example</strong></p>',
   bodyText: 'Hello Ada Example',
   issues: [],
@@ -497,7 +497,7 @@ describe('admin email templates (AC-6)', () => {
       ),
     );
 
-    expect(await screen.findByLabelText('Subject')).toHaveValue('Test email from Fena');
+    expect(await screen.findByLabelText('Subject')).toHaveValue('Test email from Fena Test Task');
     const variables = screen.getByText('Variables').closest('[data-slot="card"]') as HTMLElement;
     expect(within(variables).getByText('{{name}}')).toBeInTheDocument();
     expect(within(variables).getByText('Required')).toBeInTheDocument();
@@ -507,7 +507,7 @@ describe('admin email templates (AC-6)', () => {
     expect(await within(preview).findByText('Ada Example')).toBeInTheDocument();
     expect(within(preview).getByText('Ada Example').tagName).toBe('STRONG');
     expect(within(preview).getByTestId('preview-subject')).toHaveTextContent(
-      'Test email from Fena',
+      'Test email from Fena Test Task',
     );
   });
 
@@ -611,7 +611,7 @@ describe('admin email templates (AC-6)', () => {
         'PUT /admin/templates/test': {
           status: 400,
           body: {
-            type: 'urn:fena:problem:validation-failed',
+            type: 'urn:fena-test-task:problem:validation-failed',
             title: 'Error',
             status: 400,
             detail: 'The test template is invalid.',
@@ -682,7 +682,7 @@ describe('admin email templates (AC-6)', () => {
         requests.some((r) => r.method === 'POST' && r.path === '/admin/templates/test/reset'),
       ).toBe(true),
     );
-    expect(await screen.findByDisplayValue('Test email from Fena')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('Test email from Fena Test Task')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

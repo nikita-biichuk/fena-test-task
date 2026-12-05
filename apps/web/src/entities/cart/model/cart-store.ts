@@ -8,7 +8,7 @@ const EMPTY: CartLine[] = [];
 
 /** The cart. It lives in the browser, so it works for guests and survives a reload. */
 export const cartStore = createLocalStore<CartLine[]>(
-  'fena.cart.v1',
+  'fena-test-task.cart.v1',
   (raw) => {
     const parsed = cartLinesSchema.safeParse(raw);
     return parsed.success ? parsed.data : null;

@@ -117,7 +117,7 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
 
 const ok = (body: unknown): FakeResponse => ({ body });
 const putInCart = (...lines: { productId: string; quantity: number }[]) =>
-  localStorage.setItem('fena.cart.v1', JSON.stringify(lines));
+  localStorage.setItem('fena-test-task.cart.v1', JSON.stringify(lines));
 
 describe('the products page (AC-1, AC-2, AC-3)', () => {
   it('lists every product with its VAT inclusive price, stock badge and category', async () => {
@@ -166,7 +166,7 @@ describe('the products page (AC-1, AC-2, AC-3)', () => {
 
     expect(await screen.findByLabelText('Cart, 2 items')).toBeInTheDocument();
     expect(screen.getByText('2 in cart')).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')).toEqual([
+    expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual([
       { productId: TABLE, quantity: 2 },
     ]);
 
@@ -195,7 +195,7 @@ describe('the products page (AC-1, AC-2, AC-3)', () => {
       await screen.findByText('Prices are in EUR and include 23% VAT for Ireland.'),
     ).toBeInTheDocument();
     expect(requests.some((r) => r.path === '/products?country=IE')).toBe(true);
-    expect(localStorage.getItem('fena.region')).toBe('"IE"');
+    expect(localStorage.getItem('fena-test-task.region')).toBe('"IE"');
 
     document.body.innerHTML = '';
     mockApi({ routes: { 'GET /products?country=IE': ok(productList('IE')) } });
@@ -212,7 +212,7 @@ describe('the products page (AC-1, AC-2, AC-3)', () => {
       routes: { 'GET /products?country=IE': ok(productList('IE')) },
     });
     // Even with GB chosen as a guest, the customer's own country wins.
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     renderAt('/');
     expect(
       await screen.findByText('Prices are in EUR and include 23% VAT for Ireland.'),
@@ -266,7 +266,7 @@ describe('the cart page (AC-3, AC-5)', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Increase quantity of Oak Coffee Table' }),
     );
-    expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')[0]).toEqual({
+    expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')[0]).toEqual({
       productId: TABLE,
       quantity: 3,
     });
@@ -284,14 +284,16 @@ describe('the cart page (AC-3, AC-5)', () => {
     fireEvent.change(field, { target: { value: '500' } });
     fireEvent.blur(field);
     await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')[0].quantity).toBe(25),
+      expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')[0].quantity).toBe(
+        25,
+      ),
     );
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Remove Last One Floor Lamp from the cart' }),
     );
     await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem('fena.cart.v1') ?? '[]')).toEqual([
+      expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual([
         { productId: TABLE, quantity: 25 },
       ]),
     );
@@ -399,7 +401,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
   it('says so and shows the re-quoted prices when the account differs from the region browsed', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     mockApi({
       routes: guestRoutes({
         'POST /checkout/customer': ok({ orderCurrency: 'EUR', deliveryCountry: 'IE' }),
@@ -421,7 +423,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
   it('says so when only the currency differs from the one browsed, the country is the same', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     mockApi({
       routes: guestRoutes({
         'POST /checkout/customer': ok({ orderCurrency: 'EUR', deliveryCountry: 'GB' }),
@@ -440,7 +442,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
 
   it('shows no account notice when the account matches the currency and country browsed', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
-    localStorage.setItem('fena.region', '"GB"');
+    localStorage.setItem('fena-test-task.region', '"GB"');
     mockApi({ routes: guestRoutes() });
     renderAt('/checkout');
     await enterEmail();
@@ -517,7 +519,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
       items: [{ productId: TABLE, quantity: 2 }],
       fingerprint: quoteFor(2).fingerprint,
     });
-    expect(localStorage.getItem('fena.cart.v1')).toBe('[]');
+    expect(localStorage.getItem('fena-test-task.cart.v1')).toBe('[]');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Order 3F2A9C1B' }),
     ).toBeInTheDocument();
@@ -561,7 +563,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
         'POST /orders': {
           status: 409,
           body: {
-            type: 'urn:fena:problem:conflict',
+            type: 'urn:fena-test-task:problem:conflict',
             title: 'Conflict',
             status: 409,
             code: 'QUOTE_CHANGED',
@@ -580,7 +582,7 @@ describe('checkout (AC-4, AC-5, AC-7, AC-8)', () => {
     expect(await screen.findByText('The price changed')).toBeInTheDocument();
     expect(await screen.findByText('£333.33', { selector: 'dd' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/checkout');
-    expect(localStorage.getItem('fena.cart.v1')).not.toBe('[]');
+    expect(localStorage.getItem('fena-test-task.cart.v1')).not.toBe('[]');
   });
 
   it('drops a coupon the server refuses when placing, and prices the cart without it', async () => {

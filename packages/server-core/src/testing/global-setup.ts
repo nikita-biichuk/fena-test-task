@@ -29,7 +29,7 @@ declare module 'vitest' {
   }
 }
 
-const TEMPLATE_DATABASE = 'fena_template';
+const TEMPLATE_DATABASE = 'fena_test_task_template';
 
 interface Running {
   infra: TestInfrastructure;
@@ -39,7 +39,7 @@ interface Running {
 
 // Several Vitest projects (server-core, api, worker) share one main process. They all call this
 // setup, so the containers are started once and stopped when the last project is done.
-const SHARED_KEY = Symbol.for('fena.test-infrastructure');
+const SHARED_KEY = Symbol.for('fena-test-task.test-infrastructure');
 type Shared = { [SHARED_KEY]?: Promise<Running> };
 
 async function start(): Promise<Running> {
@@ -72,14 +72,14 @@ async function start(): Promise<Running> {
   const appEnv = {
     api: await createAppEnv(
       postgres,
-      'fena_app_api',
+      'fena_test_task_app_api',
       `${redisUrl}/${APP_REDIS_DATABASES.api}`,
       smtpHost,
       smtpPort,
     ),
     worker: await createAppEnv(
       postgres,
-      'fena_app_worker',
+      'fena_test_task_app_worker',
       `${redisUrl}/${APP_REDIS_DATABASES.worker}`,
       smtpHost,
       smtpPort,

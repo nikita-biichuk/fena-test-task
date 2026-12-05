@@ -106,7 +106,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       const entry = await send(to, { name: 'Ada' });
 
       const [message] = await mailpit.waitForMessages(to);
-      expect(message?.Subject).toBe('Test email from Fena');
+      expect(message?.Subject).toBe('Test email from Fena Test Task');
       const full = await mailpit.message(message!.ID);
       expect(full.HTML).toContain('Hello Ada');
       // Exactly one delivery: no retry produced a duplicate.
@@ -116,7 +116,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       const stored = await row(entry.id);
       expect(stored).toMatchObject({ status: 'sent', attempts: 1, last_error: null });
       expect(stored.sent_at).not.toBeNull();
-      expect(stored.subject).toBe('Test email from Fena');
+      expect(stored.subject).toBe('Test email from Fena Test Task');
 
       const events = await audit.listForTarget({ type: 'email', id: entry.id });
       expect(events.map((event) => event.action)).toEqual(['notification.email_sent']);
@@ -455,7 +455,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       await waitForStatus(entry.id, 'failed');
       const rendered = await row(entry.id);
       expect(rendered.rendered_at).not.toBeNull();
-      expect(rendered.subject).toBe('Test email from Fena');
+      expect(rendered.subject).toBe('Test email from Fena Test Task');
 
       // An admin edits the template after the first attempt. This email must not change.
       await templates.update(
@@ -469,7 +469,7 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       await waitForStatus(entry.id, 'sent');
 
       const [message] = await mailpit.waitForMessages(to);
-      expect(message?.Subject).toBe('Test email from Fena');
+      expect(message?.Subject).toBe('Test email from Fena Test Task');
       expect((await mailpit.message(message!.ID)).HTML).toContain(
         'This is a <strong>test email</strong>',
       );

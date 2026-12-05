@@ -38,7 +38,7 @@ export function AdminTimeline({ entries }: { entries: readonly AdminAuditEntry[]
                 `${entry.actor.type}${entry.actor.id ? ` ${entry.actor.id.slice(0, 8)}` : ''}`}
             </p>
             <details className="text-sm">
-              <summary className="w-fit cursor-pointer rounded-sm text-xs text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+              <summary className="w-fit rounded-sm text-xs text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
                 Details
                 <span className="sr-only"> of {auditActionLabel(entry.action)}</span>
               </summary>

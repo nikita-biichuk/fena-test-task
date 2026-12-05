@@ -1,4 +1,4 @@
-# Fena
+# fena-test-task
 
 A pnpm monorepo for a modular monolith: an HTTP API, a background worker and a React web app.
 
@@ -21,22 +21,26 @@ Node 24 (see `.nvmrc`) and pnpm 10 (`corepack enable` picks the pinned version).
 
 ## Commands
 
-| Command                | What it does                                                                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`         | Install everything and set up the git hooks                                                                                            |
-| `docker compose up -d` | Start Postgres, Redis and Mailpit (inbox on http://localhost:8025)                                                                     |
-| `pnpm db:migrate`      | Apply the SQL migrations (copy `.env.example` to `.env` first)                                                                         |
-| `pnpm db:seed`         | Seed the admin, customers, coupons, products, settings and email templates (safe to repeat)                                            |
-| `pnpm db:reset`        | Drop everything, migrate and seed again                                                                                                |
-| `pnpm email:test`      | Queue a test email; the worker sends it and it appears in Mailpit                                                                      |
-| `pnpm dev`             | Start api (port 3000), worker and web (port 5173); backend restarts on edits                                                           |
-| `pnpm build`           | Build api, worker and web                                                                                                              |
-| `pnpm test`            | Run every Vitest project                                                                                                               |
-| `pnpm e2e`             | Playwright journey in a headless browser (starts compose, its own database, api, worker, web)                                          |
-| `pnpm e2e:headed`      | The same in a visible window, slowed down so you can watch (`pnpm --filter @fena-test-task/e2e exec playwright install chromium` once) |
-| `pnpm lint`            | ESLint (with import boundaries) and Steiger (FSD)                                                                                      |
-| `pnpm typecheck`       | Type check every workspace                                                                                                             |
-| `pnpm format`          | Format with Prettier (`pnpm format:check` only checks)                                                                                 |
+| Command           | What it does                                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`    | Install everything and set up the git hooks                                                                                            |
+| `pnpm infra:up`   | Start Postgres, Redis and Mailpit and wait until healthy (inbox on http://localhost:8025)                                              |
+| `pnpm infra:down` | Stop them; the data is kept                                                                                                            |
+| `pnpm infra:logs` | Follow their logs                                                                                                                      |
+| `pnpm db:migrate` | Apply the SQL migrations (copy `.env.example` to `.env` first)                                                                         |
+| `pnpm db:seed`    | Seed the admin, customers, coupons, products, settings and email templates (safe to repeat)                                            |
+| `pnpm db:reset`   | Drop everything, migrate and seed again                                                                                                |
+| `pnpm email:test` | Queue a test email; the worker sends it and it appears in Mailpit                                                                      |
+| `pnpm dev`        | Start api (port 3000), worker and web (port 5173); backend restarts on edits                                                           |
+| `pnpm build`      | Build api, worker and web                                                                                                              |
+| `pnpm test`       | Run every Vitest project                                                                                                               |
+| `pnpm e2e`        | Playwright journey in a headless browser (starts compose, its own database, api, worker, web)                                          |
+| `pnpm e2e:headed` | The same in a visible window, slowed down so you can watch (`pnpm --filter @fena-test-task/e2e exec playwright install chromium` once) |
+| `pnpm lint`       | ESLint (with import boundaries) and Steiger (FSD)                                                                                      |
+| `pnpm typecheck`  | Type check every workspace                                                                                                             |
+| `pnpm format`     | Format with Prettier (`pnpm format:check` only checks)                                                                                 |
+
+After the rename from `fena` to `fena-test-task`, run `docker compose -p fena down` once to stop the old containers (volumes are kept, remove them with `-v` if you do not need the old data), then `pnpm infra:up`, `pnpm db:migrate` and `pnpm db:seed`. The database, its user and the volumes are new and empty.
 
 Run a built backend app with `pnpm --filter @fena-test-task/api start` or `@fena-test-task/worker`.
 

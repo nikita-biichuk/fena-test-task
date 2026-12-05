@@ -92,7 +92,7 @@ export const envSchema = z.object({
   REDIS_URL: redisUrl,
   SMTP_HOST: z.string().min(1).default('localhost'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(1025),
-  SMTP_FROM: z.string().min(3).default('Fena <no-reply@fena.local>'),
+  SMTP_FROM: z.string().min(3).default('Fena Test Task <no-reply@fena-test-task.local>'),
   WEB_ORIGIN: webOrigins,
   WORKER_QUEUES: workerQueues,
   TRUST_PROXY: trustProxy,

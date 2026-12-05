@@ -53,7 +53,9 @@ describe('health checks', () => {
   });
 
   it('ready answers 503 naming Postgres when Postgres does not answer', async () => {
-    const http = await start({ DATABASE_URL: 'postgres://fena:fena@127.0.0.1:1/fena' });
+    const http = await start({
+      DATABASE_URL: 'postgres://fena_test_task:fena_test_task@127.0.0.1:1/fena_test_task',
+    });
     const response = await http.get('/api/health/ready').expect(503);
     expect(response.body).toMatchObject({
       detail: 'Not ready: postgres unavailable.',
@@ -63,7 +65,7 @@ describe('health checks', () => {
 
   it('names both when both are down', async () => {
     const http = await start({
-      DATABASE_URL: 'postgres://fena:fena@127.0.0.1:1/fena',
+      DATABASE_URL: 'postgres://fena_test_task:fena_test_task@127.0.0.1:1/fena_test_task',
       REDIS_URL: 'redis://127.0.0.1:1',
     });
     const response = await http.get('/api/health/ready').expect(503);

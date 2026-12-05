@@ -39,7 +39,7 @@ export function CartPage() {
   if (cart.lines.length === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <title>Cart · Fena shop</title>
+        <title>Cart · Fena Test Task</title>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your cart</h1>
         <div className="flex flex-col items-start gap-4 rounded-xl bg-muted p-6 sm:p-8">
           <ShoppingCartIcon className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -60,7 +60,7 @@ export function CartPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <title>Cart · Fena shop</title>
+      <title>Cart · Fena Test Task</title>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your cart</h1>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">

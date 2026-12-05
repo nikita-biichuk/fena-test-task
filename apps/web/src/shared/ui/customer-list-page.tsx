@@ -56,7 +56,7 @@ export function CustomerListPage<D extends { hasMore: boolean }>({
 
   return (
     <div className="flex flex-col gap-6">
-      <title>{`${documentTitle} · Fena shop`}</title>
+      <title>{`${documentTitle} · Fena Test Task`}</title>
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{heading}</h1>
         <p className="max-w-prose text-sm text-muted-foreground">{description}</p>

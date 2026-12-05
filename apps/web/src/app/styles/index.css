@@ -126,5 +126,49 @@
   }
   html {
     @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  /* Tailwind v4 no longer gives buttons a pointer: one rule for every enabled clickable control. */
+  :where(
+    button,
+    summary,
+    select,
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox'],
+    [role='option'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='switch'],
+    [role='combobox'],
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='button'],
+    input[type='submit'],
+    input[type='reset'],
+    input[type='file']
+  ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
+  :where(:disabled, [aria-disabled='true'], [data-disabled]):is(
+    button,
+    select,
+    input,
+    [role='button'],
+    [role='menuitem'],
+    [role='option'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='switch'],
+    [role='combobox'],
+    [role='tab']
+  ) {
+    cursor: not-allowed;
   }
 }

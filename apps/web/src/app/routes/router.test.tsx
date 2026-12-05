@@ -24,10 +24,14 @@ describe('public pages', () => {
     expect(await heading(1, /delivered to the UK and Ireland/i)).toBeInTheDocument();
     expect(document.querySelector('[data-layout="storefront"]')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: 'Admin login' })).toHaveAttribute(
-      'href',
-      '/admin/login',
-    );
+  });
+
+  it('shows no link to the admin login anywhere on the storefront', async () => {
+    mockApi();
+    renderAt('/');
+    await screen.findByRole('link', { name: 'Log in' });
+    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="/admin"]')).not.toBeInTheDocument();
   });
 
   it('shows a not found page for an unknown path', async () => {

@@ -26,7 +26,7 @@ export function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <title>Products · Fena shop</title>
+      <title>Products · Fena Test Task</title>
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           Furniture and electronics, delivered to the UK and Ireland

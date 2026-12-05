@@ -11,7 +11,7 @@ interface AdminPageHeaderProps {
 export function AdminPageHeader({ title, description, actions }: AdminPageHeaderProps) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-      <title>{`${title} · Fena admin`}</title>
+      <title>{`${title} · Fena Test Task admin`}</title>
       <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? (

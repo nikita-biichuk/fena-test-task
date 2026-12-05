@@ -168,7 +168,7 @@ describe('auth: magic links, sessions and guards', () => {
 
       await relay.run();
       const [message] = await mailpit.waitForMessages(customer.email);
-      expect(message?.Subject).toBe('Your Fena login link');
+      expect(message?.Subject).toBe('Your Fena Test Task login link');
       const full = await mailpit.message(message!.ID);
       expect(full.HTML).toContain('Ada Buyer');
       expect(full.HTML).toContain('/login/verify#token=');
@@ -479,7 +479,7 @@ describe('auth: magic links, sessions and guards', () => {
       await http().get('/api/probe/customer-only').set('Cookie', cookie).expect(200);
 
       const response = await http().delete('/api/auth/session').set('Cookie', cookie).expect(204);
-      expect(response.headers['set-cookie']?.[0]).toMatch(/fena_session=;/);
+      expect(response.headers['set-cookie']?.[0]).toMatch(/fena-test-task-session=;/);
       await http().get('/api/probe/customer-only').set('Cookie', cookie).expect(401);
       const me = await http().get('/api/auth/me').set('Cookie', cookie).expect(200);
       expect(me.body).toEqual({ user: null });

@@ -299,7 +299,7 @@ describe('admin coupon detail (AC-9)', () => {
         'POST /admin/coupons/cp1/assign': {
           status: 400,
           body: {
-            type: 'urn:fena:problem:validation-failed',
+            type: 'urn:fena-test-task:problem:validation-failed',
             title: 'Error',
             status: 400,
             detail: 'The request has invalid fields.',

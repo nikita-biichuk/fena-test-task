@@ -41,7 +41,7 @@ export function AuthShell({ kind, children }: AuthShellProps) {
         </div>
         <div className="relative flex items-center justify-between gap-3">
           <NavLink to={routePaths.storefront} className="text-xl font-semibold tracking-tight">
-            Fena<span className="opacity-70"> shop</span>
+            Fena Test Task
           </NavLink>
           {kind === 'admin' ? <Badge variant="secondary">Admin console</Badge> : null}
         </div>

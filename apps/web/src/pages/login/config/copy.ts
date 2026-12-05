@@ -41,7 +41,7 @@ export const LOGIN_COPY: Record<AuthKind, LoginCopy> = {
     title: 'Admin login',
     formLead:
       'Enter your admin email and we will send you a login link. Customer accounts cannot log in here.',
-    headline: 'The back office of the Fena shop.',
+    headline: 'The back office of Fena Test Task.',
     lead: 'Orders, refunds, customers and settings, for the people who run the shop.',
     points: [
       { icon: MailIcon, text: 'Use the email of your admin account.' },

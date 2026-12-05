@@ -122,7 +122,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     errors?: ProblemFieldError[],
   ): { problem: ProblemDetails; extensions: Record<string, unknown> } {
     const problem: ProblemDetails = {
-      type: `urn:fena:problem:${code.toLowerCase().replaceAll('_', '-')}`,
+      type: `urn:fena-test-task:problem:${code.toLowerCase().replaceAll('_', '-')}`,
       title: STATUS_CODES[status] ?? 'Error',
       status,
       detail,

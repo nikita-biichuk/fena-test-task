@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from './app-config';
 
 const VALID = {
-  DATABASE_URL: 'postgres://fena:fena@localhost:5432/fena',
+  DATABASE_URL: 'postgres://fena_test_task:fena_test_task@localhost:5432/fena_test_task',
   REDIS_URL: 'redis://localhost:6379',
 };
 
@@ -24,7 +24,7 @@ describe('loadConfig', () => {
     expect(config.smtp).toEqual({
       host: 'localhost',
       port: 1025,
-      from: 'Fena <no-reply@fena.local>',
+      from: 'Fena Test Task <no-reply@fena-test-task.local>',
     });
     expect(config.webOrigins).toEqual(['http://localhost:5173']);
     expect(config.workerQueues).toEqual([

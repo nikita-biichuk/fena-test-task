@@ -1,5 +1,5 @@
 // Starts everything the end to end journey needs and keeps it running until it is stopped:
-// the compose services, a freshly migrated and seeded database of its own (`fena_e2e`), then the
+// the compose services, a freshly migrated and seeded database of its own (`fena_test_task_e2e`), then the
 // api, the worker and the web app. Playwright runs this as its `webServer` and waits for the web
 // app, which starts last, so the api is already answering when the first test begins.
 import { spawn, spawnSync } from 'node:child_process';
@@ -28,8 +28,8 @@ function run(command, args, { capture = false } = {}) {
 }
 
 function prepare() {
-  log('starting Postgres, Redis and Mailpit (docker compose)');
-  run('docker', ['compose', 'up', '-d', '--wait']);
+  log('starting Postgres, Redis and Mailpit (pnpm infra:up)');
+  run('pnpm', ['infra:up']);
 
   const user = decodeURIComponent(database.username);
   const psql = (sql) =>

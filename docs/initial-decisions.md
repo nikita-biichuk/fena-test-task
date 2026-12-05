@@ -9,10 +9,10 @@
 | Repo | pnpm workspaces monorepo |
 | Backend | NestJS (TypeScript, strict), modular monolith |
 | Database | PostgreSQL + Drizzle ORM |
-| Queues | Redis + BullMQ (Redis also backs rate limits and cache) |
+| Queues | Redis + BullMQ (Redis also backs rate limits; the settings cache is in process memory, 5 s) |
 | Email (local) | Mailpit (local SMTP + web inbox), sent with Nodemailer |
 | Logger | pino via `nestjs-pino` (pretty in dev, JSON in prod) |
-| Validation and contracts | zod 4 schemas in `packages/shared`, used by Nest via `nestjs-zod` and by the web app; OpenAPI generated from them |
+| Validation and contracts | zod 4 schemas in `packages/shared`, used by Nest via `nestjs-zod` and by the web app (no OpenAPI is generated) |
 | Frontend | React + Vite, Feature-Sliced Design |
 | UI | Tailwind CSS + shadcn/ui; admin tables with TanStack Table (shadcn data-table pattern). Pages designed with the `ui-ux-pro-max` and `frontend-design` skills. Colors from theme tokens only (`bg-primary`, never `text-[#4535]` or `bg-blue-500`), lint enforced |
 | Data fetching | TanStack Query (polling for status changes and the expiry countdown) |
@@ -76,9 +76,9 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 |---|---|
 | `shared/api` | the one HTTP client (base URL, JSON, error mapping to a typed error) and the `QueryClient`. No business endpoints. The only place that calls `fetch`. |
 | `shared/config` | env read once from `import.meta.env`, route paths, app wide constants |
-| `shared/lib` | generic helpers (`cn`, date formatting); money and VAT helpers come from `@fena/shared` |
+| `shared/lib` | generic helpers (`cn`, date formatting); money and VAT helpers come from `@fena-test-task/shared` |
 | `shared/ui` | shadcn components only, no business meaning |
-| `entities/<x>/model/types.ts` | re-exports the entity's zod schemas and types from `@fena/shared`, plus any view only types |
+| `entities/<x>/model/types.ts` | re-exports the entity's zod schemas and types from `@fena-test-task/shared`, plus any view only types |
 | `entities/<x>/api` | the read side: `<x>-keys.ts` (query key factory) and `<x>-queries.ts` (`queryOptions(...)` per read). Callers use `useQuery(orderQueries.detail(id))`. |
 | `entities/<x>/ui` | presentational pieces of the thing (`OrderStatusBadge`, `ProductCard`), no actions |
 | `features/<action>/api/<action>-mutation.ts` | the `useMutation` for one user action; on success it invalidates the entity keys it affects |
@@ -90,13 +90,15 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 ### Rules
 
 - Reads live in entities, writes live in features. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
-- Contracts are never redefined in the web app; they come from `@fena/shared` through the entity's `model`.
+- Contracts are never redefined in the web app; they come from `@fena-test-task/shared` through the entity's `model`.
 - Entities do not import each other. When a view needs two entities, compose them in a widget or feature.
 - Colors come only from theme tokens, so the palette changes in `src/app/styles/index.css` alone. No literal colors and no Tailwind palette classes (lint enforced).
+- Every enabled button and clickable control shows a pointer cursor on hover.
+- The app supports light and dark themes (default follows the system, a toggle in the header switches and remembers the choice); every color works in both.
 
 ## Infrastructure (local)
 
-- `docker compose up -d`: Postgres, Redis, Mailpit (`docker-compose.yml`). Copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed`.
+- `pnpm infra:up`: Postgres, Redis, Mailpit (`docker-compose.yml`). Copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed`.
 - Redis runs with `--appendonly yes --maxmemory-policy noeviction`.
 - Postgres is the source of truth. Redis is a disposable to-do list; every job can be rebuilt from Postgres state.
 
@@ -233,7 +235,7 @@ DATABASE_URL=
 REDIS_URL=
 SMTP_HOST=127.0.0.1
 SMTP_PORT=1025
-SMTP_FROM="Fena <no-reply@fena.local>"
+SMTP_FROM="Fena Test Task <no-reply@fena-test-task.local>"
 WEB_ORIGIN=http://localhost:5173
 WORKER_QUEUES=all
 ```

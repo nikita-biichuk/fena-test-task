@@ -20,7 +20,7 @@ A seeded customer can request a link at `/login`, open it from Mailpit and land 
 - **AC-5**: customer endpoints return 401 without a session. Admin endpoints return 401 without a session and 403 with a customer session. Customer endpoints return 403 with an admin session (admins cannot buy). A customer asking for another customer's resource gets 404. (`test`)
 - **AC-6**: link requests are limited to 5 per email and 20 per IP in 15 minutes. Over the limit the API returns 429 as problem details with `Retry-After`, and the limit holds across API instances. (`test`)
 - **AC-7**: with `AUTH_LOG_MAGIC_LINKS=true` the link is also printed to the API console. With `false` the link and token never appear in logs. (`test`)
-- **AC-8**: in the web app the header shows a login link or the logged in customer's name with a logout action. The account area has a read only "Account info" page with the customer's name, email, delivery country and currency. `/account/*` sends a logged out visitor to `/login` and back after login, and `/admin/*` (except `/admin/login`) sends them to `/admin/login`. (`verify`)
+- **AC-8**: in the web app the header shows a login link or the logged in customer's name with a logout action. The account area has a read only "Account info" page with the customer's name, email, delivery country and currency. `/account/*` sends a logged out visitor to `/login` and back after login, and `/admin/*` (except `/admin/login`) sends them to `/admin/login`. The storefront shows no link or button to the admin login; admins reach `/admin/login` only by typing the URL. (`verify`)
 - **AC-9**: `seed-admin@example.com` (seeded) and the two seed customers can log in end to end. (`verify`)
 
 ## Constraints

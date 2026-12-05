@@ -32,6 +32,7 @@ A logged in admin can see how the shop is doing, find any order and its full sto
 - Admin reads and writes go through each module's service. The admin module owns no business tables.
 - Every admin write is audited in the same transaction, with the admin as actor and before and after values where something changed.
 - Admin tables page, sort and filter on the server.
+- Every list in the API, admin and customer alike, uses cursor (keyset) paging: `{ items, nextCursor, prevCursor }`, opaque cursors bound to their sort and filters, Next and Previous in the UI, no page numbers or totals.
 - Settings and templates are validated by the shared zod schemas from spec 2.
 
 ## Non goals

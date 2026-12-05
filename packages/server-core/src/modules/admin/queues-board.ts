@@ -31,7 +31,7 @@ export class QueuesBoard {
         (name) => new BullMQAdapter(queues.get(name), { readOnlyMode: true }),
       ),
       serverAdapter,
-      options: { uiConfig: { boardTitle: 'Fena queues' } },
+      options: { uiConfig: { boardTitle: 'Fena Test Task queues' } },
     });
     this.handler = serverAdapter.getRouter() as BoardHandler;
   }

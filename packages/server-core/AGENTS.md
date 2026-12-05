@@ -80,8 +80,6 @@ src/modules/<name>/
 ## Agent skills
 
 - [nestjs-best-practices](../../.agents/skills/nestjs-best-practices/): `kadajett/agent-nestjs-skills`, modules, DI, security, performance (this file and root `AGENTS.md` win where they differ)
-- [redis-core](../../.agents/skills/redis-core/): `redis/agent-skills`, Redis data structures and key naming (queues, rate limits, cache)
-- [redis-connections](../../.agents/skills/redis-connections/): `redis/agent-skills`, Redis clients, pooling, pipelining
 
 MCP servers: Redis (recommended), Postgres (recommended).
 

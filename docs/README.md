@@ -1,6 +1,6 @@
-# Fena docs
+# fena-test-task docs
 
-Fena is a full stack shop built for the Fena engineering assessment: a storefront with cart, checkout and simulated payments, a customer account area, and an admin area for orders and refunds. It is built to production standards: several API instances, a separate worker for background jobs, and Postgres as the source of truth.
+fena-test-task is a full stack shop built for the Fena engineering assessment: a storefront with cart, checkout and simulated payments, a customer account area, and an admin area for orders and refunds. It is built to production standards: several API instances, a separate worker for background jobs, and Postgres as the source of truth.
 
 ## How it is built
 
@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-The API runs on port 3000 and the web app on port 5173. The root [README](../README.md) lists every command. Postgres, Redis and Mailpit run through `docker compose up -d`; copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed` (the root README has the details).
+The API runs on port 3000 and the web app on port 5173. The root [README](../README.md) lists every command. Postgres, Redis and Mailpit run through `pnpm infra:up`; copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed` (the root README has the details).
 
 ## Pages
 
