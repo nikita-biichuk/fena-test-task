@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 import { OUTBOX_STATUSES } from './domain/outbox-status';
 
 /** Admin editable template of each email type: subject plus Markdown body. */

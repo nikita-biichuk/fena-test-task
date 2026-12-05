@@ -1,7 +1,7 @@
 import { Inject } from '@nestjs/common';
 import type { Job, JobsOptions } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
-import { QueueProcessor, type QueueJobHandler } from '../../queue';
+import { QueueProcessor, type QueueJobHandler } from '../../../infrastructure/queue';
 import { EMAIL_JOB_OPTIONS, type EmailJobData } from './email-job';
 import { EmailDeliveryService, type DeliveryResult } from './email-delivery.service';
 

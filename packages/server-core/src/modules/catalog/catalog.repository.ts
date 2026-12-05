@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { AdminProductListQuery } from '@fena-test-task/shared';
-import { containsPattern, DatabaseService } from '../database';
+import { containsPattern, DatabaseService } from '../../infrastructure/database';
 import { productUpsertSet } from './catalog.mapper';
 import { products, type ProductRow } from './catalog.schema';
 

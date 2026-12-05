@@ -1,4 +1,4 @@
-import { NotFoundError } from '../errors';
+import { NotFoundError } from '../../infrastructure/errors';
 import type { Principal } from './session.service';
 
 /**

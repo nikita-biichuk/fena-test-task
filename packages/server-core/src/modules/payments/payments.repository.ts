@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { AdminTransactionListQuery } from '@fena-test-task/shared';
-import { dayRange, DatabaseService, startsWithPattern } from '../database';
+import { dayRange, DatabaseService, startsWithPattern } from '../../infrastructure/database';
 import { paymentAttempts, type PaymentAttemptRow } from './payments.schema';
 
 /** Payment attempt queries. Uses the current transaction when there is one. */

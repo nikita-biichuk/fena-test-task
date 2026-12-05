@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuditService } from '../audit';
-import type { TransactionRunner } from '../database';
+import type { TransactionRunner } from '../../infrastructure/database';
 import { SETTINGS_CACHE_TTL_MS, SettingsService } from './settings.service';
 import type { SettingsRepository } from './settings.repository';
 

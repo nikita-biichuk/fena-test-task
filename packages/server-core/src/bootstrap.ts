@@ -1,8 +1,8 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
-import { AppConfig } from './modules/config';
-import { PinoAppLogger } from './modules/logging';
+import { AppConfig } from './infrastructure/config';
+import { PinoAppLogger } from './infrastructure/logging';
 
 /** Largest request body the API accepts. */
 const BODY_LIMIT = '100kb';

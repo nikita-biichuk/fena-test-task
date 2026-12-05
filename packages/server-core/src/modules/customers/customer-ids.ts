@@ -1,5 +1,5 @@
 import { inArray } from 'drizzle-orm';
-import type { Database } from '../database';
+import type { Database } from '../../infrastructure/database';
 import { customers } from './customers.schema';
 
 /**

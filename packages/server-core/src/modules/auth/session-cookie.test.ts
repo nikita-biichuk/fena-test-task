@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AppConfig } from '../config';
+import type { AppConfig } from '../../infrastructure/config';
 import { SESSION_COOKIE_NAME, setSessionCookie, readCookie } from './session-cookie';
 
 function cookieOptionsFor(nodeEnv: AppConfig['nodeEnv']): Record<string, unknown> {

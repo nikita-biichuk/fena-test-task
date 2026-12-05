@@ -18,7 +18,7 @@ import {
   ORDER_PAYMENT_STATUSES,
   PRODUCT_CATEGORIES,
 } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 const amount = (name: string) => bigint(name, { mode: 'number' }).notNull();
 

@@ -1,5 +1,5 @@
 import { SETTING_DEFAULTS, SETTING_KEYS } from '@fena-test-task/shared';
-import type { Database } from '../database';
+import type { Database } from '../../infrastructure/database';
 import { settings } from './settings.schema';
 
 /**

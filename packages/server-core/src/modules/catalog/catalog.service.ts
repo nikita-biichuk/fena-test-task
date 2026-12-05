@@ -7,8 +7,12 @@ import type {
   UpdateProductRequest,
 } from '@fena-test-task/shared';
 import { AuditService, changesBetween, type AuditActor } from '../audit';
-import { DatabaseService, isUniqueViolation, TransactionRunner } from '../database';
-import { ConflictError, NotFoundError, ValidationError } from '../errors';
+import {
+  DatabaseService,
+  isUniqueViolation,
+  TransactionRunner,
+} from '../../infrastructure/database';
+import { ConflictError, NotFoundError, ValidationError } from '../../infrastructure/errors';
 import { CatalogRepository } from './catalog.repository';
 import { toRow, type ProductInput } from './catalog.mapper';
 import type { ProductRow } from './catalog.schema';

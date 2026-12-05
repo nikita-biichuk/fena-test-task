@@ -1,6 +1,6 @@
 import type { ProductCategory } from '@fena-test-task/shared';
 import { SEED_CUSTOMER_EMAILS } from '../customers';
-import type { Database } from '../database';
+import type { Database } from '../../infrastructure/database';
 import { coupons, customerCoupons } from './coupons.schema';
 
 /** A seed coupon and the customer emails that may use it. */

@@ -1,24 +1,24 @@
 import { Module } from '@nestjs/common';
 import { AdminModule } from '../modules/admin';
-import { AdminsModule } from '../modules/admins';
+import { AdminAccountsModule } from '../modules/admin-accounts';
 import { AuditModule } from '../modules/audit';
 import { AuthModule } from '../modules/auth';
 import { CatalogHttpModule, CatalogModule } from '../modules/catalog';
-import { ConfigModule } from '../modules/config';
+import { ConfigModule } from '../infrastructure/config';
 import { CouponsModule } from '../modules/coupons';
 import { CustomersModule } from '../modules/customers';
-import { DatabaseModule } from '../modules/database';
-import { ErrorsModule } from '../modules/errors';
-import { HealthModule } from '../modules/health';
-import { LoggingModule } from '../modules/logging';
-import { IdempotencyModule } from '../modules/idempotency';
+import { DatabaseModule } from '../infrastructure/database';
+import { ErrorsModule } from '../infrastructure/errors';
+import { HealthModule } from '../infrastructure/health';
+import { LoggingModule } from '../infrastructure/logging';
+import { IdempotencyModule } from '../infrastructure/idempotency';
 import { NotificationsModule } from '../modules/notifications';
 import { OrdersModule } from '../modules/orders';
 import { PaymentsModule } from '../modules/payments';
-import { QueueModule } from '../modules/queue';
-import { RedisModule } from '../modules/redis';
+import { QueueModule } from '../infrastructure/queue';
+import { RedisModule } from '../infrastructure/redis';
 import { RefundsModule } from '../modules/refunds';
-import { SecurityModule } from '../modules/security';
+import { SecurityModule } from '../infrastructure/security';
 import { SettingsModule } from '../modules/settings';
 
 /** Root module of the HTTP process. Loads HTTP modules only, never a `jobs/` submodule. */
@@ -36,7 +36,7 @@ import { SettingsModule } from '../modules/settings';
     SettingsModule,
     NotificationsModule,
     CustomersModule,
-    AdminsModule,
+    AdminAccountsModule,
     AuthModule,
     CatalogModule,
     CatalogHttpModule,

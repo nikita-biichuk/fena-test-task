@@ -1,5 +1,5 @@
-import { loadConfigFromProcess, type AppConfig } from '../modules/config';
-import { createDatabase, createPool, type Database } from '../modules/database';
+import { loadConfigFromProcess, type AppConfig } from '../infrastructure/config';
+import { createDatabase, createPool, type Database } from '../infrastructure/database';
 
 /** Runs a command line script. Any error is printed and the process exits with code 1. */
 export function run(main: () => Promise<void>): void {

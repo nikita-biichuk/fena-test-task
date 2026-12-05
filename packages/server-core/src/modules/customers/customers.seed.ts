@@ -1,4 +1,4 @@
-import type { Database } from '../database';
+import type { Database } from '../../infrastructure/database';
 import { customers, customerUpsertSet } from './customers.schema';
 
 /** Emails of the two seed customers, for seeds of other modules that refer to them. */

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import type { AdminCustomerListQuery } from '@fena-test-task/shared';
-import { containsPattern, DatabaseService } from '../database';
+import { containsPattern, DatabaseService } from '../../infrastructure/database';
 import { customers, customerUpsertSet, type CustomerRow } from './customers.schema';
 
 /** Customer queries. Only this module's service and seed touch the `customers` table. */

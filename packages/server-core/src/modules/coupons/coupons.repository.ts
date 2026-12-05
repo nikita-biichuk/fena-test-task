@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { AdminCouponListQuery } from '@fena-test-task/shared';
-import { containsPattern, DatabaseService } from '../database';
+import { containsPattern, DatabaseService } from '../../infrastructure/database';
 import { couponRedemptions, coupons, customerCoupons, type CouponRow } from './coupons.schema';
 
 /** A coupon with the facts its rules need, read in one go. */

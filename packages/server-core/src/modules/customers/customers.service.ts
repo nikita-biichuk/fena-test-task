@@ -9,8 +9,12 @@ import {
   type UpdateCustomerRequest,
 } from '@fena-test-task/shared';
 import { AuditService, changesBetween, type AuditActor } from '../audit';
-import { DatabaseService, isUniqueViolation, TransactionRunner } from '../database';
-import { ConflictError, NotFoundError } from '../errors';
+import {
+  DatabaseService,
+  isUniqueViolation,
+  TransactionRunner,
+} from '../../infrastructure/database';
+import { ConflictError, NotFoundError } from '../../infrastructure/errors';
 import { CustomersRepository } from './customers.repository';
 import type { CustomerRow } from './customers.schema';
 

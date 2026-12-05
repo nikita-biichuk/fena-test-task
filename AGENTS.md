@@ -43,7 +43,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 
 ## Rules
 
-- Backend modules live in `packages/server-core/src/modules/<name>/`, one bounded context each. Other modules import a module only through its `index.ts`; the apps import only `@fena-test-task/server-core` (lint enforced). `apps/api` and `apps/worker` hold bootstrap code only.
+- Backend code in `packages/server-core/src/` is split in two: `infrastructure/<name>/` (config, database, redis, queue, logging, errors, security, health, idempotency: technical plumbing, no business rules) and `modules/<name>/` (business modules, one bounded context each). Every folder has an `index.ts` that is its only import surface: a module imports another module or an infrastructure folder only through it, infrastructure folders import each other only through it, and infrastructure never imports `modules/` (lint enforced). Nothing but the roots imports `modules/admin`. The apps import only `@fena-test-task/server-core`. `apps/api` and `apps/worker` hold bootstrap code only.
 - A module never reaches into another module's repository or tables. It calls the other module's exported service and refers to its records by ID.
 - Business rules (pricing, VAT, state transitions) live in the module's `domain/` as pure TypeScript with no Nest or Drizzle imports, and are unit tested. Services orchestrate use cases; repositories only run queries.
 - Money is integer minor units, never floats. Value objects are immutable and validated when created.
@@ -54,20 +54,21 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - UI meets WCAG AA: labelled controls, visible focus, full keyboard use, AA contrast.
 - No `any`. `verbatimModuleSyntax` stays off: type only imports of injected classes break Nest DI.
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
-- Config is read from the environment once, validated by zod in `modules/config`, and injected as `AppConfig`. No `process.env` anywhere else in backend code (lint enforced), except `src/testing` and `*.test.ts`, which set it on purpose.
+- Config is read from the environment once, validated by zod in `infrastructure/config`, and injected as `AppConfig`. No `process.env` anywhere else in backend code (lint enforced), except `*.test.ts` and `packages/server-core/test/`, which set it on purpose. Application code under `src/` never imports `test/` (lint enforced).
 - One transaction spans modules through `TransactionRunner.run`; repositories query through `DatabaseService.db`, which is the open transaction. Audit rows and outbox rows are written inside it. Business code never talks to SMTP: it calls `OutboxService.enqueue`.
 - Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena-test-task-session` cookie; never store a session ID unhashed; a login token is stored only as a hash, except the raw link on its unsent or failed `email_outbox` row, which is scrubbed once sent (D-11).
 - Payment status changes only through guarded updates on `pending`: pay locks the order row for the whole call, expiry waits for it, so exactly one wins; pay refuses an order past its deadline (database clock) and expires it itself. Pay, refund request and order placement need an `Idempotency-Key` (claimed first, stored in Postgres for 24 hours per endpoint and resource). Details in `packages/server-core/AGENTS.md`.
 - Refund status changes only through guarded updates on the statuses a transition may start from, and an order has at most one refund that is not `rejected` (a partial unique index). The admin's simulated outcome is stored on the refund row in the update that moves it to `processing`, and the worker job reads it from there, and the sweeper only puts a stuck refund back on the queue. Details in `packages/server-core/AGENTS.md`.
 - Money is integer minor units and only the server prices an order: discount before VAT, each line rounded half up, snapshots on the order, products locked in ascending ID order (`packages/server-core/AGENTS.md`).
-- Every admin route is under `/api/admin`, behind `AdminGuard`, calls module services, and audits each write with before and after values in the same transaction (spec 7). Bull Board is mounted at `/api/admin/queues` behind the same guard.
-- Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` module.
+- Every admin route is under `/api/admin`, lives in a controller of `modules/admin` (grouped by area), behind `AdminGuard`, calls module services, and audits each write with before and after values in the same transaction (spec 7). Bull Board is mounted at `/api/admin/queues` behind the same guard.
+- Every API route is under `/api`. Every failure is `application/problem+json` with a stable `code`; throw the typed errors of the `errors` infrastructure folder.
 
 ## Git
 
 - integration: on
 - branch prefix: `feat/` (no spec number in the branch name)
-- commit: per-milestone, conventional prefix, one short line, no AI co-author trailer
+- commit: per-milestone, conventional subject plus a short 1 to 3 line body saying what changed and why, no AI co-author trailer. Example:
+  `fix: send refund emails to the address on the order` / blank line / `Confirmation and refund emails picked recipients differently and refunds skipped silently when the customer row was missing. Both now use the order's email snapshot.`
 
 ## Agent skills
 

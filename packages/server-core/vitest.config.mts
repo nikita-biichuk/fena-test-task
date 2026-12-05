@@ -6,7 +6,7 @@ export default defineConfig({
     name: 'server-core',
     environment: 'node',
     // Real Postgres, Redis and Mailpit from Testcontainers. Docker is the only requirement.
-    globalSetup: ['./src/testing/global-setup.ts'],
+    globalSetup: ['./test/helpers/global-setup.ts'],
     testTimeout: 30_000,
     hookTimeout: 120_000,
   },

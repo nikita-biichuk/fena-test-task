@@ -6,7 +6,7 @@ import {
   AUDIT_OUTCOMES,
   type AuditMetadata,
 } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 /** Append only log of what happened. A database trigger rejects UPDATE, DELETE and TRUNCATE. */
 export const auditLogs = pgTable(

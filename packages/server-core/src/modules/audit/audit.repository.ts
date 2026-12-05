@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq } from 'drizzle-orm';
 import type { AdminAuditListQuery } from '@fena-test-task/shared';
-import { dayRange, DatabaseService } from '../database';
+import { dayRange, DatabaseService } from '../../infrastructure/database';
 import { auditLogs, type AuditLogRow } from './audit.schema';
 
 /** Inserts and reads audit rows. Uses the current transaction when there is one. */

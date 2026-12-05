@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { AdminEmailListQuery, AuditTargetType, EmailType } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
-import { DatabaseService, TransactionRunner } from '../database';
-import { ConflictError, NotFoundError } from '../errors';
-import { RequestContext } from '../logging';
+import { DatabaseService, TransactionRunner } from '../../infrastructure/database';
+import { ConflictError, NotFoundError } from '../../infrastructure/errors';
+import { RequestContext } from '../../infrastructure/logging';
 import type { OutboxStatus } from './domain/outbox-status';
 import { enqueueEmail, type EnqueueEmailInput } from './enqueue-email';
 import type { OutboxRow } from './notifications.schema';

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
-import { RequestContext } from '../logging';
-import { QueuesService } from '../queue';
+import { RequestContext } from '../../infrastructure/logging';
+import { QueuesService } from '../../infrastructure/queue';
 import { REFUND_JOB_NAME, refundJobId } from './domain/refund-timing';
 
 /** Data of a refund job. The outcome to simulate is not here: the job reads it from the refund row. */

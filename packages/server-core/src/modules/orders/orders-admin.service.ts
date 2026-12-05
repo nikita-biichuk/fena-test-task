@@ -6,7 +6,7 @@ import {
   type Order,
   type OrderPaymentStatus,
 } from '@fena-test-task/shared';
-import { NotFoundError } from '../errors';
+import { NotFoundError } from '../../infrastructure/errors';
 import { toOrder } from './orders.mapper';
 import { OrdersRepository, type OrderDashboardRows } from './orders.repository';
 

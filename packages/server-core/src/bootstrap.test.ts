@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runMain } from './bootstrap';
-import { ConfigError } from './modules/config';
+import { ConfigError } from './infrastructure/config';
 
 describe('runMain', () => {
   afterEach(() => vi.restoreAllMocks());

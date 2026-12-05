@@ -1,5 +1,5 @@
 import { EMAIL_TEMPLATE_DEFINITIONS, EMAIL_TYPES } from '@fena-test-task/shared';
-import type { Database } from '../database';
+import type { Database } from '../../infrastructure/database';
 import { emailTemplates } from './notifications.schema';
 
 /**

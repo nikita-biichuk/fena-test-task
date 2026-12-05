@@ -16,9 +16,9 @@ import {
 import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
 import { CustomersService, greetingNameOf } from '../customers';
-import { TransactionRunner } from '../database';
-import { ForbiddenError, requireUuid } from '../errors';
-import { IdempotencyService, type IdempotentResult } from '../idempotency';
+import { TransactionRunner } from '../../infrastructure/database';
+import { ForbiddenError, requireUuid } from '../../infrastructure/errors';
+import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
 import { OutboxService } from '../notifications';
 import { OrderLifecycleService } from '../orders';
 import { SettingsService } from '../settings';

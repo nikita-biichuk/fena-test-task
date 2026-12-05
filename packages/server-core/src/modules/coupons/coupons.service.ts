@@ -11,8 +11,8 @@ import {
   type ProductCategory,
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
-import { isUniqueViolation, TransactionRunner } from '../database';
-import { ConflictError, NotFoundError, UnprocessableError } from '../errors';
+import { isUniqueViolation, TransactionRunner } from '../../infrastructure/database';
+import { ConflictError, NotFoundError, UnprocessableError } from '../../infrastructure/errors';
 import { CouponsRepository, type CouponListRow, type RedemptionCounts } from './coupons.repository';
 import { couponRefusal, normalizeCouponCode } from './domain/coupon-rules';
 

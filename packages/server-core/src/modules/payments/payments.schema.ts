@@ -10,7 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { CURRENCIES, PAYMENT_FAILURE_REASONS, PAYMENT_OUTCOMES } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 /**
  * One row per payment attempt, successful or not. The order and customer are plain IDs: orders and

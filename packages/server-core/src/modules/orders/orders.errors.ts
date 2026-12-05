@@ -1,5 +1,5 @@
 import type { OrderErrorCode, PaymentErrorCode, Quote } from '@fena-test-task/shared';
-import { ConflictError, NotFoundError, UnprocessableError } from '../errors';
+import { ConflictError, NotFoundError, UnprocessableError } from '../../infrastructure/errors';
 
 /** 404 `CUSTOMER_NOT_FOUND`: nobody registered this email, so no order can be placed for it. */
 export class CustomerNotFoundError extends NotFoundError {

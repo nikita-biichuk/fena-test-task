@@ -12,7 +12,7 @@ import {
   DatabaseService,
   startsWithPattern,
   withinLastDays,
-} from '../database';
+} from '../../infrastructure/database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
 /** The number of items on an order: the sum of its line quantities, for the order lists. */

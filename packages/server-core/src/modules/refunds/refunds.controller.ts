@@ -15,31 +15,23 @@ import {
 import { createZodDto } from 'nestjs-zod';
 import {
   IDEMPOTENCY_KEY_HEADER,
-  adminRefundListQuerySchema,
   customerListQuerySchema,
-  rejectRefundRequestSchema,
   requestRefundBodySchema,
-  simulateRefundRequestSchema,
-  type AdminRefundListResponse,
-  type AdminRefundResponse,
   type OrderRefundResponse,
   type RefundListResponse,
   type RefundResponse,
 } from '@fena-test-task/shared';
 import { originOf, type OriginRequest } from '../audit';
-import { AdminGuard, CurrentPrincipal, CustomerGuard, adminActor, type Principal } from '../auth';
+import { CurrentPrincipal, CustomerGuard, type Principal } from '../auth';
 import {
   IDEMPOTENT_REPLAYED_HEADER,
   IdempotencyService,
   type ReplayResponse,
-} from '../idempotency';
+} from '../../infrastructure/idempotency';
 import { RefundsService } from './refunds.service';
 
 class RequestRefundDto extends createZodDto(requestRefundBodySchema) {}
-class RejectRefundDto extends createZodDto(rejectRefundRequestSchema) {}
-class SimulateRefundDto extends createZodDto(simulateRefundRequestSchema) {}
 class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
-class AdminRefundListQueryDto extends createZodDto(adminRefundListQuerySchema) {}
 
 /** A customer's refund routes under `/api/orders/:id/refund`, next to the order routes. */
 @Controller('orders')
@@ -101,69 +93,5 @@ export class CustomerRefundsController {
     @Query() query: CustomerListQueryDto,
   ): Promise<RefundListResponse> {
     return this.refunds.listMine(principal, query.page);
-  }
-}
-
-/** The admin refunds queue under `/api/admin/refunds`. Admins only: a customer is 403, no session 401. */
-@Controller('admin/refunds')
-@UseGuards(AdminGuard)
-export class AdminRefundsController {
-  constructor(private readonly refunds: RefundsService) {}
-
-  /** One page of the queue. `status` is one status or `open` (everything not final); no `status` lists all. */
-  @Get()
-  @Header('Cache-Control', 'no-store')
-  list(@Query() query: AdminRefundListQueryDto): Promise<AdminRefundListResponse> {
-    return this.refunds.listForAdmin(query);
-  }
-
-  /** Approves a requested refund. 409 `REFUND_INVALID_TRANSITION` if it is not `requested`. */
-  @Post(':id/approve')
-  @HttpCode(200)
-  @Header('Cache-Control', 'no-store')
-  async approve(
-    @Param('id') id: string,
-    @CurrentPrincipal() principal: Principal,
-    @Req() request: OriginRequest,
-  ): Promise<AdminRefundResponse> {
-    return { refund: await this.refunds.approve(id, adminActor(principal), originOf(request)) };
-  }
-
-  /** Rejects a requested refund. The reason is required and is emailed to the customer. */
-  @Post(':id/reject')
-  @HttpCode(200)
-  @Header('Cache-Control', 'no-store')
-  async reject(
-    @Param('id') id: string,
-    @Body() body: RejectRefundDto,
-    @CurrentPrincipal() principal: Principal,
-    @Req() request: OriginRequest,
-  ): Promise<AdminRefundResponse> {
-    return {
-      refund: await this.refunds.reject(id, body.reason, adminActor(principal), originOf(request)),
-    };
-  }
-
-  /**
-   * Simulate refund success or failure: moves an approved (or failed) refund to `processing` and
-   * stores the picked outcome on it. The worker finishes it. Used again to retry a failed refund.
-   */
-  @Post(':id/simulate')
-  @HttpCode(200)
-  @Header('Cache-Control', 'no-store')
-  async simulate(
-    @Param('id') id: string,
-    @Body() body: SimulateRefundDto,
-    @CurrentPrincipal() principal: Principal,
-    @Req() request: OriginRequest,
-  ): Promise<AdminRefundResponse> {
-    return {
-      refund: await this.refunds.simulate(
-        id,
-        body.outcome,
-        adminActor(principal),
-        originOf(request),
-      ),
-    };
   }
 }

@@ -7,7 +7,7 @@ import type {
   RefundSimulatedOutcome,
   RefundStatus,
 } from '@fena-test-task/shared';
-import { DatabaseService, withinLastDays } from '../database';
+import { DatabaseService, withinLastDays } from '../../infrastructure/database';
 import { allowedSources, OPEN_REFUND_STATUSES } from './domain/refund-state';
 import { refunds, type RefundRow } from './refunds.schema';
 

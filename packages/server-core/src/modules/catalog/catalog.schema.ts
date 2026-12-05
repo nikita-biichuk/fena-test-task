@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { PRODUCT_CATEGORIES } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 /**
  * Existing products, as in the brief. The brief's `priceList` is two nullable columns: a

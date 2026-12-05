@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { DelayedError, type Job } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
-import { QueueProcessor, type QueueJobHandler } from '../../queue';
+import { QueueProcessor, type QueueJobHandler } from '../../../infrastructure/queue';
 import { EXPIRY_JOB_MARGIN_MS } from '../domain/expiry';
 import { OrderLifecycleService } from '../order-lifecycle.service';
 import type { OrderExpiryJobData } from '../order-expiry.scheduler';

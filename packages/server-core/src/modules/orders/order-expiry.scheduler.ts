@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
-import { RequestContext } from '../logging';
-import { QueuesService } from '../queue';
+import { RequestContext } from '../../infrastructure/logging';
+import { QueuesService } from '../../infrastructure/queue';
 import { expiryDelayMs, expiryJobId, ORDER_EXPIRY_JOB_NAME } from './domain/expiry';
 
 /** Data of a delayed expiry job. */

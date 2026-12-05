@@ -1,5 +1,5 @@
 import { SESSION_COOKIE_NAME } from '@fena-test-task/shared';
-import { AppConfig } from '../config';
+import { AppConfig } from '../../infrastructure/config';
 import { SESSION_MAX_AGE_SECONDS } from './domain/secrets';
 
 export { SESSION_COOKIE_NAME };

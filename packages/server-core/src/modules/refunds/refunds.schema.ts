@@ -20,7 +20,7 @@ import {
   type RefundSimulatedOutcome,
   type RefundStatus,
 } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 /**
  * One row per refund request. The order, the customer and the deciding admin are plain IDs: they

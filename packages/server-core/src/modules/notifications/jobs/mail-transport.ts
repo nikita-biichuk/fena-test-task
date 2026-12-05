@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
-import { AppConfig } from '../../config';
+import { AppConfig } from '../../../infrastructure/config';
 
 /** One email ready to hand to SMTP. */
 export interface OutgoingEmail {

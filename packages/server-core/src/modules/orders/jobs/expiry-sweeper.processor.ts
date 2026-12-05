@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
-import { IdempotencyService } from '../../idempotency';
-import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../queue';
+import { IdempotencyService } from '../../../infrastructure/idempotency';
+import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../../infrastructure/queue';
 import { EXPIRY_SWEEPER_INTERVAL_MS } from '../domain/expiry';
 import { OrderLifecycleService } from '../order-lifecycle.service';
 

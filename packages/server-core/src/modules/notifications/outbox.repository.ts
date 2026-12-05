@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { AdminEmailListQuery } from '@fena-test-task/shared';
-import { DatabaseService } from '../database';
+import { DatabaseService } from '../../infrastructure/database';
 import { emailOutbox, type OutboxRow } from './notifications.schema';
 
 const SECRET_REMOVED = '[removed after sending]';

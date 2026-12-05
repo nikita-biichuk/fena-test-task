@@ -10,7 +10,7 @@ import {
   type AuditOutcome,
   type AuditTargetType,
 } from '@fena-test-task/shared';
-import { RequestContext } from '../logging';
+import { RequestContext } from '../../infrastructure/logging';
 import { AuditRepository } from './audit.repository';
 import type { AuditLogRow } from './audit.schema';
 

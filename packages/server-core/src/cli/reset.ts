@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { sql } from 'drizzle-orm';
-import { runMigrations } from '../modules/database';
+import { runMigrations } from '../infrastructure/database';
 import { run, withDatabase } from './run';
 import { runSeeds } from './seeds';
 

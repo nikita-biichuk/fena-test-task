@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { COUNTRIES, CURRENCIES } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 /** Existing customers, as in the brief. Coupons live in their own tables (spec 4). */
 export const customers = pgTable(

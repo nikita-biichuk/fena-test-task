@@ -13,9 +13,9 @@ import {
 import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
 import { CustomersService, greetingNameOf } from '../customers';
-import { TransactionRunner } from '../database';
-import { NotFoundError } from '../errors';
-import { IdempotencyService, type IdempotentResult } from '../idempotency';
+import { TransactionRunner } from '../../infrastructure/database';
+import { NotFoundError } from '../../infrastructure/errors';
+import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
 import { OutboxService } from '../notifications';
 import {
   OrderExpiredError,
@@ -23,7 +23,7 @@ import {
   type OrderViewer,
   type PayableOrder,
 } from '../orders';
-import { RateLimiter } from '../security';
+import { RateLimiter } from '../../infrastructure/security';
 import { confirmationEmailVariables } from './domain/confirmation-email';
 import { PAY_LIMIT } from './domain/pay-limit';
 import { PaymentsRepository } from './payments.repository';

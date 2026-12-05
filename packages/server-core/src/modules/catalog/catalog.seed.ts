@@ -1,4 +1,4 @@
-import type { Database } from '../database';
+import type { Database } from '../../infrastructure/database';
 import { products } from './catalog.schema';
 import { productUpsertSet, toRow, type ProductInput } from './catalog.mapper';
 

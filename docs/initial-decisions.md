@@ -38,21 +38,31 @@ API and worker load modules from `packages/server-core`; each app imports a diff
 
 ## Backend module layout
 
+Backend code in `packages/server-core/src/` has two parts: `infrastructure/` (technical plumbing) and `modules/` (business). Tests that span modules and their helpers live outside `src/`, in `packages/server-core/test/`.
+
 ```
-packages/server-core/src/modules/<name>/
-  index.ts              public surface; other modules import only this
-  <name>.module.ts
-  <name>.controller.ts  HTTP + DTO validation
-  <name>.service.ts     use cases, transactions, audit and outbox writes
-  <name>.repository.ts  Drizzle queries
-  <name>.schema.ts      the module's own tables (Drizzle); migrations live in packages/server-core/drizzle
-  <name>.seed.ts        the module's seed, when it has one
-  domain/               pure logic (pricing, state machines); unit-tested
-  jobs/                 BullMQ processors, registered only in the worker
+packages/server-core/
+  src/
+    infrastructure/<name>/   config, database, redis, queue, logging, errors, security, health, idempotency
+      index.ts               public surface; the only file modules and other infrastructure import
+    modules/<name>/
+      index.ts               public surface; other modules import only this
+      <name>.module.ts
+      <name>.controller.ts   HTTP + DTO validation
+      <name>.service.ts      use cases, transactions, audit and outbox writes
+      <name>.repository.ts   Drizzle queries
+      <name>.schema.ts       the module's own tables (Drizzle); migrations live in packages/server-core/drizzle
+      <name>.seed.ts         the module's seed, when it has one
+      domain/                pure logic (pricing, state machines); unit-tested
+      jobs/                  BullMQ processors, registered only in the worker
+    roots/                   the root modules of the api and the worker
+  test/
+    integration/             *.int.test.ts tests that span modules
+    helpers/                 Testcontainers setup, test app, shop and Mailpit helpers
 ```
 
-Modules: auth, catalog, customers, coupons, orders, payments, refunds, notifications (outbox and email templates), audit, admin. Spec 2 also adds the infrastructure modules config, logging, database (connection and `TransactionRunner`), redis, errors (problem details), security (rate limit and Origin check), health, queue (BullMQ wiring) and settings.
-Boundaries are enforced by lint (`eslint-plugin-boundaries`): no imports of another module's internals.
+Modules: auth, admin-accounts (the admin identities, table `admins`), catalog, customers, coupons, orders, payments, refunds, notifications (outbox and email templates), audit, settings, admin. Infrastructure (spec 2): config, logging, database (connection and `TransactionRunner`), redis, errors (problem details), security (rate limit and Origin check), health, queue (BullMQ wiring) and idempotency. `admin` is one module grouped into subfolders by area (orders, catalog, coupons, emails, settings, audit, dashboard, refunds, queues); every `/api/admin/*` controller lives in it, thin, calling the owning module's exported service. Unit tests stay next to their code.
+Boundaries are enforced by lint (`eslint-plugin-boundaries`, each rule proven by fixtures in `tools/lint-tests`): a module imports another module or an infrastructure folder only through its `index.ts`; infrastructure folders import each other only through `index.ts`; infrastructure never imports `modules/`; nothing under `src/` imports `test/`; only the roots import `modules/admin`.
 
 ## Frontend layout
 

@@ -32,12 +32,13 @@ const sourceRoots = [
 ];
 const entry = join(distDir, relative(repoRoot, appDir), 'src', 'main.js');
 
-// Tests, test helpers and command line scripts (src/cli, src/testing) never ship in an app.
+// Tests and command line scripts (src/cli) never ship in an app. Test helpers and
+// integration tests live in packages/server-core/test, outside every source root.
 const isSource = (file) =>
   /\.ts$/.test(file) &&
   !/\.d\.ts$/.test(file) &&
   !/\.(test|spec)\.ts$/.test(file) &&
-  !/[\\/]server-core[\\/]src[\\/](cli|testing|integration)[\\/]/.test(file);
+  !/[\\/]server-core[\\/]src[\\/]cli[\\/]/.test(file);
 const outputPath = (file) => join(distDir, relative(repoRoot, file)).replace(/\.ts$/, '.js');
 
 const swcOptions = (filename) => ({

@@ -12,8 +12,8 @@ import {
   type Settings,
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
-import { TransactionRunner } from '../database';
-import { ValidationError, zodFieldErrors } from '../errors';
+import { TransactionRunner } from '../../infrastructure/database';
+import { ValidationError, zodFieldErrors } from '../../infrastructure/errors';
 import { SettingsRepository } from './settings.repository';
 
 /**

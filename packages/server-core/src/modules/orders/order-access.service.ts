@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { isUuid, type Order } from '@fena-test-task/shared';
-import { NotFoundError } from '../errors';
+import { NotFoundError } from '../../infrastructure/errors';
 import { assertViewable, type OrderViewer } from './order-access';
 import { toOrder } from './orders.mapper';
 import { OrdersRepository, type OrderWithClock } from './orders.repository';

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { assertOwnedBy, hashSecret, type Principal } from '../auth';
-import { NotFoundError } from '../errors';
+import { NotFoundError } from '../../infrastructure/errors';
 import type { OrderRow } from './orders.schema';
 
 /** True when `token` hashes to `storedHash`, compared in constant time. */

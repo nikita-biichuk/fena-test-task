@@ -5,8 +5,8 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { AuthKind } from '@fena-test-task/shared';
-import { AppConfig } from '../config';
-import { ForbiddenError, UnauthorizedError } from '../errors';
+import { AppConfig } from '../../infrastructure/config';
+import { ForbiddenError, UnauthorizedError } from '../../infrastructure/errors';
 import {
   readCookie,
   SESSION_COOKIE_NAME,

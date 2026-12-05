@@ -33,7 +33,7 @@ import {
   IDEMPOTENT_REPLAYED_HEADER,
   IdempotencyService,
   type ReplayResponse,
-} from '../idempotency';
+} from '../../infrastructure/idempotency';
 import { PaymentsService } from './payments.service';
 
 class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}

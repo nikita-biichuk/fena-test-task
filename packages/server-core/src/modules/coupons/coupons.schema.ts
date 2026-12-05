@@ -10,7 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { COUPON_REDEMPTION_STATUSES, PRODUCT_CATEGORIES } from '@fena-test-task/shared';
-import { inList } from '../database';
+import { inList } from '../../infrastructure/database';
 
 /**
  * Discount coupons. `category` null applies to every line, otherwise only to lines of that

@@ -25,7 +25,7 @@ import {
   simulateRefundRequestSchema,
   validateEmailTemplate,
 } from './index';
-import { extractTemplateVariables } from './email';
+import { extractTemplateVariables } from './email/email';
 
 describe('settings contract', () => {
   it('has a default for every key and each default passes its own schema', () => {

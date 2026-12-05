@@ -9,8 +9,8 @@ import {
 import type { Principal } from '../auth';
 import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import { CustomersService } from '../customers';
-import { ForbiddenError, UnauthorizedError, ValidationError } from '../errors';
-import { RateLimiter } from '../security';
+import { ForbiddenError, UnauthorizedError, ValidationError } from '../../infrastructure/errors';
+import { RateLimiter } from '../../infrastructure/security';
 import { CHECKOUT_LIMITS, type CheckoutStep } from './domain/checkout-limits';
 import { CustomerNotFoundError } from './orders.errors';
 

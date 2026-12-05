@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { EMAIL_TEMPLATE_DEFINITIONS } from '@fena-test-task/shared';
+import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
+import { createPool } from '../../src/infrastructure/database';
+
+/** The `order_confirmation` body spec 2 seeded, before it listed subtotal, discount and VAT. */
+const OLD_DEFAULT_BODY =
+  'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\nTotal paid: **{{total}} {{currency}}**\n';
+
+describe('migration 0005: the confirmation template upgrade (AC-8)', () => {
+  let environment: TestEnvironment;
+  let pool: ReturnType<typeof createPool>;
+  const sqlFile = resolve(__dirname, '../../drizzle/0005_upgrade_confirmation_template.sql');
+  const newDefault = EMAIL_TEMPLATE_DEFINITIONS.order_confirmation.defaultBodyMarkdown;
+
+  const setBody = (body: string) =>
+    pool.query(
+      `insert into email_templates (type, subject, body_markdown) values ('order_confirmation', 'S', $1)
+       on conflict (type) do update set body_markdown = excluded.body_markdown`,
+      [body],
+    );
+  const bodyNow = async () =>
+    (
+      await pool.query(
+        `select body_markdown from email_templates where type = 'order_confirmation'`,
+      )
+    ).rows[0].body_markdown as string;
+  const runMigration = () => pool.query(readFileSync(sqlFile, 'utf8'));
+
+  beforeAll(async () => {
+    environment = await createTestEnvironment();
+    pool = createPool(environment.databaseUrl, 2);
+  });
+
+  afterAll(async () => {
+    await pool.end();
+    await environment.cleanup();
+  });
+
+  it('gives a template that still holds the old default the new default', async () => {
+    await setBody(OLD_DEFAULT_BODY);
+    await runMigration();
+    expect(await bodyNow()).toBe(newDefault);
+    expect(newDefault).toContain('{{discount}}');
+    expect(newDefault).toContain('{{vat}}');
+  });
+
+  it('never overwrites a template an admin edited, even a small edit', async () => {
+    const edited = `${OLD_DEFAULT_BODY}Thanks again.\n`;
+    await setBody(edited);
+    await runMigration();
+    expect(await bodyNow()).toBe(edited);
+  });
+
+  it('leaves a template that already has the new default as it is, and a second run changes nothing', async () => {
+    await setBody(newDefault);
+    await runMigration();
+    await runMigration();
+    expect(await bodyNow()).toBe(newDefault);
+  });
+});

@@ -3,7 +3,7 @@ import type { ReorderChange, ReorderResponse } from '@fena-test-task/shared';
 import { CatalogService } from '../catalog';
 import { CouponRejectedError, CouponsService } from '../coupons';
 import { CustomersService } from '../customers';
-import { NotFoundError } from '../errors';
+import { NotFoundError } from '../../infrastructure/errors';
 import { SettingsService } from '../settings';
 import { planReorder } from './domain/reorder';
 import type { OrderViewer } from './order-access';

@@ -9,6 +9,7 @@ Vitest tests that prove the import boundary rules (ESLint) and the FSD rules (St
 - ESLint proofs are `fixtures/eslint/*.fixture.ts`. Each starts with a header naming `lint-as` (the repo path it pretends to be) and `expect` (`pass` or a rule id).
 - FSD proofs are small FSD trees under `fixtures/fsd/`, run with `apps/web/steiger.config.ts`.
 - When you add or change a boundary rule, add a failing fixture and, where an import is allowed, a passing one.
+- Backend rules proven here (`packages/server-core`): a module uses another module or an infrastructure folder only through its `index.ts` (`module-imports-*`); infrastructure never imports `modules/` and its folders use each other only through `index.ts` (`infra-imports-*`); nothing under `src/` imports `test/` (`*-imports-test-helper`), while `test/` may use the roots, bootstrap and `index.ts` entries (`test-imports-*`); only the roots and tests import `modules/admin` (`*-imports-admin-*`, `admin-imports-*` for what admin may use); `process.env` only in `infrastructure/config`, unit tests and `test/`.
 
 ## Gotchas
 

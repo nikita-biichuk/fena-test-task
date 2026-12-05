@@ -40,7 +40,7 @@ import {
   IDEMPOTENT_REPLAYED_HEADER,
   IdempotencyService,
   type ReplayResponse,
-} from '../idempotency';
+} from '../../infrastructure/idempotency';
 import { OrderReorderService } from './order-reorder.service';
 import { OrderTimelineService } from './order-timeline.service';
 import { OrdersService } from './orders.service';
