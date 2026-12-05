@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
 import type { DashboardResponse, SessionUser } from '@fena-test-task/shared';
 import { createQueryClient } from '@/shared/api';
+import { Toaster } from '@/shared/ui/sonner';
 import { createTestRouter } from '@/app/routes/router';
 
 export interface FakeResponse {
@@ -12,6 +13,8 @@ export interface FakeResponse {
   body?: unknown;
   headers?: Record<string, string>;
   networkError?: boolean;
+  /** The request never gets an answer, so a screen stays in its loading state. */
+  pending?: boolean;
 }
 
 export interface RecordedRequest {
@@ -83,6 +86,7 @@ export function mockApi(
         return Promise.reject(new Error(`Unexpected request ${request.method} ${request.path}`));
       const answer = typeof handler === 'function' ? handler(request) : handler;
       if (answer.networkError) return Promise.reject(new TypeError('Failed to fetch'));
+      if (answer.pending) return new Promise<Response>(() => {});
       return Promise.resolve(toResponse(answer));
     }),
   );
@@ -142,6 +146,7 @@ export function renderAt(path: string, queryClient: QueryClient = createQueryCli
       QueryClientProvider,
       { client: queryClient },
       createElement(RouterProvider, { router }),
+      createElement(Toaster),
     ),
   );
   return router;

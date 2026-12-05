@@ -40,7 +40,6 @@ export function useTemplateDraft(template: AdminTemplate) {
     issues,
     checking,
     unchanged,
-    hasServerError: Object.keys(serverErrors).length > 0,
     canSave: !unchanged && !empty && !checking && issues.length === 0 && !save.isPending,
     issueOf: (path: TemplateField) =>
       serverErrors[path] ?? issues.find((issue) => issue.path === path)?.message,

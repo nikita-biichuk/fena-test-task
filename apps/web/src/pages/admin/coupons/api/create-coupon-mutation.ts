@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminCouponSchema, type CreateCouponRequest } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
+import { toast } from '@/shared/ui/sonner';
 import { refreshCoupons } from './admin-coupons-queries';
 
 export function useCreateCoupon() {
@@ -12,6 +13,9 @@ export function useCreateCoupon() {
         body: coupon,
         parse: (data) => adminCouponSchema.parse(data),
       }),
-    onSuccess: () => refreshCoupons(queryClient),
+    onSuccess: () => {
+      toast.success('Coupon created');
+      return refreshCoupons(queryClient);
+    },
   });
 }

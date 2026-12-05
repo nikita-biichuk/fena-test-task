@@ -1,8 +1,6 @@
 import type { RefObject } from 'react';
-import { CircleCheckIcon } from 'lucide-react';
 import { EMAIL_TEMPLATE_DEFINITIONS, type AdminTemplate } from '@fena-test-task/shared';
 import { formatDateTime } from '@/shared/lib/time';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -85,20 +83,6 @@ export function WordingCard({ template, draft, bodyRef }: WordingCardProps) {
             </ul>
           </ErrorAlert>
         ) : null}
-
-        <div aria-live="polite" className="empty:hidden">
-          {draft.save.isSuccess ? (
-            <Alert>
-              <CircleCheckIcon aria-hidden="true" />
-              <AlertDescription>
-                Saved. The change is in the audit log with its before and after text.
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          {draft.save.isError && !draft.hasServerError ? (
-            <ErrorAlert>The template could not be saved. Try again in a moment.</ErrorAlert>
-          ) : null}
-        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!draft.canSave}>

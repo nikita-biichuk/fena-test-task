@@ -21,6 +21,15 @@ const text = (front: string, ...backs: string[]): Pair[] =>
 const control = (front: string, ...backs: string[]): Pair[] =>
   backs.map((back) => ({ kind: 'control', front, back }));
 
+/** The token pairs each kind of toast takes; `shared/ui/sonner.tsx` maps them and a test keeps both in step. */
+export const TOAST_TOKENS = {
+  success: { bg: 'success', text: 'success-foreground' },
+  error: { bg: 'destructive', text: 'destructive-foreground' },
+  warning: { bg: 'warning', text: 'warning-foreground' },
+  info: { bg: 'primary', text: 'primary-foreground' },
+  normal: { bg: 'popover', text: 'popover-foreground' },
+} as const;
+
 /** Every pair a component puts next to each other, by token name. */
 export const PAIRS: readonly Pair[] = [
   ...text('foreground', 'background', 'card', 'popover', 'muted', 'secondary', 'accent'),
@@ -48,6 +57,7 @@ export const PAIRS: readonly Pair[] = [
   ...text('warning', 'background', 'card', 'popover', 'muted'),
   ...text('warning-foreground', 'warning'),
   ...text('sidebar-foreground', 'sidebar'),
+  ...Object.values(TOAST_TOKENS).flatMap(({ bg, text: front }) => text(front, bg)),
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
   ...text('gradient-from', 'gradient-foreground'),
   ...control('input', 'background', 'card', 'popover', 'sidebar'),

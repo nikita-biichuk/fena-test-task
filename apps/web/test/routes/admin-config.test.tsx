@@ -301,7 +301,7 @@ describe('admin failed emails', () => {
     });
     renderAt('/admin/emails');
     fireEvent.click(await screen.findByRole('button', { name: /Retry the order confirmation/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not failed any more/);
+    expect(await screen.findByText(/not failed any more/)).toBeInTheDocument();
   });
 
   it('says there is nothing to retry when no email failed', async () => {
@@ -369,7 +369,7 @@ describe('admin settings', () => {
     fireEvent.change(screen.getByLabelText(/Ireland VAT/), { target: { value: '12.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByText(/Saved\./)).toBeInTheDocument();
+    expect(await screen.findByText('Settings saved')).toBeInTheDocument();
     expect(requests.find((r) => r.method === 'PATCH')?.body).toEqual({
       orderExpiryMinutes: 25,
       vatRates: { GB: 20, IE: 12.5 },

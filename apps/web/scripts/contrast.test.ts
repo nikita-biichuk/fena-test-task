@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkContrast, contrastRatio, readThemes } from './contrast';
+import { checkContrast, contrastRatio, readThemes, TOAST_TOKENS } from './contrast';
 
 describe('theme contrast', () => {
   it('computes the WCAG ratio', () => {
@@ -51,6 +53,20 @@ describe('theme contrast', () => {
       .map((result) => `${result.theme}: ${result.back}`);
     expect(failing).toContain('light: gradient end under the veil');
     expect(failing).toContain('dark: gradient end under the veil');
+  });
+
+  it('checks the colors every kind of toast takes, as the toaster maps them', () => {
+    const source = readFileSync(join(import.meta.dirname, '../src/shared/ui/sonner.tsx'), 'utf8');
+    const checked = checkContrast();
+    for (const [kind, { bg, text }] of Object.entries(TOAST_TOKENS)) {
+      expect(source).toContain(`'--${kind}-bg': 'var(--${bg})'`);
+      expect(source).toContain(`'--${kind}-text': 'var(--${text})'`);
+      for (const theme of ['light', 'dark']) {
+        expect(
+          checked.some((r) => r.theme === theme && r.front === text && r.back === bg && r.ok),
+        ).toBe(true);
+      }
+    }
   });
 
   it('checks both themes', () => {

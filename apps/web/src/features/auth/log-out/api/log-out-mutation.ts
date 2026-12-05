@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { apiRequest } from '@/shared/api';
 import { loginPathFor, sessionKeys, type AuthKind } from '@/entities/session';
 import { routePaths } from '@/shared/config';
+import { toast } from '@/shared/ui/sonner';
 
 /** Logs out; on failure the person stays logged in and can retry. */
 export function useLogOut(kind: AuthKind) {
@@ -17,5 +18,6 @@ export function useLogOut(kind: AuthKind) {
         replace: true,
       });
     },
+    onError: () => toast.error('We could not log you out. Try again.'),
   });
 }

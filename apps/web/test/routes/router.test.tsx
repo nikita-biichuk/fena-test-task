@@ -77,7 +77,7 @@ describe('the header', () => {
     });
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not log you out');
+    expect(await screen.findByText(/We could not log you out/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
     // The open menu hides the rest of the page from the accessibility tree.
     expect(screen.getByRole('button', { name: /Account menu/, hidden: true })).toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('protected areas', () => {
     renderAt('/admin');
     fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('We could not log you out');
+    expect(await screen.findByText(/We could not log you out/)).toBeInTheDocument();
     expect(await heading(1, 'Dashboard')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled();
   });
@@ -174,6 +174,25 @@ describe('protected areas', () => {
     mockApi({ user: CUSTOMER });
     renderAt('/account/nope');
     expect(await heading(1, 'Page not found')).toBeInTheDocument();
+  });
+
+  it('offers the way back to the admin only on an admin path', async () => {
+    mockApi({ user: ADMIN });
+    renderAt('/admin/nope');
+    expect(await heading(1, 'Page not found')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the admin' })).toHaveAttribute(
+      'href',
+      '/admin',
+    );
+    expect(screen.getByRole('link', { name: 'Back to the shop' })).toHaveAttribute('href', '/');
+  });
+
+  it('offers only the shop on a shop path', async () => {
+    mockApi();
+    renderAt('/does-not-exist');
+    expect(await heading(1, 'Page not found')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to the shop' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('link', { name: 'Back to the admin' })).not.toBeInTheDocument();
   });
 
   it('sends someone who is already logged in away from the login page', async () => {

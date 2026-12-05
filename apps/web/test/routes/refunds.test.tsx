@@ -506,7 +506,7 @@ describe('the admin refunds queue', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Approve the refund for order 3F2A9C1B' }),
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent(/changed in the meantime/);
+    expect(await screen.findByText(/changed in the meantime/)).toBeInTheDocument();
   });
 
   it('filters by status, keeps the filter in the address, and shows an empty state', async () => {

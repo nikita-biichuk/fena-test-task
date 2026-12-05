@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { CircleCheckIcon } from 'lucide-react';
 import type { AdminSettingsResponse } from '@fena-test-task/shared';
-import { ADMIN_SESSION_ENDED_MESSAGE, isApiError, serverFieldErrors } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { serverFieldErrors } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Spinner } from '@/shared/ui/spinner';
@@ -64,21 +62,6 @@ export function SettingsForm({ saved, tab, onTabChange }: SettingsFormProps) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-6">
       <div aria-live="polite" className="empty:hidden">
-        {save.isSuccess ? (
-          <Alert>
-            <CircleCheckIcon aria-hidden="true" />
-            <AlertDescription>
-              Saved. The changes are in the audit log with their before and after values.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {save.isError && Object.keys(serverErrors).length === 0 ? (
-          <ErrorAlert>
-            {isApiError(save.error) && (save.error.status === 401 || save.error.status === 403)
-              ? ADMIN_SESSION_ENDED_MESSAGE
-              : 'The settings could not be saved. Nothing was changed. Try again in a moment.'}
-          </ErrorAlert>
-        ) : null}
         {Object.keys(errors).length > 0 ? (
           <ErrorAlert>
             Some values are outside their bounds. Fix the fields marked below, then save again.

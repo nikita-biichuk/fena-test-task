@@ -1,28 +1,17 @@
-import { CheckCircle2Icon, CircleXIcon, TriangleAlertIcon } from 'lucide-react';
+import { CheckCircle2Icon, CircleXIcon } from 'lucide-react';
 import type { PayOrderRequest } from '@fena-test-task/shared';
-import type { PayOrderResponse } from '@/entities/order';
-import { PAYMENT_FAILURE_LABELS } from '@/entities/payment';
-import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
-import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
 import { usePayOrder } from '../api/pay-order-mutation';
-import { payErrorMessage } from '../model/messages';
 
 interface PayPanelProps {
   orderId: string;
   token: string | undefined;
 }
 
-/** Only a failed attempt, since a success replaces this panel. */
-function failedResult(result: PayOrderResponse | undefined): PayOrderResponse | null {
-  return result?.outcome === 'failed' ? result : null;
-}
-
 /** Shown while the order can be paid. */
 export function PayPanel({ orderId, token }: PayPanelProps) {
   const pay = usePayOrder(orderId, token);
-  const failed = failedResult(pay.data);
   const asking: PayOrderRequest['simulate'] | undefined = pay.isPending ? pay.variables : undefined;
   const disabled = pay.isPending;
 
@@ -66,20 +55,6 @@ export function PayPanel({ orderId, token }: PayPanelProps) {
       <p role="status" className="sr-only">
         {pay.isPending ? 'Processing your payment.' : ''}
       </p>
-
-      {failed ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertTitle>
-            Payment failed{failed.reason ? `: ${PAYMENT_FAILURE_LABELS[failed.reason]}` : ''}
-          </AlertTitle>
-          <AlertDescription>
-            Your order is still open and nothing was charged. Try again before the time runs out.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {pay.isError ? <ErrorAlert>{payErrorMessage(pay.error)}</ErrorAlert> : null}
     </div>
   );
 }

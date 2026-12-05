@@ -3,6 +3,7 @@ import { IDEMPOTENCY_KEY_HEADER } from '@fena-test-task/shared';
 import { orderKeys } from '@/entities/order';
 import { refundKeys, refundResponseSchema } from '@/entities/refund';
 import { apiRequest } from '@/shared/api';
+import { toast } from '@/shared/ui/sonner';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
 /** Requests a refund under an Idempotency-Key kept while the answer is unknown. */
@@ -21,6 +22,7 @@ export function useRequestRefund(orderId: string) {
     },
     onSuccess: ({ refund }) => {
       queryClient.setQueryData(refundKeys.order(orderId), { refund });
+      toast.success('Refund requested', { description: 'We will email you when it is decided.' });
     },
     onSettled: (_data, error) => {
       idempotency.settle(error);

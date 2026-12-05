@@ -10,7 +10,7 @@ import {
 import { NavLink } from 'react-router';
 import { useSessionUser } from '@/entities/session';
 import { initialsOf } from '@/shared/lib/format';
-import { LogOutFailure, useLogOut } from '@/features/auth/log-out';
+import { useLogOut } from '@/features/auth/log-out';
 import { routePaths } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Badge } from '@/shared/ui/badge';
@@ -118,7 +118,6 @@ export function AccountMenu() {
           <LogOutIcon aria-hidden="true" />
           Log out
         </DropdownMenuItem>
-        {logOut.isError ? <LogOutFailure className="px-1.5 py-1" /> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -98,7 +98,9 @@ test('Shopper journey: browse, switch region, check out with a coupon, pay and g
 
   await test.step('Pay (fail): the order stays open and payable', async () => {
     await pay(page, 'fail');
-    await expect(page.getByRole('alert').filter({ hasText: 'Payment failed' })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: /Notifications/ }).getByText('Payment failed'),
+    ).toBeVisible();
     await expect(page.getByText('Awaiting payment')).toBeVisible();
     await expect(page.getByRole('timer')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pay (success)' })).toBeEnabled();

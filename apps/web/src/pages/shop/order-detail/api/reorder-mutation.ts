@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { ORDER_TOKEN_HEADER } from '@fena-test-task/shared';
 import { reorderResponseSchema } from '@/entities/order';
-import { apiRequest } from '@/shared/api';
+import { apiRequest, isRateLimited, rateLimitedMessage } from '@/shared/api';
+import { toast } from '@/shared/ui/sonner';
 
 /** Nothing is ordered: checkout quotes the cart fresh. */
 export function useReorder(orderId: string, token: string | undefined) {
@@ -12,5 +13,19 @@ export function useReorder(orderId: string, token: string | undefined) {
         ...(token ? { headers: { [ORDER_TOKEN_HEADER]: token } } : {}),
         parse: (data) => reorderResponseSchema.parse(data),
       }),
+    onSuccess: (plan) => {
+      if (plan.items.length === 0) {
+        toast.warning('Nothing to reorder', {
+          description:
+            'None of the items from this order can be bought right now, so your cart was not changed.',
+        });
+      }
+    },
+    onError: (error) =>
+      toast.error(
+        isRateLimited(error)
+          ? rateLimitedMessage(error)
+          : 'We could not prepare your reorder. Try again in a moment.',
+      ),
   });
 }

@@ -114,9 +114,8 @@ describe('paying on the order page', () => {
     renderAt(`/orders/${ORDER_ID}#token=t`);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pay (fail)' }));
-    const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText('Payment failed: Insufficient funds')).toBeInTheDocument();
-    expect(within(alert).getByText(/still open/)).toBeInTheDocument();
+    expect(await screen.findByText('Payment failed: Insufficient funds')).toBeInTheDocument();
+    expect(screen.getByText(/still open/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pay (success)' })).toBeEnabled();
     expect(screen.getByRole('timer')).toBeInTheDocument();
 

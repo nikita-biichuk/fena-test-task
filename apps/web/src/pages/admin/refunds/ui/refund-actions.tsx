@@ -1,18 +1,16 @@
-import { CheckCircle2Icon, CircleXIcon, TriangleAlertIcon } from 'lucide-react';
+import { CheckCircle2Icon, CircleXIcon } from 'lucide-react';
 import { orderReference } from '@fena-test-task/shared';
 import type { AdminRefund } from '@/entities/refund';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
 import { useApproveRefund } from '../api/approve-refund-mutation';
 import { useSimulateRefund } from '../api/simulate-refund-mutation';
-import { adminRefundErrorMessage } from '../model/messages';
 import { RejectRefundDialog } from './reject-refund-dialog';
 
 /** The admin actions for a refund's status: decide, simulate, wait or none when final. */
 export function RefundActions({ refund }: { refund: AdminRefund }) {
   const approve = useApproveRefund(refund.id);
   const simulate = useSimulateRefund(refund.id);
-  const error = approve.error ?? simulate.error;
 
   return (
     <div className="flex flex-col items-start gap-2">
@@ -88,13 +86,6 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
 
       {refund.status === 'rejected' || refund.status === 'refunded' ? (
         <p className="text-xs text-muted-foreground">No further action.</p>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="flex items-start gap-1.5 text-xs text-destructive">
-          <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-          {adminRefundErrorMessage(error)}
-        </p>
       ) : null}
     </div>
   );

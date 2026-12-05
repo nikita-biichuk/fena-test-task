@@ -1,13 +1,10 @@
 import { useMemo } from 'react';
-import { CircleCheckIcon, MailCheckIcon } from 'lucide-react';
+import { MailCheckIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { EMAIL_TYPES } from '@fena-test-task/shared';
 import { AdminListView, AdminPageHeader, ListFilters, SelectFilter } from '@/widgets/admin-layout';
-import { isApiError } from '@/shared/api';
 import { EMAIL_TYPE_LABELS } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
-import { ErrorAlert } from '@/shared/ui/error-alert';
 import { DataTable } from '@/shared/ui/data-table';
 import { adminEmailQueries } from '../api/admin-emails-queries';
 import { useRetryEmail } from '../api/retry-email-mutation';
@@ -29,27 +26,6 @@ export function AdminEmailsPage() {
         title="Failed emails"
         description="Emails that could not be sent after every attempt. Payment and orders were never affected. Retry sends the same content again."
       />
-
-      <div aria-live="polite" className="empty:hidden">
-        {retry.isSuccess ? (
-          <Alert>
-            <CircleCheckIcon aria-hidden="true" />
-            <AlertDescription>
-              Queued again. The worker sends it within a few seconds. If it fails again it comes
-              back here.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {retry.isError ? (
-          <ErrorAlert>
-            {isApiError(retry.error, 'CONFLICT')
-              ? 'This email is not failed any more, so there was nothing to retry. The list was refreshed.'
-              : isApiError(retry.error) && retry.error.status === 404
-                ? 'This email no longer exists.'
-                : 'The retry did not go through. Try again in a moment.'}
-          </ErrorAlert>
-        ) : null}
-      </div>
 
       <ListFilters
         label="Filter failed emails"
