@@ -1,15 +1,14 @@
 import { PackageIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import { formatMoney } from '@fena-test-task/shared';
+import { formatMoney, orderReference } from '@fena-test-task/shared';
 import { OrderStatusBadge, orderQueries } from '@/entities/order';
-import { orderReference } from '@fena-test-task/shared';
 import { isOpenRefund, RefundStatusBadge, refundQueries } from '@/entities/refund';
 import { orderPath, routePaths } from '@/shared/config';
 import { useCursorParam } from '@/shared/lib/use-list-params';
 import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
-import { CustomerListPage } from '@/widgets/customer-list';
+import { AccountListFrame } from '@/widgets/account-list';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
 /** `/account/orders` */
@@ -25,7 +24,7 @@ export function MyOrdersPage() {
   );
 
   return (
-    <CustomerListPage
+    <AccountListFrame
       documentTitle="My orders"
       heading="My orders"
       description="Newest first. Open an order to see its items, VAT and status."
@@ -70,6 +69,6 @@ export function MyOrdersPage() {
           );
         })
       }
-    </CustomerListPage>
+    </AccountListFrame>
   );
 }

@@ -14,7 +14,7 @@ export function useIdempotencyKey() {
     },
     settle(error: unknown): void {
       // The first try may still succeed after a lost answer or a 409 "in progress", so the next
-      // press must carry the same key to replay it instead of placing a second order.
+      // press must carry the same key to replay it instead of placing a second order, payment or refund.
       if (isApiError(error, 'NETWORK_ERROR') || isApiError(error, 'REQUEST_IN_PROGRESS')) return;
       pending.current = null;
     },

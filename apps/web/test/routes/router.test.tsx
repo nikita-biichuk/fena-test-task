@@ -100,9 +100,7 @@ describe('the header', () => {
     mockApi({ routes: { 'GET /auth/me': { status: 503, body: {} } } });
     renderAt('/');
     // A server error is retried once before it counts, so allow for that wait.
-    expect(
-      await screen.findByRole('link', { name: 'Log in' }, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
   });
 });
 

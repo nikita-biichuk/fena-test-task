@@ -8,7 +8,7 @@ import type {
   Quote,
   ReorderResponse,
 } from '@fena-test-task/shared';
-import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
+import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
@@ -47,7 +47,6 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
   ...overrides,
 });
 
-const ok = (body: unknown): FakeResponse => ({ body });
 const timeline = (...kinds: OrderTimelineResponse['entries']): FakeResponse =>
   ok({ entries: kinds } satisfies OrderTimelineResponse);
 const at = '2026-12-04T10:00:00.000Z';
@@ -205,9 +204,7 @@ describe('paying on the order page', () => {
     expect(screen.queryByRole('button', { name: 'Pay (success)' })).not.toBeInTheDocument();
     status = 'expired';
     // The page keeps reading a late order every second, so the change arrives without a reload.
-    expect(
-      await screen.findByText('This order expired', undefined, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('This order expired')).toBeInTheDocument();
     expect(screen.getAllByText('Expired').length).toBeGreaterThan(0);
   });
 });

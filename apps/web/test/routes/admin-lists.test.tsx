@@ -19,6 +19,7 @@ import type {
 import {
   ADMIN,
   mockApi,
+  ok,
   problem,
   type FakeResponse,
   type RecordedRequest,
@@ -26,7 +27,6 @@ import {
 } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
-const ok = (body: unknown): FakeResponse => ({ body });
 
 /** The query string of the last request that matches a prefix, as a plain object. */
 const lastQuery = (requests: RecordedRequest[], prefix: string): Record<string, string> => {
@@ -146,6 +146,7 @@ describe('admin orders list', () => {
     expect(router.state.location.search).toContain('search=grace%40');
 
     // Next asks for the cursor the server gave and keeps it in the URL.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').cursor).toBe('page-2'));
     expect(router.state.location.search).toContain('cursor=page-2');
@@ -169,7 +170,8 @@ describe('admin orders list', () => {
     });
     expect(router.state.location.search).not.toContain('cursor=');
 
-    // So does a new sort.
+    // So does a new sort. The old page's Next stays disabled until the new answer renders.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
     fireEvent.click(
@@ -291,9 +293,7 @@ describe('admin orders list', () => {
       },
     });
     renderAt('/admin/orders');
-    expect(
-      await screen.findByText(/We could not load the orders/, {}, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/We could not load the orders/)).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('table', { name: 'Orders' })).toBeInTheDocument();

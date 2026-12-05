@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
-import { isApiError } from '@/shared/api';
+import { listFrameState } from '@/shared/lib/list-frame-state';
 import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-interface CustomerListPageProps<Item> {
+interface AccountListFrameProps<Item> {
   documentTitle: string;
   heading: string;
   description: string;
@@ -26,7 +26,7 @@ interface CustomerListPageProps<Item> {
 }
 
 /** The frame of the three "My ..." lists; the page keeps the cursor in the URL. */
-export function CustomerListPage<Item>({
+export function AccountListFrame<Item>({
   documentTitle,
   heading,
   description,
@@ -40,13 +40,12 @@ export function CustomerListPage<Item>({
   empty: { icon: EmptyIcon, title, hint, action },
   listLabel,
   children,
-}: CustomerListPageProps<Item>) {
+}: AccountListFrameProps<Item>) {
   const data = query.data;
-  const hasRows = data !== undefined && data.items.length > 0;
-  // An empty page that still has a cursor to either side is not an empty list: rows left it while
-  // the reader was beside it.
-  const hasWayOn = data !== undefined && (data.prevCursor !== null || data.nextCursor !== null);
-  const invalidCursor = query.isError && isApiError(query.error, 'INVALID_CURSOR');
+  const { hasRows, hasWayOn, invalidCursor } = listFrameState(
+    data,
+    query.isError ? query.error : null,
+  );
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,4 +1,10 @@
-import { NETWORK_ERROR_MESSAGE, isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
+import {
+  NETWORK_ERROR_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+  isApiError,
+  isRateLimited,
+  rateLimitedMessage,
+} from '@/shared/api';
 
 export function payErrorMessage(error: unknown): string {
   if (isApiError(error, 'ORDER_EXPIRED')) {
@@ -15,7 +21,7 @@ export function payErrorMessage(error: unknown): string {
   if (isApiError(error) && error.status === 404) {
     return 'We could not find this order. Open it with its private link or log in.';
   }
-  return 'Something went wrong on our side. Try again in a moment.';
+  return SERVER_ERROR_MESSAGE;
 }
 
 export function refundErrorMessage(error: unknown): string {
@@ -39,5 +45,5 @@ export function refundErrorMessage(error: unknown): string {
     return 'Log in with the account that placed this order to request a refund.';
   }
   if (isApiError(error) && error.status === 404) return 'We could not find this order.';
-  return 'Something went wrong on our side. Try again in a moment.';
+  return SERVER_ERROR_MESSAGE;
 }

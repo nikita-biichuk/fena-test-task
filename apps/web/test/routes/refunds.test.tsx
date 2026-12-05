@@ -11,13 +11,11 @@ import type {
 } from '@fena-test-task/shared';
 import { refundKeys } from '@/entities/refund';
 import { createQueryClient } from '@/shared/api';
-import { ADMIN, CUSTOMER, mockApi, problem, renderAt, type FakeResponse } from '../helpers/api';
+import { ADMIN, CUSTOMER, mockApi, ok, problem, renderAt, type FakeResponse } from '../helpers/api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const REFUND_ID = '9d1e0b7c-1111-4222-8333-444455556666';
 const at = '2026-12-04T10:00:00.000Z';
-
-const ok = (body: unknown): FakeResponse => ({ body });
 
 const orderOf = (overrides: Partial<Order> = {}): Order => ({
   id: ORDER_ID,
@@ -320,11 +318,7 @@ describe('My refund requests', () => {
     });
     renderAt('/account/refunds');
     // A server error is retried once, a second later, before the page gives up.
-    expect(
-      await screen.findByText('We could not load your refund requests.', undefined, {
-        timeout: 4000,
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('We could not load your refund requests.')).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No refund requests yet')).toBeInTheDocument();

@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
-import { type AdminOrderDetail } from '@fena-test-task/shared';
+import { orderReference, type AdminOrderDetail } from '@fena-test-task/shared';
 import { OrderStatusBadge, PriceBreakdown, PriceLines } from '@/entities/order';
-import { orderReference } from '@fena-test-task/shared';
 import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';

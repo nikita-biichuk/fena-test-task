@@ -1,14 +1,13 @@
 import { Undo2Icon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import { formatMoney } from '@fena-test-task/shared';
-import { orderReference } from '@fena-test-task/shared';
+import { formatMoney, orderReference } from '@fena-test-task/shared';
 import { RefundStatusBadge, refundQueries, type CustomerRefund } from '@/entities/refund';
 import { orderPath, routePaths } from '@/shared/config';
 import { useCursorParam } from '@/shared/lib/use-list-params';
 import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
-import { CustomerListPage } from '@/widgets/customer-list';
+import { AccountListFrame } from '@/widgets/account-list';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
 function refundDetail(refund: CustomerRefund): string {
@@ -34,7 +33,7 @@ export function MyRefundsPage() {
   const refunds = useQuery(refundQueries.list(cursor));
 
   return (
-    <CustomerListPage
+    <AccountListFrame
       documentTitle="My refunds"
       heading="My refund requests"
       description="Every refund you asked for, newest first. A refund is always the full amount of the order. Open an order to request one."
@@ -73,6 +72,6 @@ export function MyRefundsPage() {
           </li>
         ))
       }
-    </CustomerListPage>
+    </AccountListFrame>
   );
 }

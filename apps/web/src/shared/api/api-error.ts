@@ -20,6 +20,8 @@ export function isApiError(error: unknown, code?: string): error is ApiError {
 export const NETWORK_ERROR_MESSAGE =
   'We could not reach the server. Check your connection and try again.';
 
+export const SERVER_ERROR_MESSAGE = 'Something went wrong on our side. Try again in a moment.';
+
 export const ADMIN_SESSION_ENDED_MESSAGE = 'Your admin session ended. Log in again.';
 
 export const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests, try again in a moment.';
@@ -48,5 +50,5 @@ export function commonApiErrorMessage(error: unknown, options: { notFound?: stri
   if (isApiError(error, 'NETWORK_ERROR')) {
     return NETWORK_ERROR_MESSAGE;
   }
-  return 'Something went wrong on our side. Try again in a moment.';
+  return SERVER_ERROR_MESSAGE;
 }

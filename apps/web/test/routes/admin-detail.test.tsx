@@ -5,11 +5,10 @@ import type {
   AdminCouponRedemptionListResponse,
   AdminOrderDetail,
 } from '@fena-test-task/shared';
-import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
+import { ADMIN, mockApi, ok, problem, renderAt } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
-const ok = (body: unknown): FakeResponse => ({ body });
 
 const detailOf = (overrides: Partial<AdminOrderDetail> = {}): AdminOrderDetail => ({
   order: {

@@ -1,14 +1,13 @@
 import { CreditCardIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import { formatMoney } from '@fena-test-task/shared';
-import { orderReference } from '@fena-test-task/shared';
+import { formatMoney, orderReference } from '@fena-test-task/shared';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge, paymentQueries } from '@/entities/payment';
 import { orderPath, routePaths } from '@/shared/config';
 import { useCursorParam } from '@/shared/lib/use-list-params';
 import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
-import { CustomerListPage } from '@/widgets/customer-list';
+import { AccountListFrame } from '@/widgets/account-list';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
 /** `/account/payments`: a failed attempt says why. */
@@ -17,7 +16,7 @@ export function MyPaymentsPage() {
   const payments = useQuery(paymentQueries.list(cursor));
 
   return (
-    <CustomerListPage
+    <AccountListFrame
       documentTitle="My payments"
       heading="My payments"
       description="Every payment attempt on your orders, newest first. A failed attempt leaves the order open until it expires, so you can try again."
@@ -59,6 +58,6 @@ export function MyPaymentsPage() {
           </li>
         ))
       }
-    </CustomerListPage>
+    </AccountListFrame>
   );
 }

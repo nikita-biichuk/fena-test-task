@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Order, OrderListResponse, ProductListResponse, Quote } from '@fena-test-task/shared';
-import { CUSTOMER, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
+import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
 const DESK = '5f0f3a52-0000-4000-8000-000000000002';
@@ -118,7 +118,6 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
   ...overrides,
 });
 
-const ok = (body: unknown): FakeResponse => ({ body });
 const putInCart = (...lines: { productId: string; quantity: number }[]) =>
   localStorage.setItem('fena-test-task.cart.v1', JSON.stringify(lines));
 

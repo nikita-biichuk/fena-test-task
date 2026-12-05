@@ -11,6 +11,10 @@ const subpathImports = {
   group: ['@fena-test-task/server-core/*', '@fena-test-task/shared/*'],
   message: 'Import a workspace package through its public entry point only.',
 };
+const webTestHelpers = {
+  group: ['**/test/**'],
+  message: 'Application code never imports the test helpers in apps/web/test.',
+};
 const webForbidden = {
   group: ['@fena-test-task/server-core', '@fena-test-task/api', '@fena-test-task/worker'],
   message:
@@ -130,6 +134,17 @@ export default tseslint.config(
     // config folder reads it.
     ignores: ['packages/server-core/src/infrastructure/config/**', '**/*.test.ts'],
     rules: { 'no-restricted-syntax': ['error', noProcessEnv] },
+  },
+  {
+    // Unit tests beside their file may use the shared test helpers; nothing else may.
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [subpathImports, webForbidden, webTestHelpers] },
+      ],
+    },
   },
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],

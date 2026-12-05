@@ -8,10 +8,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { type Order } from '@/entities/order';
-import { formatCountdown } from '@/shared/lib/time';
-import { useCountdown } from '@/shared/lib/time';
 import { useSessionUser } from '@/entities/session';
-import { formatDateTime } from '@/shared/lib/time';
+import { formatCountdown, formatDateTime, useCountdown } from '@/shared/lib/time';
 import { Separator } from '@/shared/ui/separator';
 import { PayPanel } from './pay-panel';
 import { RefundPanel } from './refund-panel';

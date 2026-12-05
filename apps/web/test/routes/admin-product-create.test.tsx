@@ -1,9 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AdminProduct, AdminProductListResponse } from '@fena-test-task/shared';
-import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
+import { ADMIN, mockApi, ok, problem, renderAt } from '../helpers/api';
 
-const ok = (body: unknown): FakeResponse => ({ body });
 const created = (overrides: Partial<AdminProduct> = {}): AdminProduct => ({
   id: 'pr9',
   name: 'Desk Lamp',

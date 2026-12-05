@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { type LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
-import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
+import { isRateLimited, rateLimitedMessage } from '@/shared/api';
+import { listFrameState } from '@/shared/lib/list-frame-state';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
@@ -33,6 +34,10 @@ export function AdminListView<Item>({
   children,
 }: AdminListViewProps<Item>) {
   const data = query.data;
+  const { hasRows, hasWayOn, invalidCursor } = listFrameState(
+    data,
+    query.isError ? query.error : null,
+  );
 
   if (query.isPending) {
     return (
@@ -45,7 +50,7 @@ export function AdminListView<Item>({
     );
   }
 
-  if (query.isError && isApiError(query.error, 'INVALID_CURSOR')) {
+  if (invalidCursor) {
     return (
       <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
         This page of the {noun} is no longer available.
@@ -69,7 +74,7 @@ export function AdminListView<Item>({
   if (!data) return null;
 
   // No way to either side means the list is empty; an empty page with a cursor is not (see below).
-  if (data.items.length === 0 && data.prevCursor === null && data.nextCursor === null) {
+  if (!hasRows && !hasWayOn) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">
         <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -95,11 +100,7 @@ export function AdminListView<Item>({
           </Button>
         </ErrorAlert>
       ) : null}
-      {data.items.length > 0 ? (
-        children(data.items)
-      ) : (
-        <EmptyPageNotice onFirstPage={() => onCursor(null)} />
-      )}
+      {hasRows ? children(data.items) : <EmptyPageNotice onFirstPage={() => onCursor(null)} />}
       <CursorPager
         nextCursor={data.nextCursor}
         prevCursor={data.prevCursor}

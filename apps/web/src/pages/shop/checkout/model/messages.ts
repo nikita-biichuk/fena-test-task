@@ -1,4 +1,10 @@
-import { NETWORK_ERROR_MESSAGE, isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
+import {
+  NETWORK_ERROR_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+  isApiError,
+  isRateLimited,
+  rateLimitedMessage,
+} from '@/shared/api';
 
 /** Server messages that name a product are kept. */
 export function checkoutErrorMessage(error: unknown): string {
@@ -10,5 +16,5 @@ export function checkoutErrorMessage(error: unknown): string {
     return 'Your order is still being placed. Try again in a moment.';
   }
   if (isApiError(error) && error.status < 500) return error.message;
-  return 'Something went wrong on our side. Try again in a moment.';
+  return SERVER_ERROR_MESSAGE;
 }

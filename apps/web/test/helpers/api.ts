@@ -3,7 +3,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
-import type { SessionUser } from '@fena-test-task/shared';
+import type { DashboardResponse, SessionUser } from '@fena-test-task/shared';
 import { createQueryClient } from '@/shared/api';
 import { createTestRouter } from '@/app/routes/router';
 
@@ -89,6 +89,10 @@ export function mockApi(
   return requests;
 }
 
+/** A 200 answer with this body. */
+export const ok = (body: unknown): FakeResponse => ({ body });
+
+/** An RFC 9457 problem answer with a stable `code`. */
 export function problem(status: number, code: string, detail: string) {
   return {
     status,
@@ -102,6 +106,7 @@ export function problem(status: number, code: string, detail: string) {
   };
 }
 
+/** A logged in customer. */
 export const CUSTOMER: SessionUser = {
   kind: 'customer',
   id: 'c1',
@@ -111,6 +116,7 @@ export const CUSTOMER: SessionUser = {
   orderCurrency: 'GBP',
 };
 
+/** A logged in admin. */
 export const ADMIN: SessionUser = {
   kind: 'admin',
   id: 'a1',
@@ -118,6 +124,7 @@ export const ADMIN: SessionUser = {
   email: 'seed-admin@example.com',
 };
 
+/** A dashboard answer with nothing in it. */
 export const EMPTY_DASHBOARD = {
   range: '7d',
   ordersByStatus: { pending: 0, paid: 0, expired: 0, refunded: 0 },
@@ -125,7 +132,7 @@ export const EMPTY_DASHBOARD = {
   refundRate: { refunded: 0, paid: 0, rate: null },
   failedEmails: 0,
   revenue: [],
-};
+} satisfies DashboardResponse;
 
 /** Renders the app at a path and returns the router. */
 export function renderAt(path: string, queryClient: QueryClient = createQueryClient()) {

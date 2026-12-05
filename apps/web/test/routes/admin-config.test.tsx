@@ -13,10 +13,9 @@ import {
   type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
 import { chooseOption } from '../helpers/controls';
-import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from '../helpers/api';
+import { ADMIN, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
-const ok = (body: unknown): FakeResponse => ({ body });
 
 const dashboardOf = (overrides: Partial<DashboardResponse> = {}): DashboardResponse => ({
   range: '7d',
@@ -164,9 +163,7 @@ describe('admin dashboard', () => {
       },
     });
     renderAt('/admin');
-    expect(
-      await screen.findByText(/We could not load the dashboard/, {}, { timeout: 4000 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/We could not load the dashboard/)).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('region', { name: 'Orders and rates' })).toBeInTheDocument();
