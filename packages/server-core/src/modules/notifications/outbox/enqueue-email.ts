@@ -16,11 +16,7 @@ export interface EnqueueEmailInput {
 
 const emailAddress = z.email();
 
-/**
- * Pass the open transaction (or call it inside `TransactionRunner.run` through `OutboxService`) so
- * the row exists only if the change that caused it commits. A plain function, so scripts can use it
- * without Nest.
- */
+/** Writes an outbox row on the open transaction; plain, so scripts can use it without Nest. */
 export async function enqueueEmail(db: Database, input: EnqueueEmailInput): Promise<OutboxRow> {
   const to = normalizeEmail(input.to);
   const variables = Object.fromEntries(

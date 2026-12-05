@@ -80,10 +80,7 @@ export class CustomersService {
     return row ? toRecord(row) : null;
   }
 
-  /**
-   * No order can be placed for the customer and no one else can edit it meanwhile. Only call it
-   * inside `TransactionRunner.run`.
-   */
+  /** Locks the customer so no order is placed and no one else edits it. */
   async lockForEdit(id: string): Promise<CustomerRecord> {
     this.assertInTransaction();
     const row = await this.repository.lockForUpdate(id);
@@ -91,10 +88,7 @@ export class CustomersService {
     return toRecord(row);
   }
 
-  /**
-   * Waits while an admin is editing the customer, so the order is priced for the country and
-   * currency the customer really has. Only call it inside `TransactionRunner.run`.
-   */
+  /** Locks the customer for pricing, waiting out an admin edit. */
   async lockForOrder(id: string): Promise<Customer> {
     this.assertInTransaction();
     const row = await this.repository.lockForOrder(id);
@@ -102,11 +96,7 @@ export class CustomersService {
     return toCustomer(row);
   }
 
-  /**
-   * Call it inside the transaction that holds `lockForEdit` and has checked the rules that depend
-   * on other modules (a pending order blocks a country or currency change). An email another
-   * customer has is a 409.
-   */
+  /** Call under `lockForEdit` after the cross module rules passed. */
   async updateByAdmin(
     id: string,
     patch: UpdateCustomerRequest,

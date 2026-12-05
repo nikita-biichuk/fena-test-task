@@ -37,10 +37,7 @@ interface StuckRefund {
   attempts: number;
 }
 
-/**
- * Every status change is a guarded update that names the statuses it may start from
- * (`allowedSources`), so a repeated or stale action changes nothing and returns `undefined`.
- */
+/** Every status change is a guarded update naming the statuses it may start from. */
 @Injectable()
 export class RefundsRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -148,10 +145,8 @@ export class RefundsRepository {
     });
   }
 
-  /**
-   * Stores the outcome the admin picked in the same update, starts a new attempt and clears the
-   * last failure. The job and the sweeper read the outcome from this row.
-   */
+  // Stores the outcome the admin picked in the same
+  // update; the job and the sweeper read it from this row.
   startProcessing(id: string, outcome: RefundSimulatedOutcome): Promise<RefundRow | undefined> {
     return this.guarded(id, 'processing', {
       simulatedOutcome: outcome,

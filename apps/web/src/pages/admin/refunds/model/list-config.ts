@@ -1,7 +1,4 @@
-/**
- * The server takes no sort (open refunds come oldest first), so the one sort here is never changed
- * or sent.
- */
+/** List params of the refunds page. */
 export const REFUND_LIST = {
   sorts: ['createdAt'],
   defaultSort: 'createdAt',

@@ -29,10 +29,7 @@ export class AdminCustomersController {
     return { customer: await this.customers.get(id) };
   }
 
-  /**
-   * Country and currency cannot change while the customer has a pending order: 409
-   * `CUSTOMER_HAS_PENDING_ORDER`.
-   */
+  /** Country and currency are locked by a pending order (409 `CUSTOMER_HAS_PENDING_ORDER`). */
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   async update(

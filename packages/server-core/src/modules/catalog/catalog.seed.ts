@@ -71,10 +71,8 @@ const SEED_PRODUCTS: ProductInput[] = [
   },
 ];
 
-/**
- * An existing product keeps its current stock, so re-seeding never undoes stock that orders have
- * reserved.
- */
+// An existing product keeps its current stock, so
+// re-seeding never undoes stock that orders reserved.
 export async function seedProducts(db: Database): Promise<void> {
   for (const product of SEED_PRODUCTS) {
     const values = toRow(product);

@@ -24,11 +24,8 @@ export function isWithinRefundWindow(paidAt: Date, now: Date, windowDays: number
   return now.getTime() <= refundWindowClosesAt(paidAt, windowDays).getTime();
 }
 
-/**
- * Checked in this order: the order must not have an open or completed refund (an order already
- * `refunded` has its refund, so it answers "already exists"), it must be paid, and the payment must
- * be inside the window.
- */
+// Checked in order: an open or completed refund first (an order
+// already `refunded` has its refund), then paid, then the window.
 export function refundRequestRefusal(facts: RefundRequestFacts): RefundRefusal | null {
   if (facts.hasActiveRefund || facts.orderStatus === 'refunded') return 'REFUND_ALREADY_EXISTS';
   if (facts.orderStatus !== 'paid' || !facts.paidAt) return 'REFUND_ORDER_NOT_PAID';

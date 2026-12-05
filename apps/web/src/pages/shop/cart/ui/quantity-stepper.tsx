@@ -11,10 +11,7 @@ interface QuantityStepperProps {
   onChange: (quantity: number) => void;
 }
 
-/**
- * Typing commits when the field loses focus or on Enter, and the value always stays between 1 and
- * `max`.
- */
+/** A quantity field that commits on blur or Enter and stays between 1 and `max`. */
 export function QuantityStepper({ subject, value, max, onChange }: QuantityStepperProps) {
   const inputId = useId();
   const [draft, setDraft] = useState<string | null>(null);

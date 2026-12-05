@@ -13,10 +13,7 @@ import { TransactionRunner } from '../../../infrastructure/database';
 import { ConflictError, NotFoundError, requireUuid } from '../../../infrastructure/errors';
 import { OrdersAdminService } from '../../orders';
 
-/**
- * The write goes through `CustomersService` (which audits it); this service only adds the rule that
- * needs another module.
- */
+/** Adds the pending order rule, which needs another module, to the audited customer write. */
 @Injectable()
 export class AdminCustomersService {
   constructor(
@@ -41,11 +38,8 @@ export class AdminCustomersService {
     return toAdminCustomer(customer, await this.orders.hasPendingOrder(id));
   }
 
-  /**
-   * The customer's row lock is held: placing an order for this customer waits for it and sees the
-   * new country and currency, and this edit waits for an order being placed and then sees it
-   * pending (a 409 `CUSTOMER_HAS_PENDING_ORDER`, nothing changes).
-   */
+  // The customer row lock makes an order being placed wait for this edit (and see the new country),
+  // and this edit wait for an order being placed (it then sees it pending: 409, nothing changes).
   async update(
     id: string,
     patch: UpdateCustomerRequest,

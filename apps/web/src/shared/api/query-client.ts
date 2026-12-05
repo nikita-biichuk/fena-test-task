@@ -1,10 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { isApiError } from './api-error';
 
-/**
- * A client error (4xx) is an answer, so it is never retried; a network or server failure is retried
- * once.
- */
+/** The query client: a 4xx answer is never retried, a network or server failure once. */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {

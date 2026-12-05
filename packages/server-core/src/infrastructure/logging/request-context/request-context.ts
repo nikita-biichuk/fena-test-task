@@ -6,10 +6,7 @@ interface RequestContextStore {
 
 const storage = new AsyncLocalStorage<RequestContextStore>();
 
-/**
- * An HTTP request and a job started from it share one ID, so their log lines and audit rows can be
- * joined.
- */
+/** Carries one request ID from an HTTP request to the jobs it starts, to join logs and audit. */
 export class RequestContext {
   static run<T>(requestId: string, fn: () => T): T {
     return storage.run({ requestId }, fn);

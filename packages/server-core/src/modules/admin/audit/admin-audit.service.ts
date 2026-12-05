@@ -9,10 +9,7 @@ import { AdminAccountsService } from '../../admin-accounts';
 import { AuditService, type AuditRecord } from '../../audit';
 import { CustomersService } from '../../customers';
 
-/**
- * Adds a readable label to each actor (an admin's or customer's name and email, "System" or
- * "Visitor"), looked up in two batched queries per page.
- */
+/** Adds a readable label to each audit actor, in two batched queries per page. */
 @Injectable()
 export class AdminAuditService {
   constructor(

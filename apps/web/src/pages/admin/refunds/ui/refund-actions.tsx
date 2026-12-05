@@ -8,10 +8,7 @@ import { useSimulateRefund } from '../api/simulate-refund-mutation';
 import { adminRefundErrorMessage } from '../model/messages';
 import { RejectRefundDialog } from './reject-refund-dialog';
 
-/**
- * Requested: approve or reject with a reason. Approved, or failed (a retry): the two Simulate
- * buttons. Processing: wait, the worker is on it. Rejected and refunded are final.
- */
+/** The admin actions for a refund's status: decide, simulate, wait or none when final. */
 export function RefundActions({ refund }: { refund: AdminRefund }) {
   const approve = useApproveRefund(refund.id);
   const simulate = useSimulateRefund(refund.id);

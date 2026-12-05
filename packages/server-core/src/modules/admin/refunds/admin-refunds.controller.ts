@@ -66,10 +66,7 @@ export class AdminRefundsController {
     };
   }
 
-  /**
-   * Moves an approved (or failed) refund to `processing` and stores the picked outcome on it. The
-   * worker finishes it. Used again to retry a failed refund.
-   */
+  /** Moves an approved or failed refund to `processing` with the picked outcome. */
   @Post(':id/simulate')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

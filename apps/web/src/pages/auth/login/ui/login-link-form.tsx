@@ -16,10 +16,7 @@ interface LoginLinkFormProps {
   next?: string | undefined;
 }
 
-/**
- * After sending it always says the same thing, whether or not an account exists, so the page can
- * never be used to find out who has an account.
- */
+/** Asks for a login link and always answers the same, so it cannot reveal who has an account. */
 export function LoginLinkForm({ kind, next }: LoginLinkFormProps) {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);

@@ -19,12 +19,7 @@ interface RefundSweepResult {
   queued: number;
 }
 
-/**
- * The outcome to simulate is read from the refund row (stored when the admin clicked), never from
- * the job. One transaction: the order row lock, then the refund row lock, then the provider, then
- * the result. A refund no longer `processing` is left alone, so a redelivered job or a sweeper that
- * got there second changes nothing and stock is added back exactly once.
- */
+/** Runs a refund in one transaction. */
 @Injectable()
 export class RefundProcessingService {
   private readonly logger = new Logger(RefundProcessingService.name);
@@ -63,13 +58,7 @@ export class RefundProcessingService {
     });
   }
 
-  /**
-   * The one path every provider result takes, from the mock now or a provider webhook later. Call
-   * it inside the transaction that holds the order and refund row locks. A success completes the
-   * refund, marks the order `refunded` with its stock back and writes the customer's email (to the
-   * address on the order) to the outbox. A failure records why and leaves the refund for an admin
-   * to retry, with no email.
-   */
+  /** The one path every provider result takes, inside the transaction holding the locks. */
   async handleResult(refund: RefundRow, result: RefundResult): Promise<RefundProcessResult> {
     const target = { type: 'order', id: refund.orderId } as const;
     const base = {

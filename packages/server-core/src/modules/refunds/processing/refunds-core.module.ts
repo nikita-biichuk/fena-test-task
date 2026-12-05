@@ -8,10 +8,7 @@ import { RefundJobScheduler } from './refund-job.scheduler';
 import { RefundProcessingService } from './refund-processing.service';
 import { RefundsRepository } from '../refunds.repository';
 
-/**
- * No HTTP, Redis client or auth: both the api (the admin's click queues the job) and the worker
- * (the job runs it) load it.
- */
+/** No HTTP, Redis client or auth, so both the api and the worker load it. */
 @Module({
   imports: [
     AuditModule,

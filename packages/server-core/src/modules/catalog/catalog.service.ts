@@ -44,10 +44,7 @@ export class CatalogService {
     return (await this.repository.findByIds(ids)).map(toProduct);
   }
 
-  /**
-   * Only call it inside `TransactionRunner.run`: the locks last until the transaction ends. Every
-   * caller that locks several products must use this method so two carts cannot deadlock.
-   */
+  /** Locks products in ascending ID order so two carts cannot deadlock. */
   async lockForOrder(ids: string[]): Promise<Product[]> {
     if (!this.database.inTransaction) {
       throw new Error('Products can only be locked inside a transaction.');
@@ -55,18 +52,12 @@ export class CatalogService {
     return (await this.repository.lockByIds([...new Set(ids)])).map(toProduct);
   }
 
-  /**
-   * Call it for products locked by `lockForOrder`, in ascending ID order. Returns false when the
-   * stock guard refused.
-   */
+  /** Reserves stock for products locked by `lockForOrder`; false when the stock guard refused. */
   reserveStock(productId: string, quantity: number): Promise<boolean> {
     return this.repository.reserveStock(productId, quantity);
   }
 
-  /**
-   * Locks the products in ascending ID order first (like `lockForOrder`), so it cannot deadlock
-   * with an order being placed. Only call it inside `TransactionRunner.run`.
-   */
+  /** Returns stock, locking in ascending ID order first like `lockForOrder`. */
   async releaseStock(items: readonly { productId: string; quantity: number }[]): Promise<void> {
     const sorted = [...items].sort((a, b) => (a.productId < b.productId ? -1 : 1));
     await this.lockForOrder(sorted.map((item) => item.productId));
@@ -83,11 +74,7 @@ export class CatalogService {
     return row ? toRecord(row) : null;
   }
 
-  /**
-   * The row is locked the way an order locks it (`lockForOrder`), so the new stock is not mixed
-   * with an order reserving units at the same moment. Audited with before and after values in the
-   * same transaction.
-   */
+  /** Updates a product under the row lock an order takes, audited with before and after values. */
   async updateByAdmin(
     id: string,
     patch: UpdateProductRequest,

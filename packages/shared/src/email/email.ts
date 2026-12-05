@@ -17,9 +17,7 @@ export interface EmailVariable {
   name: string;
   required: boolean;
   description: string;
-  /**
-   * Holds a secret such as a login link. It is removed from the outbox row once the email is sent.
-   */
+  /** Holds a secret such as a login link; removed from the outbox row once the email is sent. */
   secret?: boolean;
 }
 
@@ -111,10 +109,7 @@ export function extractTemplateVariables(text: string): string[] {
   return [...new Set([...text.matchAll(VARIABLE_PATTERN)].map((match) => match[1] as string))];
 }
 
-/**
- * One pass, so a value that contains `{{other}}` is not expanded again. Same placeholder rule as
- * `extractTemplateVariables`, so what validation accepts is exactly what rendering replaces.
- */
+/** Replaces `{{name}}` placeholders in one pass, by the same rule validation uses. */
 export function replaceTemplateVariables(text: string, valueOf: (name: string) => string): string {
   return text.replace(VARIABLE_PATTERN, (_match, name: string) => valueOf(name));
 }
@@ -171,9 +166,7 @@ export const emailTemplateInputSchema = z.object({
 /** Type of the editable part of a template. */
 export type EmailTemplateInput = z.infer<typeof emailTemplateInputSchema>;
 
-/**
- * Template input schema for one email type: also rejects undeclared and dropped required variables.
- */
+/** Template input schema for one email type. */
 export function emailTemplateSchemaFor(type: EmailType): z.ZodType<EmailTemplateInput> {
   return emailTemplateInputSchema.superRefine((template, context) => {
     for (const issue of validateEmailTemplate(type, template)) {
@@ -182,10 +175,7 @@ export function emailTemplateSchemaFor(type: EmailType): z.ZodType<EmailTemplate
   });
 }
 
-/**
- * Sample values for the template preview, one per declared variable of each email type. Never real
- * customer data.
- */
+/** Sample values for the template preview, one per declared variable of each email type. */
 export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> = {
   test: { name: 'Ada Example' },
   magic_link: {
@@ -222,9 +212,7 @@ export const adminTemplateSchema = z.object({
   variables: z.array(
     z.object({ name: z.string(), required: z.boolean(), description: z.string() }),
   ),
-  /**
-   * True when the stored text differs from the default, so "reset to default" has something to do.
-   */
+  /** True when the stored text differs from the default, so "reset to default" does something. */
   isCustomized: z.boolean(),
   updatedAt: z.iso.datetime().nullable(),
   updatedBy: z.string().nullable(),
@@ -247,10 +235,7 @@ export const adminTemplateResponseSchema = z.object({ template: adminTemplateSch
 /** Type of the template save or reset answer. */
 export type AdminTemplateResponse = z.infer<typeof adminTemplateResponseSchema>;
 
-/**
- * Body of the live preview: the text being edited, which is not saved. Lenient, so a half typed
- * template still previews.
- */
+/** Body of the live preview: the unsaved text being edited, lenient for half typed templates. */
 export const templatePreviewRequestSchema = z.object({
   subject: z.string().max(200),
   bodyMarkdown: z.string().max(20_000),
@@ -259,10 +244,7 @@ export const templatePreviewRequestSchema = z.object({
 /** Type of the preview body. */
 export type TemplatePreviewRequest = z.infer<typeof templatePreviewRequestSchema>;
 
-/**
- * Answer of the live preview: the email as it would be sent with the sample data, and what is wrong
- * with the text.
- */
+/** Answer of the live preview: the email with sample data, and what is wrong with the text. */
 export const templatePreviewResponseSchema = z.object({
   subject: z.string(),
   /** Sanitised by the same renderer that builds real emails, so it is safe to show as HTML. */

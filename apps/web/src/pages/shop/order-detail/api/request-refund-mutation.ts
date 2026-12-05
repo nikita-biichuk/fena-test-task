@@ -5,10 +5,7 @@ import { refundKeys, refundResponseSchema } from '@/entities/refund';
 import { apiRequest } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
-/**
- * Like paying, every request carries an Idempotency-Key, kept while the answer is unknown so
- * pressing the button again never creates a second refund.
- */
+/** Requests a refund under an Idempotency-Key kept while the answer is unknown. */
 export function useRequestRefund(orderId: string) {
   const queryClient = useQueryClient();
   const idempotency = useIdempotencyKey();

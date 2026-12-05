@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { remainingMs } from './countdown';
 
-/**
- * Pass the browser time the answer arrived (`dataUpdatedAt` of the query), so a wrong browser clock
- * cannot skew it.
- */
+/** Counts down to a deadline. */
 export function useCountdown(
   order: { expiresAt: string; serverTime: string } | undefined,
   receivedAt: number,

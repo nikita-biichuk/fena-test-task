@@ -4,10 +4,7 @@ import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../../in
 import { REFUND_SWEEPER_INTERVAL_MS } from '../domain/refund-timing';
 import { RefundProcessingService } from '../processing/refund-processing.service';
 
-/**
- * Puts refunds that have been `processing` for too long back on the queue (the job was lost, or the
- * worker died mid refund). The repeat schedule lives in Redis and is the same for every worker.
- */
+/** Puts refunds stuck in `processing` back on the queue (lost job or dead worker). */
 @QueueProcessor(QUEUE_NAMES.refundSweeper)
 export class RefundSweeperProcessor implements QueueJobHandler {
   private readonly logger = new Logger(RefundSweeperProcessor.name);

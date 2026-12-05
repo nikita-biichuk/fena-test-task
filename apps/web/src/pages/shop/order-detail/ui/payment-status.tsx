@@ -53,10 +53,7 @@ function StatusLine({ icon: Icon, title, children, role, destructive }: StatusLi
   );
 }
 
-/**
- * The page polls, so a change from another tab, the worker or the customer's own click shows up
- * without a reload.
- */
+/** The payment status, polled so a change from another tab, the worker or this click shows up. */
 export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) {
   const remaining = useCountdown(order, receivedAt);
   const { status: sessionStatus, user } = useSessionUser();

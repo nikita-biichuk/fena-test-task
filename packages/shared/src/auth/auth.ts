@@ -16,9 +16,7 @@ export const AUTH_KINDS = ['customer', 'admin'] as const;
 /** One kind of login: a customer or an admin. */
 export type AuthKind = (typeof AUTH_KINDS)[number];
 
-/**
- * The API writes it into every login email and the web app serves it, so both read it from here.
- */
+/** Path of the login verify page; the API writes it into login emails and the web app serves it. */
 export const LOGIN_VERIFY_PATHS = {
   customer: '/login/verify',
   admin: '/admin/login/verify',
@@ -34,10 +32,7 @@ export const LOGIN_LINK_ERROR_CODES = [
 /** One reason a login link was refused. */
 export type LoginLinkErrorCode = (typeof LOGIN_LINK_ERROR_CODES)[number];
 
-/**
- * It starts with one slash and cannot turn into another origin (`//host`, `/\host`) or hold control
- * characters.
- */
+/** True for a same origin path: one leading slash, no `//host` or `/\host`, no control chars. */
 export function isSafeRedirectPath(path: string): boolean {
   return (
     path.length <= 300 &&

@@ -19,10 +19,7 @@ function failedResult(result: PayOrderResponse | undefined): PayOrderResponse | 
   return result?.outcome === 'failed' ? result : null;
 }
 
-/**
- * Always shown while the order can be paid. A failed attempt keeps the order open, says why, and
- * lets the customer try again until the deadline.
- */
+/** Shown while the order can be paid. */
 export function PayPanel({ orderId, token }: PayPanelProps) {
   const pay = usePayOrder(orderId, token);
   const failed = failedResult(pay.data);

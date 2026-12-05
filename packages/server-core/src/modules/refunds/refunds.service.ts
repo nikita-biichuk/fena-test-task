@@ -38,10 +38,7 @@ interface RefundRequestContext {
   origin: RequestOrigin;
 }
 
-/**
- * Every change is a guarded update and writes its audit row (and for a rejection its email) in the
- * same transaction.
- */
+/** Every refund change audits (a rejection also emails) in its own transaction. */
 @Injectable()
 export class RefundsService {
   constructor(
@@ -56,13 +53,7 @@ export class RefundsService {
     private readonly scheduler: RefundJobScheduler,
   ) {}
 
-  /**
-   * The idempotency key is claimed before any work (409 while the first request runs); then one
-   * transaction locks the order row, checks that the order is paid, has no open or completed refund
-   * and is inside the window (409 with the reason), inserts the refund as `requested` and audits
-   * it. The database refuses a second non rejected refund for the order even if this check were
-   * skipped.
-   */
+  /** Requests a refund: locks the order, checks paid, no open refund and window (409 if not). */
   async request(
     orderId: string,
     principal: Principal,
@@ -167,10 +158,7 @@ export class RefundsService {
     return this.toAdmin(row);
   }
 
-  /**
-   * The order stays `paid`, the customer may ask again, and gets the reason by email (an outbox row
-   * in this transaction).
-   */
+  /** Rejects a refund and emails the customer the reason; the order stays `paid`. */
   async reject(
     id: string,
     reason: string,
@@ -212,11 +200,7 @@ export class RefundsService {
     return this.toAdmin(row);
   }
 
-  /**
-   * One guarded update moves it to `processing` and stores the picked outcome on the row; after it
-   * commits the job is queued. If the job is lost, the sweeper reads the outcome from the row and
-   * finishes the refund.
-   */
+  /** Moves a refund to `processing` with the picked outcome in one guarded update. */
   async simulate(
     id: string,
     outcome: RefundSimulatedOutcome,

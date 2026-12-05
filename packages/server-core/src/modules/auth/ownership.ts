@@ -1,10 +1,7 @@
 import { NotFoundError } from '../../infrastructure/errors';
 import type { Principal } from './session/session.service';
 
-/**
- * A record of another customer is reported as not found, never as forbidden, so one customer cannot
- * learn that another's order exists.
- */
+/** Throws not found for another customer's record, never forbidden, so no order is revealed. */
 export function assertOwnedBy<T extends { customerId: string }>(
   record: T | null | undefined,
   principal: Principal,

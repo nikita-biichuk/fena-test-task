@@ -18,22 +18,14 @@ const REFUND_JOB_OPTIONS = {
   removeOnFail: true,
 } as const;
 
-/**
- * The job ID names the refund and its attempt, so adding it twice (the admin's click and the
- * sweeper) is harmless. Postgres is the source of truth: if Redis loses the job or this call fails,
- * the sweeper adds it again.
- */
+/** Queues the refund job; its ID names refund and attempt, so adding it twice is harmless. */
 @Injectable()
 export class RefundJobScheduler {
   private readonly logger = new Logger(RefundJobScheduler.name);
 
   constructor(private readonly queues: QueuesService) {}
 
-  /**
-   * Call after the transaction that moved the refund to `processing` committed, so the job never
-   * runs before then. Never throws: a failure is logged and the sweeper picks the refund up within
-   * about a minute and a half.
-   */
+  /** Queues the job after the commit that moved the refund to `processing`. */
   async enqueue(refund: { id: string; attempts: number }): Promise<boolean> {
     const requestId = RequestContext.requestId();
     try {

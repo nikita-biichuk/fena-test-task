@@ -5,10 +5,7 @@ import { assertViewable, type OrderViewer } from './order-access';
 import { toOrder } from '../orders.mapper';
 import { OrdersRepository, type OrderWithClock } from '../orders.repository';
 
-/**
- * Internal to the orders module: it hands out the raw order row, so it is not in `index.ts`. What
- * another module may know about an order goes through `OrderLifecycleService` as a narrow view.
- */
+/** Order access and reads inside orders; it hands out the raw row, so it is not in `index.ts`. */
 @Injectable()
 export class OrderAccessService {
   constructor(private readonly repository: OrdersRepository) {}

@@ -16,10 +16,7 @@ interface RelayResult {
   requeued: number;
 }
 
-/**
- * Redis only holds a to do list: if it is flushed or a worker dies, the rows that were `queued` too
- * long go back to `pending`.
- */
+/** Puts rows stuck in `queued` back to `pending`, as Redis only holds a disposable to do list. */
 @Injectable()
 export class OutboxRelayService {
   private readonly logger = new Logger(OutboxRelayService.name);

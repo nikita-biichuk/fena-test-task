@@ -1,7 +1,4 @@
-/**
- * Without it a call on a dependency that is down (a Redis client queues commands) would wait
- * forever. A promise that loses the race is not cancelled.
- */
+/** Rejects after a timeout: a down Redis client would queue commands forever. */
 export async function withTimeout<T>(
   promise: PromiseLike<T>,
   ms: number,

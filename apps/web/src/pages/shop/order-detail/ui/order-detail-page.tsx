@@ -16,10 +16,7 @@ import { ActivityCard } from './activity-card';
 import { PaymentStatus } from './payment-status';
 import { PrivateLinkCard } from './private-link-card';
 
-/**
- * `/orders/:orderId`: a guest opens it with the private token in the address fragment, the owner
- * with their session. Anyone else is told it was not found.
- */
+/** `/orders/:orderId`: opened with the private token (guest) or the session (owner). */
 export function OrderDetailPage() {
   const { orderId = '' } = useParams();
   const location = useLocation();

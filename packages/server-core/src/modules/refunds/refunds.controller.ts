@@ -41,12 +41,7 @@ export class OrderRefundController {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  /**
-   * Needs an `Idempotency-Key` header, scoped per order and kept 24 hours; a repeat of the same key
-   * returns the stored answer with `Idempotent-Replayed: true`. 409 with a refund code when the
-   * order is not paid, already has an open or completed refund, or is past `refundWindowDays`.
-   * Another customer's order is 404.
-   */
+  /** Needs an `Idempotency-Key` scoped per order. */
   @Post(':id/refund')
   @HttpCode(201)
   @Header('Cache-Control', 'no-store')

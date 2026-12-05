@@ -15,10 +15,7 @@ import { CustomersService } from '../../customers';
 import { ValidationError, requireUuid } from '../../../infrastructure/errors';
 import { toPerson } from '../common/person';
 
-/**
- * Create, expire and assign are `CouponsService` writes (audited there); this service turns
- * customer emails into IDs.
- */
+/** Turns customer emails into IDs. */
 @Injectable()
 export class AdminCouponsService {
   constructor(

@@ -23,13 +23,7 @@ interface ProcessorMetadata {
   options: QueueProcessorOptions;
 }
 
-/**
- * Starts a BullMQ worker for every `@QueueProcessor` provider whose queue is enabled by
- * `WORKER_QUEUES`. Each job runs inside the request ID it was enqueued with, so its log lines
- * and audit rows match the request that caused it. Handlers with a `setup()` (the repeating
- * sweepers) have it run again on a timer: Redis can lose its data (a flush, a restore without
- * AOF) while the worker runs, and the repeat schedules would be gone until the next restart.
- */
+/** Starts a BullMQ worker for each enabled `@QueueProcessor` provider. */
 @Injectable()
 export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(WorkerRunner.name);
@@ -78,10 +72,7 @@ export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
     this.workers.clear();
   }
 
-  /**
-   * Each scheduler has a fixed ID, so this restores a schedule Redis lost and leaves a live one
-   * where it is.
-   */
+  /** Re-creates repeat schedules Redis lost; a live one stays where it is. */
   async refreshSchedules(): Promise<void> {
     if (this.refreshing) return;
     this.refreshing = true;

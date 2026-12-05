@@ -21,10 +21,7 @@ interface AdminListViewProps<Item> {
   children: (items: Item[]) => ReactNode;
 }
 
-/**
- * There are no page numbers and no totals: the server pages by cursor. A cursor in the URL that no
- * longer fits (a hand edited link) shows a way back to the first page instead of a blank table.
- */
+/** Admin list table with cursor paging; a hand edited cursor shows a way back to the first page. */
 export function AdminListView<Item>({
   query,
   noun,
@@ -71,8 +68,7 @@ export function AdminListView<Item>({
 
   if (!data) return null;
 
-  // Empty with no way to either side: the list itself is empty. An empty page with a cursor is not
-  // (see below).
+  // No way to either side means the list is empty; an empty page with a cursor is not (see below).
   if (data.items.length === 0 && data.prevCursor === null && data.nextCursor === null) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">

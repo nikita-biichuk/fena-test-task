@@ -19,10 +19,8 @@ export interface OrderDashboardRows {
 export class OrdersRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /**
-   * `expires_at` is the database clock plus `expiryMinutes`, the same clock every expiry check and
-   * countdown reads.
-   */
+  // `expires_at` is the database clock plus `expiryMinutes`,
+  // the same clock every expiry check and countdown reads.
   async insertOrder(
     values: Omit<typeof orders.$inferInsert, 'expiresAt'>,
     expiryMinutes: number,
@@ -59,11 +57,8 @@ export class OrdersRepository {
     return new Date((result.rows[0] as { now: Date }).now);
   }
 
-  /**
-   * Paying takes this lock first and keeps it through the provider call, so the expiry, whose
-   * guarded update needs the same row, waits for the payment to finish and then finds the order
-   * paid.
-   */
+  // Paying takes this lock first and keeps it through the provider call, so
+  // expiry (a guarded update on this row) waits and then finds the order paid.
   async lockById(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
       .select()
@@ -96,11 +91,8 @@ export class OrdersRepository {
     return row;
   }
 
-  /**
-   * The deadline is judged at the moment of the update, not at the start of the transaction, so an
-   * order that waited on a lock is judged by the time it really got it. If a payment holds the row
-   * lock this waits, then finds the order paid and changes nothing.
-   */
+  // The deadline is judged at the update, not at transaction start, so an order that waited on a
+  // lock is judged by when it got it; if a payment holds the lock, this waits and changes nothing.
   async markExpired(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
       .update(orders)
@@ -142,10 +134,8 @@ export class OrdersRepository {
     return rows.map((row) => row.id);
   }
 
-  /**
-   * Orders by status and the conversion use the creation time; the refund rate and the revenue use
-   * the payment time (`paid_at`, set while an order is paid or refunded).
-   */
+  // Orders by status and conversion use the creation time; the refund rate
+  // and revenue use `paid_at` (set while an order is paid or refunded).
   async dashboard(days: number | null): Promise<OrderDashboardRows> {
     const byStatusRows = await this.database.db
       .select({ status: orders.paymentStatus, n: count() })

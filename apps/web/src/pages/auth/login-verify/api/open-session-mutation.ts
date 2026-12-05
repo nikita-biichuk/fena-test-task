@@ -2,10 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api';
 import { sessionKeys, sessionUserSchema, type AuthKind } from '@/entities/session';
 
-/**
- * On success the logged in user goes straight into the `me` query, so the header updates with no
- * extra request.
- */
+/** Opens a session from a login token and seeds the `me` query, so the header updates at once. */
 export function useOpenSession(kind: AuthKind) {
   const queryClient = useQueryClient();
   return useMutation({

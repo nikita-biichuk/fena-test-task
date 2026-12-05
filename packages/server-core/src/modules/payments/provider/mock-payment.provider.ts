@@ -13,10 +13,7 @@ function rotate<T>(reasons: readonly [T, ...T[]], attemptNumber: number): T {
   return reasons[(attemptNumber - 1) % reasons.length] as T;
 }
 
-/**
- * Answers at once and never calls anything. In production it is removed together with the Pay
- * buttons.
- */
+/** Answers at once and calls nothing; removed with the Pay buttons in production. */
 @Injectable()
 export class MockPaymentProvider extends PaymentProvider {
   readonly name = 'mock';

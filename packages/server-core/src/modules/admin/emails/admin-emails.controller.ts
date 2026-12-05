@@ -22,10 +22,7 @@ export class AdminEmailsController {
     return this.emails.list(query);
   }
 
-  /**
-   * The relay queues it again and the worker sends the content that was rendered the first time.
-   * 409 if the row is not `failed`.
-   */
+  /** Queues the failed email again. */
   @Post(':id/retry')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

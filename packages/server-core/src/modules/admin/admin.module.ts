@@ -37,10 +37,7 @@ import { AdminRefundsController } from './refunds/admin-refunds.controller';
 import { QueuesBoardController } from './queues/queues-board.controller';
 import { QueuesBoard } from './queues/queues-board';
 
-/**
- * Every controller is behind `AdminGuard`. It owns no tables: it reads and writes through each
- * module's exported service, and those services audit every write in the transaction that makes it.
- */
+/** Admin controllers, all behind `AdminGuard`. */
 @Module({
   imports: [
     AdminAccountsModule,

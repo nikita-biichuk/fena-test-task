@@ -46,11 +46,8 @@ export class AuthService {
     private readonly transactions: TransactionRunner,
   ) {}
 
-  /**
-   * Does nothing visible for an unknown email: the caller answers the same either way, and not
-   * before a fixed minimum time has passed, so the response time does not reveal whether the
-   * account exists.
-   */
+  // Nothing visible for an unknown email: the caller answers the same either way, and not before
+  // a fixed minimum time, so the response time does not reveal whether the account exists.
   requestLoginLink(
     kind: AuthKind,
     input: { email: string; next?: string },
@@ -99,14 +96,13 @@ export class AuthService {
       return link;
     });
 
+    // Development aid only: a logged login link is a credential, so never enable it in production.
     if (link && this.config.authLogMagicLinks) {
       this.logger.log(`Login link for ${kind} (AUTH_LOG_MAGIC_LINKS): ${link}`);
     }
   }
 
-  /**
-   * The token is consumed in the same transaction that opens the session, so it can never open two.
-   */
+  // The token is consumed in the transaction that opens the session, so it can never open two.
   async createSession(
     kind: AuthKind,
     token: string,

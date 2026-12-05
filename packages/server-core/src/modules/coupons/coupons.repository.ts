@@ -31,10 +31,8 @@ export interface RedemptionCounts {
 
 const COUPON_ID: KeysetColumn = { expression: coupons.id, type: 'uuid' };
 
-/**
- * A coupon that never expires sorts after every dated one when ascending, like `infinity`, so the
- * sort value is never NULL.
- */
+// A coupon that never expires sorts after dated ones when
+// ascending (like `infinity`), so the sort value is never NULL.
 const COUPON_SORT_COLUMNS: Record<AdminCouponListQuery['sort'], KeysetColumn> = {
   code: { expression: coupons.code, type: 'text' },
   createdAt: { expression: coupons.createdAt, type: 'timestamptz' },
@@ -59,10 +57,8 @@ export interface CouponListRow extends CouponFacts {
 export class CouponsRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /**
-   * With `lock` the row is locked until the transaction ends, so concurrent orders count its
-   * redemptions one at a time.
-   */
+  // With `lock` the row stays locked until the transaction
+  // ends, so concurrent orders count redemptions one at a time.
   async findByCode(code: string, lock: boolean): Promise<CouponFacts | undefined> {
     const query = this.database.db
       .select(this.factsColumns())
@@ -103,9 +99,7 @@ export class CouponsRepository {
     await this.database.db.insert(couponRedemptions).values({ ...values, status: 'reserved' });
   }
 
-  /**
-   * Guarded on `reserved`, so repeating it changes nothing. Returns whether a redemption changed.
-   */
+  /** Settles a reserved redemption (guarded, so repeating it is harmless). */
   async settleReserved(orderId: string, status: 'consumed' | 'released'): Promise<boolean> {
     const rows = await this.database.db
       .update(couponRedemptions)

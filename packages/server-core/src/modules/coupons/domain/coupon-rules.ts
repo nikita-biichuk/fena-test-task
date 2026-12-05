@@ -22,10 +22,8 @@ export function couponMatchesAnyLine(
   return category === null ? lineCategories.length > 0 : lineCategories.includes(category);
 }
 
-/**
- * Assignment is checked before expiry, so a customer who does not hold a coupon learns nothing else
- * about it.
- */
+// Assignment is checked before expiry, so a customer who
+// does not hold a coupon learns nothing else about it.
 export function couponRefusal(check: CouponCheck): CouponErrorCode | null {
   const { coupon } = check;
   if (!coupon) return 'COUPON_UNKNOWN';

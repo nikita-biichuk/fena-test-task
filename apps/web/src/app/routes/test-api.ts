@@ -58,10 +58,7 @@ function toResponse(answer: FakeResponse): Response {
   });
 }
 
-/**
- * `routes` maps `"METHOD /path"` (without `/api`) to an answer; a key ending in `*` matches by
- * prefix, such as `GET /admin/orders?*`. Returns the requests made.
- */
+/** Fakes `fetch` from `"METHOD /path"` keys (a trailing `*` is a prefix); returns the requests. */
 export function mockApi(
   options: { user?: SessionUser | null; routes?: Record<string, Handler> } = {},
 ): RecordedRequest[] {
@@ -130,10 +127,7 @@ export const EMPTY_DASHBOARD = {
   revenue: [],
 };
 
-/**
- * Returns the router, so a test can read the location. Pass a `queryClient` to look at or seed the
- * cache.
- */
+/** Renders the app at a path and returns the router. */
 export function renderAt(path: string, queryClient: QueryClient = createQueryClient()) {
   const router = createTestRouter(queryClient, [path]);
   render(

@@ -7,10 +7,8 @@ import { settings, type SettingRow } from './settings.schema';
 export class SettingsRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /**
-   * Reads every row through the pool, never through the caller's open transaction, so the cache
-   * only ever holds committed values.
-   */
+  // Reads through the pool, never the caller's open
+  // transaction, so the cache only holds committed values.
   findAllCommitted(): Promise<SettingRow[]> {
     return this.database.root.select().from(settings);
   }

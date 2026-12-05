@@ -11,10 +11,7 @@ import { CatalogService, type ProductRecord } from '../../catalog';
 import { NotFoundError, requireUuid } from '../../../infrastructure/errors';
 import { OrdersAdminService } from '../../orders';
 
-/**
- * The write is `CatalogService.updateByAdmin`; this service adds the units pending orders hold, for
- * information.
- */
+/** Adds the units pending orders hold (information) to `CatalogService.updateByAdmin`'s write. */
 @Injectable()
 export class AdminProductsService {
   constructor(

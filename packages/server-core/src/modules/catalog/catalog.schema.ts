@@ -12,10 +12,7 @@ import {
 import { PRODUCT_CATEGORIES } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/**
- * The brief's `priceList` is two nullable columns: a missing price means the product is not sold in
- * that currency. Prices exclude VAT.
- */
+// Prices exclude VAT; a missing price (null column) means the product is not sold in that currency.
 export const products = pgTable(
   'products',
   {

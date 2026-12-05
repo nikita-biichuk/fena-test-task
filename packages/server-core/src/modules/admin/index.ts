@@ -1,5 +1,2 @@
-/**
- * The admin area under `/api/admin`: every route behind the admin guard, built on other modules'
- * services. Loaded by the api.
- */
+/** The admin area under `/api/admin`, every route behind the admin guard. */
 export { AdminModule } from './admin.module';

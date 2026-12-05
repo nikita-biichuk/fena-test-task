@@ -30,10 +30,7 @@ interface CouponUseRequest {
   lineCategories: readonly (ProductCategory | null)[];
   /** Placing an order locks the coupon row, a quote does not. */
   lock: boolean;
-  /**
-   * A guest who only named the customer's email: "not assigned" is answered as "unknown", so an
-   * email cannot be used to find out which codes a customer holds.
-   */
+  /** A guest who only named the customer's email gets "unknown" for "not assigned" (no probing). */
   guest?: boolean;
 }
 
@@ -159,11 +156,8 @@ export class CouponsService {
     });
   }
 
-  /**
-   * Orders that already reserved the coupon keep their reservation. The coupon row is locked, so
-   * this cannot interleave with an order counting its redemptions. 409 `COUPON_ALREADY_EXPIRED` if
-   * it expired already.
-   */
+  // Orders that already reserved the coupon keep their reservation; the
+  // row lock stops this interleaving with an order counting redemptions.
   async expireByAdmin(id: string, actor: AuditActor): Promise<CouponRecord> {
     return this.transactions.run(async () => {
       const current = await this.repository.findForAdmin(id, true);
@@ -218,10 +212,8 @@ export class CouponsService {
     return toRecord(row);
   }
 
-  /**
-   * With `lock` the coupon row is locked, so the redemption count read here stays true until the
-   * caller's transaction ends.
-   */
+  // With `lock` the coupon row stays locked, so the redemption
+  // count read here holds until the caller's transaction ends.
   async use(request: CouponUseRequest): Promise<UsableCoupon> {
     const code = normalizeCouponCode(request.code);
     let found = await this.repository.findByCode(code, false);

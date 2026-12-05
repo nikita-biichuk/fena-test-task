@@ -1,6 +1,6 @@
-// Starts Postgres, Redis and Mailpit (`docker compose up -d --wait`), and first starts Docker itself
-// when it is not running (Docker Desktop on macOS and Windows). Containers already up are left as
-// they are, so this is quick to run before every `pnpm dev`. Run with `pnpm infra:up`.
+// Starts Postgres, Redis and Mailpit (`docker compose up -d --wait`), and first starts Docker
+// itself when it is not running (Docker Desktop on macOS and Windows). Containers already up are
+// left as they are, so this is quick to run before every `pnpm dev`. Run with `pnpm infra:up`.
 import { spawnSync } from 'node:child_process';
 
 const DOCKER_START_TIMEOUT_MS = 120_000;

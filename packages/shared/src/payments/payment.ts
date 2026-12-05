@@ -103,9 +103,7 @@ export const ORDER_TIMELINE_KINDS = [
 /** One kind of timeline entry. */
 export type OrderTimelineKind = (typeof ORDER_TIMELINE_KINDS)[number];
 
-/**
- * Strict on purpose: nothing else (IPs, user agents, request IDs, error details) may ever be added.
- */
+/** Strict on purpose: nothing else (IPs, user agents, request IDs, errors) may ever be added. */
 export const orderTimelineEntrySchema = z.strictObject({
   at: z.iso.datetime(),
   kind: z.enum(ORDER_TIMELINE_KINDS),
@@ -156,10 +154,7 @@ export const reorderChangeSchema = z.discriminatedUnion('kind', [
 /** Type of one reorder change. */
 export type ReorderChange = z.infer<typeof reorderChangeSchema>;
 
-/**
- * The cart to fill (product and quantity only, never prices), the email of the order, the coupon
- * still eligible and what changed.
- */
+/** The cart to fill (product and quantity, never prices), the order's email, coupon and changes. */
 export const reorderResponseSchema = z.object({
   items: z.array(orderItemInputSchema),
   email: z.string(),

@@ -43,10 +43,7 @@ function EntryIcon({ entry }: { entry: OrderTimelineEntry }) {
   }
 }
 
-/**
- * It only shows what the server sends: a time, a label, and for attempts the outcome and failure
- * reason.
- */
+/** Shows the timeline entries the server sends. */
 export function OrderTimeline({ entries }: OrderTimelineProps) {
   return (
     <ol aria-label="Order timeline" className="flex flex-col">

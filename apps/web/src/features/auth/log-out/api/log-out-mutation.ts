@@ -4,10 +4,7 @@ import { apiRequest } from '@/shared/api';
 import { loginPathFor, sessionKeys, type AuthKind } from '@/entities/session';
 import { routePaths } from '@/shared/config';
 
-/**
- * If the request fails the person stays where they are, still logged in, and can try again: nobody
- * is shown as logged out while the session is still alive.
- */
+/** Logs out; on failure the person stays logged in and can retry. */
 export function useLogOut(kind: AuthKind) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();

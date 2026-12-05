@@ -2,10 +2,7 @@ interface IssueSource {
   issues: readonly { path: readonly PropertyKey[]; message: string }[];
 }
 
-/**
- * An issue belongs to a field when the first step of its path is that field's name; issues about
- * any other path are left out.
- */
+/** Picks the first issue per field, by the first step of its path. */
 export function firstIssueByField<Field extends string>(
   error: IssueSource,
   fields: readonly Field[],

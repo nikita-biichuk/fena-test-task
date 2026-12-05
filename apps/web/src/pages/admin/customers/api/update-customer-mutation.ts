@@ -13,8 +13,7 @@ export function useUpdateCustomer(customerId: string) {
         body: changes,
         parse: (data) => adminCustomerResponseSchema.parse(data),
       }),
-    // Refused or not, the row may have moved on (a pending order appeared or ended), so it is read
-    // again.
+    // Refused or not, the row may have moved on (a pending order came or went), so read it again.
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: customerKeys.all });
       void queryClient.invalidateQueries({ queryKey: auditKeys.all });

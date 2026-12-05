@@ -15,10 +15,7 @@ import { adminProductQueries } from '../api/admin-products-queries';
 import { PRODUCT_LIST } from '../model/list-config';
 import { PRODUCT_COLUMNS } from './products-columns';
 
-/**
- * `/admin/products`: the screen also shows how many units pending orders hold, for information
- * only.
- */
+/** `/admin/products`: the catalog, with how many units pending orders hold (information only). */
 export function AdminProductsPage() {
   const list = useListParams(PRODUCT_LIST);
   const products = useQuery(adminProductQueries.list(list.query));

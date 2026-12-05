@@ -5,10 +5,7 @@ import { QueueProcessor, QueuesService, type QueueJobHandler } from '../../../in
 import { EXPIRY_SWEEPER_INTERVAL_MS } from '../domain/expiry';
 import { OrderLifecycleService } from '../lifecycle/order-lifecycle.service';
 
-/**
- * Expires pending orders whose delayed job was lost, and deletes idempotency keys older than 24
- * hours. The repeat schedule lives in Redis and is the same for every worker.
- */
+/** Expires pending orders whose delayed job was lost; deletes idempotency keys over a day old. */
 @QueueProcessor(QUEUE_NAMES.expirySweeper)
 export class ExpirySweeperProcessor implements QueueJobHandler {
   private readonly logger = new Logger(ExpirySweeperProcessor.name);

@@ -5,8 +5,7 @@ import { DatabaseService } from '../../infrastructure/database';
 import { loginTokens, sessions, type LoginTokenRow, type SessionRow } from './auth.schema';
 import type { RefusedLoginToken } from './domain/secrets';
 
-// A session is only written again when it was last used longer ago than this (a sliding window with
-// few writes).
+// A session is written again only if last used longer ago than this (few writes, still sliding).
 const TOUCH_AFTER_SECONDS = 60;
 
 @Injectable()
@@ -23,10 +22,8 @@ export class AuthRepository {
     });
   }
 
-  /**
-   * Single use, atomic: marks the token consumed only if it is of this kind, not used and not
-   * expired. Two requests with the same token race on this one UPDATE and exactly one wins.
-   */
+  // Single use: one UPDATE marks it consumed only if of this kind,
+  // unused and unexpired, so racing requests have one winner.
   async consumeLoginToken(tokenHash: string, kind: AuthKind): Promise<LoginTokenRow | undefined> {
     const [row] = await this.database.db
       .update(loginTokens)

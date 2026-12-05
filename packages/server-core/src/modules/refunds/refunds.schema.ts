@@ -22,13 +22,9 @@ import {
 } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/**
- * The order, the customer and the deciding admin are plain IDs: they live in their own modules. The
- * amount is the order's stored total when the refund was requested. A partial unique index lets an
- * order have only one refund that is not `rejected`, so a second open or completed refund is
- * impossible even with a bug. The outcome an admin picks is stored here, in the same guarded update
- * that moves the refund to `processing`, so the worker job and the sweeper read it from Postgres.
- */
+// Order, customer and admin are plain IDs (other modules). A partial unique
+// index allows one refund per order that is not `rejected`, even with a bug.
+// The picked outcome is stored in the update that moves it to `processing`.
 export const refunds = pgTable(
   'refunds',
   {
@@ -40,12 +36,16 @@ export const refunds = pgTable(
     amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
     currency: text('currency').$type<Currency>().notNull(),
     status: text('status').$type<RefundStatus>().notNull().default('requested'),
+    // Set exactly when the status is `rejected`.
     rejectionReason: text('rejection_reason'),
     decidedBy: uuid('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true }),
+    // Set from `processing` on.
     simulatedOutcome: text('simulated_outcome').$type<RefundSimulatedOutcome>(),
+    // Set exactly while the status is `refund_failed`.
     failureReason: text('failure_reason').$type<RefundFailureReason>(),
     providerReference: text('provider_reference'),
+    // Counts each move to `processing`.
     attempts: integer('attempts').notNull().default(0),
     /** The sweeper looks for stale ones. */
     processingStartedAt: timestamp('processing_started_at', { withTimezone: true }),
@@ -61,8 +61,7 @@ export const refunds = pgTable(
     uniqueIndex('refunds_one_open_per_order_idx')
       .on(t.orderId)
       .where(sql`${t.status} <> 'rejected'`),
-    // My refunds, the whole admin queue and one status of it: newest first, ID as the keyset tie
-    // break.
+    // My refunds, the admin queue and one status of it: newest first, ID breaks ties.
     index('refunds_customer_created_idx').on(t.customerId, t.createdAt, t.id),
     index('refunds_created_idx').on(t.createdAt, t.id),
     index('refunds_status_created_idx').on(t.status, t.createdAt, t.id),

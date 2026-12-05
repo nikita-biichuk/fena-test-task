@@ -8,10 +8,7 @@ import {
   type RefundProcessResult,
 } from '../processing/refund-processing.service';
 
-/**
- * The simulated outcome is read from the refund row in Postgres, never from the job data.
- * Idempotent: a refund no longer `processing` is left unchanged.
- */
+/** Runs a refund job; the simulated outcome comes from the refund row, never the job data. */
 @QueueProcessor(QUEUE_NAMES.refunds, { concurrency: 3 })
 export class RefundProcessor implements QueueJobHandler {
   private readonly logger = new Logger(RefundProcessor.name);

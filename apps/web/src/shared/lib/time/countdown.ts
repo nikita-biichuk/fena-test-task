@@ -1,7 +1,4 @@
-/**
- * `receivedAt` is the browser's time when `serverTime` was read, so a wrong browser clock cancels
- * out. Never below zero.
- */
+/** Time left to the deadline, never below zero; `receivedAt` cancels out a wrong browser clock. */
 export function remainingMs(
   expiresAt: string,
   serverTime: string,

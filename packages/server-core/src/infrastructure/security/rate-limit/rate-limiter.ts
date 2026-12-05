@@ -7,19 +7,13 @@ import { RedisThrottlerStorage } from './redis-throttler.storage';
 
 export interface RateLimit {
   name: string;
-  /**
-   * Hashed before it reaches Redis, so keys do not show it in plain text (a guessable value can
-   * still be matched by hashing guesses).
-   */
+  /** Hashed before it reaches Redis, so keys do not show it (a guess can still be matched). */
   subject: string;
   limit: number;
   windowMs: number;
 }
 
-/**
- * For rules the route decorators cannot express (the subject is a value from the validated body, or
- * two limits share one route). Counters live in Redis, so a limit holds across every API instance.
- */
+/** Limits for rules route decorators cannot express. */
 @Injectable()
 export class RateLimiter {
   private readonly storage: RedisThrottlerStorage;

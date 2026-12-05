@@ -73,10 +73,7 @@ export class EmailDeliveryService {
     return 'sent';
   }
 
-  /**
-   * After the last attempt the row becomes `failed`, the failure is audited and an entry goes to
-   * the dead letter queue.
-   */
+  /** Records a failed attempt; after the last one the row is `failed` and dead lettered. */
   async recordFailure(outboxId: string, error: Error, isLastAttempt: boolean): Promise<void> {
     // SMTP replies name the rejected recipient: scrub before the text is stored, audited or logged.
     const message = scrubEmails(error.message).slice(0, MAX_ERROR_LENGTH);

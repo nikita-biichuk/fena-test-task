@@ -18,10 +18,7 @@ interface AdminDetailFrameProps<D> {
   children: (data: D, back: ReactNode) => ReactNode;
 }
 
-/**
- * A header with the back button over a loading skeleton, a "not found" or "could not load" alert
- * (with a retry for the second), and then the page itself.
- */
+/** The frame of an admin detail page: header, loading, not found or retryable error, content. */
 export function AdminDetailFrame<D>({
   query,
   title,

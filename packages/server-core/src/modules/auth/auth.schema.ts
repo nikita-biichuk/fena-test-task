@@ -3,10 +3,8 @@ import { check, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { AUTH_KINDS, type AuthKind } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/**
- * Only the SHA-256 hash of the token is stored. `subject_id` is a customer or an admin ID depending
- * on `kind`; it has no foreign key because the two live in other modules' tables.
- */
+// Only the SHA-256 hash of the token is stored. `subject_id` is a customer
+// or admin ID by `kind`, with no foreign key (other modules' tables).
 export const loginTokens = pgTable(
   'login_tokens',
   {
@@ -25,10 +23,8 @@ export const loginTokens = pgTable(
   (t) => [check('login_tokens_kind_check', inList(t.kind, AUTH_KINDS))],
 );
 
-/**
- * Only the SHA-256 hash of the session ID (the cookie value) is stored. Logging out sets
- * `revoked_at`, which ends the session at once.
- */
+// Only the SHA-256 hash of the session ID (the cookie value) is stored;
+// logging out sets `revoked_at`, which ends the session at once.
 export const sessions = pgTable(
   'sessions',
   {

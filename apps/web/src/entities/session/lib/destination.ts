@@ -7,10 +7,7 @@ export function safeNext(next: string | null | undefined): string | undefined {
   return next && isSafeRedirectPath(next) ? next : undefined;
 }
 
-/**
- * A customer lands on `next` unless it is in the admin area, an admin only on a path under
- * `/admin`; otherwise each lands on their own home.
- */
+/** Where a login lands: `next` when allowed for this kind of user, else their own home. */
 export function destinationAfterLogin(kind: AuthKind, next: string | null | undefined): string {
   const path = safeNext(next);
   const inAdminArea =

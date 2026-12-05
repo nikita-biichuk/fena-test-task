@@ -21,10 +21,8 @@ export class QueuesService implements OnModuleDestroy {
     return queue;
   }
 
-  /**
-   * With Redis down the client queues the command and waits, which a caller on a request path must
-   * not.
-   */
+  // With Redis down the client queues the command and
+  // waits, which a caller on a request path must not.
   async addWithin(
     queueName: string,
     jobName: string,
@@ -38,10 +36,8 @@ export class QueuesService implements OnModuleDestroy {
     await withTimeout(added, timeoutMs, `Redis did not answer within ${timeoutMs} ms`);
   }
 
-  /**
-   * The fixed scheduler ID makes it safe to call again. Finished jobs are removed, the last 100
-   * failed ones are kept.
-   */
+  // A fixed scheduler ID makes it safe to call again;
+  // finished jobs go, the last 100 failed ones stay.
   async upsertRepeat(
     queueName: string,
     schedulerId: string,

@@ -10,10 +10,8 @@ class ProductListQueryDto extends createZodDto(productListQuerySchema) {}
 export class CatalogController {
   constructor(private readonly listing: ProductListingService) {}
 
-  /**
-   * A logged in customer always gets their own currency and country. A guest (or an admin) gets the
-   * `country` they picked, GB by default.
-   */
+  // A logged in customer always gets their own currency and country;
+  // a guest or an admin gets the picked `country` (GB by default).
   @Get()
   @UseGuards(OptionalSessionGuard)
   @Header('Cache-Control', 'private, no-cache')

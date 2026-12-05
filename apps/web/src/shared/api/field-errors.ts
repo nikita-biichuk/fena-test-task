@@ -1,9 +1,6 @@
 import { isApiError } from './api-error';
 
-/**
- * A map from the dotted path of the field (such as `vatRates.GB`) to its message. Empty for any
- * other error.
- */
+/** Maps the dotted path of a field (such as `vatRates.GB`) to its message. */
 export function serverFieldErrors(error: unknown): Record<string, string> {
   if (!isApiError(error, 'VALIDATION_FAILED')) return {};
   const list = error.body['errors'];

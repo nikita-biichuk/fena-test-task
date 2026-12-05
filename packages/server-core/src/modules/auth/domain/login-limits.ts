@@ -5,8 +5,6 @@ export const LOGIN_LINK_LIMITS = {
   perIp: { limit: 20, windowMs: WINDOW_MS },
 } as const;
 
-/**
- * Answering no sooner than this, known account or not, keeps the response time from telling the two
- * apart. Well above the slowest normal run of the known path.
- */
+// Well above the slowest normal run of the known path, so
+// response time cannot tell a known account from an unknown one.
 export const LOGIN_LINK_MIN_DURATION_MS = 400;

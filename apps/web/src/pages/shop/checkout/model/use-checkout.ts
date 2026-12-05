@@ -13,10 +13,7 @@ import type { Identity } from './identity';
 import { checkoutErrorMessage } from './messages';
 import { useCouponState } from './use-coupon-state';
 
-/**
- * The order is only placed with the fingerprint of the quote the customer is looking at, so a price
- * that moved is shown again and never silently accepted.
- */
+/** Checkout state; the order is placed with the fingerprint of the quote on screen. */
 export function useCheckout() {
   const shopper = useShopper();
   const session = useSessionUser();
@@ -101,10 +98,8 @@ function useTryCoupon(baseRequest: Omit<QuoteRequest, 'couponCode'>, coupon: Cou
   };
 }
 
-/**
- * Each new quote error is looked at once (React's "adjust state when a value changes" pattern), so
- * a persisting error can never set state again and loop.
- */
+// React's "adjust state when a value changes" pattern: each new
+// quote error is read once, so a persisting one cannot loop.
 function useDropCouponOnQuoteError(quoteError: unknown, coupon: CouponState): void {
   const [seenQuoteError, setSeenQuoteError] = useState<unknown>(null);
   if (quoteError === seenQuoteError) return;

@@ -29,10 +29,7 @@ export interface OutboxEntry {
   failedAt: Date | null;
 }
 
-/**
- * Business code never talks to SMTP: it writes an outbox row inside the same transaction as the
- * change that caused it.
- */
+/** Writes the outbox row in the transaction of the change; business code never talks to SMTP. */
 @Injectable()
 export class OutboxService {
   constructor(
@@ -42,9 +39,7 @@ export class OutboxService {
     private readonly transactions: TransactionRunner,
   ) {}
 
-  /**
-   * Call it inside `TransactionRunner.run` so it commits or rolls back with the business change.
-   */
+  /** Writes an outbox row; call it inside `TransactionRunner.run`. */
   async enqueue(input: EnqueueEmailInput): Promise<OutboxEntry> {
     const row = await enqueueEmail(this.database.db, {
       ...input,

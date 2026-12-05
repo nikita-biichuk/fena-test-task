@@ -14,11 +14,8 @@ import { inList } from '../database';
 
 const IDEMPOTENCY_STATUSES = ['in_progress', 'completed'] as const;
 
-/**
- * The row is claimed before any work starts and completed in the same transaction as the work, so a
- * stored response always describes a committed change. A claim whose first request never finished
- * stops blocking once its lease ends.
- */
+// The row is claimed before the work and completed in the work's
+// transaction, so a stored response always describes a committed change.
 export const idempotencyKeys = pgTable(
   'idempotency_keys',
   {
@@ -31,8 +28,7 @@ export const idempotencyKeys = pgTable(
     // Hash of the request body: the same key with another body is a client bug (422).
     requestHash: text('request_hash').notNull(),
     status: text('status').notNull().default('in_progress'),
-    // Who holds the claim. Completing the row needs it, so a request whose lease was taken over
-    // cannot overwrite.
+    // Who holds the claim: completing the row needs it, so a taken over lease cannot overwrite.
     leaseToken: uuid('lease_token').notNull(),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     responseStatus: integer('response_status'),

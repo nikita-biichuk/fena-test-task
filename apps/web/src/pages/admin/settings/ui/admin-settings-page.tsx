@@ -5,10 +5,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { settingsQueries } from '../api/settings-queries';
 import { SettingsForm } from './settings-form';
 
-/**
- * `/admin/settings`: numbers are checked against the same shared schemas the server uses and saved
- * together, all or nothing.
- */
+/** `/admin/settings`: numbers checked against the shared schemas and saved all or nothing. */
 export function AdminSettingsPage() {
   const settings = useQuery(settingsQueries.get());
 

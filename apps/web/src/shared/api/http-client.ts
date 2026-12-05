@@ -10,10 +10,7 @@ interface RequestOptions<T> {
   headers?: Record<string, string>;
 }
 
-/**
- * The only place that calls `fetch`. It sends the session cookie to the api and turns every failure
- * into an `ApiError`.
- */
+/** The only caller of `fetch`: sends the session cookie and turns failures into an `ApiError`. */
 export async function apiRequest<T = void>(
   path: string,
   options: RequestOptions<T> = {},

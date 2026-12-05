@@ -9,11 +9,7 @@ import { paymentKeys } from '@/entities/payment';
 import { apiRequest } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
-/**
- * Every request carries an Idempotency-Key. The key is kept while the answer is unknown (the
- * network dropped), so pressing the same button again is a retry of the same payment and never a
- * second one; it is dropped once the server answered.
- */
+/** Pays under an Idempotency-Key kept while the answer is unknown, so a retry never pays twice. */
 export function usePayOrder(orderId: string, token: string | undefined) {
   const queryClient = useQueryClient();
   const idempotency = useIdempotencyKey();

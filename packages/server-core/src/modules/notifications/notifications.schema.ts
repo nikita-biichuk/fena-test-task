@@ -13,10 +13,8 @@ export const emailTemplates = pgTable('email_templates', {
   updatedBy: text('updated_by'),
 });
 
-/**
- * Written in the same transaction as the change that caused it, so an email exists only if that
- * change committed. Redis only holds a to do list built from it.
- */
+// Written in the transaction of the change that caused it, so an email
+// exists only if that change committed; Redis only holds a to do list.
 export const emailOutbox = pgTable(
   'email_outbox',
   {
@@ -50,8 +48,7 @@ export const emailOutbox = pgTable(
   (t) => [
     index('email_outbox_status_idx').on(t.status, t.createdAt),
     index('email_outbox_target_idx').on(t.targetType, t.targetId),
-    // The admin failed emails list: only failed rows, one index per sort column, each ended by the
-    // ID.
+    // The admin failed emails list: only failed rows, one index per sort column, ended by the ID.
     index('email_outbox_failed_failed_at_idx')
       .on(t.failedAt, t.id)
       .where(sql`${t.status} = 'failed'`),

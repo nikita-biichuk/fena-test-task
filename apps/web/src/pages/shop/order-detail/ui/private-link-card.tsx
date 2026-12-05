@@ -2,10 +2,7 @@ import { useState } from 'react';
 import { CheckIcon, CopyIcon, LinkIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 
-/**
- * The page address is the only way back to this order. The private token sits in the address
- * fragment, which browsers never send to any server.
- */
+/** Tells the guest the page address is the only way back, as the token sits in its fragment. */
 export function PrivateLinkCard() {
   const [copied, setCopied] = useState(false);
 

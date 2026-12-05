@@ -12,11 +12,8 @@ import {
 import { CURRENCIES, PAYMENT_FAILURE_REASONS, PAYMENT_OUTCOMES } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/**
- * The order and customer are plain IDs: orders and customers live in their own modules. A partial
- * unique index lets an order have only one `succeeded` attempt, so even a bug cannot take money
- * twice.
- */
+// Order and customer are plain IDs (other modules); a partial unique index allows
+// one `succeeded` attempt per order, so even a bug cannot take money twice.
 export const paymentAttempts = pgTable(
   'payment_attempts',
   {

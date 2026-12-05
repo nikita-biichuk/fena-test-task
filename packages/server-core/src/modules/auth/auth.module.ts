@@ -26,8 +26,7 @@ import { SessionService } from './session/session.service';
     CustomerGuard,
     AdminGuard,
     OptionalSessionGuard,
-    // The general rate limit of every route counts a live session as one client, which only this
-    // module can tell.
+    // The general limit counts a live session as one client, which only this module can tell.
     { provide: RateLimitClientResolver, useClass: SessionClientResolver },
     { provide: APP_GUARD, useClass: GeneralRateLimitGuard },
   ],

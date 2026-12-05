@@ -8,14 +8,7 @@ const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const SESSION_COOKIE = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=`);
 
-/**
- * CSRF defence for cookie sessions, a second layer next to the `SameSite=Lax` cookie. A browser
- * sends an `Origin` header on every cross site request that changes state, so one that is not our
- * web app is refused. A request with no `Origin` that carries a session cookie must still show it
- * comes from our app: `Sec-Fetch-Site: same-origin` or `none`, or a `Referer` of an allowed
- * origin; with none of the three it is refused. A request with no session cookie (curl, server to
- * server, login) has nothing to forge and passes.
- */
+/** Refuses cross site state changes by their `Origin`, a second layer next to `SameSite=Lax`. */
 @Injectable()
 export class OriginGuard implements CanActivate {
   constructor(private readonly config: ApiConfig) {}
@@ -24,12 +17,15 @@ export class OriginGuard implements CanActivate {
     if (context.getType() !== 'http') return true;
     const request = context.switchToHttp().getRequest<IncomingMessage>();
     if (!STATE_CHANGING.has(request.method ?? '')) return true;
+    // A browser sends `Origin` on every cross site request that changes state.
     const origin = request.headers.origin;
     if (origin !== undefined) {
       if (this.config.webOrigins.includes(origin)) return true;
       throw this.refusal();
     }
+    // No session cookie (curl, server to server, login) means nothing to forge.
     if (!SESSION_COOKIE.test(request.headers.cookie ?? '')) return true;
+    // A cookie without `Origin` must still show the request comes from our app.
     const fetchSite = request.headers['sec-fetch-site'];
     if (fetchSite === 'same-origin' || fetchSite === 'none') return true;
     if (this.isAllowedReferer(request.headers.referer)) return true;

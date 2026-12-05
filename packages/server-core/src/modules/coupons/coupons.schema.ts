@@ -12,10 +12,8 @@ import {
 import { COUPON_REDEMPTION_STATUSES, PRODUCT_CATEGORIES } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/**
- * `category` null applies to every line. `expiresAt` null never expires. `maxRedemptions` null is
- * unlimited.
- */
+// `category` null applies to every line, `expiresAt` null
+// never expires, `maxRedemptions` null is unlimited.
 export const coupons = pgTable(
   'coupons',
   {
@@ -76,10 +74,8 @@ export const customerCoupons = pgTable(
   ],
 );
 
-/**
- * An order holds at most one coupon, so `orderId` is unique. `reserved` and `consumed` count
- * against `maxRedemptions`, `released` does not.
- */
+// An order holds at most one coupon (`orderId` is unique); `reserved`
+// and `consumed` count against `maxRedemptions`, `released` does not.
 export const couponRedemptions = pgTable(
   'coupon_redemptions',
   {

@@ -13,16 +13,13 @@ interface OpenSessionPanelProps {
   next: string | null;
 }
 
-/**
- * The token sits in the address fragment, so no server ever sees it in a URL. Nothing is sent until
- * the person presses the button, so a mail scanner that opens the link (even one that runs scripts)
- * cannot use up the token.
- */
+/** Confirms a login link; nothing is sent until the person presses the button. */
 export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
   const { hash } = useLocation();
   const navigate = useNavigate();
   const mutation = useOpenSession(kind);
   const heading = useRef<HTMLHeadingElement>(null);
+  // The token sits in the address fragment, so no server ever sees it in a URL.
   const token = new URLSearchParams(hash.replace(/^#/, '')).get('token');
 
   const refusal: Refusal | null = !token
@@ -31,12 +28,12 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
       ? refusalFor(mutation.error)
       : null;
 
-  // Announce a refusal by moving focus to its heading (no role="alert" as well: it would be read
-  // twice).
+  // Focus the refusal heading to announce it (a role="alert" too would be read twice).
   useEffect(() => {
     if (refusal) heading.current?.focus();
   }, [refusal]);
 
+  // Only the button sends the token, so a mail scanner that opens the link cannot use it up.
   function confirm() {
     if (!token) return;
     mutation.mutate(token, {

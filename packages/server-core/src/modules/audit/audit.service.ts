@@ -46,14 +46,10 @@ export interface AuditRecord {
   metadata: AuditMetadata;
 }
 
-// Audit rows outlive everything else and are shown to admins, so secrets and message bodies stay
-// out by construction.
+// Audit rows outlive everything and admins read them, so secrets and message bodies stay out.
 const FORBIDDEN_KEY = /token|secret|password|cookie|authorization|^body(html|text)?$|html|^link$/i;
 
-/**
- * `record` joins the open transaction, so the audit row commits or rolls back with the change it
- * describes.
- */
+/** Audit rows join the open transaction, so a row commits or rolls back with its change. */
 @Injectable()
 export class AuditService {
   constructor(private readonly repository: AuditRepository) {}

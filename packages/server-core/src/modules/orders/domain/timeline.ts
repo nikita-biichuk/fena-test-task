@@ -32,10 +32,8 @@ function attemptEntry(row: TimelineSource, outcome: PaymentOutcome): OrderTimeli
   };
 }
 
-/**
- * Built field by field from a whitelist, so nothing else on the audit row (IP, user agent, request
- * ID, error text, amounts) can leak.
- */
+// Built field by field from a whitelist, so nothing else on the audit
+// row (IP, user agent, request ID, error text, amounts) can leak.
 export function buildTimeline(rows: readonly TimelineSource[]): OrderTimelineEntry[] {
   const entries: OrderTimelineEntry[] = [];
   for (const row of rows) {

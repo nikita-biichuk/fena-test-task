@@ -20,10 +20,8 @@ interface AuthenticatedRequest {
   principal?: Principal;
 }
 
-/**
- * When `check` does not refuse, the session slid forward, so the browser cookie is refreshed to
- * last as long.
- */
+// When `check` does not refuse, the session slid
+// forward, so the cookie is refreshed to last as long.
 async function findSession(
   sessions: SessionService,
   config: AppConfig,
@@ -97,9 +95,7 @@ export const CurrentPrincipal = createParamDecorator(
   },
 );
 
-/**
- * For endpoints that serve guests and logged in customers (the product list, a private order link).
- */
+/** For endpoints that serve guests and logged in customers (product list, private order link). */
 @Injectable()
 export class OptionalSessionGuard implements CanActivate {
   constructor(

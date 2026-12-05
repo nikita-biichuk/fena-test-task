@@ -6,10 +6,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 interface ActivityCardProps {
   orderId: string;
   token: string | undefined;
-  /**
-   * False until the order itself is loaded, so a failed refetch of the order pauses the timeline
-   * too.
-   */
+  /** False until the order is loaded, so a failed refetch of it pauses the timeline too. */
   enabled: boolean;
 }
 

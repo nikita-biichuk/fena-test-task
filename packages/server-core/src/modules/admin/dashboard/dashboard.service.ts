@@ -31,13 +31,11 @@ export class DashboardService {
       this.outbox.countFailed(),
     ]);
 
-    // Conversion: paid over paid plus expired, among orders created in the window. A refunded order
-    // was paid.
+    // Conversion: paid over paid plus expired, among orders created in the window.
     const paid = orders.byStatus.paid + orders.byStatus.refunded;
     const expired = orders.byStatus.expired;
 
-    // Revenue per currency, never summed across currencies: paid in the window minus refunded in
-    // the window.
+    // Revenue per currency, never summed across currencies: paid minus refunded in the window.
     const paidBy = new Map<Currency, number>(
       orders.paidTotals.map((row) => [row.currency, row.totalMinor]),
     );

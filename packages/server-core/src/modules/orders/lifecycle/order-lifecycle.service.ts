@@ -55,12 +55,7 @@ interface SweepResult {
   expired: number;
 }
 
-/**
- * Pending to paid and pending to expired are guarded updates on `pending`, and paying holds the
- * order row lock for the whole call, so when they race exactly one wins. Lock order for anything
- * that touches an existing order: the order row, then products in ascending ID order, then the
- * coupon redemption, then the customer.
- */
+/** Owns the order status changes. */
 @Injectable()
 export class OrderLifecycleService {
   private readonly logger = new Logger(OrderLifecycleService.name);
@@ -100,12 +95,7 @@ export class OrderLifecycleService {
     return this.access.readOrder(orderId);
   }
 
-  /**
-   * Keep the transaction open through the provider call: expiry cannot win while money is being
-   * taken. A pending order past its deadline is expired right here, through the same guarded path
-   * as the job, and `{ kind: 'expired' }` comes back: the caller must stop and let the transaction
-   * commit, then answer 409 `ORDER_EXPIRED`. Throwing would roll the expiry back.
-   */
+  /** Locks the order for payment; a due pending order is expired here instead. */
   async lockForPayment(orderId: string): Promise<PaymentLock> {
     if (!this.database.inTransaction) {
       throw new Error('An order can only be locked for payment inside a transaction.');
@@ -116,6 +106,7 @@ export class OrderLifecycleService {
     // A refunded order was paid, so it is "already paid" as far as paying again goes.
     if (status === 'paid' || status === 'refunded') throw new OrderAlreadyPaidError();
     if (status === 'expired') throw new OrderExpiredError();
+    // Returned, not thrown: the caller commits the expiry, then answers 409; a throw would undo it.
     if (await this.applyExpiry(orderId, 'payment')) return { kind: 'expired' };
     return {
       kind: 'payable',
@@ -128,10 +119,7 @@ export class OrderLifecycleService {
     };
   }
 
-  /**
-   * Every refund flow that changes the order takes this lock first (the order row, then the refund
-   * row, then products in ascending ID order).
-   */
+  /** Takes the order lock every refund flow starts with, before the refund row and products. */
   async lockForRefund(orderId: string): Promise<RefundableOrder> {
     if (!this.database.inTransaction) {
       throw new Error('An order can only be locked for a refund inside a transaction.');
@@ -149,11 +137,8 @@ export class OrderLifecycleService {
     };
   }
 
-  /**
-   * The coupon redemption stays `consumed` and the customer's counters do not change (a refund is
-   * not an abandoned order). A second call finds the order no longer paid and throws, so the
-   * caller's transaction rolls back and nothing is added back twice.
-   */
+  // A refund is not an abandoned order, so the coupon stays `consumed` and the counters stay;
+  // a second call finds the order no longer paid and throws, so nothing is added back twice.
   async markRefunded(orderId: string, actor: AuditActor): Promise<void> {
     const row = await this.repository.markRefunded(orderId);
     // The caller holds the row lock and the refund row proves the order is paid, so this cannot
@@ -190,10 +175,7 @@ export class OrderLifecycleService {
     };
   }
 
-  /**
-   * A paid or already expired order is left alone (`skipped`). An order not due yet is reported as
-   * `not_due` with the database's remaining milliseconds, so a job that woke early can wait again.
-   */
+  /** Expires a due pending order. */
   async expire(orderId: string, trigger: ExpiryTrigger): Promise<ExpiryResult> {
     return this.transactions.run(async () => {
       if (await this.applyExpiry(orderId, trigger)) return 'expired';

@@ -36,10 +36,8 @@ export class CatalogRepository {
     return this.database.db.select().from(products).where(inArray(products.id, ids));
   }
 
-  /**
-   * Every transaction that locks several products must lock them in ascending ID order, so two
-   * carts cannot deadlock.
-   */
+  // Ascending ID order for every transaction that locks
+  // several products, so two carts cannot deadlock.
   async lockByIds(ids: string[]): Promise<ProductRow[]> {
     if (ids.length === 0) return [];
     return this.database.db
@@ -50,10 +48,7 @@ export class CatalogRepository {
       .for('update');
   }
 
-  /**
-   * Guarded, so stock cannot drop below zero unless selling out of stock is allowed. Returns false
-   * when the guard refused.
-   */
+  /** Takes stock under a guard (never below zero unless out of stock sales are on). */
   async reserveStock(id: string, quantity: number): Promise<boolean> {
     const rows = await this.database.db
       .update(products)

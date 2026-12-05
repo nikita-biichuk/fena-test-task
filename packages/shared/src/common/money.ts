@@ -7,10 +7,7 @@ export const CURRENCY_BY_COUNTRY: Record<Country, Currency> = { GB: 'GBP', IE: '
 const RATE_POINTS_PER_PERCENT = 100;
 const RATE_POINTS_DENOMINATOR = 100 * RATE_POINTS_PER_PERCENT;
 
-/**
- * `amount * numerator / denominator` rounded half up, for whole non negative numbers. BigInt keeps
- * a large line amount times a rate exact.
- */
+/** `amount * numerator / denominator` rounded half up for whole non negative numbers (BigInt). */
 export function mulDivHalfUp(amount: number, numerator: number, denominator: number): number {
   if (
     ![amount, numerator, denominator].every(Number.isSafeInteger) ||

@@ -11,10 +11,7 @@ export interface FingerprintInput {
   totalMinor: number;
 }
 
-/**
- * The lines are sorted by product, so the cart order does not matter. A changed price plus a
- * dropped coupon cannot produce the same hash, which a bare total could.
- */
+/** Hashes the quote lines sorted by product. */
 export function quoteFingerprint(input: FingerprintInput): string {
   const lines = [...input.lines]
     .sort((a, b) => (a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0))

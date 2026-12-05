@@ -11,10 +11,8 @@ export interface ProductInput {
   priceList: { gbpMinor?: number; eurMinor?: number };
 }
 
-/**
- * Everything but the name and the stock, which is runtime state (orders reserve it), so an existing
- * product keeps its own stock.
- */
+// Everything but the name and the stock, which orders change
+// at runtime, so an existing product keeps its own stock.
 export function productUpsertSet(values: typeof products.$inferInsert) {
   return {
     shortDescription: values.shortDescription,

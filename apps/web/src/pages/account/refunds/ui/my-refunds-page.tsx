@@ -28,10 +28,7 @@ function refundDetail(refund: CustomerRefund): string {
   }
 }
 
-/**
- * `/account/refunds`: a failed attempt is internal, so the customer sees such a refund as still
- * processing.
- */
+/** `/account/refunds`: the customer's refunds. */
 export function MyRefundsPage() {
   const { cursor, setCursor } = useCursorParam();
   const refunds = useQuery(refundQueries.list(cursor));

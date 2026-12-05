@@ -1,8 +1,7 @@
 import { enqueueEmail } from '../modules/notifications';
 import { run, withDatabase } from './run';
 
-// A running worker relays the row and sends it through SMTP, so it shows up in the Mailpit inbox
-// (http://localhost:8025).
+// A running worker relays the row through SMTP, so it shows in the Mailpit inbox (:8025).
 run(() =>
   withDatabase(async (db) => {
     const to = process.argv[2] ?? 'test@example.com';

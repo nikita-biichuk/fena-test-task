@@ -13,10 +13,7 @@ interface EmailStepProps {
   onFound: (identity: CustomerLookupResponse & { email: string }) => void;
 }
 
-/**
- * An unknown email says so plainly (the brief asks for it); the server limits how often anyone can
- * ask.
- */
+/** Looks up the guest's account email; an unknown email says so plainly. */
 export function EmailStep({ initialEmail, onFound }: EmailStepProps) {
   const [email, setEmail] = useState(initialEmail ?? '');
   const [fieldError, setFieldError] = useState<string | null>(null);

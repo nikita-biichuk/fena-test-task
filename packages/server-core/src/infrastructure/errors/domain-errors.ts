@@ -6,10 +6,7 @@ interface DomainErrorOptions {
   extensions?: Record<string, unknown>;
 }
 
-/**
- * One exception filter turns it into an `application/problem+json` response, so controllers never
- * build error bodies by hand.
- */
+/** Base of the typed errors; one exception filter turns it into `application/problem+json`. */
 export class DomainError extends Error {
   readonly code: string;
   readonly extensions: Record<string, unknown>;

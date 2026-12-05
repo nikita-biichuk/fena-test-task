@@ -18,10 +18,7 @@ const PAST_DEADLINE_REFETCH_MS = 1000;
 
 const TIMELINE_REFETCH_MS = 4000;
 
-/**
- * The last timeline entries after which nothing more is expected (a rejection ends it too: a new
- * request restarts it).
- */
+// A rejection ends the timeline too: a new request restarts it.
 const TIMELINE_ENDINGS: ReadonlySet<string> = new Set([
   'confirmation_email_sent',
   'expired',
@@ -59,8 +56,7 @@ export const orderQueries = {
       refetchInterval: (query) => {
         const order = query.state.data;
         if (order?.status !== 'pending') return false;
-        // Past the deadline the order is about to expire (the worker is a moment behind): look
-        // faster.
+        // Past the deadline the order is about to expire (the worker lags a moment): look faster.
         const left = remainingMs(
           order.expiresAt,
           order.serverTime,

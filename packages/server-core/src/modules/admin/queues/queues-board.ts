@@ -9,11 +9,9 @@ export const QUEUES_BOARD_PATH = '/api/admin/queues';
 
 type BoardHandler = (req: unknown, res: unknown, next: (error?: unknown) => void) => void;
 
-/**
- * Read only: it refuses retry, promote, remove, clean and pause (405), because every other admin
- * write is audited, so queue changes go through the audited admin actions (Retry on a failed email,
- * Simulate on a refund).
- */
+// Read only: retry, promote, remove, clean and pause are 405 because
+// every other admin write is audited; queue changes go through the
+// audited actions (Retry on a failed email, Simulate on a refund).
 @Injectable()
 export class QueuesBoard {
   /** Call it with a request whose URL is relative to `QUEUES_BOARD_PATH`. */

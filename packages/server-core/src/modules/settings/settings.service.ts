@@ -16,10 +16,7 @@ import { TransactionRunner } from '../../infrastructure/database';
 import { ValidationError, zodFieldErrors } from '../../infrastructure/errors';
 import { SettingsRepository } from './settings.repository';
 
-/**
- * Every api and worker instance sees a change within this time, with no restart. Must stay well
- * under 15 seconds.
- */
+// Every instance sees a change within this time with no restart; must stay well under 15 seconds.
 export const SETTINGS_CACHE_TTL_MS = 5000;
 
 @Injectable()
@@ -62,10 +59,7 @@ export class SettingsService {
     }
   }
 
-  /**
-   * No production route calls it (the admin page goes through `updateMany`); it is the entry point
-   * of integration tests and scripts that set a single setting.
-   */
+  /** Sets one setting; only tests and scripts use it, the admin page uses `updateMany`. */
   async update<K extends SettingKey>(
     key: K,
     value: unknown,
@@ -85,11 +79,7 @@ export class SettingsService {
     return next;
   }
 
-  /**
-   * All or nothing: every value is checked against its shared schema first and one validation error
-   * lists every bad field. A setting whose value did not change is left alone (no write, no audit
-   * row).
-   */
+  /** Updates settings all or nothing. */
   async updateMany(
     changes: Partial<Record<SettingKey, unknown>>,
     actor: AuditActor,

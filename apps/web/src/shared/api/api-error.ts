@@ -29,10 +29,7 @@ export function isRateLimited(error: unknown): error is ApiError {
   return isApiError(error) && error.status === 429;
 }
 
-/**
- * A wait of a few seconds is "a moment"; a long strict limit (login links, 15 minutes) says how
- * many minutes, from the `Retry-After` header.
- */
+/** The 429 text: "a moment" for a short wait, else the minutes from `Retry-After`. */
 export function rateLimitedMessage(error: ApiError): string {
   const seconds = error.retryAfterSeconds;
   if (seconds !== null && seconds > 90) {
@@ -41,11 +38,7 @@ export function rateLimitedMessage(error: ApiError): string {
   return TOO_MANY_REQUESTS_MESSAGE;
 }
 
-/**
- * The failures every admin action shares: too many requests (429), the session ended (401 or 403),
- * the record is gone (404, when the page names it in `notFound`), the server was unreachable, or
- * anything else unexpected. Call it last, after the checks that are specific to one page.
- */
+/** The message for failures every admin action shares. */
 export function commonApiErrorMessage(error: unknown, options: { notFound?: string } = {}): string {
   if (isRateLimited(error)) return rateLimitedMessage(error);
   if (isApiError(error) && (error.status === 401 || error.status === 403)) {

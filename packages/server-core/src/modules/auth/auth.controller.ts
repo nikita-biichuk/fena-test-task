@@ -120,8 +120,7 @@ export class AuthController {
     body: LoginLinkRequestDto,
     request: HttpRequest,
   ): Promise<LoginLinkResponse> {
-    // Limits count every request, known email or not, so they leak nothing and cannot be used to
-    // probe.
+    // Limits count every request, known email or not, so they leak nothing and cannot probe.
     await this.limiter.consume(
       [
         {

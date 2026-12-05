@@ -3,10 +3,7 @@ import { adminEmailRetryResponseSchema } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
 import { adminEmailKeys } from './admin-emails-queries';
 
-/**
- * The list is read again afterwards, so a row that is no longer failed disappears, also when the
- * retry was refused because it already changed.
- */
+/** Retries a failed email, then reads the list again. */
 export function useRetryEmail() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -16,6 +13,7 @@ export function useRetryEmail() {
         body: {},
         parse: (data) => adminEmailRetryResponseSchema.parse(data),
       }),
+    // Also when the retry was refused because the email already changed.
     onSettled: () => queryClient.invalidateQueries({ queryKey: adminEmailKeys.all }),
   });
 }

@@ -27,10 +27,7 @@ import { NativeSelect } from '@/shared/ui/native-select';
 import { useUpdateCustomer } from '../api/update-customer-mutation';
 import { customerErrorMessage } from '../model/messages';
 
-/**
- * While the customer has a pending order the country and currency are locked (and the server
- * refuses them), and the dialog says why.
- */
+/** Edits a customer; country and currency are locked while an order is pending, and it says why. */
 export function EditCustomerDialog({ customer }: { customer: AdminCustomer }) {
   const update = useUpdateCustomer(customer.id);
   const dialog = useMutationDialog(update);

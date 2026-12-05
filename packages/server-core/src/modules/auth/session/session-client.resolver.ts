@@ -9,11 +9,9 @@ const SESSION_CLIENT_CACHE_MS = 30_000;
 
 const SESSION_CLIENT_CACHE_SIZE = 5_000;
 
-/**
- * The answer for a cookie is remembered for a short time, so a client that repeats one cookie costs
- * one Postgres read per interval. The cache only decides which budget a request counts against: a
- * session that ended can still count as itself until the entry expires.
- */
+// The answer for a cookie is cached briefly, so a repeating client
+// costs one Postgres read per interval; it only picks the budget, so
+// an ended session can still count as itself until the entry expires.
 @Injectable()
 export class SessionClientResolver extends RateLimitClientResolver {
   private readonly remembered = new Map<string, { key: string | undefined; until: number }>();

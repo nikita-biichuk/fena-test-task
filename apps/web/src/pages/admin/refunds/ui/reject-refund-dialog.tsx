@@ -22,10 +22,7 @@ interface RejectRefundDialogProps {
   label: string;
 }
 
-/**
- * The reason is emailed to the customer and shown on their refund page, so the dialog says so. The
- * reject button stays off until the reason has text.
- */
+/** Rejects a refund with a reason that is emailed to the customer and shown on their page. */
 export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps) {
   const [reason, setReason] = useState('');
   const reject = useRejectRefund(refundId);

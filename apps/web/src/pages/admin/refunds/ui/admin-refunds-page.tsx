@@ -10,10 +10,7 @@ import { RefundsTable } from './refunds-table';
 
 const isFilter = isOneOf(ADMIN_REFUND_FILTERS);
 
-/**
- * `/admin/refunds`: open ones (everything not final) come oldest first, so the longest waiting is
- * on top. The filter and the cursor of the page are in the URL.
- */
+/** `/admin/refunds`: open refunds, oldest first; the filter and cursor are in the URL. */
 export function AdminRefundsPage() {
   const list = useListParams(REFUND_LIST);
   const filter = isFilter(list.values.status) ? list.values.status : 'open';

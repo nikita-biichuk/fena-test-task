@@ -9,10 +9,7 @@ export interface QueueProcessorOptions {
 }
 
 export interface QueueJobHandler {
-  /**
-   * Must be idempotent: delivery is at least once. `token` is the worker's lock on the job, which a
-   * handler needs to move its own job back to delayed.
-   */
+  /** Must be idempotent (delivery is at least once); `token` is the worker's lock on the job. */
   process(job: Job, token?: string): Promise<unknown>;
   /** Must be idempotent: Redis may have lost the schedule meanwhile. */
   setup?(): Promise<void>;

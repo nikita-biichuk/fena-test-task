@@ -16,8 +16,5 @@ export { configureWorker } from './bootstrap';
 export { runMain } from './bootstrap';
 /** Validated configuration both apps share, so they never read `process.env`. */
 export { AppConfig } from './infrastructure/config';
-/**
- * Validated configuration of the HTTP process (port, origins), so the api never reads
- * `process.env`.
- */
+/** Validated configuration of the HTTP process (port, origins). */
 export { ApiConfig } from './infrastructure/config';

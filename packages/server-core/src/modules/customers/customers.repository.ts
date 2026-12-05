@@ -105,10 +105,8 @@ export class CustomersRepository {
     return row;
   }
 
-  /**
-   * `FOR KEY SHARE` only conflicts with `FOR UPDATE`: placing an order waits for an admin edit in
-   * progress and never blocks the counter updates of payment and expiry.
-   */
+  // `FOR KEY SHARE` only conflicts with `FOR UPDATE`: an order being placed waits
+  // for an admin edit but never blocks the counter updates of payment and expiry.
   async lockForOrder(id: string): Promise<CustomerRow | undefined> {
     const [row] = await this.database.db
       .select()

@@ -27,8 +27,7 @@ export default defineConfig({
     { name: 'headless', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'headed',
-      // Slowed down for a person to follow, so a journey (and the one minute wait of the expiry
-      // one) takes minutes.
+      // Slowed down for a person to follow, so a journey (the expiry one waits a minute) is slow.
       timeout: 300_000,
       use: { ...devices['Desktop Chrome'], headless: false, launchOptions: { slowMo: 400 } },
     },

@@ -4,11 +4,7 @@ interface LocalStore<T> {
   subscribe: (listener: () => void) => () => void;
 }
 
-/**
- * `decode` turns what is stored (it may be old or edited by hand) into a valid value, or `null` to
- * fall back. If the browser blocks storage the value still works for this page view, it just does
- * not persist.
- */
+/** A localStorage value that still works for the page view if storage is blocked. */
 export function createLocalStore<T>(
   key: string,
   decode: (raw: unknown) => T | null,

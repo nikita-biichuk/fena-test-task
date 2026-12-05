@@ -41,9 +41,7 @@ interface PayRequestContext {
   origin: RequestOrigin;
 }
 
-/**
- * Email is never part of the payment: success writes an outbox row and the worker sends it later.
- */
+/** Pays orders; email goes through the outbox and is never part of the payment. */
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -58,12 +56,7 @@ export class PaymentsService {
     private readonly transactions: TransactionRunner,
   ) {}
 
-  /**
-   * Order of events: the viewer must own the order or hold its token (else 404); the idempotency
-   * key is claimed before any work; under it, at most 10 new requests per order per minute (a
-   * repeat of a key costs none), then the pay transaction. An order past its deadline is expired
-   * inside it (database clock) and answers 409 `ORDER_EXPIRED`, never a payment.
-   */
+  /** Pays an order: access check, idempotency claim, per order rate limit, pay transaction. */
   async pay(
     orderId: string,
     request: PayOrderRequest,
@@ -99,11 +92,8 @@ export class PaymentsService {
     return { ...result, body: result.body };
   }
 
-  /**
-   * The order row stays locked through the provider call until commit, so the expiry (a guarded
-   * update on the same row) cannot win while money is being taken. An order found past its deadline
-   * is expired by `lockForPayment` and answers `{ expired: true }`.
-   */
+  // The order row stays locked through the provider call until
+  // commit, so expiry cannot win while money is being taken.
   private async payInTransaction(
     orderId: string,
     request: PayOrderRequest,
@@ -126,12 +116,7 @@ export class PaymentsService {
     });
   }
 
-  /**
-   * The one path every payment result takes, from the mock provider now or a provider webhook
-   * later. Call it inside the transaction that holds the order lock: a success records the attempt,
-   * marks the order paid, consumes the coupon redemption, counts the order and writes the
-   * confirmation outbox row together.
-   */
+  /** The one path every payment result takes, inside the transaction holding the order lock. */
   async handleResult(
     order: PayableOrder,
     result: ChargeResult,

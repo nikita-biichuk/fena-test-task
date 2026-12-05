@@ -7,10 +7,7 @@ import {
   loadWorkerConfigFromProcess,
 } from './app-config';
 
-/**
- * Each process loads its own config: `forApi()` provides `ApiConfig` and `AppConfig`, `forWorker()`
- * provides `WorkerConfig` and `AppConfig`.
- */
+/** `forApi()` and `forWorker()` each provide their process's config plus `AppConfig`. */
 @Module({})
 export class ConfigModule {
   static forApi(): DynamicModule {

@@ -16,10 +16,7 @@ const ORDER_EXPIRY_JOB_OPTIONS = {
   removeOnFail: 100,
 } as const;
 
-/**
- * Postgres is the source of truth: if Redis loses the job (or this call fails), the sweeper still
- * expires the order within about a minute.
- */
+/** Adds the delayed expiry job; the sweeper covers it if Redis loses it. */
 @Injectable()
 export class OrderExpiryScheduler {
   private readonly logger = new Logger(OrderExpiryScheduler.name);

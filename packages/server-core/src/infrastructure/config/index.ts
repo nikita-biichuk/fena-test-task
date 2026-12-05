@@ -8,19 +8,11 @@ export { ApiConfig } from './app-config';
 export { WorkerConfig } from './app-config';
 /** Validated configuration of the database scripts (database and mode). */
 export { CliConfig } from './app-config';
-/**
- * Validates an env object against the api schema and returns the config, or throws a `ConfigError`.
- */
+/** Validates an env object against the api schema, or throws a `ConfigError`. */
 export { loadApiConfig } from './app-config';
-/**
- * Validates an env object against the worker schema and returns the config, or throws a
- * `ConfigError`.
- */
+/** Validates an env object against the worker schema, or throws a `ConfigError`. */
 export { loadWorkerConfig } from './app-config';
-/**
- * Validates an env object against the script schema and returns the config, or throws a
- * `ConfigError`.
- */
+/** Validates an env object against the script schema, or throws a `ConfigError`. */
 export { loadCliConfig } from './app-config';
 /** Reads and validates `process.env` for a command line script, outside Nest. */
 export { loadCliConfigFromProcess } from './app-config';

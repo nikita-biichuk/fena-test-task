@@ -14,9 +14,7 @@ export function expiryJobId(orderId: string): string {
   return orderId;
 }
 
-/**
- * Both times come from the database clock, so a wrong app server clock cannot move the deadline.
- */
+/** Delay until expiry from two database clock times, so the app server clock cannot move it. */
 export function expiryDelayMs(expiresAt: Date, databaseNow: Date): number {
   return Math.max(0, expiresAt.getTime() - databaseNow.getTime()) + EXPIRY_JOB_MARGIN_MS;
 }

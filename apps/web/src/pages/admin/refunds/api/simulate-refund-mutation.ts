@@ -7,10 +7,7 @@ import {
 } from '@/entities/refund';
 import { apiRequest } from '@/shared/api';
 
-/**
- * The same two buttons retry a failed refund. The worker finishes the refund, so the list is read
- * again until it has left `processing`.
- */
+/** Simulates a refund outcome, or retries a failed one; polls until it leaves `processing`. */
 export function useSimulateRefund(refundId: string) {
   const queryClient = useQueryClient();
   return useMutation({

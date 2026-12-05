@@ -15,10 +15,7 @@ interface ReorderPanelProps {
   token: string | undefined;
 }
 
-/**
- * The server works out what can still be bought and the browser cart is refilled with it. Nothing
- * is ordered until the customer confirms at checkout.
- */
+/** Refills the cart with what can still be bought. */
 export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
   const reorder = useReorder(orderId, token);
   const cart = useCart();

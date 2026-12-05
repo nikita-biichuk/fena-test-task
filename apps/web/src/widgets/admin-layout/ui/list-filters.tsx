@@ -54,10 +54,7 @@ interface SearchFieldProps {
   onSearch: (value: string | undefined) => void;
 }
 
-/**
- * It searches when submitted (Enter or the button), so one request is sent per search and the
- * keyboard works without any timers. It follows the URL, so clearing the filters empties it.
- */
+/** Search box that searches on submit and follows the URL, so clearing the filters empties it. */
 export function SearchField({ label, placeholder, value, onSearch }: SearchFieldProps) {
   const id = useId();
   const [text, setText] = useState(value ?? '');

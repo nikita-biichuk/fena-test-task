@@ -36,22 +36,16 @@ export interface RateLimitedRequest {
   headers: { cookie?: string };
 }
 
-/**
- * The auth module provides it, because only it knows sessions and infrastructure never imports it.
- * A cookie that names no live session is not a session.
- */
+// Provided by the auth module because infrastructure never imports
+// it; a cookie that names no live session is not a session.
 export abstract class RateLimitClientResolver {
   abstract carriesSession(request: RateLimitedRequest): boolean;
 
   abstract sessionKey(request: RateLimitedRequest): Promise<string | undefined>;
 }
 
-/**
- * How many times the per client budget one address may spend before its session is even looked up.
- * It is generous on purpose (many people can sit behind one address, and the session budget is the
- * real limit), and it exists so a flood of requests with made up cookies is refused from Redis
- * alone instead of costing a Postgres read each.
- */
+// Generous on purpose (many people can share an address, the session budget is the real limit);
+// it only refuses a flood of made up cookies from Redis alone, without a Postgres read each.
 export const GENERAL_ADDRESS_CAP_FACTOR = 10;
 
 const LOOKUP_WARNING_INTERVAL_MS = 60_000;
@@ -69,11 +63,7 @@ const READ_METHODS = new Set(['GET', 'HEAD']);
 
 const MESSAGE = 'Too many requests, try again in a moment.';
 
-/**
- * The client is the session when the request has a live one, else the IP. A request with a session
- * cookie first pays into a generous per address cap (Redis only), and only then is its session
- * looked up. A Redis failure lets the request through.
- */
+/** Counts each request against its session, else its IP; a Redis failure lets it through. */
 @Injectable()
 export class GeneralRateLimitGuard implements CanActivate {
   private readonly logger = new Logger(GeneralRateLimitGuard.name);

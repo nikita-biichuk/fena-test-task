@@ -11,9 +11,7 @@ export interface CursorBoundary {
   /** Postgres' text for the value, `null` for a NULL, which sorts as the largest value. */
   sortKey: string | null;
   idKey: string;
-  /**
-   * True for the cursor of an empty page: it includes the boundary row, in case it still exists.
-   */
+  /** True for the cursor of an empty page: includes the boundary row in case it still exists. */
   inclusive: boolean;
 }
 
@@ -74,10 +72,7 @@ function checksum(body: string): string {
   return createHash('sha256').update(body).digest('hex').slice(0, CHECKSUM_LENGTH);
 }
 
-/**
- * The checksum only catches a cut or damaged cursor. It is not a secret: a hand made cursor can
- * only move to another position of the same list.
- */
+/** Encodes a cursor; its checksum catches damage only, it is not a secret. */
 export function encodeCursor(binding: CursorBinding, boundary: CursorBoundary): string {
   const payload: CursorPayload = {
     s: binding.sort,

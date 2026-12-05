@@ -34,11 +34,8 @@ function couponAppliesTo(coupon: PricingCoupon, category: ProductCategory | null
   return coupon.category === null || coupon.category === category;
 }
 
-/**
- * The discount comes before VAT. Every amount is rounded half up on its own line and the order
- * totals are plain sums of the lines, so a line total can differ by a penny from the displayed unit
- * price times quantity.
- */
+// The discount comes before VAT; each line is rounded half up and the totals
+// are plain sums, so a line can differ a penny from unit price times quantity.
 export function priceOrder(input: PricingInput): PricedOrder {
   const lines = input.lines.map((line): PricedLine => {
     if (!Number.isSafeInteger(line.unitPriceMinor) || line.unitPriceMinor < 0) {

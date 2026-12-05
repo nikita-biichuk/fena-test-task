@@ -46,10 +46,7 @@ export class PayOrderController {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  /**
-   * Needs an `Idempotency-Key` header. A repeat of the same key returns the stored response with
-   * `Idempotent-Replayed: true`.
-   */
+  /** Needs an `Idempotency-Key`. */
   @Post(':id/pay')
   @HttpCode(200)
   @UseGuards(OptionalSessionGuard)

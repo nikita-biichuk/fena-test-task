@@ -2,10 +2,7 @@ export function minorToInput(minor: number | undefined): string {
   return minor === undefined ? '' : (minor / 100).toFixed(2);
 }
 
-/**
- * An empty text is `null` (not sold in that currency), a number with up to two decimals is that
- * price in minor units, anything else is `undefined`.
- */
+/** Price text to minor units: empty is `null`, up to two decimals is a price, else `undefined`. */
 export function inputToMinor(text: string): number | null | undefined {
   const trimmed = text.trim();
   if (trimmed === '') return null;

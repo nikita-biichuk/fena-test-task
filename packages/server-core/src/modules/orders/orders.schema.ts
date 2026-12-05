@@ -22,11 +22,8 @@ import { inList } from '../../infrastructure/database';
 
 const amount = (name: string) => bigint(name, { mode: 'number' }).notNull();
 
-/**
- * Every amount, the VAT rate and the coupon are snapshots taken when the order was placed and never
- * recalculated. The customer is a plain ID: customers live in their own module. The private link
- * token is stored only as a hash.
- */
+// Amounts, the VAT rate and the coupon are snapshots taken at placement and never
+// recalculated; the customer is a plain ID; the private link token is stored only as a hash.
 export const orders = pgTable(
   'orders',
   {
@@ -107,6 +104,7 @@ export const orderLines = pgTable(
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),
+    /** Cart order, so the order page lists lines the way the customer saw them. */
     position: smallint('position').notNull(),
     /** A plain ID: products live in their own module and can be edited later. */
     productId: uuid('product_id').notNull(),

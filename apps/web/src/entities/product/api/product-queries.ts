@@ -5,10 +5,8 @@ import { productListResponseSchema } from '../model/types';
 import { productKeys } from './product-keys';
 
 export const productQueries = {
-  /**
-   * The API gives a logged in customer their own currency whatever `country` says, so the key only
-   * needs the guest's pick.
-   */
+  // The API prices a logged in customer in their own currency
+  // whatever `country` says, so the key only needs the guest's pick.
   list: (country: Country) =>
     queryOptions({
       queryKey: productKeys.list(country),

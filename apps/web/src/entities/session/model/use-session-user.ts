@@ -2,10 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { sessionQueries } from '../api/session-queries';
 import type { SessionUser } from './types';
 
-/**
- * `status` says whether the answer is still loading, failed (the API could not be reached), or
- * known; `user` is `null` for a visitor.
- */
+/** The session as `status` (loading, failed or known) and `user` (null for a visitor). */
 export function useSessionUser(): {
   status: 'loading' | 'error' | 'ready';
   user: SessionUser | null;

@@ -22,10 +22,7 @@ end
 return { hits, windowMs, 0, 0 }
 `;
 
-/**
- * Counters are disposable: losing them only resets limits. If Redis fails the request is allowed
- * (fail open), because a Redis outage must not take the whole API down.
- */
+/** Redis throttler counters that fail open, since an outage must not take the API down. */
 export class RedisThrottlerStorage implements ThrottlerStorage {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
 

@@ -16,8 +16,7 @@ import { ListRowLink } from '@/shared/ui/list-row-link';
 export function MyOrdersPage() {
   const { cursor, setCursor } = useCursorParam();
   const orders = useQuery(orderQueries.list(cursor));
-  // A refund on its way shows next to its order. A failed read of the refunds only hides the
-  // badges.
+  // A refund on its way shows next to its order; a failed refunds read only hides the badges.
   const refunds = useQuery(refundQueries.list());
   const openRefunds = new Map(
     (refunds.data?.items ?? [])

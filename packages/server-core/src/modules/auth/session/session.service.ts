@@ -48,10 +48,8 @@ export class SessionService {
     };
   }
 
-  /**
-   * Read only: the expiry does not slide. The key is stable, so the general rate limit can count a
-   * session as one client.
-   */
+  // Read only, so the expiry does not slide; the key is stable,
+  // so the general limit counts a session as one client.
   async identify(rawId: string | undefined): Promise<string | null> {
     if (!rawId) return null;
     const session = await this.repository.findActiveSession(hashSecret(rawId));

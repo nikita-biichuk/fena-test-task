@@ -13,10 +13,8 @@ import { IdempotencyRepository, type KeyScope } from './idempotency.repository';
 
 const IDEMPOTENCY_TTL_HOURS = 24;
 
-/**
- * A request that dies leaves its claim behind, and the same key runs again once the lease is over.
- * Far longer than any pay call (the pool cancels a statement after 30 seconds).
- */
+// A dead request leaves its claim behind, so the key runs again after the lease;
+// far longer than any pay call (the pool cancels a statement after 30 seconds).
 const IDEMPOTENCY_LEASE_SECONDS = 60;
 
 interface IdempotentRequest extends KeyScope {
@@ -38,11 +36,7 @@ export interface ReplayResponse {
   setHeader(name: string, value: string): unknown;
 }
 
-/**
- * The key is claimed (and committed) before any work starts, so a duplicate that arrives while the
- * first is running gets 409. Keys live in Postgres, so they survive restarts and work across
- * instances.
- */
+/** Runs a request once per idempotency key, stored in Postgres. */
 @Injectable()
 export class IdempotencyService {
   private readonly logger = new Logger(IdempotencyService.name);
@@ -61,13 +55,7 @@ export class IdempotencyService {
     return key;
   }
 
-  /**
-   * Runs `work` once for this key. Same key and body again: the stored response (`replayed`).
-   * Same key, another body: 422. Same key while the first run is in flight: 409. A key whose first
-   * run never finished (crash) or failed runs again (with the same body, once its lease is over).
-   * Call it outside any transaction (it throws inside one): the claim must commit before `work`
-   * starts, `work` gets its own transaction, and a thrown error rolls it back and frees the key.
-   */
+  /** Runs `work` once per key: a replay returns the stored response, a clash is 422 or 409. */
   async execute<T>(
     request: IdempotentRequest,
     work: () => Promise<IdempotentResponse<T>>,

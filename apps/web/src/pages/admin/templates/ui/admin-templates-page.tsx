@@ -10,10 +10,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { templateQueries } from '../api/templates-queries';
 import { TemplateEditor } from './template-editor';
 
-/**
- * `/admin/templates`: a template that uses an undeclared variable or drops a required one cannot be
- * saved.
- */
+/** `/admin/templates`: edits email templates; a bad variable blocks saving. */
 export function AdminTemplatesPage() {
   const [params] = useSearchParams();
   const requested = params.get('type');
@@ -68,8 +65,7 @@ export function AdminTemplatesPage() {
         />
       ) : null}
       {selected ? (
-        // Keyed by what is stored, so after a save or a reset the editor starts from the stored
-        // text.
+        // Keyed by the stored text, so a save or reset restarts the editor from it.
         <TemplateEditor
           key={`${selected.type}:${selected.updatedAt ?? 'default'}:${selected.subject.length}:${selected.bodyMarkdown.length}`}
           template={selected}

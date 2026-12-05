@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 
-/** A customer, as in the brief. */
+/** A customer with their region and order counts. */
 export const customerSchema = z.object({
   id: z.string(),
   name: z.string(),

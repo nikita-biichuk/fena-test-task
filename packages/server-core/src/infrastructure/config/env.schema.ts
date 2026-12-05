@@ -55,10 +55,7 @@ const webOrigins = z
     return origins;
   });
 
-/**
- * Unset means no proxy is trusted. A number is the count of proxy hops, or an Express list
- * (`loopback`, CIDRs).
- */
+// Unset trusts no proxy; a number is the count of hops, or an Express list (`loopback`, CIDRs).
 const trustProxy = z
   .string()
   .optional()

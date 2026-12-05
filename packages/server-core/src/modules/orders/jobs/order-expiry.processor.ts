@@ -6,11 +6,7 @@ import { EXPIRY_JOB_MARGIN_MS } from '../domain/expiry';
 import { OrderLifecycleService } from '../lifecycle/order-lifecycle.service';
 import type { OrderExpiryJobData } from '../lifecycle/order-expiry.scheduler';
 
-/**
- * Idempotent, so a redelivered job or a sweeper that got there first changes nothing. A job that
- * wakes before the database says the order is due (the worker's clock runs ahead) is moved back to
- * delayed instead of being dropped.
- */
+/** Expires one order; idempotent, and an early wakeup goes back to delayed. */
 @QueueProcessor(QUEUE_NAMES.orderExpiry, { concurrency: 5 })
 export class OrderExpiryProcessor implements QueueJobHandler {
   private readonly logger = new Logger(OrderExpiryProcessor.name);

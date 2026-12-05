@@ -26,10 +26,8 @@ export function readCookie(header: string | undefined, name: string): string | u
   return undefined;
 }
 
-/**
- * Attributes of the session cookie: `httpOnly` (scripts cannot read it), `SameSite=Lax` (not sent
- * on cross site requests that change state), `Secure` everywhere except local development.
- */
+// `httpOnly` hides it from scripts, `SameSite=Lax` keeps it off cross
+// site writes, `Secure` is on everywhere but local development.
 function cookieOptions(config: AppConfig): Record<string, unknown> {
   return {
     httpOnly: true,

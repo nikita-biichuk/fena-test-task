@@ -4,10 +4,8 @@ import type { AdminEmailListQuery, ListPage } from '@fena-test-task/shared';
 import { DatabaseService, keysetPage, type KeysetColumn } from '../../../infrastructure/database';
 import { emailOutbox, type OutboxRow } from '../notifications.schema';
 
-/**
- * A failed row always has `failed_at`, but the column is nullable, so a NULL sorts as the largest
- * value.
- */
+// A failed row always has `failed_at`, but the column
+// is nullable, so a NULL sorts as the largest value.
 const FAILED_EMAIL_SORT_COLUMNS: Record<AdminEmailListQuery['sort'], KeysetColumn> = {
   failedAt: { expression: emailOutbox.failedAt, type: 'timestamptz', nullable: true },
   createdAt: { expression: emailOutbox.createdAt, type: 'timestamptz' },
@@ -16,10 +14,7 @@ const FAILED_EMAIL_SORT_COLUMNS: Record<AdminEmailListQuery['sort'], KeysetColum
 
 const SECRET_REMOVED = '[removed after sending]';
 
-/**
- * Every status change is a guarded UPDATE (`WHERE status = ...`), so two workers racing on one row
- * can never both win, and a `sent` row is never changed again.
- */
+/** Outbox queries; every status change is a guarded UPDATE, so racing workers cannot both win. */
 @Injectable()
 export class OutboxRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -105,10 +100,8 @@ export class OutboxRepository {
     return rows.length;
   }
 
-  /**
-   * Returns the row only if it is still `queued`, otherwise nothing is sent. Refreshes `queued_at`,
-   * so the stuck timeout measures inactivity, not the age of the row.
-   */
+  // Returns the row only while it is still `queued`; refreshes
+  // `queued_at` so the stuck timeout measures inactivity, not row age.
   async startAttempt(id: string): Promise<OutboxRow | undefined> {
     const [row] = await this.database.db
       .update(emailOutbox)
@@ -134,10 +127,8 @@ export class OutboxRepository {
     return row;
   }
 
-  /**
-   * `sent` is final, so only `failed` blocks it. A `pending` row is accepted too, because the relay
-   * may have requeued it mid send.
-   */
+  // `sent` is final, so only `failed` blocks it; a `pending`
+  // row is accepted as the relay may have requeued it mid send.
   async markSent(id: string, secretVariables: readonly string[] = []): Promise<boolean> {
     const rows = await this.database.db
       .update(emailOutbox)

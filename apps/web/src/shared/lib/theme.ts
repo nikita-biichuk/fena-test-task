@@ -39,10 +39,7 @@ export function setThemePreference(preference: ThemePreference): void {
   applyTheme(preference);
 }
 
-/**
- * The inline script in `index.html` already set the class before first paint, so call this once at
- * startup.
- */
+/** Starts theme syncing; call once at startup, after the `index.html` script set the class. */
 export function initTheme(): () => void {
   applyTheme(themeStore.get());
   const unsubscribe = themeStore.subscribe(() => applyTheme(themeStore.get()));

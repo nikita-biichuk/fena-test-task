@@ -6,9 +6,7 @@ interface BoardRequest {
   url: string;
 }
 
-/**
- * The admin guard runs first, so a visitor gets 401 and a customer 403 and never reaches the board.
- */
+// The admin guard runs first: a visitor gets 401 and a customer 403, and neither reaches the board.
 @Controller('admin/queues')
 @UseGuards(AdminGuard)
 export class QueuesBoardController {

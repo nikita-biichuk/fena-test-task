@@ -38,10 +38,8 @@ export class AdminSettingsController {
     return this.settings.get();
   }
 
-  /**
-   * A value outside its bounds is a 400 with the field's error. `orderExpiryMinutes` and `vatRates`
-   * only affect orders placed from now on, the others apply the next time they are read.
-   */
+  // `orderExpiryMinutes` and `vatRates` only affect orders
+  // placed from now on, the others apply on the next read.
   @Patch()
   @Header('Cache-Control', 'no-store')
   update(
@@ -63,10 +61,7 @@ export class AdminTemplatesController {
     return this.templates.list();
   }
 
-  /**
-   * Uses the same renderer real emails use (raw HTML off, values escaped, output sanitised). Saves
-   * nothing.
-   */
+  /** Previews with the real email renderer (raw HTML off, escaped, sanitised); saves nothing. */
   @Post(':type/preview')
   @CountAsRead()
   @HttpCode(200)

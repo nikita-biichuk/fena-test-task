@@ -59,10 +59,8 @@ const SEED_COUPONS: SeedCoupon[] = [
   },
 ];
 
-/**
- * `customerIds` maps a seed customer email to its ID (the customers module owns that table).
- * Re-running changes nothing that already exists.
- */
+// `customerIds` maps a seed customer email to its ID, since the
+// customers module owns that table; re-running changes nothing.
 export async function seedCoupons(
   db: Database,
   customerIds: ReadonlyMap<string, string>,

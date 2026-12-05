@@ -7,9 +7,7 @@ import { OrderReviewCard } from './order-review-card';
 import { RegionNotice } from './region-notice';
 import { ReorderNotice } from './reorder-notice';
 
-/**
- * `/checkout`: a guest enters the email of their account first, a logged in customer skips that.
- */
+/** `/checkout`: a guest gives the email of their account first, a logged in customer skips that. */
 export function CheckoutPage() {
   const checkout = useCheckout();
   const { shopper, identity, coupon, quote, place, reorder } = checkout;

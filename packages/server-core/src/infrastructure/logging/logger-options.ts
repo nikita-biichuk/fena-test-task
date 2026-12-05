@@ -32,8 +32,7 @@ export function buildLoggerParams(config: AppConfig, destination?: DestinationSt
   const options: Options = {
     level: config.logLevel,
     redact: { paths: REDACT_PATHS, censor: '[Redacted]' },
-    // A request log line written after the response (outside the request context) falls back to its
-    // own req.id.
+    // A log line written after the response (outside the request context) falls back to `req.id`.
     mixin: (mergeObject: { req?: { id?: unknown } }) => ({
       requestId: RequestContext.requestId() ?? mergeObject.req?.id,
     }),

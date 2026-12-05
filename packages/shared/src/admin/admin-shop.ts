@@ -31,10 +31,7 @@ export const ADMIN_CUSTOMER_SORTS = [
 /** One sort column of the customers list. */
 export type AdminCustomerSort = (typeof ADMIN_CUSTOMER_SORTS)[number];
 
-/**
- * Query of the customers page: a search by name or email, filters by country and currency, a sort
- * and the cursor members.
- */
+/** Query of the customers page: search, country and currency filters, sort and cursor. */
 export const adminCustomerListQuerySchema = z.object({
   search: searchText,
   country: z.enum(COUNTRIES).optional(),
@@ -101,15 +98,10 @@ export const ADMIN_PRODUCT_SORTS = ['name', 'inStock', 'category', 'updatedAt'] 
 /** One sort column of the products list. */
 export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
 
-/**
- * The category filter of the products list: a category, or `none` for products with no category.
- */
+/** Category filter of the products list: a category, or `none` for products without one. */
 export const ADMIN_PRODUCT_CATEGORY_FILTERS = [...PRODUCT_CATEGORIES, 'none'] as const;
 
-/**
- * Query of the products page: a search by name, a category filter, a stock filter, a sort and the
- * cursor members.
- */
+/** Query of the products page: name search, category and stock filters, sort and cursor. */
 export const adminProductListQuerySchema = z.object({
   search: searchText,
   category: z.enum(ADMIN_PRODUCT_CATEGORY_FILTERS).optional(),
@@ -123,10 +115,7 @@ export const adminProductListQuerySchema = z.object({
 /** Type of the products query, after defaults. */
 export type AdminProductListQuery = z.infer<typeof adminProductListQuerySchema>;
 
-/**
- * A product as an admin sees it: `inStock` already has the units held by pending orders taken out,
- * and `heldByPendingOrders` only shows how many those are.
- */
+/** A product for an admin: `inStock` excludes units pending orders hold (`heldByPendingOrders`). */
 export const adminProductSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -156,10 +145,7 @@ export const MAX_PRODUCT_STOCK = 10_000_000;
 
 const priceMinor = z.number().int().min(0).max(100_000_000_000);
 
-/**
- * Body of a product edit with any of its fields: a `null` price removes it (not sold in that
- * currency), and `inStock` is the absolute stock.
- */
+/** Body of a product edit: a `null` price removes it, `inStock` is the absolute stock. */
 export const updateProductRequestSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(120),
@@ -196,10 +182,7 @@ export const ADMIN_COUPON_SORTS = ['code', 'createdAt', 'discountPercentage', 'e
 /** One sort column of the coupons list. */
 export type AdminCouponSort = (typeof ADMIN_COUPON_SORTS)[number];
 
-/**
- * Query of the coupons page: a search by code, an active or expired filter, a sort and the cursor
- * members.
- */
+/** Query of the coupons page: code search, active or expired filter, sort and cursor. */
 export const adminCouponListQuerySchema = z.object({
   search: searchText,
   status: z.enum(['active', 'expired']).optional(),
@@ -238,10 +221,7 @@ export const adminCouponListResponseSchema = listPageSchema(adminCouponSchema);
 /** Type of the coupons list answer. */
 export type AdminCouponListResponse = z.infer<typeof adminCouponListResponseSchema>;
 
-/**
- * Body of a coupon create: a code (kept upper case), the percentage, and optionally a category, an
- * expiry and a redemption limit.
- */
+/** Body of a coupon create: an upper cased code, percentage, optional category, expiry, limit. */
 export const createCouponRequestSchema = z.strictObject({
   code: z
     .string()
@@ -302,16 +282,10 @@ export type AdminCouponRedemptionListResponse = z.infer<
   typeof adminCouponRedemptionListResponseSchema
 >;
 
-/**
- * A coupon with the customers who hold it. Its redemptions are paged apart
- * (`/admin/coupons/:id/redemptions`).
- */
+/** A coupon with its holders. */
 export const adminCouponDetailSchema = z.object({
   coupon: adminCouponSchema,
-  /**
-   * The most recently assigned first. At most `COUPON_DETAIL_CUSTOMER_LIMIT`
-   * (`coupon.assignedCount` is the total).
-   */
+  /** Newest first, up to `COUPON_DETAIL_CUSTOMER_LIMIT` (`assignedCount` is the total). */
   customers: z.array(adminPersonSchema.extend({ assignedAt: z.iso.datetime() })),
 });
 

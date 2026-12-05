@@ -2,10 +2,7 @@ import { inArray } from 'drizzle-orm';
 import type { Database } from '../../infrastructure/database';
 import { customers } from './customers.schema';
 
-/**
- * For scripts that cannot use Nest (the coupon seed). Emails with no customer are missing from the
- * map.
- */
+/** Maps emails to customer IDs for scripts that cannot use Nest. */
 export async function findCustomerIdsByEmail(
   db: Database,
   emails: readonly string[],

@@ -46,10 +46,7 @@ function clean(value: string): string {
   return value.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]/gu, '');
 }
 
-/**
- * Every ASCII punctuation character is backslash escaped, so a value can never become a link,
- * heading, list or emphasis. Line breaks are kept.
- */
+/** Backslash escapes ASCII punctuation so a value never becomes Markdown; line breaks stay. */
 export function escapeMarkdownValue(value: string): string {
   return clean(value)
     .replace(/^[ \t]+/gm, '')
@@ -66,11 +63,7 @@ function substitute(
   return replaceTemplateVariables(text, (name) => escape(variables[name] ?? ''));
 }
 
-/**
- * Every value is escaped: in the subject only line breaks are flattened, in the HTML every value is
- * Markdown escaped, rendered with raw HTML off, then sanitised. The plain text part comes from the
- * sanitised HTML.
- */
+/** Renders an email with escaped values; the plain text part comes from the sanitised HTML. */
 export function renderEmail(
   template: TemplateText,
   variables: Record<string, string>,

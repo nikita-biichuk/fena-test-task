@@ -1,9 +1,6 @@
 import { useState } from 'react';
 
-/**
- * Closing it forgets the last result, so the next opening starts without an old error. Pass
- * `onClosed` to reset anything else the dialog holds, such as a typed reason.
- */
+/** Dialog open state that forgets the mutation result on close. */
 export function useMutationDialog(mutation: { reset: () => void }, onClosed?: () => void) {
   const [open, setOpen] = useState(false);
 

@@ -5,10 +5,7 @@ export function inList(column: AnyColumn, values: readonly string[]): SQL {
   return sql`${column} in (${sql.join(literals, sql`, `)})`;
 }
 
-/**
- * Days are read in UTC: `2026-12-04` covers 4 December 00:00 up to, not including, 5 December
- * 00:00. Either end may be left out.
- */
+/** Turns UTC days into a half open range, so `2026-12-04` ends before 5 December. */
 export function dayRange(
   column: AnyColumn,
   from: string | undefined,

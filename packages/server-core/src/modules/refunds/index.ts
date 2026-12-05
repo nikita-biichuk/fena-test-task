@@ -1,7 +1,4 @@
-/**
- * Refunds module: the customer's refund routes and the shared refund services. The admin queue is
- * in the admin module. Loaded by the api.
- */
+/** The customer's refund routes and the shared refund services; loaded by the api. */
 export { RefundsModule } from './refunds.module';
 /** Worker only submodule: the refund job and its sweeper. */
 export { RefundsJobsModule } from './jobs/refunds-jobs.module';

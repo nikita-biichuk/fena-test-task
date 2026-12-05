@@ -14,10 +14,7 @@ export interface Shopper {
   chooseRegion: (country: Country) => void;
 }
 
-/**
- * The logged in customer's own, otherwise the guest's pick (GB by default), remembered across
- * reloads.
- */
+/** The logged in customer's own country and currency, else the guest's remembered pick. */
 export function useShopper(): Shopper {
   const { status, user } = useSessionUser();
   const guestCountry = useSyncExternalStore(guestRegionStore.subscribe, guestRegionStore.get);

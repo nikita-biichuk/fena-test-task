@@ -36,10 +36,7 @@ export type RefundResult =
   | { outcome: 'succeeded'; providerReference: string }
   | { outcome: 'failed'; reason: RefundFailureReason };
 
-/**
- * A real provider would implement this and also post its results to a webhook, which would call the
- * same result handlers (`PaymentsService.handleResult`, `RefundProcessingService.handleResult`).
- */
+/** A real provider implements this and posts results to a webhook that calls `handleResult`. */
 export abstract class PaymentProvider {
   abstract readonly name: string;
 
