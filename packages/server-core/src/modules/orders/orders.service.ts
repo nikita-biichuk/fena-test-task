@@ -1,41 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import {
-  type CustomerListQuery,
-  priceIn,
   type Customer,
+  type CustomerListQuery,
   type Order,
-  type OrderItemInput,
   type OrderListResponse,
   type PlaceOrderRequest,
   type PlaceOrderResponse,
   type Product,
-  type ProductCategory,
   type Quote,
   type QuoteRequest,
   type Settings,
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import { generateSecret, hashSecret, type Principal } from '../auth';
-import { CatalogService, hasStockFor } from '../catalog';
+import { CatalogService } from '../catalog';
 import { CouponsService, type UsableCoupon } from '../coupons';
 import { CustomersService } from '../customers';
 import { TransactionRunner } from '../../infrastructure/database';
 import { ValidationError } from '../../infrastructure/errors';
 import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
 import { SettingsService } from '../settings';
-import { firstLineQuantityIssue } from './domain/line-quantity';
-import { priceOrder } from './domain/pricing';
-import { buildQuote } from './domain/quote';
 import type { OrderViewer } from './access/order-access';
 import { OrderExpiryScheduler } from './lifecycle/order-expiry.scheduler';
 import { OrderAccessService } from './access/order-access.service';
-import {
-  CustomerChangedError,
-  OutOfStockError,
-  PriceUnavailableError,
-  ProductNotFoundError,
-  QuoteChangedError,
-} from './orders.errors';
+import { OrderListingRepository } from './order-listing.repository';
+import { OrderPricingService } from './order-pricing.service';
+import { newLineValues, newOrderValues } from './order-records';
+import { CustomerChangedError, OutOfStockError, QuoteChangedError } from './orders.errors';
 import { toOrder, toOrderSummary } from './orders.mapper';
 import { OrdersRepository } from './orders.repository';
 import { ShopperService, type QuoteShopper } from './shopper.service';
@@ -54,14 +45,6 @@ export interface PlaceOrderContext {
   origin: RequestOrigin;
 }
 
-/** A priced cart together with the locked products it was priced from. */
-interface PreparedOrder {
-  quote: Quote;
-  /** In ascending product ID order, as locked. */
-  products: Product[];
-  coupon: UsableCoupon | null;
-}
-
 /**
  * Quotes and places orders, and reads them back. All prices are worked out here, in integer
  * minor units, by the domain `priceOrder`; whatever the client sends about money is ignored.
@@ -70,6 +53,8 @@ interface PreparedOrder {
 export class OrdersService {
   constructor(
     private readonly repository: OrdersRepository,
+    private readonly listing: OrderListingRepository,
+    private readonly pricing: OrderPricingService,
     private readonly shoppers: ShopperService,
     private readonly catalog: CatalogService,
     private readonly coupons: CouponsService,
@@ -95,7 +80,8 @@ export class OrdersService {
       ]);
     }
     const settings = await this.settings.getAll();
-    return (await this.prepare(shopper, request.items, request.couponCode, false, settings)).quote;
+    return (await this.pricing.prepare(shopper, request.items, request.couponCode, false, settings))
+      .quote;
   }
 
   /**
@@ -178,7 +164,7 @@ export class OrdersService {
     origin: RequestOrigin,
   ): Promise<StoredPlacement> {
     const { order, lines } = await this.transactions.run(async () => {
-      const { quote, products, coupon } = await this.prepare(
+      const { quote, products, coupon } = await this.pricing.prepare(
         shopper,
         request.items,
         request.couponCode,
@@ -187,64 +173,21 @@ export class OrdersService {
       );
       if (quote.fingerprint !== request.fingerprint) throw new QuoteChangedError(quote);
 
-      // Last of the locks (products, coupon, then customer, the order every flow takes): it waits
-      // for an admin editing this customer, and refuses when the country or currency the order was
-      // priced for is no longer the customer's. The admin edit in turn waits for this order to commit
-      // and then sees it pending, so a customer never holds an order for a region they no longer have.
-      const current = await this.customers.lockForOrder(customer.id);
-      if (
-        current.deliveryCountry !== customer.deliveryCountry ||
-        current.orderCurrency !== customer.orderCurrency
-      ) {
-        throw new CustomerChangedError();
-      }
-
-      // Ascending product ID order, the same order the rows were locked in.
-      const quantities = new Map(request.items.map((item) => [item.productId, item.quantity]));
-      for (const product of products) {
-        const reserved = await this.catalog.reserveStock(
-          product.id,
-          quantities.get(product.id) as number,
-        );
-        if (!reserved) throw new OutOfStockError(product.id, product.name);
-      }
+      const current = await this.lockUnchangedCustomer(customer);
+      await this.reserveStock(products, request);
 
       const order = await this.repository.insertOrder(
-        {
+        newOrderValues({
           customerId: customer.id,
           // The customer's own address as locked now, never one from the body: a session order ignores the body email.
           customerEmail: current.email,
-          currency: quote.currency,
-          deliveryCountry: quote.country,
-          vatRatePercent: String(quote.vatRatePercent),
-          couponCode: coupon?.code ?? null,
-          couponDiscountPercentage: coupon?.discountPercentage ?? null,
-          couponCategory: coupon?.category ?? null,
-          subtotalMinor: quote.subtotalMinor,
-          discountMinor: quote.discountMinor,
-          netMinor: quote.netMinor,
-          vatMinor: quote.vatMinor,
-          totalMinor: quote.totalMinor,
+          quote,
+          coupon,
           accessTokenHash: hashSecret(accessToken),
-        },
+        }),
         settings.orderExpiryMinutes,
       );
-      const lines = await this.repository.insertLines(
-        quote.lines.map((line, position) => ({
-          orderId: order.id,
-          position,
-          productId: line.productId,
-          productName: line.name,
-          category: line.category,
-          unitPriceMinor: line.unitPriceMinor,
-          quantity: line.quantity,
-          subtotalMinor: line.subtotalMinor,
-          discountMinor: line.discountMinor,
-          netMinor: line.netMinor,
-          vatMinor: line.vatMinor,
-          totalMinor: line.totalMinor,
-        })),
-      );
+      const lines = await this.repository.insertLines(newLineValues(order.id, quote));
       if (coupon) {
         await this.coupons.reserve({
           couponId: coupon.id,
@@ -252,22 +195,65 @@ export class OrdersService {
           orderId: order.id,
         });
       }
-      await this.audit.record({
-        action: 'order.created',
-        actor: principal ? { type: 'customer', id: customer.id } : { type: 'anonymous' },
-        target: { type: 'order', id: order.id },
-        metadata: {
-          amountMinor: quote.totalMinor,
-          currency: quote.currency,
-          placedBy: principal ? 'customer' : 'guest',
-          ...(coupon ? { couponCode: coupon.code } : {}),
-          ...originMetadata(origin),
-        },
-      });
+      await this.recordCreated(order.id, { principal, customer, quote, coupon, origin });
       return { order, lines };
     });
 
     return { order: toOrder(order, lines, await this.repository.databaseNow()) };
+  }
+
+  /**
+   * Last of the locks (products, coupon, then customer, the order every flow takes): it waits
+   * for an admin editing this customer, and refuses when the country or currency the order was
+   * priced for is no longer the customer's. The admin edit in turn waits for this order to commit
+   * and then sees it pending, so a customer never holds an order for a region they no longer have.
+   */
+  private async lockUnchangedCustomer(customer: Customer): Promise<Customer> {
+    const current = await this.customers.lockForOrder(customer.id);
+    if (
+      current.deliveryCountry !== customer.deliveryCountry ||
+      current.orderCurrency !== customer.orderCurrency
+    ) {
+      throw new CustomerChangedError();
+    }
+    return current;
+  }
+
+  /** Reserves the stock, products in ascending ID order, the same order they were locked in. */
+  private async reserveStock(products: Product[], request: PlaceOrderRequest): Promise<void> {
+    const quantities = new Map(request.items.map((item) => [item.productId, item.quantity]));
+    for (const product of products) {
+      const reserved = await this.catalog.reserveStock(
+        product.id,
+        quantities.get(product.id) as number,
+      );
+      if (!reserved) throw new OutOfStockError(product.id, product.name);
+    }
+  }
+
+  private async recordCreated(
+    orderId: string,
+    placement: {
+      principal: Principal | undefined;
+      customer: Customer;
+      quote: Quote;
+      coupon: UsableCoupon | null;
+      origin: RequestOrigin;
+    },
+  ): Promise<void> {
+    const { principal, customer, quote, coupon, origin } = placement;
+    await this.audit.record({
+      action: 'order.created',
+      actor: principal ? { type: 'customer', id: customer.id } : { type: 'anonymous' },
+      target: { type: 'order', id: orderId },
+      metadata: {
+        amountMinor: quote.totalMinor,
+        currency: quote.currency,
+        placedBy: principal ? 'customer' : 'guest',
+        ...(coupon ? { couponCode: coupon.code } : {}),
+        ...originMetadata(origin),
+      },
+    });
   }
 
   /**
@@ -281,77 +267,10 @@ export class OrdersService {
 
   /** One page of the customer's orders, newest first. */
   async listMine(principal: Principal, query: CustomerListQuery): Promise<OrderListResponse> {
-    const { items, nextCursor, prevCursor } = await this.repository.listForCustomer(
+    const { items, nextCursor, prevCursor } = await this.listing.listForCustomer(
       principal.id,
       query,
     );
     return { items: items.map(toOrderSummary), nextCursor, prevCursor };
-  }
-
-  /**
-   * Looks the cart up and prices it. With `lock` the products are locked in ascending ID order
-   * and the coupon row after them, for placing an order; without it nothing is held.
-   */
-  private async prepare(
-    shopper: QuoteShopper,
-    items: readonly OrderItemInput[],
-    couponCode: string | undefined,
-    lock: boolean,
-    settings: Settings,
-  ): Promise<PreparedOrder> {
-    const quantityIssue = firstLineQuantityIssue(items, settings.maxQuantityPerLine);
-    if (quantityIssue) throw new ValidationError([quantityIssue]);
-
-    const ids = items.map((item) => item.productId);
-    const products = lock
-      ? await this.catalog.lockForOrder(ids)
-      : (await this.catalog.findByIds(ids)).sort((a, b) => (a.id < b.id ? -1 : 1));
-    const byId = new Map(products.map((product) => [product.id, product]));
-
-    const priced = items.map((item) => {
-      const product = byId.get(item.productId);
-      if (!product) throw new ProductNotFoundError(item.productId);
-      const unitPriceMinor = priceIn(product.priceList, shopper.currency);
-      if (unitPriceMinor === null) {
-        throw new PriceUnavailableError(product.id, product.name, shopper.currency);
-      }
-      return { product, quantity: item.quantity, unitPriceMinor };
-    });
-    for (const { product, quantity } of priced) {
-      if (!hasStockFor(product, quantity)) throw new OutOfStockError(product.id, product.name);
-    }
-
-    const coupon =
-      couponCode && shopper.customer
-        ? await this.coupons.use({
-            customerId: shopper.customer.id,
-            code: couponCode,
-            lineCategories: priced.map(({ product }) => product.category as ProductCategory | null),
-            lock,
-            guest: shopper.guest,
-          })
-        : null;
-
-    const vatRatePercent = settings.vatRates[shopper.country];
-    const { lines, totals } = priceOrder({
-      lines: priced.map(({ product, quantity, unitPriceMinor }) => ({
-        productId: product.id,
-        name: product.name,
-        category: product.category,
-        unitPriceMinor,
-        quantity,
-      })),
-      vatRatePercent,
-      coupon,
-    });
-    const quote = buildQuote({
-      currency: shopper.currency,
-      country: shopper.country,
-      vatRatePercent,
-      coupon,
-      lines,
-      totals,
-    });
-    return { quote, products, coupon };
   }
 }

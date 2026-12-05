@@ -9,6 +9,7 @@ import {
 } from '@fena-test-task/shared';
 import { NotFoundError } from '../../infrastructure/errors';
 import { toOrder } from './orders.mapper';
+import { OrderListingRepository } from './order-listing.repository';
 import { OrdersRepository, type OrderDashboardRows } from './orders.repository';
 
 /** One row of the admin orders list. */
@@ -38,11 +39,14 @@ export interface AdminOrderView {
  */
 @Injectable()
 export class OrdersAdminService {
-  constructor(private readonly repository: OrdersRepository) {}
+  constructor(
+    private readonly repository: OrdersRepository,
+    private readonly listing: OrderListingRepository,
+  ) {}
 
   /** One page of orders, filtered by status, currency, created date and a search, sorted on the server. */
   async list(query: AdminOrderListQuery): Promise<ListPage<AdminOrderSummary>> {
-    const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
+    const { items, nextCursor, prevCursor } = await this.listing.listForAdmin(query);
     return {
       items: items.map((row) => ({
         id: row.id,

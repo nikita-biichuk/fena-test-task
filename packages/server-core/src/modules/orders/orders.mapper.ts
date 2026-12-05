@@ -7,7 +7,7 @@ import type {
   Country,
   Currency,
 } from '@fena-test-task/shared';
-import type { OrderSummaryRow } from './orders.repository';
+import type { OrderSummaryRow } from './order-listing.repository';
 import type { OrderLineRow, OrderRow } from './orders.schema';
 
 /** Maps a stored line to the shape the customer sees. */

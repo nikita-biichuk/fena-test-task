@@ -13,6 +13,8 @@ import { OrdersAdminService } from './orders-admin.service';
 import { OrderReorderService } from './order-reorder.service';
 import { OrderTimelineService } from './order-timeline.service';
 import { CheckoutController, OrdersController } from './orders.controller';
+import { OrderPricingService } from './order-pricing.service';
+import { OrderListingRepository } from './order-listing.repository';
 import { OrdersRepository } from './orders.repository';
 import { OrdersService } from './orders.service';
 import { ShopperService } from './shopper.service';
@@ -33,6 +35,8 @@ import { ShopperService } from './shopper.service';
   controllers: [CheckoutController, OrdersController],
   providers: [
     OrdersRepository,
+    OrderListingRepository,
+    OrderPricingService,
     ShopperService,
     OrdersService,
     OrderExpiryScheduler,
