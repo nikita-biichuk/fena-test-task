@@ -15,7 +15,8 @@ export function RangePicker({ range, onChange }: RangePickerProps) {
           key={value}
           type="button"
           size="sm"
-          variant={value === range ? 'default' : 'outline'}
+          className={value === range ? 'border-primary' : undefined}
+          variant={value === range ? 'secondary' : 'outline'}
           aria-pressed={value === range}
           onClick={() => onChange(value)}
         >

@@ -3,13 +3,15 @@ import { LOGIN_LINK_TTL_MINUTES } from '@fena-test-task/shared';
 import type { AuthKind } from '@/entities/session';
 import { routePaths } from '@/shared/config';
 
-interface LoginCopy {
+export interface LoginCopy {
   title: string;
   formLead: string;
   headline: string;
   lead: string;
   points: { icon: LucideIcon; text: string }[];
-  backLink: { to: string; label: string };
+  backLink: { to: string; label: string } | null;
+  /** Said under the form of a screen whose use is recorded. */
+  loggedNote: string | null;
   verifyTarget: string;
 }
 
@@ -28,13 +30,14 @@ export const LOGIN_COPY: Record<AuthKind, LoginCopy> = {
       },
     ],
     backLink: { to: routePaths.storefront, label: 'Back to the shop' },
+    loggedNote: null,
     verifyTarget: 'your account',
   },
   admin: {
     title: 'Admin login',
     formLead:
       'Enter your admin email and we will send you a login link. Customer accounts cannot log in here.',
-    headline: 'The back office of Fena Test Task.',
+    headline: 'Staff sign in',
     lead: 'Orders, refunds, customers and settings, for the people who run the shop.',
     points: [
       { icon: MailIcon, text: 'Use the email of your admin account.' },
@@ -44,7 +47,9 @@ export const LOGIN_COPY: Record<AuthKind, LoginCopy> = {
         text: `Each link works once and expires in ${LOGIN_LINK_TTL_MINUTES} minutes.`,
       },
     ],
-    backLink: { to: routePaths.login, label: 'Customer login' },
+    backLink: null,
+    loggedNote:
+      'Every sign in to this console is logged, with the time and the address it came from.',
     verifyTarget: 'the admin console',
   },
 };

@@ -67,7 +67,7 @@ export function ProductCard({
           <Button
             type="button"
             size="lg"
-            className="h-10 min-w-32 px-4"
+            className="min-w-32"
             disabled={!product.available || atLimit}
             aria-label={`${actionLabel}: ${product.name}`}
             onClick={onAdd}

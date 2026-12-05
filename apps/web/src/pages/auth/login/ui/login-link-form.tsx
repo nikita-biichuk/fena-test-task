@@ -90,7 +90,7 @@ export function LoginLinkForm({ kind, next }: LoginLinkFormProps) {
           }}
         />
       </FieldGroup>
-      <Button type="submit" size="lg" className="h-10 w-full" disabled={mutation.isPending}>
+      <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending}>
         {mutation.isPending ? (
           <>
             <Spinner />

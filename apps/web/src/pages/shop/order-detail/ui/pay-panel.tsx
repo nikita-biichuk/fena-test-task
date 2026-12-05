@@ -41,8 +41,9 @@ export function PayPanel({ orderId, token }: PayPanelProps) {
       <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
         <Button
           type="button"
+          variant="cta"
           size="lg"
-          className="h-11 flex-1 text-base"
+          className="flex-1"
           disabled={disabled}
           onClick={() => start('success')}
         >
@@ -53,7 +54,7 @@ export function PayPanel({ orderId, token }: PayPanelProps) {
           type="button"
           size="lg"
           variant="outline"
-          className="h-11 flex-1 text-base"
+          className="flex-1"
           disabled={disabled}
           onClick={() => start('failure')}
         >

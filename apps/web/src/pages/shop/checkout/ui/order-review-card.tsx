@@ -83,8 +83,9 @@ export function OrderReviewCard({
 
         <Button
           type="button"
+          variant="cta"
           size="lg"
-          className="h-11 w-full text-base"
+          className="w-full"
           disabled={!quote.data || stuck || quote.isFetching || placing}
           onClick={onPlace}
         >

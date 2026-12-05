@@ -31,6 +31,7 @@ export function AdminOrdersPage() {
       />
       <ListFilters label="Filter orders" hasFilters={list.hasFilters} onClear={list.clearFilters}>
         <SearchField
+          main
           label="Search by order ID or customer email"
           placeholder="3F2A9C1B or ada@example.com"
           value={values.search}

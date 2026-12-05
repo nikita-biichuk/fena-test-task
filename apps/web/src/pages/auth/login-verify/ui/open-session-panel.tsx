@@ -88,7 +88,7 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
       <Button
         type="button"
         size="lg"
-        className="h-10 w-full"
+        className="w-full"
         onClick={confirm}
         disabled={mutation.isPending || mutation.isSuccess}
         autoFocus

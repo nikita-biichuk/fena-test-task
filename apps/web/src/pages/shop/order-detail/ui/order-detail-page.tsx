@@ -33,7 +33,7 @@ export function OrderDetailPage() {
       </title>
       <NavLink
         to={user?.kind === 'customer' ? routePaths.accountOrders : routePaths.storefront}
-        className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring"
       >
         <ArrowLeftIcon className="size-4" aria-hidden="true" />
         {user?.kind === 'customer' ? 'My orders' : 'Back to the shop'}

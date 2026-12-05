@@ -52,10 +52,12 @@ interface SearchFieldProps {
   placeholder?: string;
   value: string | undefined;
   onSearch: (value: string | undefined) => void;
+  /** The screen has no other main action, so Search is its primary button. */
+  main?: boolean;
 }
 
 /** Search box that searches on submit and follows the URL, so clearing the filters empties it. */
-export function SearchField({ label, placeholder, value, onSearch }: SearchFieldProps) {
+export function SearchField({ label, placeholder, value, onSearch, main }: SearchFieldProps) {
   const id = useId();
   const [text, setText] = useState(value ?? '');
   const [seen, setSeen] = useState(value);
@@ -86,7 +88,7 @@ export function SearchField({ label, placeholder, value, onSearch }: SearchField
           maxLength={100}
           onChange={(event) => setText(event.target.value)}
         />
-        <Button type="submit" variant="secondary" size="default">
+        <Button type="submit" variant={main ? 'default' : 'secondary'}>
           <SearchIcon aria-hidden="true" />
           Search
         </Button>

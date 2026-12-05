@@ -34,6 +34,7 @@ export function AdminTransactionsPage() {
         onClear={list.clearFilters}
       >
         <SearchField
+          main
           label="Search by order ID"
           placeholder="3F2A9C1B"
           value={values.search}

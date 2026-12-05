@@ -20,6 +20,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
+            variant="outline"
             size="sm"
             aria-label={`Approve the refund for order ${orderReference(refund.orderId)}`}
             disabled={approve.isPending}
@@ -43,6 +44,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
         >
           <Button
             type="button"
+            variant="outline"
             size="sm"
             disabled={simulate.isPending}
             onClick={() => simulate.mutate('success')}

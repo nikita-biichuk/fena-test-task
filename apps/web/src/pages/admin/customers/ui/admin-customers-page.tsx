@@ -34,6 +34,7 @@ export function AdminCustomersPage() {
         onClear={list.clearFilters}
       >
         <SearchField
+          main
           label="Search by name or email"
           placeholder="Grace or grace@example.com"
           value={values.search}
