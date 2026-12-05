@@ -1,5 +1,5 @@
 // Email clients have no CSS variables and no `oklch`, so the values are written here once as hex,
-// converted from the light tokens of `apps/web/src/app/styles/index.css`; a test fails on drift.
+// converted from the light tokens of `apps/web/src/app/styles/index.css`; `apps/web/scripts/contrast.test.ts` fails on drift.
 /** The colors of every email. */
 export const EMAIL_THEME = {
   page: '#f5f5f5',

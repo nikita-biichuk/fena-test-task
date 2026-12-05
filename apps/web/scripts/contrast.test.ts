@@ -84,22 +84,60 @@ describe('theme contrast', () => {
     for (const back of ['background', 'card', 'popover']) expect(pairs).toContain(back);
   });
 
-  it('uses the same navy in both themes and checks the indicators with the token each theme draws', () => {
+  it('uses the same navy in both themes and draws a state mark with the token each theme needs', () => {
     const { light, dark } = readThemes();
-    for (const token of ['primary', 'sidebar-primary', 'gradient-from']) {
+    for (const token of ['primary', 'sidebar-primary', 'gradient-from', 'primary-indicator']) {
       expect(parseColor(light[token] ?? '')?.hex).toBe('#14273f');
     }
     for (const token of ['primary', 'sidebar-primary']) {
       expect(parseColor(dark[token] ?? '')?.hex).toBe('#14273f');
     }
+    expect(dark['primary-indicator']).toBe(dark['foreground']);
+    expect(dark['primary-indicator-foreground']).toBe(dark['background']);
+    expect(light['primary-indicator-foreground']).toBe(light['primary-foreground']);
     const checked = checkContrast();
-    const hasIndicator = (theme: string, front: string, back: string) =>
+    const holds = (theme: string, front: string, back: string) =>
       checked.some((r) => r.theme === theme && r.front === front && r.back === back && r.ok);
-    for (const back of ['background', 'card', 'popover', 'muted']) {
-      expect(hasIndicator('light', 'primary', back)).toBe(true);
-      expect(hasIndicator('dark', 'foreground', back)).toBe(true);
+    for (const theme of ['light', 'dark']) {
+      for (const back of ['background', 'card', 'popover', 'muted']) {
+        expect(holds(theme, 'primary-indicator', back)).toBe(true);
+      }
+      expect(holds(theme, 'primary-indicator-foreground', 'primary-indicator')).toBe(true);
     }
-    expect(checked.some((r) => r.theme === 'dark' && r.front === 'primary')).toBe(false);
+  });
+
+  it('keeps the email colors, which have no CSS variables, equal to the light tokens they mirror', () => {
+    const source = readFileSync(
+      join(
+        import.meta.dirname,
+        '../../../packages/server-core/src/modules/notifications/domain/email-theme.ts',
+      ),
+      'utf8',
+    );
+    const hex = (key: string) => new RegExp(`${key}: '(#[0-9a-f]{6})'`).exec(source)?.[1];
+    const { light } = readThemes();
+    const token = (name: string) => parseColor(light[name] ?? '')?.hex;
+    expect({
+      page: hex('page'),
+      card: hex('card'),
+      text: hex('text'),
+      mutedText: hex('mutedText'),
+      border: hex('border'),
+      surface: hex('surface'),
+      primary: hex('primary'),
+      primaryHover: hex('primaryHover'),
+      primaryText: hex('primaryText'),
+    }).toEqual({
+      page: token('muted'),
+      card: token('card'),
+      text: token('foreground'),
+      mutedText: token('muted-foreground'),
+      border: token('border'),
+      surface: token('muted'),
+      primary: token('primary'),
+      primaryHover: token('primary-hover'),
+      primaryText: token('primary-foreground'),
+    });
   });
 
   it('checks both themes', () => {

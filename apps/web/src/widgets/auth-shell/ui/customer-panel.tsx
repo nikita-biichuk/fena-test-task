@@ -2,6 +2,7 @@ import { NavLink } from 'react-router';
 import { PackageIcon } from 'lucide-react';
 import { routePaths } from '@/shared/config';
 import { BrandMark } from '@/shared/ui/brand-mark';
+import { NEUTRAL_TILE } from '@/shared/ui/state-panel';
 import type { LoginCopy } from '../config/copy';
 import { PanelPoints } from './panel-points';
 
@@ -22,10 +23,7 @@ export function CustomerPanel({ content }: { content: LoginCopy }) {
           </p>
           <p className="text-base">{content.lead}</p>
         </div>
-        <PanelPoints
-          points={content.points}
-          tileClassName="bg-card text-foreground ring-1 ring-border"
-        />
+        <PanelPoints points={content.points} tileClassName={NEUTRAL_TILE} />
       </div>
       <p className="hidden max-w-xs text-sm lg:block">
         Prices include VAT. Furniture and electronics, shipped to the UK and Ireland.

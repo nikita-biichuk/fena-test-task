@@ -30,6 +30,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-indicator: var(--primary-indicator);
+  --color-primary-indicator-foreground: var(--primary-indicator-foreground);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -37,17 +39,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-gradient-foreground: var(--gradient-foreground);
-  --color-gradient-from: var(--gradient-from);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  /* No `--color-*` for `sidebar-primary`, `sidebar-accent`, `sidebar-ring` and `chart-*`: no class uses them, so add each with its first use. */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -73,6 +65,11 @@
   --primary: oklch(0.2697 0.0515 255.021);
   --primary-foreground: oklch(0.97 0.014 254.604);
   --primary-hover: oklch(0.34 0.055 255.021);
+  /* The navy as a mark that carries a state alone (a link, a checked edge, the active nav, a selected
+     day): navy on the light page, the light ink on the dark one, where the navy is as dark as the
+     page. One token pair so a marker needs no `dark:` partner. A filled button keeps `primary`. */
+  --primary-indicator: oklch(0.2697 0.0515 255.021);
+  --primary-indicator-foreground: oklch(0.97 0.014 254.604);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.97 0 0);
@@ -109,15 +106,15 @@
 }
 
 .dark {
+  /* The navy and its foreground are the same in both themes, so `primary` and `sidebar-primary` live in `:root` only. */
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.2697 0.0515 255.021);
-  --primary-foreground: oklch(0.97 0.014 254.604);
-  --primary-hover: oklch(0.34 0.055 255.021);
+  --primary-indicator: oklch(0.985 0 0);
+  --primary-indicator-foreground: oklch(0.145 0 0);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -135,8 +132,6 @@
   --ring: oklch(0.556 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.2697 0.0515 255.021);
-  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);

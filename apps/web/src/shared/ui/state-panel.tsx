@@ -2,8 +2,11 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
+/** The icon tile that is not the brand mark; the login points use the same one. */
+export const NEUTRAL_TILE = 'bg-card text-foreground ring-1 ring-border';
+
 const TONES = {
-  neutral: 'bg-card text-foreground ring-1 ring-border',
+  neutral: NEUTRAL_TILE,
   destructive: 'bg-destructive text-destructive-foreground',
 } as const;
 
@@ -91,7 +94,7 @@ export function StatePanel({
         {eyebrow ? (
           <p
             aria-hidden="true"
-            className="font-heading text-6xl font-semibold text-primary dark:text-foreground"
+            className="font-heading text-6xl font-semibold text-primary-indicator"
           >
             {eyebrow}
           </p>

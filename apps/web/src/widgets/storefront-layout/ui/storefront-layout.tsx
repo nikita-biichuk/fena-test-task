@@ -25,7 +25,7 @@ export function StorefrontLayout() {
                 asChild
                 variant="ghost"
                 size="sm"
-                className="hidden aria-[current=page]:border-b-2 aria-[current=page]:border-b-primary dark:aria-[current=page]:border-b-foreground aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground sm:inline-flex"
+                className="hidden aria-[current=page]:border-b-2 aria-[current=page]:border-b-primary-indicator aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground sm:inline-flex"
               >
                 <NavLink to={routePaths.storefront} end>
                   Products

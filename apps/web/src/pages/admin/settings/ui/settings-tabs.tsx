@@ -70,7 +70,7 @@ export function SettingsTabs({
                   aria-hidden="true"
                   className={cn(
                     'size-2 rounded-full',
-                    status === 'has errors' ? 'bg-destructive' : 'bg-primary dark:bg-foreground',
+                    status === 'has errors' ? 'bg-destructive' : 'bg-primary-indicator',
                   )}
                 />
               ) : null}

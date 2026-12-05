@@ -6,7 +6,7 @@ type Tokens = Record<string, string>;
 
 const STYLESHEET = join(import.meta.dirname, '../src/app/styles/index.css');
 
-/** WCAG 2.2 AA: text needs 4.5:1, a control border, the focus ring and a filled control need 3:1. */
+/** WCAG 2.2 AA: text needs 4.5:1, a control border and the focus ring need 3:1. */
 const MINIMUM = { text: 4.5, control: 3 } as const;
 type Kind = keyof typeof MINIMUM;
 
@@ -14,20 +14,12 @@ interface Pair {
   kind: Kind;
   front: string;
   back: string;
-  /** Set when the pair only exists in one theme. */
-  only?: Theme;
 }
 
 const text = (front: string, ...backs: string[]): Pair[] =>
   backs.map((back) => ({ kind: 'text', front, back }));
 const control = (front: string, ...backs: string[]): Pair[] =>
   backs.map((back) => ({ kind: 'control', front, back }));
-/** Text that only the light theme sets: in dark the navy is too dark for text, so links and numerals take `foreground`. */
-const lightText = (front: string, ...backs: string[]): Pair[] =>
-  text(front, ...backs).map((pair) => ({ ...pair, only: 'light' }));
-/** A mark that shows a state through its color alone, in one theme: the token that theme really draws it with. */
-const indicator = (only: Theme, front: string, ...backs: string[]): Pair[] =>
-  control(front, ...backs).map((pair) => ({ ...pair, only }));
 
 /** The token pairs each kind of toast takes; `shared/ui/sonner.tsx` maps them and a test keeps both in step. */
 export const TOAST_TOKENS = {
@@ -52,8 +44,10 @@ export const PAIRS: readonly Pair[] = [
     'secondary',
     'accent',
     'sidebar',
+    'sidebar-accent',
   ),
-  ...lightText('primary', 'background', 'card', 'popover', 'muted', 'secondary'),
+  ...text('primary-indicator', 'background', 'card', 'popover', 'muted', 'secondary'),
+  ...text('primary-indicator-foreground', 'primary-indicator'),
   ...text('primary-foreground', 'primary', 'primary-hover'),
   ...text('sidebar-primary-foreground', 'sidebar-primary'),
   ...text('sidebar-accent-foreground', 'sidebar-accent'),
@@ -66,18 +60,15 @@ export const PAIRS: readonly Pair[] = [
   ...text('warning', 'background', 'card', 'popover', 'muted'),
   ...text('warning-foreground', 'warning'),
   ...text('sidebar-foreground', 'sidebar', 'sidebar-accent'),
-  ...text('muted-foreground', 'sidebar-accent'),
   ...Object.values(TOAST_TOKENS).flatMap(({ bg, text: front }) => text(front, bg)),
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
   ...control('input', 'background', 'card', 'popover'),
   ...control('ring', 'background', 'card', 'popover', 'sidebar', 'secondary', 'muted'),
   // A button's navy fill is not checked against the surface on purpose: a text labelled button is
   // identified by its label, which WCAG 1.4.11 does not ask the fill to contrast with the page; the
-  // label on the fill is a text pair above. Only navy that carries a state alone (a checked box
-  // edge, the active tab and nav marks, the unsaved dot, the selected filter) is held to 3:1, and in
-  // dark those take `foreground` since the navy is as dark as the page.
-  ...indicator('light', 'primary', 'background', 'card', 'popover', 'muted', 'secondary'),
-  ...indicator('dark', 'foreground', 'background', 'card', 'popover', 'muted', 'secondary'),
+  // label on the fill is a text pair above. Navy that carries a state alone (a checked box edge, the
+  // active tab and nav marks, the unsaved dot, a link) is `primary-indicator`, which is the light ink
+  // in dark since the navy is as dark as the page; its text pair above holds it to 4.5:1.
 ];
 
 function blockOf(css: string, selector: RegExp): string {
@@ -220,8 +211,7 @@ export function checkContrast(themes = readThemes()): Result[] {
   const results: Result[] = [];
   for (const theme of ['light', 'dark'] as const) {
     const tokens = themes[theme];
-    for (const { kind, front, back, only } of PAIRS) {
-      if (only && only !== theme) continue;
+    for (const { kind, front, back } of PAIRS) {
       const surface = surfaceOf(tokens, back, theme);
       const ratio = contrastRatio(colorOver(tokens, front, theme, surface), surface);
       const minimum = MINIMUM[kind];
