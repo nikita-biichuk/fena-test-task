@@ -28,9 +28,5 @@ export { isUniqueViolation } from './sql';
 export { keysetPage } from './paging/keyset';
 /** A column a list is ordered by, with its SQL type and whether it may be NULL. */
 export type { KeysetColumn } from './paging/keyset';
-/** The key columns a keyset query selects, so the next cursors can be built. */
-export type { KeysetKeys } from './paging/keyset';
-/** What a repository runs for a keyset page: key columns, condition, order and limit. */
-export type { KeysetQuery } from './paging/keyset';
 /** What one list request needs for keyset paging: list, sort, direction, filters, cursor, limit. */
 export type { KeysetRequest } from './paging/keyset';

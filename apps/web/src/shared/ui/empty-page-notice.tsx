@@ -4,10 +4,7 @@ interface EmptyPageNoticeProps {
   onFirstPage: () => void;
 }
 
-/**
- * The rows left the list while the reader was on a neighbouring page, so it gives a way back to the
- * first page next to the Previous and Next the server still gave.
- */
+/** The rows left while the reader was on a neighbouring page; offers a way back to page one. */
 export function EmptyPageNotice({ onFirstPage }: EmptyPageNoticeProps) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-6">

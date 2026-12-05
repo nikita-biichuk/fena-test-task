@@ -7,7 +7,7 @@ import { MyRefundsPage } from '@/pages/account/refunds';
 import { AdminAuditPage } from '@/pages/admin/audit';
 import { AdminCouponDetailPage, AdminCouponsPage } from '@/pages/admin/coupons';
 import { AdminCustomersPage } from '@/pages/admin/customers';
-import { AdminPage } from '@/pages/admin/dashboard';
+import { AdminDashboardPage } from '@/pages/admin/dashboard';
 import { AdminEmailsPage } from '@/pages/admin/emails';
 import { AdminOrderDetailPage } from '@/pages/admin/order-detail';
 import { AdminOrdersPage } from '@/pages/admin/orders';
@@ -64,7 +64,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
       element: <AdminLayout />,
       HydrateFallback: RouteFallback,
       children: [
-        { index: true, element: <AdminPage /> },
+        { index: true, element: <AdminDashboardPage /> },
         { path: 'orders', element: <AdminOrdersPage /> },
         { path: 'orders/:orderId', element: <AdminOrderDetailPage /> },
         { path: 'transactions', element: <AdminTransactionsPage /> },

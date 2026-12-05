@@ -28,6 +28,13 @@ interface PricedItem {
   unitPriceMinor: number;
 }
 
+interface PrepareOptions {
+  items: readonly OrderItemInput[];
+  couponCode: string | undefined;
+  lock: boolean;
+  settings: Settings;
+}
+
 @Injectable()
 export class OrderPricingService {
   constructor(
@@ -38,10 +45,7 @@ export class OrderPricingService {
   /** Prices the cart; with `lock` it locks products in ascending ID order, then the coupon. */
   async prepare(
     shopper: QuoteShopper,
-    items: readonly OrderItemInput[],
-    couponCode: string | undefined,
-    lock: boolean,
-    settings: Settings,
+    { items, couponCode, lock, settings }: PrepareOptions,
   ): Promise<PreparedOrder> {
     const quantityIssue = firstLineQuantityIssue(items, settings.maxQuantityPerLine);
     if (quantityIssue) throw new ValidationError([quantityIssue]);

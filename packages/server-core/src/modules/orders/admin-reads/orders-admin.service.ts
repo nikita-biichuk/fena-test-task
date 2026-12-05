@@ -57,7 +57,7 @@ export class OrdersAdminService {
     };
   }
 
-  /** Whoever owns it. */
+  /** Any customer's order, for the admin. */
   async find(orderId: string): Promise<AdminOrderView> {
     const found = isUuid(orderId) ? await this.repository.findById(orderId) : undefined;
     if (!found) throw new NotFoundError('Order not found.');

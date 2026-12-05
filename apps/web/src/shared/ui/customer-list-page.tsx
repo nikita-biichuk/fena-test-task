@@ -25,10 +25,7 @@ interface CustomerListPageProps<Item> {
   children: (items: Item[]) => ReactNode;
 }
 
-/**
- * For the three "My ..." lists (orders, payments, refunds); the cursor is kept in the URL by the
- * page.
- */
+/** The three "My ..." lists; the page keeps the cursor in the URL. */
 export function CustomerListPage<Item>({
   documentTitle,
   heading,

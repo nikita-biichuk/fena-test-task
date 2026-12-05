@@ -1,5 +1,4 @@
 import {
-  SETTING_BOUNDS,
   settingSchemas,
   type AdminSettingsResponse,
   type SettingKey,
@@ -33,10 +32,6 @@ export function draftOf(settings: AdminSettingsResponse['settings']): SettingsDr
 
 export function settingOf(field: SettingField): SettingKey {
   return field.startsWith('vatRates') ? 'vatRates' : (field as SettingKey);
-}
-
-export function boundsOf(field: SettingField) {
-  return SETTING_BOUNDS[field];
 }
 
 type FieldErrors = Partial<Record<SettingField, string>>;

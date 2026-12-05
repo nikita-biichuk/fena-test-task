@@ -21,6 +21,16 @@ export interface QuoteShopper {
   guest: boolean;
 }
 
+/** A customer shops in their own country and currency. */
+export function customerShopper(customer: Customer, guest: boolean): QuoteShopper {
+  return {
+    country: customer.deliveryCountry,
+    currency: customer.orderCurrency,
+    customer,
+    guest,
+  };
+}
+
 const LIMIT_MESSAGE = 'Too many checkout requests. Try again in a minute.';
 
 /** Owns the email lookup rate limits. */
@@ -62,12 +72,7 @@ export class ShopperService {
     const customerPrincipal = principal?.kind === 'customer' ? principal : undefined;
     if (customerPrincipal || input.email) {
       const customer = await this.customerForOrder(customerPrincipal, input.email, origin, 'quote');
-      return {
-        country: customer.deliveryCountry,
-        currency: customer.orderCurrency,
-        customer,
-        guest: !customerPrincipal,
-      };
+      return customerShopper(customer, !customerPrincipal);
     }
     if (!input.country) {
       throw new ValidationError([

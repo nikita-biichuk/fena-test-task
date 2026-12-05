@@ -10,10 +10,7 @@ interface CursorPagerProps {
   status?: string;
 }
 
-/**
- * There are no page numbers and no totals: the server only says whether a page exists on either
- * side.
- */
+/** No page numbers or totals: the server only says whether a page exists on either side. */
 export function CursorPager({ nextCursor, prevCursor, onCursor, noun, status }: CursorPagerProps) {
   return (
     <nav

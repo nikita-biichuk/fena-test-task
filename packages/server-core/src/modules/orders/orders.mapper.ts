@@ -25,7 +25,7 @@ function toPricedLine(row: OrderLineRow): PricedLine {
   };
 }
 
-/** Reads the snapshots only. */
+/** Builds the API order from the snapshot columns only. */
 export function toOrder(row: OrderRow, lines: OrderLineRow[], serverTime: Date): Order {
   return {
     id: row.id,

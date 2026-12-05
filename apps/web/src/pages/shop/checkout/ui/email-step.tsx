@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import type { CustomerLookupResponse } from '@fena-test-task/shared';
+import { customerLookupRequestSchema } from '@fena-test-task/shared';
 import { Button } from '@/shared/ui/button';
 import { EmailField } from '@/shared/ui/email-field';
 import { FieldGroup } from '@/shared/ui/field';
 import { Spinner } from '@/shared/ui/spinner';
 import { useLookupCustomer } from '../api/lookup-customer-mutation';
-import { checkoutEmailSchema } from '../model/email-form';
+import type { Identity } from '../model/identity';
 import { checkoutErrorMessage } from '../model/messages';
 
 interface EmailStepProps {
   initialEmail?: string | undefined;
-  onFound: (identity: CustomerLookupResponse & { email: string }) => void;
+  onFound: (identity: Identity) => void;
 }
 
 /** Looks up the guest's account email; an unknown email says so plainly. */
@@ -21,7 +21,7 @@ export function EmailStep({ initialEmail, onFound }: EmailStepProps) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = checkoutEmailSchema.safeParse({ email });
+    const parsed = customerLookupRequestSchema.safeParse({ email });
     if (!parsed.success) {
       setFieldError('Enter a valid email address, such as name@example.com.');
       return;

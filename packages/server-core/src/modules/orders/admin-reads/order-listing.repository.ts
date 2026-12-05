@@ -16,6 +16,7 @@ import {
 } from '../../../infrastructure/database';
 import { orders } from '../orders.schema';
 
+// Explicit table names, as Drizzle leaves columns unqualified inside a subquery.
 const ITEM_COUNT = sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`;
 
 // A full order ID is a primary key equality and the 8 character order
@@ -94,7 +95,6 @@ export class OrderListingRepository {
             paymentStatus: orders.paymentStatus,
             currency: orders.currency,
             totalMinor: orders.totalMinor,
-            // Explicit table names, as Drizzle leaves columns unqualified inside a subquery.
             itemCount: ITEM_COUNT,
             createdAt: orders.createdAt,
             expiresAt: orders.expiresAt,
@@ -107,7 +107,6 @@ export class OrderListingRepository {
     });
   }
 
-  /** Ties break on the ID, so a walk never repeats or skips a row. */
   listForAdmin(query: AdminOrderListQuery): Promise<ListPage<AdminOrderRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(

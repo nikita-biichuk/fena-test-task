@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import type { DashboardResponse } from '@fena-test-task/shared';
+import { ORDER_PAYMENT_STATUSES, type DashboardResponse } from '@fena-test-task/shared';
 import { ORDER_STATUS_LABELS } from '@/entities/order';
 import { formatRate } from '@/shared/lib/format';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-
-const STATUS_ORDER = ['pending', 'paid', 'expired', 'refunded'] as const;
 
 export function OrdersByStatus({ data }: { data: DashboardResponse }) {
   return (
@@ -18,7 +16,7 @@ export function OrdersByStatus({ data }: { data: DashboardResponse }) {
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-          {STATUS_ORDER.map((status) => (
+          {ORDER_PAYMENT_STATUSES.map((status) => (
             <div key={status} className="flex flex-col">
               <dt className="text-sm text-muted-foreground">{ORDER_STATUS_LABELS[status]}</dt>
               <dd className="text-2xl font-semibold tabular-nums">{data.ordersByStatus[status]}</dd>

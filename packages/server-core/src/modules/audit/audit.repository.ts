@@ -21,7 +21,6 @@ export class AuditRepository {
       .orderBy(asc(auditLogs.occurredAt), asc(auditLogs.id));
   }
 
-  /** Ties break on the ID, so a walk never repeats or skips a row. */
   list(query: AdminAuditListQuery): Promise<ListPage<AuditLogRow>> {
     const { cursor, limit, dir, ...filters } = query;
     const where = and(

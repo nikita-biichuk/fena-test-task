@@ -21,7 +21,7 @@ export interface PayableOrder {
   totalMinor: number;
 }
 
-/** Never the stored row. */
+/** An order's ID and owner, never the stored row. */
 interface OrderTarget {
   id: string;
   customerId: string;
@@ -71,7 +71,7 @@ export class OrderLifecycleService {
     private readonly customers: CustomersService,
   ) {}
 
-  /** Answers who owns it, not the row. */
+  /** The ID and owner of an order the viewer may pay, not the stored row. */
   async findPayTarget(orderId: string, viewer: OrderViewer): Promise<OrderTarget> {
     const { order } = await this.access.findViewable(orderId, viewer);
     return { id: order.id, customerId: order.customerId };
@@ -144,10 +144,7 @@ export class OrderLifecycleService {
     // The caller holds the row lock and the refund row proves the order is paid, so this cannot
     // happen. If it does, roll the refund back rather than add stock back twice.
     if (!row) throw new ConflictError('The order is no longer paid.');
-    const lines = await this.repository.findLines(orderId);
-    await this.catalog.releaseStock(
-      lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
-    );
+    await this.releaseOrderStock(orderId);
     await this.audit.record({
       action: 'order.refunded',
       actor,
@@ -199,13 +196,17 @@ export class OrderLifecycleService {
     return { found: ids.length, expired };
   }
 
-  private async applyExpiry(orderId: string, trigger: ExpiryTrigger): Promise<boolean> {
-    const row = await this.repository.markExpired(orderId);
-    if (!row) return false;
+  private async releaseOrderStock(orderId: string): Promise<void> {
     const lines = await this.repository.findLines(orderId);
     await this.catalog.releaseStock(
       lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
     );
+  }
+
+  private async applyExpiry(orderId: string, trigger: ExpiryTrigger): Promise<boolean> {
+    const row = await this.repository.markExpired(orderId);
+    if (!row) return false;
+    await this.releaseOrderStock(orderId);
     await this.coupons.releaseForOrder(orderId);
     await this.customers.recordAbandonedOrder(row.customerId);
     await this.audit.record({

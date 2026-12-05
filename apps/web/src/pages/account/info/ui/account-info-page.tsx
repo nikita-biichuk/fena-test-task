@@ -3,8 +3,8 @@ import { sessionQueries } from '@/entities/session';
 import { initialsOf } from '@/shared/lib/format';
 import { COUNTRY_LABELS, CURRENCY_LABELS } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Skeleton } from '@/shared/ui/skeleton';
 
 /** `/account/info`: the logged in customer's details, read only. */
@@ -34,11 +34,7 @@ export function AccountInfoPage() {
       ) : null}
 
       {me.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            We could not load your details. Refresh the page to try again.
-          </AlertDescription>
-        </Alert>
+        <ErrorAlert>We could not load your details. Refresh the page to try again.</ErrorAlert>
       ) : null}
 
       {customer ? (

@@ -10,10 +10,6 @@ export { WorkerConfig } from './app-config';
 export { CliConfig } from './app-config';
 /** Validates an env object against the api schema, or throws a `ConfigError`. */
 export { loadApiConfig } from './app-config';
-/** Validates an env object against the worker schema, or throws a `ConfigError`. */
-export { loadWorkerConfig } from './app-config';
-/** Validates an env object against the script schema, or throws a `ConfigError`. */
-export { loadCliConfig } from './app-config';
 /** Reads and validates `process.env` for a command line script, outside Nest. */
 export { loadCliConfigFromProcess } from './app-config';
 /** Error listing every invalid or missing environment variable. */

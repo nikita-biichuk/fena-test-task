@@ -12,7 +12,7 @@ import { RevenueSection } from './revenue-section';
 import { ShortcutsSection } from './shortcuts-section';
 
 /** `/admin`: every number is worked out by the server over the window, which is kept in the URL. */
-export function AdminPage() {
+export function AdminDashboardPage() {
   const [params, setParams] = useSearchParams();
   const rawRange = params.get('range');
   const range: DashboardRange = isRange(rawRange) ? rawRange : DEFAULT_RANGE;

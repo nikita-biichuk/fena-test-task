@@ -20,7 +20,7 @@ export interface ActiveSession {
   refreshed: boolean;
 }
 
-/** Redis is never the source of truth. */
+/** Sessions live in Postgres; Redis is never the source of truth. */
 @Injectable()
 export class SessionService {
   constructor(private readonly repository: AuthRepository) {}

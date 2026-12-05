@@ -19,19 +19,14 @@ interface DataTableProps<T extends RowData> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a column list mixes value types
   columns: ColumnDef<T, any>[];
   data: readonly T[];
-  /**
-   * A column is sortable when it has `enableSorting: true` and its ID is a sort the server knows.
-   */
+  /** Sortable when `enableSorting: true` and its ID is a sort the server knows. */
   sort?: DataTableSort;
   /** Below it the table scrolls inside its own container, never the page. */
   minWidth?: string;
   getRowId?: (row: T) => string;
 }
 
-/**
- * Paging, sorting and filtering happen on the server, so the table only renders the rows it is
- * given. A sortable header is a button and its cell carries `aria-sort`.
- */
+/** Paging, sorting and filtering are the server's; a sortable header is a button with `aria-sort`. */
 export function DataTable<T extends RowData>({
   label,
   columns,

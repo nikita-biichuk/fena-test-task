@@ -29,7 +29,7 @@ import { newLineValues, newOrderValues } from './placement/order-records';
 import { CustomerChangedError, OutOfStockError, QuoteChangedError } from './orders.errors';
 import { toOrder, toOrderSummary } from './orders.mapper';
 import { OrdersRepository } from './orders.repository';
-import { ShopperService, type QuoteShopper } from './placement/shopper.service';
+import { ShopperService, customerShopper, type QuoteShopper } from './placement/shopper.service';
 
 const PLACE_ORDER_ENDPOINT = 'orders.place';
 
@@ -73,8 +73,13 @@ export class OrdersService {
       ]);
     }
     const settings = await this.settings.getAll();
-    return (await this.pricing.prepare(shopper, request.items, request.couponCode, false, settings))
-      .quote;
+    const prepared = await this.pricing.prepare(shopper, {
+      items: request.items,
+      couponCode: request.couponCode,
+      lock: false,
+      settings,
+    });
+    return prepared.quote;
   }
 
   /** Places an order under an idempotency key. */
@@ -90,12 +95,7 @@ export class OrdersService {
       origin,
       'place',
     );
-    const shopper: QuoteShopper = {
-      country: customer.deliveryCountry,
-      currency: customer.orderCurrency,
-      customer,
-      guest: !principal,
-    };
+    const shopper = customerShopper(customer, !principal);
     // Read before the transaction opens: a settings reload needs a pool connection of its own.
     const settings = await this.settings.getAll();
     const accessToken = generateSecret();
@@ -147,13 +147,12 @@ export class OrdersService {
     origin: RequestOrigin,
   ): Promise<StoredPlacement> {
     const { order, lines } = await this.transactions.run(async () => {
-      const { quote, products, coupon } = await this.pricing.prepare(
-        shopper,
-        request.items,
-        request.couponCode,
-        true,
+      const { quote, products, coupon } = await this.pricing.prepare(shopper, {
+        items: request.items,
+        couponCode: request.couponCode,
+        lock: true,
         settings,
-      );
+      });
       if (quote.fingerprint !== request.fingerprint) throw new QuoteChangedError(quote);
 
       const current = await this.lockUnchangedCustomer(customer);

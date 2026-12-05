@@ -5,7 +5,7 @@ import { buildTimeline } from '../domain/timeline';
 import type { OrderViewer } from '../access/order-access';
 import { OrderAccessService } from '../access/order-access.service';
 
-/** There is no second event store. */
+/** The timeline is built from audit rows; there is no second event store. */
 @Injectable()
 export class OrderTimelineService {
   constructor(

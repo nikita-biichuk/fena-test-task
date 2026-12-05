@@ -20,11 +20,5 @@ export { GENERAL_RATE_LIMITS } from './rate-limit/general-rate-limit';
 export type { GeneralRateLimits } from './rate-limit/general-rate-limit';
 /** The production numbers of the general rate limit: 300 reads and 60 writes per minute. */
 export { DEFAULT_GENERAL_RATE_LIMITS } from './rate-limit/general-rate-limit';
-/** Reads (GET, HEAD, or `@CountAsRead()`) per client per minute on the whole API. */
-export { GENERAL_READ_LIMIT } from './rate-limit/general-rate-limit';
-/** Writes (every other request) per client per minute on the whole API. */
-export { GENERAL_WRITE_LIMIT } from './rate-limit/general-rate-limit';
 /** How many times a client's budget one address may spend before a session cookie is looked up. */
 export { GENERAL_ADDRESS_CAP_FACTOR } from './rate-limit/general-rate-limit';
-/** Window of the general rate limit, in milliseconds. */
-export { GENERAL_RATE_LIMIT_WINDOW_MS } from './rate-limit/general-rate-limit';
