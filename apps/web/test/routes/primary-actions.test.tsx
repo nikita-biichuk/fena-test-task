@@ -6,13 +6,13 @@ import { TABLE, quoteOf } from '../helpers/shop-fixtures';
 const emptyList = { body: { items: [], nextCursor: null, prevCursor: null } };
 
 /**
- * Buttons styled as the one main action: the solid primary, the gradient call to action, and a
- * solid destructive outside a dialog (inside its own dialog it is that dialog's main button).
+ * Buttons styled as the one main action: the solid primary and a solid destructive outside a
+ * dialog (inside its own dialog it is that dialog's main button).
  */
 const primaryButtons = () =>
   [
     ...document.querySelectorAll(
-      ':is(button, a)[data-variant="default"], :is(button, a)[data-variant="cta"], :is(button, a)[data-variant="destructive"]',
+      ':is(button, a)[data-variant="default"], :is(button, a)[data-variant="destructive"]',
     ),
   ]
     .filter(

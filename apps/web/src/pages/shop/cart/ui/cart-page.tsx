@@ -150,14 +150,14 @@ export function CartPage() {
               </p>
             ) : null}
             {canCheckout ? (
-              <Button asChild variant="cta" size="lg" className="w-full">
+              <Button asChild size="lg" className="w-full">
                 <NavLink to={routePaths.checkout}>
                   Go to checkout
                   <ArrowRightIcon aria-hidden="true" />
                 </NavLink>
               </Button>
             ) : (
-              <Button variant="cta" size="lg" className="w-full" disabled>
+              <Button size="lg" className="w-full" disabled>
                 Go to checkout
               </Button>
             )}

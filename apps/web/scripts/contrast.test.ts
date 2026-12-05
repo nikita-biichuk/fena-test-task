@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkContrast, contrastRatio, readThemes, TOAST_TOKENS } from './contrast';
+import { checkContrast, contrastRatio, parseColor, readThemes, TOAST_TOKENS } from './contrast';
 
 describe('theme contrast', () => {
   it('computes the WCAG ratio', () => {
@@ -18,9 +18,30 @@ describe('theme contrast', () => {
     expect(dark.ring).toBe('#111111');
   });
 
-  it('refuses a token that is not a 6 digit hex color', () => {
-    const { light } = readThemes(':root { --background: oklch(1 0 0); }\n.dark { --ring: #fff; }');
-    expect(() => checkContrast({ light, dark: light })).toThrow(/must be a 6 digit hex color/);
+  it('refuses a token that is neither a hex nor an oklch color', () => {
+    const { light } = readThemes(':root { --background: red; }\n.dark { --ring: #fff; }');
+    expect(() => checkContrast({ light, dark: light })).toThrow(
+      /must be a 6 digit hex or an oklch/,
+    );
+  });
+
+  it('reads oklch values, with or without alpha and as percentages', () => {
+    expect(parseColor('oklch(1 0 0)')).toEqual({ hex: '#ffffff', alpha: 1 });
+    expect(parseColor('oklch(0 0 0)')).toEqual({ hex: '#000000', alpha: 1 });
+    expect(parseColor('oklch(100% 0 0 / 10%)')).toEqual({ hex: '#ffffff', alpha: 0.1 });
+    expect(parseColor('oklch(0.145 0 0 / 0.5)')?.alpha).toBe(0.5);
+    expect(parseColor('oklch(0.274 0.051 255.5)')?.hex).toBe('#162840');
+    expect(parseColor('rgb(0 0 0)')).toBeUndefined();
+  });
+
+  it('composites a translucent token over the surface it sits on', () => {
+    const { dark } = readThemes();
+    const inputOn = (value: string, back: string) =>
+      checkContrast({ light: dark, dark: { ...dark, input: value } }).find(
+        (result) => result.theme === 'dark' && result.front === 'input' && result.back === back,
+      );
+    expect(inputOn('oklch(1 0 0 / 5%)', 'card')?.ok).toBe(false);
+    expect(inputOn('oklch(1 0 0 / 60%)', 'card')?.ok).toBe(true);
   });
 
   it('meets AA for every text pair, control border and focus ring in both themes', () => {
@@ -31,28 +52,6 @@ describe('theme contrast', () => {
           `${theme}: ${front} on ${back} is ${ratio.toFixed(2)}, needs ${minimum}`,
       );
     expect(failures).toEqual([]);
-  });
-
-  it('checks the veil of a hovered inverse button along the whole gradient', () => {
-    const veil = checkContrast().filter((result) => result.back.endsWith('under the veil'));
-    expect(veil.map((result) => result.back)).toEqual([
-      'gradient start under the veil',
-      'gradient middle under the veil',
-      'gradient end under the veil',
-      'gradient start under the veil',
-      'gradient middle under the veil',
-      'gradient end under the veil',
-    ]);
-  });
-
-  it('fails a veil that lightens the gradient, as a white overlay did', () => {
-    const { light } = readThemes();
-    const whiteVeil = { ...light, 'gradient-shade': '#ffffff', 'gradient-shade-weight': '40%' };
-    const failing = checkContrast({ light: whiteVeil, dark: whiteVeil })
-      .filter((result) => !result.ok && result.back.endsWith('under the veil'))
-      .map((result) => `${result.theme}: ${result.back}`);
-    expect(failing).toContain('light: gradient end under the veil');
-    expect(failing).toContain('dark: gradient end under the veil');
   });
 
   it('checks the colors every kind of toast takes, as the toaster maps them', () => {

@@ -1,18 +1,16 @@
-// Email clients have no CSS variables, so the values are written here once, mirroring the light
-// tokens of `apps/web/src/app/styles/index.css`; a test fails when they drift from the stylesheet.
+// Email clients have no CSS variables and no `oklch`, so the values are written here once as hex,
+// converted from the light tokens of `apps/web/src/app/styles/index.css`; a test fails on drift.
 /** The colors of every email. */
 export const EMAIL_THEME = {
-  page: '#f1f4f9',
+  page: '#f5f5f5',
   card: '#ffffff',
-  text: '#14273f',
-  mutedText: '#46586f',
-  border: '#d1dae7',
-  surface: '#e7ecf4',
-  primary: '#14273f',
-  primaryText: '#ffffff',
-  gradientFrom: '#14273f',
-  gradientTo: '#1d4ed8',
-  gradientText: '#ffffff',
+  text: '#0a0a0a',
+  mutedText: '#707070',
+  border: '#e5e5e5',
+  surface: '#f5f5f5',
+  primary: '#162840',
+  primaryHover: '#243954',
+  primaryText: '#eff6ff',
 } as const;
 
 /** The shop name shown in the header and the footer of every email. */

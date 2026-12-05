@@ -120,10 +120,10 @@ describe('renderEmail', () => {
       { link: 'https://app.test/login?token=a&b=c' },
     );
     expect(email.bodyHtml).toMatch(
-      /<td align="center" bgcolor="#14273f" style="[^"]*background-color:#14273f[^"]*"><a style="[^"]*padding:12px 24px[^"]*" href="https:\/\/app\.test\/login\?token=a&amp;b=c"[^>]*>Log in<\/a>/,
+      /<td align="center" bgcolor="#162840" style="[^"]*background-color:#162840[^"]*"><a style="[^"]*padding:12px 24px[^"]*" href="https:\/\/app\.test\/login\?token=a&amp;b=c"[^>]*>Log in<\/a>/,
     );
     expect(email.bodyHtml).toMatch(
-      /<a style="color:#14273f;text-decoration:underline;" href="https:\/\/example\.com\/terms"/,
+      /<a style="color:#162840;text-decoration:underline;" href="https:\/\/example\.com\/terms"/,
     );
   });
 });

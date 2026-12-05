@@ -11,17 +11,22 @@ import { RegionPicker } from './region-picker';
 export function StorefrontLayout() {
   return (
     <div data-layout="storefront" className="flex min-h-svh flex-col">
-      <header className="border-b border-border bg-accent-gradient shadow-md">
+      <header className="border-b border-border bg-background">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-2 px-4">
           <NavLink
             to={routePaths.storefront}
-            className="flex items-center gap-2.5 rounded-lg font-heading text-sm font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-gradient-foreground sm:text-xl"
+            className="flex items-center gap-2.5 rounded-lg font-heading text-sm font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring sm:text-xl"
           >
-            <BrandMark icon={PackageIcon} tone="gradient" size="responsive" />
+            <BrandMark icon={PackageIcon} tone="primary" size="responsive" />
           </NavLink>
           <div className="flex items-center gap-1 sm:gap-2">
             <nav aria-label="Main" className="flex items-center gap-1">
-              <Button asChild variant="inverse" size="sm" className="hidden sm:inline-flex">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="hidden aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground sm:inline-flex"
+              >
                 <NavLink to={routePaths.storefront} end>
                   Products
                 </NavLink>
@@ -29,7 +34,7 @@ export function StorefrontLayout() {
               <CartLink />
             </nav>
             <RegionPicker />
-            <ThemeToggle variant="inverse" />
+            <ThemeToggle />
             <AccountMenu />
           </div>
         </div>

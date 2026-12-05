@@ -90,7 +90,7 @@ export function OrderReviewCard({
 
         <Button
           type="button"
-          variant={emailStep ? 'outline' : 'cta'}
+          variant={emailStep ? 'outline' : 'default'}
           size="lg"
           className="w-full"
           disabled={!quote.data || stuck || quote.isFetching || placing}
