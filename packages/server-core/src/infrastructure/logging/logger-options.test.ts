@@ -1,12 +1,12 @@
 import { Writable } from 'node:stream';
 import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../config';
+import { loadApiConfig } from '../config';
 import { buildLoggerParams } from './logger-options';
 import { RequestContext } from './request-context';
 import { ensureRequestId, isValidRequestId } from './request-id';
 
-const config = loadConfig({
+const config = loadApiConfig({
   DATABASE_URL: 'postgres://x:x@localhost/x',
   REDIS_URL: 'redis://localhost:6379',
   LOG_LEVEL: 'info',
@@ -112,7 +112,7 @@ describe('request ids', () => {
 describe('log format by environment', () => {
   const env = { DATABASE_URL: 'postgres://x:x@localhost/x', REDIS_URL: 'redis://localhost:6379' };
   const transportOf = (nodeEnv: string): unknown => {
-    const params = buildLoggerParams(loadConfig({ ...env, NODE_ENV: nodeEnv }));
+    const params = buildLoggerParams(loadApiConfig({ ...env, NODE_ENV: nodeEnv }));
     return (params.pinoHttp as pino.LoggerOptions).transport;
   };
 

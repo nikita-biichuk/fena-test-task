@@ -1,16 +1,5 @@
 import { z } from 'zod';
-
-/** Delivery countries orders support. */
-export const COUNTRIES = ['GB', 'IE'] as const;
-
-/** Order currencies. */
-export const CURRENCIES = ['GBP', 'EUR'] as const;
-
-/** Country code of a customer's delivery address. */
-export type Country = (typeof COUNTRIES)[number];
-
-/** Currency a customer pays in. */
-export type Currency = (typeof CURRENCIES)[number];
+import { COUNTRIES, CURRENCIES } from '../common/market';
 
 /** A customer, as in the brief (coupons arrive in spec 4 as their own tables). */
 export const customerSchema = z.object({

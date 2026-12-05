@@ -6,12 +6,12 @@ One Playwright journey in a real browser against the whole stack: browse, add to
 
 ## Key files
 
-| File                            | Owns                                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------------- |
-| `playwright.config.ts`          | projects `headless` and `headed` (slowMo 400 ms), and the `webServer` that starts the stack  |
-| `src/stack.mjs`                 | pnpm infra:up, a database of its own, build and start api and worker, then Vite              |
-| `src/stack-env.mjs`             | the env of the stack: `.env` (else `.env.example`) with its own database, Redis db and ports |
-| `tests/checkout-journey.e2e.ts` | the journey (files end in `.e2e.ts` so Vitest never picks them up)                           |
+| File                            | Owns                                                                                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `playwright.config.ts`          | projects `headless` and `headed` (slowMo 400 ms), and the `webServer` that starts the stack                                                                 |
+| `src/stack.mjs`                 | pnpm infra:up, a database of its own, build and start api and worker, then Vite                                                                             |
+| `src/stack-env.mjs`             | the env of the stack: the values of the four `.env.example` files (api, worker, web, server-core; never a `.env`) with its own database, Redis db and ports |
+| `tests/checkout-journey.e2e.ts` | the journey (files end in `.e2e.ts` so Vitest never picks them up)                                                                                          |
 
 ## Commands
 

@@ -1,5 +1,5 @@
 import { problemDetailsSchema } from '@fena-test-task/shared';
-import { apiBaseUrl } from '@/shared/config';
+import { apiUrl } from '@/shared/config';
 import { ApiError } from './api-error';
 
 interface RequestOptions<T> {
@@ -22,7 +22,7 @@ export async function apiRequest<T = void>(
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
+    response = await fetch(`${apiUrl}${path}`, {
       method: options.method ?? 'GET',
       credentials: 'same-origin',
       headers: {

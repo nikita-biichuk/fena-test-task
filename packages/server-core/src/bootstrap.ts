@@ -1,7 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
-import { AppConfig } from './infrastructure/config';
+import { ApiConfig } from './infrastructure/config';
 import { PinoAppLogger } from './infrastructure/logging';
 
 /** Largest request body the API accepts. */
@@ -27,7 +27,7 @@ export const WORKER_APP_OPTIONS = { bufferLogs: true, abortOnError: false } as c
  * trust proxy, Helmet, a CORS allowlist and a body size limit. Tests call it too, so they run the real setup.
  */
 export function configureApi(app: NestExpressApplication): void {
-  const config = app.get(AppConfig);
+  const config = app.get(ApiConfig);
   app.useLogger(app.get(PinoAppLogger));
   // Behind a load balancer `req.ip` is the balancer unless its hops are trusted (rate limiting keys on it).
   app.set('trust proxy', config.trustProxy);

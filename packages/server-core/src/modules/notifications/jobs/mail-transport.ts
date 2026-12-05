@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
-import { AppConfig } from '../../../infrastructure/config';
+import { WorkerConfig } from '../../../infrastructure/config';
 
 /** One email ready to hand to SMTP. */
 export interface OutgoingEmail {
@@ -17,7 +17,7 @@ export interface OutgoingEmail {
 export class MailTransport implements OnModuleDestroy {
   private readonly transporter: Transporter;
 
-  constructor(private readonly config: AppConfig) {
+  constructor(private readonly config: WorkerConfig) {
     this.transporter = createTransport({
       host: config.smtp.host,
       port: config.smtp.port,

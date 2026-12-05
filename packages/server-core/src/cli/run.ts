@@ -1,4 +1,4 @@
-import { loadConfigFromProcess, type AppConfig } from '../infrastructure/config';
+import { loadCliConfigFromProcess, type CliConfig } from '../infrastructure/config';
 import { createDatabase, createPool, type Database } from '../infrastructure/database';
 
 /** Runs a command line script. Any error is printed and the process exits with code 1. */
@@ -14,9 +14,9 @@ export function run(main: () => Promise<void>): void {
 
 /** Loads the config from the environment, opens a one connection pool, runs `main` and always closes the pool. */
 export async function withDatabase(
-  main: (db: Database, config: AppConfig) => Promise<void>,
+  main: (db: Database, config: CliConfig) => Promise<void>,
 ): Promise<void> {
-  const config = loadConfigFromProcess();
+  const config = loadCliConfigFromProcess();
   const pool = createPool(config.databaseUrl, 1);
   try {
     await main(createDatabase(pool), config);

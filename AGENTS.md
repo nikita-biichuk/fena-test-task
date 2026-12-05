@@ -16,15 +16,14 @@ One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each
 
 ```bash
 pnpm install                 # install, sets up git hooks
-cp .env.example .env         # once; local values for the compose services
+pnpm run setup               # setup:env, infra:up, db:migrate, db:seed (not `pnpm setup`: that is a pnpm built-in that edits your shell profile)
+pnpm setup:env               # copy each .env.example to .env beside it, only where that .env is missing (never overwrites)
 pnpm infra:up                # docker compose up -d --wait: Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
 pnpm infra:down              # stop them, data kept (a volume is only removed by docker compose down -v)
 pnpm infra:logs              # follow the logs of all three
 pnpm db:migrate              # apply SQL migrations (apps never migrate on startup)
-pnpm db:seed                 # re-runnable; also db:seed:admins|customers|coupons|products|settings|templates
+pnpm db:seed                 # re-runnable
 pnpm db:reset                # drop, migrate, seed (refuses NODE_ENV=production)
-pnpm db:generate             # new migration from the *.schema.ts files (add --custom for raw SQL)
-pnpm email:test [address]    # queue a test email; shows up in Mailpit when the worker runs
 pnpm dev                     # api :3000 (/api), worker, web :5173 (proxies /api)
 pnpm build
 pnpm test                    # every Vitest project; integration tests start containers, Docker must be running
@@ -34,6 +33,10 @@ pnpm lint                    # ESLint + Steiger
 pnpm typecheck
 pnpm format                  # pnpm format:check in CI
 ```
+
+The root keeps only these scripts. Finer ones live in the workspace that owns them and are listed in its `AGENTS.md` (`pnpm --filter <name> <script>`): `db:seed:<name>`, `db:generate`, `email:test` in `packages/server-core`, `lint:fsd` in `apps/web`.
+
+Env: one `.env.example` per process, beside it (`apps/api`, `apps/worker`, `apps/web`, `packages/server-core` for the database scripts); each process loads only its own `.env` (`--env-file-if-exists=.env` relative to its package) and validates only the variables it reads. There is no root `.env` (a leftover one is not read). Never read or edit a `.env` in an agent session; edit the `.env.example`.
 
 Every change passes `format:check`, `lint`, `typecheck`, `test` and `build` (CI runs all five), and `pnpm e2e` when it touches a user flow (CI runs it as a separate `e2e` job).
 
@@ -54,7 +57,7 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - UI meets WCAG AA: labelled controls, visible focus, full keyboard use, AA contrast.
 - No `any`. `verbatimModuleSyntax` stays off: type only imports of injected classes break Nest DI.
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
-- Config is read from the environment once, validated by zod in `infrastructure/config`, and injected as `AppConfig`. No `process.env` anywhere else in backend code (lint enforced), except `*.test.ts` and `packages/server-core/test/`, which set it on purpose. Application code under `src/` never imports `test/` (lint enforced).
+- Config is read from the environment once, validated by zod in `infrastructure/config` (one schema per process: api, worker, database scripts), and injected as `AppConfig` (what api and worker share), `ApiConfig` or `WorkerConfig`. No `process.env` anywhere else in backend code (lint enforced), except `*.test.ts` and `packages/server-core/test/`, which set it on purpose. Application code under `src/` never imports `test/` (lint enforced).
 - One transaction spans modules through `TransactionRunner.run`; repositories query through `DatabaseService.db`, which is the open transaction. Audit rows and outbox rows are written inside it. Business code never talks to SMTP: it calls `OutboxService.enqueue`.
 - Auth is magic link only: customer routes use `CustomerGuard`, admin routes `AdminGuard` (from the `auth` module), and every customer read goes through `assertOwnedBy` (a record of another customer is a 404). Sessions are Postgres rows behind the `fena-test-task-session` cookie; never store a session ID unhashed; a login token is stored only as a hash, except the raw link on its unsent or failed `email_outbox` row, which is scrubbed once sent (D-11).
 - Payment status changes only through guarded updates on `pending`: pay locks the order row for the whole call, expiry waits for it, so exactly one wins; pay refuses an order past its deadline (database clock) and expires it itself. Pay, refund request and order placement need an `Idempotency-Key` (claimed first, stored in Postgres for 24 hours per endpoint and resource). Details in `packages/server-core/AGENTS.md`.

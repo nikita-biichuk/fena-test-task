@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COUNTRIES, CURRENCIES } from '../catalog/customer';
+import { COUNTRIES, CURRENCIES } from '../common/market';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
 
 /** Payment status of an order: `refunded` is set when a full refund completes. It is the one "order status" of the brief. */

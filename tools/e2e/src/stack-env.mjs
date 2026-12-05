@@ -1,6 +1,8 @@
-// The environment of the Playwright stack: the repo's `.env` (or `.env.example` when there is none),
-// pointed at a database, a Redis database and ports of its own, so an end to end run never touches
-// the data or the servers of `pnpm dev`.
+// The environment of the Playwright stack: the example values of the api, the worker, the web app and
+// the database scripts (their `.env.example` files, never a `.env`), pointed at a database, a Redis
+// database and ports of its own, so an end to end run never touches the data or the servers of
+// `pnpm dev`. Every variable those examples define is set here, so a `.env` beside an app (which
+// Node loads without overriding what is already set) cannot change the run.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,10 +30,26 @@ function parseEnvFile(text) {
   return values;
 }
 
+// Later entries win where two examples define the same variable (the api over the worker).
+const exampleFiles = [
+  'apps/web/.env.example',
+  'packages/server-core/.env.example',
+  'apps/worker/.env.example',
+  'apps/api/.env.example',
+];
+
+function readExamples() {
+  const values = {};
+  for (const name of exampleFiles) {
+    const file = join(repoRoot, name);
+    if (existsSync(file)) Object.assign(values, parseEnvFile(readFileSync(file, 'utf8')));
+  }
+  return values;
+}
+
 /** Environment variables for every process of the stack (and for the database scripts). */
 export function stackEnv() {
-  const file = ['.env', '.env.example'].map((name) => join(repoRoot, name)).find(existsSync);
-  const base = file ? parseEnvFile(readFileSync(file, 'utf8')) : {};
+  const base = readExamples();
 
   const database = new URL(
     base.DATABASE_URL ?? 'postgres://fena_test_task:fena_test_task@localhost:5432/fena_test_task',

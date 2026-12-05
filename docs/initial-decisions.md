@@ -108,7 +108,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 
 ## Infrastructure (local)
 
-- `pnpm infra:up`: Postgres, Redis, Mailpit (`docker-compose.yml`). Copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed`.
+- `pnpm infra:up`: Postgres, Redis, Mailpit (`docker-compose.yml`). `pnpm run setup` copies each `.env.example` to `.env` beside it, starts the compose services, migrates and seeds.
 - Redis runs with `--appendonly yes --maxmemory-policy noeviction`.
 - Postgres is the source of truth. Redis is a disposable to-do list; every job can be rebuilt from Postgres state.
 
@@ -226,7 +226,7 @@ No secrets in metadata. Written explicitly in services, not by an HTTP intercept
 ## Seed data
 
 Re-runnable scripts (upsert by natural key) in `packages/server-core` (changed in spec 2: apps stay bootstrap only), added by each module in the spec that introduces it: `customers`, `products`, settings and templates (spec 2), `admins` (spec 3), `coupons` (spec 4). Settings and templates are inserted only when missing, so reseeding never overwrites admin edits.
-Commands: `pnpm db:seed`, `pnpm db:seed:<name>` (`customers`, `products`, `settings`, `templates`), `pnpm db:reset`. An existing customer keeps its order counters and an existing product keeps its stock when reseeded.
+Commands: `pnpm db:seed`, `pnpm --filter @fena-test-task/server-core db:seed:<name>` (`admins`, `customers`, `coupons`, `products`, `settings`, `templates`), `pnpm db:reset`. An existing customer keeps its order counters and an existing product keeps its stock when reseeded.
 
 - Customers: `seed-customer-gb@example.com` (GB/GBP), `seed-customer-ie@example.com` (IE/EUR).
 - Admin: `seed-admin@example.com`.
@@ -235,24 +235,16 @@ Commands: `pnpm db:seed`, `pnpm db:seed:<name>` (`customers`, `products`, `setti
 
 ## Environment flags
 
-Env holds infrastructure and dev switches only. Business rules live in admin settings.
+Env holds infrastructure and dev switches only. Business rules live in admin settings. Each process has its own `.env.example` (and `.env`, git ignored) beside it and reads only what it needs:
 
-```
-NODE_ENV=development
-PORT=3000
-LOG_LEVEL=debug
-DATABASE_URL=
-REDIS_URL=
-SMTP_HOST=127.0.0.1
-SMTP_PORT=1025
-SMTP_FROM="Fena Test Task <no-reply@fena-test-task.local>"
-WEB_ORIGIN=http://localhost:5173
-WORKER_QUEUES=all
-```
+| File                           | Variables                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/.env.example`        | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `WEB_ORIGIN`, `TRUST_PROXY` (optional), `DATABASE_URL`, `REDIS_URL`, `AUTH_LOG_MAGIC_LINKS`                       |
+| `apps/worker/.env.example`     | `NODE_ENV`, `LOG_LEVEL`, `WORKER_QUEUES`, `DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (no `PORT`, no `WEB_ORIGIN`)         |
+| `apps/web/.env.example`        | `VITE_API_URL` (default `/api`), `API_PROXY_TARGET` (Vite dev proxy, default `http://localhost:3000`)                                             |
+| `packages/server-core/.env.example` | `NODE_ENV`, `DATABASE_URL`: the database scripts only                                                                                      |
 
-`.env.example` lists them with local values. `AUTH_LOG_MAGIC_LINKS=true` arrives with spec 3.
-
-All env vars are validated with zod at startup.
+The api, the worker and the database scripts each validate their own variables with zod at startup (`packages/server-core/src/infrastructure/config`, one schema per process built from shared database, Redis, SMTP and logging pieces); the web app validates its `import.meta.env` in `shared/config`. `pnpm setup:env` copies every `.env.example` to `.env` when that `.env` is missing.
 
 ## Admin settings
 

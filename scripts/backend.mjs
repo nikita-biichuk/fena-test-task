@@ -123,8 +123,8 @@ if (mode === 'build') {
     [
       '--watch',
       '--watch-preserve-output',
-      // Local convenience: load the repo's .env when it exists (see .env.example).
-      `--env-file-if-exists=${join(repoRoot, '.env')}`,
+      // Local convenience: load the app's own .env when it exists (see .env.example beside it).
+      `--env-file-if-exists=${join(appDir, '.env')}`,
       `--watch-path=${distDir}`,
       '--enable-source-maps',
       entry,

@@ -15,5 +15,7 @@ export { configureApi } from './bootstrap';
 export { configureWorker } from './bootstrap';
 /** Runs an app's startup and exits with code 1 and a message if it fails. */
 export { runMain } from './bootstrap';
-/** Validated configuration, so apps never read `process.env`. */
+/** Validated configuration both apps share, so they never read `process.env`. */
 export { AppConfig } from './infrastructure/config';
+/** Validated configuration of the HTTP process (port, origins), so the api never reads `process.env`. */
+export { ApiConfig } from './infrastructure/config';

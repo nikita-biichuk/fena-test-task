@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { DiscoveryService, Reflector } from '@nestjs/core';
 import { Worker, type Job } from 'bullmq';
-import { AppConfig } from '../config';
+import { WorkerConfig } from '../config';
 import { RequestContext, scrubEmails } from '../logging';
 import { redisConnectionOptions } from '../redis';
 import { QUEUE_SCHEDULE_REFRESH_MS } from './queue.constants';
@@ -41,7 +41,7 @@ export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     private readonly discovery: DiscoveryService,
     private readonly reflector: Reflector,
-    private readonly config: AppConfig,
+    private readonly config: WorkerConfig,
     @Inject(QUEUE_SCHEDULE_REFRESH_MS) private readonly refreshMs: number,
   ) {}
 

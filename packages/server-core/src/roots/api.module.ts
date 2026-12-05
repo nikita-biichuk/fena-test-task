@@ -24,7 +24,7 @@ import { SettingsModule } from '../modules/settings';
 /** Root module of the HTTP process. Loads HTTP modules only, never a `jobs/` submodule. */
 @Module({
   imports: [
-    ConfigModule,
+    ConfigModule.forApi(),
     LoggingModule,
     DatabaseModule,
     RedisModule,

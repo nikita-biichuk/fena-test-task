@@ -6,7 +6,7 @@ import {
   AUDIT_TARGET_TYPES,
   auditMetadataSchema,
 } from '../audit/audit';
-import { CURRENCIES } from '../catalog/customer';
+import { CURRENCIES } from '../common/market';
 import { EMAIL_TYPES } from '../email/email';
 import { orderSchema, ORDER_PAYMENT_STATUSES } from '../orders/order';
 import { PAYMENT_FAILURE_REASONS, PAYMENT_OUTCOMES } from '../payments/payment';

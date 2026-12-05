@@ -35,3 +35,26 @@ export function testEnv(services: {
     WORKER_QUEUES: 'all',
   };
 }
+
+/** The variables each backend app reads, so its bootstrap test starts it with those and nothing else. */
+const APP_VARIABLES = {
+  api: ['NODE_ENV', 'LOG_LEVEL', 'DATABASE_URL', 'REDIS_URL', 'WEB_ORIGIN'],
+  worker: [
+    'NODE_ENV',
+    'LOG_LEVEL',
+    'DATABASE_URL',
+    'REDIS_URL',
+    'SMTP_HOST',
+    'SMTP_PORT',
+    'WORKER_QUEUES',
+  ],
+} as const;
+
+/** The env of one backend app's bootstrap test: `testEnv` limited to the variables that app reads. */
+export function appTestEnv(
+  app: keyof typeof APP_VARIABLES,
+  services: Parameters<typeof testEnv>[0],
+): Record<string, string> {
+  const all = testEnv(services);
+  return Object.fromEntries(APP_VARIABLES[app].map((name) => [name, all[name] as string]));
+}

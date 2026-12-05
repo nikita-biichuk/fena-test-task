@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig } from './app-config';
+import { ConfigError, loadApiConfig, loadCliConfig, loadWorkerConfig } from './app-config';
 
 const VALID = {
   DATABASE_URL: 'postgres://fena_test_task:fena_test_task@localhost:5432/fena_test_task',
   REDIS_URL: 'redis://localhost:6379',
 };
 
-function problemsOf(env: Record<string, string | undefined>): string[] {
+type Loader = (env: Record<string, string | undefined>) => unknown;
+
+function problemsOf(
+  env: Record<string, string | undefined>,
+  load: Loader = loadApiConfig,
+): string[] {
   try {
-    loadConfig(env);
+    load(env);
   } catch (error) {
     if (error instanceof ConfigError) return error.problems;
     throw error;
@@ -16,25 +21,12 @@ function problemsOf(env: Record<string, string | undefined>): string[] {
   return [];
 }
 
-describe('loadConfig', () => {
+describe('loadApiConfig', () => {
   it('applies defaults for everything except the database and Redis URLs', () => {
-    const config = loadConfig(VALID);
+    const config = loadApiConfig(VALID);
     expect(config.nodeEnv).toBe('development');
     expect(config.port).toBe(3000);
-    expect(config.smtp).toEqual({
-      host: 'localhost',
-      port: 1025,
-      from: 'Fena Test Task <no-reply@fena-test-task.local>',
-    });
     expect(config.webOrigins).toEqual(['http://localhost:5173']);
-    expect(config.workerQueues).toEqual([
-      'email',
-      'outbox-relay',
-      'order-expiry',
-      'expiry-sweeper',
-      'refunds',
-      'refund-sweeper',
-    ]);
     expect(config.isProduction).toBe(false);
   });
 
@@ -49,13 +41,13 @@ describe('loadConfig', () => {
       DATABASE_URL: 'mysql://nope',
       PORT: 'abc',
       LOG_LEVEL: 'loud',
-      SMTP_PORT: '0',
+      WEB_ORIGIN: 'not a url',
     });
     expect(problems.map((p) => p.split(' ')[0]).sort()).toEqual([
       'DATABASE_URL',
       'LOG_LEVEL',
       'PORT',
-      'SMTP_PORT',
+      'WEB_ORIGIN',
     ]);
   });
 
@@ -64,29 +56,16 @@ describe('loadConfig', () => {
   });
 
   it('puts the variable names in the error message', () => {
-    expect(() => loadConfig({})).toThrow(/DATABASE_URL is required[\s\S]*REDIS_URL is required/);
+    expect(() => loadApiConfig({})).toThrow(/DATABASE_URL is required[\s\S]*REDIS_URL is required/);
   });
 
-  it('parses WORKER_QUEUES', () => {
-    expect(loadConfig({ ...VALID, WORKER_QUEUES: 'email' }).workerQueues).toEqual(['email']);
-    expect(loadConfig({ ...VALID, WORKER_QUEUES: 'all' }).workerQueues).toEqual([
-      'email',
-      'outbox-relay',
-      'order-expiry',
-      'expiry-sweeper',
-      'refunds',
-      'refund-sweeper',
-    ]);
-    expect(problemsOf({ ...VALID, WORKER_QUEUES: 'email,nope' })[0]).toMatch(
-      /^WORKER_QUEUES unknown queue nope/,
-    );
-    expect(problemsOf({ ...VALID, WORKER_QUEUES: 'all,email' })[0]).toMatch(
-      /^WORKER_QUEUES must be/,
-    );
+  it('ignores the variables only the worker reads', () => {
+    const config = loadApiConfig({ ...VALID, WORKER_QUEUES: 'bogus', SMTP_PORT: '0' });
+    expect(config.port).toBe(3000);
   });
 
   it('normalises WEB_ORIGIN to origins and accepts a list', () => {
-    const config = loadConfig({
+    const config = loadApiConfig({
       ...VALID,
       WEB_ORIGIN: 'http://a.test/ , https://b.test:8443/path',
     });
@@ -95,22 +74,106 @@ describe('loadConfig', () => {
   });
 
   it('parses AUTH_LOG_MAGIC_LINKS as a strict boolean that is off by default', () => {
-    expect(loadConfig(VALID).authLogMagicLinks).toBe(false);
-    expect(loadConfig({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'true' }).authLogMagicLinks).toBe(true);
-    expect(loadConfig({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'false' }).authLogMagicLinks).toBe(false);
+    expect(loadApiConfig(VALID).authLogMagicLinks).toBe(false);
+    expect(loadApiConfig({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'true' }).authLogMagicLinks).toBe(true);
+    expect(loadApiConfig({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'false' }).authLogMagicLinks).toBe(
+      false,
+    );
     expect(problemsOf({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'yes' })[0]).toMatch(
       /^AUTH_LOG_MAGIC_LINKS must be true or false/,
     );
   });
 
   it('parses TRUST_PROXY as a hop count, a boolean or an address list, and trusts nothing by default', () => {
-    expect(loadConfig(VALID).trustProxy).toBe(false);
-    expect(loadConfig({ ...VALID, TRUST_PROXY: '1' }).trustProxy).toBe(1);
-    expect(loadConfig({ ...VALID, TRUST_PROXY: 'true' }).trustProxy).toBe(true);
-    expect(loadConfig({ ...VALID, TRUST_PROXY: 'false' }).trustProxy).toBe(false);
-    expect(loadConfig({ ...VALID, TRUST_PROXY: 'loopback, 10.0.0.0/8' }).trustProxy).toBe(
+    expect(loadApiConfig(VALID).trustProxy).toBe(false);
+    expect(loadApiConfig({ ...VALID, TRUST_PROXY: '1' }).trustProxy).toBe(1);
+    expect(loadApiConfig({ ...VALID, TRUST_PROXY: 'true' }).trustProxy).toBe(true);
+    expect(loadApiConfig({ ...VALID, TRUST_PROXY: 'false' }).trustProxy).toBe(false);
+    expect(loadApiConfig({ ...VALID, TRUST_PROXY: 'loopback, 10.0.0.0/8' }).trustProxy).toBe(
       'loopback, 10.0.0.0/8',
     );
     expect(problemsOf({ ...VALID, TRUST_PROXY: '<script>' })[0]).toMatch(/^TRUST_PROXY must be/);
+  });
+});
+
+const WORKER_QUEUES_ALL = [
+  'email',
+  'outbox-relay',
+  'order-expiry',
+  'expiry-sweeper',
+  'refunds',
+  'refund-sweeper',
+];
+
+describe('loadWorkerConfig', () => {
+  it('starts with only the database and Redis URLs, no PORT and no WEB_ORIGIN', () => {
+    const config = loadWorkerConfig(VALID);
+    expect(config.nodeEnv).toBe('development');
+    expect(config.databaseUrl).toBe(VALID.DATABASE_URL);
+    expect(config.redisUrl).toBe(VALID.REDIS_URL);
+    expect(config.smtp).toEqual({
+      host: 'localhost',
+      port: 1025,
+      from: 'Fena Test Task <no-reply@fena-test-task.local>',
+    });
+    expect(config.workerQueues).toEqual(WORKER_QUEUES_ALL);
+    expect(config).not.toHaveProperty('port');
+    expect(config).not.toHaveProperty('webOrigins');
+  });
+
+  it('does not read the variables only the api reads', () => {
+    expect(() =>
+      loadWorkerConfig({ ...VALID, PORT: 'abc', WEB_ORIGIN: 'not a url', TRUST_PROXY: '<script>' }),
+    ).not.toThrow();
+  });
+
+  it('names a missing worker variable', () => {
+    expect(problemsOf({ REDIS_URL: VALID.REDIS_URL }, loadWorkerConfig)).toEqual([
+      'DATABASE_URL is required',
+    ]);
+    expect(problemsOf({ DATABASE_URL: VALID.DATABASE_URL }, loadWorkerConfig)).toEqual([
+      'REDIS_URL is required',
+    ]);
+    expect(() => loadWorkerConfig({})).toThrow(
+      /DATABASE_URL is required[\s\S]*REDIS_URL is required/,
+    );
+  });
+
+  it('names an invalid SMTP variable', () => {
+    expect(problemsOf({ ...VALID, SMTP_PORT: '0' }, loadWorkerConfig)[0]).toMatch(/^SMTP_PORT /);
+  });
+
+  it('parses WORKER_QUEUES', () => {
+    expect(loadWorkerConfig({ ...VALID, WORKER_QUEUES: 'email' }).workerQueues).toEqual(['email']);
+    expect(loadWorkerConfig({ ...VALID, WORKER_QUEUES: 'all' }).workerQueues).toEqual([
+      'email',
+      'outbox-relay',
+      'order-expiry',
+      'expiry-sweeper',
+      'refunds',
+      'refund-sweeper',
+    ]);
+    expect(problemsOf({ ...VALID, WORKER_QUEUES: 'email,nope' }, loadWorkerConfig)[0]).toMatch(
+      /^WORKER_QUEUES unknown queue nope/,
+    );
+    expect(problemsOf({ ...VALID, WORKER_QUEUES: 'all,email' }, loadWorkerConfig)[0]).toMatch(
+      /^WORKER_QUEUES must be/,
+    );
+  });
+});
+
+describe('loadCliConfig', () => {
+  it('needs only the database URL', () => {
+    const config = loadCliConfig({ DATABASE_URL: VALID.DATABASE_URL });
+    expect(config.databaseUrl).toBe(VALID.DATABASE_URL);
+    expect(config.isProduction).toBe(false);
+    expect(loadCliConfig({ ...VALID, NODE_ENV: 'production' }).isProduction).toBe(true);
+  });
+
+  it('names a missing or invalid variable', () => {
+    expect(problemsOf({}, loadCliConfig)).toEqual(['DATABASE_URL is required']);
+    expect(problemsOf({ DATABASE_URL: 'mysql://nope' }, loadCliConfig)[0]).toMatch(
+      /^DATABASE_URL must be a postgres/,
+    );
   });
 });

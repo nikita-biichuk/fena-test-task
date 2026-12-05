@@ -29,7 +29,7 @@ describe('settings', () => {
   beforeAll(async () => {
     environment = await createTestEnvironment();
     moduleRef = await Test.createTestingModule({
-      imports: [ConfigModule, DatabaseModule, AuditModule, SettingsModule],
+      imports: [ConfigModule.forWorker(), DatabaseModule, AuditModule, SettingsModule],
     }).compile();
     moduleRef.useLogger(false);
     await moduleRef.init();

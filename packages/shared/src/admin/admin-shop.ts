@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { adminPersonSchema, searchText } from './admin';
-import { COUNTRIES, CURRENCIES } from '../catalog/customer';
+import { COUNTRIES, CURRENCIES } from '../common/market';
 import { COUPON_REDEMPTION_STATUSES } from '../orders/order';
 import { SORT_DIRECTIONS, pageInfoShape, pagingQueryShape } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';

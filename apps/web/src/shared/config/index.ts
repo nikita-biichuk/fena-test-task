@@ -1,4 +1,4 @@
-export { apiBaseUrl, queuesBoardUrl } from './env';
+export { apiUrl, queuesBoardUrl } from './env';
 export { adminCouponPath, adminOrderPath, orderPath, routePaths } from './routes';
 export {
   COUNTRY_LABELS,

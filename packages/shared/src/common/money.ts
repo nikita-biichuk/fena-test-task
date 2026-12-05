@@ -1,5 +1,4 @@
-import type { Country, Currency } from '../catalog/customer';
-import type { PriceList } from '../catalog/product';
+import type { Country, Currency, PriceList } from './market';
 
 /** The currency a country pays in. Orders support the UK in pounds and Ireland in euros. */
 export const CURRENCY_BY_COUNTRY: Record<Country, Currency> = { GB: 'GBP', IE: 'EUR' };

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CURRENCIES } from '../catalog/customer';
+import { CURRENCIES } from '../common/market';
 import { pageInfoShape, pagingQueryShape } from '../common/paging';
 
 /** Every status of a refund. `rejected` and `refunded` are final. */

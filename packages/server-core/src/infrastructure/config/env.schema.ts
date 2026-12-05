@@ -83,18 +83,47 @@ const logMagicLinks = z
   .default('false')
   .transform((value) => value === 'true');
 
-/** Every environment variable the backend reads. The single source of truth for env. */
-export const envSchema = z.object({
+/** Shared piece: the runtime mode and the log level. */
+const loggingEnv = {
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
-  DATABASE_URL: databaseUrl,
-  REDIS_URL: redisUrl,
+};
+
+/** Shared piece: Postgres. */
+const databaseEnv = { DATABASE_URL: databaseUrl };
+
+/** Shared piece: Redis (BullMQ and rate limits). */
+const redisEnv = { REDIS_URL: redisUrl };
+
+/** Shared piece: the SMTP server the worker sends email through. */
+const smtpEnv = {
   SMTP_HOST: z.string().min(1).default('localhost'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(1025),
   SMTP_FROM: z.string().min(3).default('Fena Test Task <no-reply@fena-test-task.local>'),
+};
+
+/** What the HTTP process reads: no SMTP and no queue list, it never sends email or runs a consumer. */
+export const apiEnvSchema = z.object({
+  ...loggingEnv,
+  ...databaseEnv,
+  ...redisEnv,
+  PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   WEB_ORIGIN: webOrigins,
-  WORKER_QUEUES: workerQueues,
   TRUST_PROXY: trustProxy,
   AUTH_LOG_MAGIC_LINKS: logMagicLinks,
+});
+
+/** What the worker reads: no HTTP port and no browser origin. */
+export const workerEnvSchema = z.object({
+  ...loggingEnv,
+  ...databaseEnv,
+  ...redisEnv,
+  ...smtpEnv,
+  WORKER_QUEUES: workerQueues,
+});
+
+/** What the database and email scripts read: the database and the mode (`db:reset` refuses production). */
+export const cliEnvSchema = z.object({
+  NODE_ENV: loggingEnv.NODE_ENV,
+  ...databaseEnv,
 });

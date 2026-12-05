@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COUNTRIES, CURRENCIES } from '../catalog/customer';
+import { COUNTRIES, CURRENCIES } from '../common/market';
 
 /** Minutes a login link stays valid. The email and the login page both say it. */
 export const LOGIN_LINK_TTL_MINUTES = 15;

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { RequestMethod } from '@nestjs/common';
-import { DiscoveryService } from '@nestjs/core';
+import { DiscoveryModule, DiscoveryService } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { problemDetailsSchema } from '@fena-test-task/shared';
@@ -60,7 +60,7 @@ describe('every admin endpoint needs an admin session (AC-12), and Bull Board to
 
   beforeAll(async () => {
     environment = await createTestEnvironment({ TRUST_PROXY: 'true' });
-    api = await createApiTestApp();
+    api = await createApiTestApp({ extra: { imports: [DiscoveryModule] } });
     shop = createShopHarness(api);
     const db = createDatabase(shop.database.pool);
     await seedSettings(db);

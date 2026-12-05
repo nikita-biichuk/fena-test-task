@@ -1,4 +1,4 @@
-# Local infrastructure: `pnpm infra:up`. Credentials match .env.example.
+# Local infrastructure: `pnpm infra:up`. Credentials match the `.env.example` files (`apps/api`, `apps/worker`, `packages/server-core`).
 name: fena-test-task
 
 services:

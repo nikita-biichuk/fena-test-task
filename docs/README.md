@@ -18,10 +18,11 @@ You need Node 24 (see `.nvmrc`) and pnpm 10. Then:
 
 ```bash
 pnpm install
+pnpm run setup   # .env files from the .env.example beside each app, then Postgres, Redis, Mailpit, migrate, seed
 pnpm dev
 ```
 
-The API runs on port 3000 and the web app on port 5173. The root [README](../README.md) lists every command. Postgres, Redis and Mailpit run through `pnpm infra:up`; copy `.env.example` to `.env`, then `pnpm db:migrate` and `pnpm db:seed` (the root README has the details).
+The API runs on port 3000 and the web app on port 5173. The root [README](../README.md) lists every command (and why it is `pnpm run setup`, not `pnpm setup`). Each app has its own `.env.example`; a leftover root `.env` is no longer read.
 
 ## Pages
 

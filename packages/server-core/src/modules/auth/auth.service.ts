@@ -7,7 +7,7 @@ import {
 } from '@fena-test-task/shared';
 import { AdminAccountsService } from '../admin-accounts';
 import { AuditService, originMetadata, type RequestOrigin } from '../audit';
-import { AppConfig } from '../../infrastructure/config';
+import { ApiConfig } from '../../infrastructure/config';
 import { CustomersService } from '../customers';
 import { TransactionRunner } from '../../infrastructure/database';
 import { UnauthorizedError } from '../../infrastructure/errors';
@@ -38,7 +38,7 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
-    private readonly config: AppConfig,
+    private readonly config: ApiConfig,
     private readonly repository: AuthRepository,
     private readonly sessions: SessionService,
     private readonly customers: CustomersService,

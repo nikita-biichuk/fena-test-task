@@ -25,10 +25,17 @@ Every backend module and infrastructure folder lives here. `apps/api` and `apps/
 ```bash
 pnpm --filter @fena-test-task/server-core test       # needs Docker (Testcontainers)
 pnpm --filter @fena-test-task/server-core typecheck
-pnpm --filter @fena-test-task/server-core db:generate   # also from the root: pnpm db:generate
+pnpm --filter @fena-test-task/server-core db:generate   # new migration from the *.schema.ts files (add --custom for raw SQL)
+pnpm --filter @fena-test-task/server-core db:migrate    # also from the root: pnpm db:migrate
+pnpm --filter @fena-test-task/server-core db:seed       # also from the root: pnpm db:seed
+pnpm --filter @fena-test-task/server-core db:seed:<name>   # one seed: admins, customers, coupons, products, settings or templates
+pnpm --filter @fena-test-task/server-core db:reset      # also from the root: pnpm db:reset (refuses NODE_ENV=production)
+pnpm --filter @fena-test-task/server-core email:test [address]   # queue a test email; shows up in Mailpit when the worker runs
 ```
 
 ## Conventions
+
+Config (`src/infrastructure/config`): one zod schema per process, built from shared pieces (logging, database, Redis, SMTP), each requiring only what that process reads: `apiEnvSchema` (`ApiConfig`: port, origins, proxy, login link logging), `workerEnvSchema` (`WorkerConfig`: SMTP, `WORKER_QUEUES`; no `PORT`, no `WEB_ORIGIN`) and `cliEnvSchema` (`CliConfig`: `NODE_ENV` and `DATABASE_URL` only, which is all the `src/cli` scripts read; their env is `packages/server-core/.env.example`). `ConfigModule.forApi()` and `forWorker()` validate their own at boot and provide `AppConfig` (database, Redis, logging; what both share) plus their own class; take `ApiConfig` only in code the api loads and `WorkerConfig` only in code the worker loads (the `WorkerRunner` lives in `QueueWorkerModule`, loaded by the worker root alone).
 
 Backend code is split in two, both under `src/`. `infrastructure/<name>/` holds technical plumbing (config, database, redis, queue, logging, errors, security, health, idempotency) and never imports `modules/`; `modules/<name>/` holds business modules. Boundaries (lint enforced, proven in `tools/lint-tests`): a module uses another module or an infrastructure folder only through its `index.ts`; infrastructure folders use each other only through `index.ts`; infrastructure never imports `modules/`; nothing under `src/` imports `test/`; only the roots (and tests) import `modules/admin`. Unit tests stay next to their code (`*.test.ts`); integration tests and helpers live in `test/`, which has its own tsconfig include and is never compiled into an app.
 

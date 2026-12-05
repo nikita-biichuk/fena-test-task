@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COUNTRIES, CURRENCIES } from './customer';
+import { COUNTRIES, CURRENCIES } from '../common/market';
 import { PRODUCT_CATEGORIES } from './product';
 
 /** How a product's stock reads on the shop: plenty, a few left, none, or none but orderable. */

@@ -62,15 +62,15 @@ export { CONSUMER_QUEUES } from './common/queues';
 export type { ConsumerQueue } from './common/queues';
 
 /** Delivery countries orders support. */
-export { COUNTRIES } from './catalog/customer';
+export { COUNTRIES } from './common/market';
 /** Order currencies. */
-export { CURRENCIES } from './catalog/customer';
+export { CURRENCIES } from './common/market';
 /** Schema of a customer. */
 export { customerSchema } from './catalog/customer';
 /** Country code of a customer. */
-export type { Country } from './catalog/customer';
+export type { Country } from './common/market';
 /** Currency code of a customer. */
-export type { Currency } from './catalog/customer';
+export type { Currency } from './common/market';
 /** Type of a customer. */
 export type { Customer } from './catalog/customer';
 /** Trims and lower cases an email the way it is stored. */
@@ -79,13 +79,13 @@ export { normalizeEmail } from './catalog/customer';
 /** Product categories. */
 export { PRODUCT_CATEGORIES } from './catalog/product';
 /** Schema of a price list. */
-export { priceListSchema } from './catalog/product';
+export { priceListSchema } from './common/market';
 /** Schema of a product. */
 export { productSchema } from './catalog/product';
 /** One product category. */
 export type { ProductCategory } from './catalog/product';
 /** Type of a price list. */
-export type { PriceList } from './catalog/product';
+export type { PriceList } from './common/market';
 /** Type of a product. */
 export type { Product } from './catalog/product';
 

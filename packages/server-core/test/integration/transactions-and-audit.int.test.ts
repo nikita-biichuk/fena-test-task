@@ -28,7 +28,7 @@ describe('transactions across modules and the audit log', () => {
     environment = await createTestEnvironment();
     moduleRef = await Test.createTestingModule({
       imports: [
-        ConfigModule,
+        ConfigModule.forWorker(),
         DatabaseModule,
         AuditModule,
         CustomersModule,

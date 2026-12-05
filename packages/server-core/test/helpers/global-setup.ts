@@ -3,7 +3,12 @@ import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainer
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { TestProject } from 'vitest/node';
 import { createDatabase, createPool, runMigrations } from '../../src/infrastructure/database';
-import { APP_REDIS_DATABASES, REDIS_DATABASE_COUNT, testEnv, withDatabaseName } from './test-env';
+import {
+  APP_REDIS_DATABASES,
+  REDIS_DATABASE_COUNT,
+  appTestEnv,
+  withDatabaseName,
+} from './test-env';
 
 /** Connection details of the containers shared by every test file of one run. */
 export interface TestInfrastructure {
@@ -71,6 +76,7 @@ async function start(): Promise<Running> {
   const smtpPort = mailpit.getMappedPort(1025);
   const appEnv = {
     api: await createAppEnv(
+      'api',
       postgres,
       'fena_test_task_app_api',
       `${redisUrl}/${APP_REDIS_DATABASES.api}`,
@@ -78,6 +84,7 @@ async function start(): Promise<Running> {
       smtpPort,
     ),
     worker: await createAppEnv(
+      'worker',
       postgres,
       'fena_test_task_app_worker',
       `${redisUrl}/${APP_REDIS_DATABASES.worker}`,
@@ -106,6 +113,7 @@ async function start(): Promise<Running> {
 }
 
 async function createAppEnv(
+  app: 'api' | 'worker',
   postgres: StartedPostgreSqlContainer,
   database: string,
   redisUrl: string,
@@ -115,7 +123,7 @@ async function createAppEnv(
   const admin = createPool(postgres.getConnectionUri(), 1);
   await admin.query(`create database ${database} template ${TEMPLATE_DATABASE}`);
   await admin.end();
-  return testEnv({
+  return appTestEnv(app, {
     databaseUrl: withDatabaseName(postgres.getConnectionUri(), database),
     redisUrl,
     smtpHost,
