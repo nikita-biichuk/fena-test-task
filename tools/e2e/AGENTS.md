@@ -50,7 +50,7 @@ pnpm --filter @fena-test-task/e2e exec playwright show-report        # the HTML 
 - Vite runs with `--bypass-lock`, so the stack starts while `pnpm dev` is running (Vite otherwise allows one dev server per project).
 - The first run builds the api and the worker and pulls the compose images, so allow a few minutes.
 - The web app calls the api at `VITE_API_URL` (`stack-env.mjs` sets it to the stack's api port).
-- The settings form starts again from the stored values after a save, so its "Saved" notice disappears at once; the expiry journey checks "Nothing to save." and a reload instead.
+- Short feedback (saved, retried, a failed payment) is a Sonner toast: find it inside `getByRole('region', { name: /Notifications/ })`, not by `alert`. Payment received is not a toast (the page shows it), so `getByText` on page text never meets two matches. The settings form starts again from the stored values after a save; the expiry journey checks "Nothing to save." and a reload.
 - The admin orders list shows 20 rows a page and takes no page size, which is why `filler-orders.sql` exists.
 - Headed runs open a second window for the Mailpit page and for the expiry journey's admin; they close by themselves.
 
