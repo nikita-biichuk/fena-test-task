@@ -1,9 +1,9 @@
-import { initialsOf, useSessionUser } from '@/entities/session';
+import { useSessionUser } from '@/entities/session';
+import { initialsOf } from '@/shared/lib/format';
 import { LogOutButton } from '@/features/auth/log-out';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-/** Who is logged in to the admin console, with a log out action. Sits at the foot of the sidebar. */
 export function AdminAccount() {
   const { status, user } = useSessionUser();
 

@@ -7,10 +7,7 @@ export const CURRENCY_BY_COUNTRY: Record<Country, Currency> = { GB: 'GBP', IE: '
 const RATE_POINTS_PER_PERCENT = 100;
 const RATE_POINTS_DENOMINATOR = 100 * RATE_POINTS_PER_PERCENT;
 
-/**
- * `amount * numerator / denominator` rounded half up, for whole non negative numbers. Uses
- * BigInt for the product, so a large line amount times a rate can never lose precision.
- */
+/** `amount * numerator / denominator` rounded half up for whole non negative numbers (BigInt). */
 export function mulDivHalfUp(amount: number, numerator: number, denominator: number): number {
   if (
     ![amount, numerator, denominator].every(Number.isSafeInteger) ||
@@ -48,9 +45,4 @@ export function priceIn(priceList: PriceList, currency: Currency): number | null
 /** Formats an amount of minor units for display, such as `£129.00` or `€149.00`. */
 export function formatMoney(minor: number, currency: Currency): string {
   return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
-}
-
-/** An amount of minor units as plain decimal text with two places, such as `129.00` (no currency sign). */
-export function formatMinorAmount(minor: number): string {
-  return `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
 }

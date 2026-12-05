@@ -1,4 +1,3 @@
-// Public surface of the coupons module.
 /** Coupons module. */
 export { CouponsModule } from './coupons.module';
 /** Checks a coupon for a customer and cart, and reserves redemptions. */
@@ -15,5 +14,3 @@ export { CouponRejectedError } from './coupons.service';
 export type { CouponRecord } from './coupons.service';
 /** A coupon with who holds it. */
 export type { CouponDetail } from './coupons.service';
-/** One use of a coupon, customer and order by ID. */
-export type { CouponRedemptionRecord } from './coupons.service';

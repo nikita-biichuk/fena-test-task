@@ -1,7 +1,7 @@
-// Starts everything the end to end journey needs and keeps it running until it is stopped:
-// the compose services, a freshly migrated and seeded database of its own (`fena_test_task_e2e`), then the
-// api, the worker and the web app. Playwright runs this as its `webServer` and waits for the web
-// app, which starts last, so the api is already answering when the first test begins.
+// Starts everything the end to end journey needs and keeps it running until it is stopped: the
+// compose services, a freshly migrated and seeded database of its own (`fena_test_task_e2e`),
+// then the api, the worker and the web app. Playwright runs this as its `webServer` and waits for
+// the web app, which starts last, so the api is already answering when the first test begins.
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { e2eDatabase, e2eRedisDatabase, ports, repoRoot, stackEnv } from './stack-env.mjs';
@@ -144,6 +144,8 @@ try {
     '--port',
     String(ports.web),
     '--strictPort',
+    // Vite refuses a second dev server per project, which would make e2e and `pnpm dev` exclusive.
+    '--bypass-lock',
   ]);
   log(`ready: web http://localhost:${ports.web}, api http://localhost:${ports.api}`);
 } catch (error) {

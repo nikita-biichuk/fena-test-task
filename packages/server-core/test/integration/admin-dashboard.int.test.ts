@@ -10,8 +10,8 @@ import { seedAdminAccounts } from '../../src/modules/admin-accounts';
 import { createDatabase } from '../../src/infrastructure/database';
 import { seedSettings } from '../../src/modules/settings';
 
-/** The dashboard formulas of AC-1, checked against a data set whose every number is worked out by hand. */
-describe('admin dashboard (AC-1)', () => {
+/** The dashboard formulas, checked against a data set whose every number is worked out by hand. */
+describe('admin dashboard', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
   let shop: ShopHarness;

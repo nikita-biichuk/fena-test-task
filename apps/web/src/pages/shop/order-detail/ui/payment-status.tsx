@@ -7,9 +7,9 @@ import {
   Undo2Icon,
   type LucideIcon,
 } from 'lucide-react';
-import { formatCountdown, useCountdown, type Order } from '@/entities/order';
+import { type Order } from '@/entities/order';
 import { useSessionUser } from '@/entities/session';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatCountdown, formatDateTime, useCountdown } from '@/shared/lib/time';
 import { Separator } from '@/shared/ui/separator';
 import { PayPanel } from './pay-panel';
 import { RefundPanel } from './refund-panel';
@@ -20,22 +20,17 @@ interface PaymentStatusProps {
   order: Order;
   /** Browser time when `order` arrived, so the countdown follows the server's clock. */
   receivedAt: number;
-  /** The private link token of a guest, sent with every request about this order. */
   token: string | undefined;
 }
 
 interface StatusLineProps {
   icon: LucideIcon;
-  /** The bold first line. Without it, the children stand alone beside the icon. */
   title?: string;
   children: ReactNode;
-  /** An announced status region around the title and text. */
   role?: 'status';
-  /** Colors the icon with the destructive theme token. */
   destructive?: boolean;
 }
 
-/** An icon beside a bold line and a muted line, the shape of every status message of the payment card. */
 function StatusLine({ icon: Icon, title, children, role, destructive }: StatusLineProps) {
   const text = <p className="text-sm text-muted-foreground">{children}</p>;
   return (
@@ -56,12 +51,7 @@ function StatusLine({ icon: Icon, title, children, role, destructive }: StatusLi
   );
 }
 
-/**
- * The payment side of the order page, by status. Pending: a countdown to `expiresAt` by the
- * server's clock and the simulated pay buttons. Paid: the receipt note, and for a guest the offer
- * to log in and track orders. Expired: why, and Reorder. The page polls, so a change from another
- * tab, the worker or the customer's own click shows up without a reload.
- */
+/** The payment status, polled so a change from another tab, the worker or this click shows up. */
 export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) {
   const remaining = useCountdown(order, receivedAt);
   const { status: sessionStatus, user } = useSessionUser();

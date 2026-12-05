@@ -1,13 +1,7 @@
 import { useRef } from 'react';
 import { isApiError } from '@/shared/api';
 
-/**
- * The `Idempotency-Key` of a request that must not run twice. `key(fingerprint)` gives a fresh
- * random key, and the same one again while the request is unchanged (same fingerprint) and no
- * answer came, so pressing the button after a dropped connection retries the same request.
- * `settle(error)` drops the key unless the network dropped (`NETWORK_ERROR`): once the server
- * answered, the next press is a new request.
- */
+/** An Idempotency-Key reused until a final answer comes. */
 export function useIdempotencyKey() {
   const pending = useRef<{ fingerprint: string; key: string } | null>(null);
 
@@ -19,7 +13,10 @@ export function useIdempotencyKey() {
       return pending.current.key;
     },
     settle(error: unknown): void {
-      if (!isApiError(error, 'NETWORK_ERROR')) pending.current = null;
+      // The first try may still succeed after a lost answer or a 409 "in progress", so the next
+      // press must carry the same key to replay it instead of placing a second order, payment or refund.
+      if (isApiError(error, 'NETWORK_ERROR') || isApiError(error, 'REQUEST_IN_PROGRESS')) return;
+      pending.current = null;
     },
   };
 }

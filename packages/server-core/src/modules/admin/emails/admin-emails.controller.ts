@@ -10,26 +10,19 @@ import { AdminEmailsService } from './admin-emails.service';
 
 class EmailListQueryDto extends createZodDto(adminEmailListQuerySchema) {}
 
-/**
- * `/api/admin/emails`: the failed emails, read from the outbox table (so the list survives a Redis
- * flush), with a Retry. Admins only.
- */
+/** Read from the outbox table, so the list survives a Redis flush. */
 @Controller('admin/emails')
 @UseGuards(AdminGuard)
 export class AdminEmailsController {
   constructor(private readonly emails: AdminEmailsService) {}
 
-  /** One page of outbox rows with status `failed` and their last error. */
   @Get()
   @Header('Cache-Control', 'no-store')
   list(@Query() query: EmailListQueryDto): Promise<AdminEmailListResponse> {
     return this.emails.list(query);
   }
 
-  /**
-   * Moves a failed email back to `pending`: the relay queues it again and the worker sends the
-   * content that was rendered the first time. 409 if the row is not `failed`.
-   */
+  /** Queues the failed email again. */
   @Post(':id/retry')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

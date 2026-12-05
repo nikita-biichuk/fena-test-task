@@ -7,7 +7,6 @@ interface ReorderNoticeProps {
   reorder: ReorderResponse;
 }
 
-/** Tells the customer their cart came from an expired order, and what had to change. */
 export function ReorderNotice({ reorder }: ReorderNoticeProps) {
   return (
     <Alert role="status">

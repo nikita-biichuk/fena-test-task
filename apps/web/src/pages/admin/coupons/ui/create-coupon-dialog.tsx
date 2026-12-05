@@ -1,32 +1,35 @@
 import { useState } from 'react';
-import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { PRODUCT_CATEGORIES, createCouponRequestSchema } from '@fena-test-task/shared';
 import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { isApiError } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
-import { DialogSubmit } from '@/shared/ui/dialog-submit';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
+import { DateTimeField } from '@/shared/ui/date-time-field';
 import { Input } from '@/shared/ui/input';
-import { NativeSelect } from '@/shared/ui/native-select';
+import { OptionSelect } from '@/shared/ui/option-select';
 import { useCreateCoupon } from '../api/create-coupon-mutation';
 import { couponErrorMessage } from '../model/messages';
 
+const CATEGORY_OPTIONS = PRODUCT_CATEGORIES.map((value) => ({
+  value,
+  label: `${PRODUCT_CATEGORY_LABELS[value]} only`,
+}));
+
 type FieldName = 'code' | 'discountPercentage' | 'maxRedemptions' | 'expiresAt';
 
-/** Create a coupon: a code, the percentage, and optionally a category, an expiry and a limit on redemptions. */
 export function CreateCouponDialog() {
   const create = useCreateCoupon();
   const dialog = useMutationDialog(create);
@@ -64,11 +67,15 @@ function CreateCouponForm({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     const expiry = expires === '' ? null : new Date(expires);
+    if (expiry && Number.isNaN(expiry.getTime())) {
+      setErrors({ expiresAt: 'Choose a day and a time.' });
+      return;
+    }
     const parsed = createCouponRequestSchema.safeParse({
       code,
       discountPercentage: percent.trim() === '' ? Number.NaN : Number(percent),
       category: category === '' ? null : category,
-      expiresAt: expiry && !Number.isNaN(expiry.getTime()) ? expiry.toISOString() : null,
+      expiresAt: expiry ? expiry.toISOString() : null,
       maxRedemptions: limit.trim() === '' ? null : Number(limit),
     });
     if (!parsed.success) {
@@ -130,29 +137,28 @@ function CreateCouponForm({
         </Field>
         <Field>
           <FieldLabel htmlFor="coupon-category">Applies to</FieldLabel>
-          <NativeSelect
+          <OptionSelect
             id="coupon-category"
             value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="">All items</option>
-            {PRODUCT_CATEGORIES.map((value) => (
-              <option key={value} value={value}>
-                {PRODUCT_CATEGORY_LABELS[value]} only
-              </option>
-            ))}
-          </NativeSelect>
+            emptyLabel="All items"
+            options={CATEGORY_OPTIONS}
+            onChange={setCategory}
+          />
         </Field>
         <Field data-invalid={errors.expiresAt ? true : undefined}>
           <FieldLabel htmlFor="coupon-expires">Expires (optional)</FieldLabel>
-          <Input
+          <DateTimeField
             id="coupon-expires"
-            type="datetime-local"
             value={expires}
-            aria-invalid={errors.expiresAt ? true : undefined}
-            onChange={(event) => setExpires(event.target.value)}
+            timeLabel="Expiry time"
+            placeholder="No expiry"
+            invalid={Boolean(errors.expiresAt)}
+            errorId="coupon-expires-error"
+            onChange={setExpires}
           />
-          {errors.expiresAt ? <FieldError>{errors.expiresAt}</FieldError> : null}
+          {errors.expiresAt ? (
+            <FieldError id="coupon-expires-error">{errors.expiresAt}</FieldError>
+          ) : null}
         </Field>
         <Field data-invalid={errors.maxRedemptions ? true : undefined}>
           <FieldLabel htmlFor="coupon-limit">Most uses (optional)</FieldLabel>
@@ -172,20 +178,10 @@ function CreateCouponForm({
       </div>
 
       {create.isError && !codeTaken ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{couponErrorMessage(create.error)}</AlertDescription>
-        </Alert>
+        <ErrorAlert>{couponErrorMessage(create.error)}</ErrorAlert>
       ) : null}
 
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <DialogSubmit pending={create.isPending}>Create coupon</DialogSubmit>
-      </DialogFooter>
+      <DialogActions pending={create.isPending}>Create coupon</DialogActions>
     </form>
   );
 }

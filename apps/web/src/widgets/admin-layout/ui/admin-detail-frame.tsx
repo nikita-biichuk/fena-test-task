@@ -1,32 +1,26 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon, SearchXIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { isApiError } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
+import { StatePanel } from '@/shared/ui/state-panel';
 import { Button } from '@/shared/ui/button';
 import { AdminPageHeader } from './admin-page-header';
 
 interface AdminDetailFrameProps<D> {
   query: UseQueryResult<D>;
-  /** What the page shows, singular and capitalised, such as "Order". It names the header while loading. */
+  /** Singular and capitalised, such as "Order". It names the header while loading. */
   title: string;
-  /** The back button: where it goes and what it says, such as "All orders". */
   back: { to: string; label: string };
-  /** What to show under the header while the record loads. */
   skeleton: ReactNode;
-  /** The alert text for a record that does not exist (404). */
   missingText: string;
-  /** What to say when the load failed for another reason, such as "We could not load this order.". */
   errorText: string;
-  /** The loaded page. It gets the back button to put in its own header. */
   children: (data: D, back: ReactNode) => ReactNode;
 }
 
-/**
- * The frame every admin detail page shares: a header with the back button over a loading skeleton,
- * a "not found" or "could not load" alert (with a retry for the second), and then the page itself.
- */
+/** The frame of an admin detail page: header, loading, not found or retryable error, content. */
 export function AdminDetailFrame<D>({
   query,
   title,
@@ -47,13 +41,11 @@ export function AdminDetailFrame<D>({
 
   if (query.isPending) {
     return (
-      <div
-        className="flex flex-col gap-6"
-        aria-busy="true"
-        aria-label={`Loading the ${title.toLowerCase()}`}
-      >
+      <div className="flex flex-col gap-6">
         <AdminPageHeader title={title} actions={backButton} />
-        {skeleton}
+        <LoadingRegion label={`Loading the ${title.toLowerCase()}`} className="flex flex-col gap-6">
+          {skeleton}
+        </LoadingRegion>
       </div>
     );
   }
@@ -63,22 +55,13 @@ export function AdminDetailFrame<D>({
     return (
       <div className="flex flex-col gap-6">
         <AdminPageHeader title={missing ? `${title} not found` : title} actions={backButton} />
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            {missing ? missingText : errorText}
-            {missing ? null : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void query.refetch()}
-              >
-                Try again
-              </Button>
-            )}
-          </AlertDescription>
-        </Alert>
+        {missing ? (
+          <StatePanel role="alert" size="section" icon={SearchXIcon} title={`${title} not found`}>
+            {missingText}
+          </StatePanel>
+        ) : (
+          <LoadErrorAlert text={errorText} error={query.error} onRetry={query.refetch} />
+        )}
       </div>
     );
   }

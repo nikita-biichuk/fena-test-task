@@ -6,15 +6,11 @@ import { EMAIL_TYPE_LABELS } from '@/shared/config';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { templateQueries } from '../api/templates-queries';
 import { TemplateEditor } from './template-editor';
+import { TemplatesSkeleton } from './templates-skeleton';
 
-/**
- * `/admin/templates`: the wording of every email the shop sends. Pick a type, edit its subject and
- * Markdown body, see the variables it may use and a live preview with sample data, and save or reset
- * it. A template that uses an undeclared variable or drops a required one cannot be saved.
- */
+/** `/admin/templates`: edits email templates; a bad variable blocks saving. */
 export function AdminTemplatesPage() {
   const [params] = useSearchParams();
   const requested = params.get('type');
@@ -36,7 +32,7 @@ export function AdminTemplatesPage() {
             const template = templates.data?.templates.find((item) => item.type === value);
             return (
               <li key={value}>
-                <Button asChild variant={value === type ? 'default' : 'outline'} size="sm">
+                <Button asChild variant={value === type ? 'selected' : 'outline'} size="sm">
                   <Link
                     to={{ search: value === EMAIL_TYPES[0] ? '' : `?type=${value}` }}
                     aria-current={value === type ? 'page' : undefined}
@@ -55,12 +51,7 @@ export function AdminTemplatesPage() {
         </ul>
       </nav>
 
-      {templates.isPending ? (
-        <div aria-busy="true" aria-label="Loading templates" className="flex flex-col gap-4">
-          <Skeleton className="h-64 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
-        </div>
-      ) : null}
+      {templates.isPending ? <TemplatesSkeleton /> : null}
       {templates.isError ? (
         <LoadErrorAlert
           text="We could not load the templates."
@@ -69,7 +60,7 @@ export function AdminTemplatesPage() {
         />
       ) : null}
       {selected ? (
-        // Keyed by what is stored, so after a save or a reset the editor starts from the stored text.
+        // Keyed by the stored text, so a save or reset restarts the editor from it.
         <TemplateEditor
           key={`${selected.type}:${selected.updatedAt ?? 'default'}:${selected.subject.length}:${selected.bodyMarkdown.length}`}
           template={selected}

@@ -1,20 +1,28 @@
-import { ArrowRightIcon, ShoppingCartIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowRightIcon, ShoppingCartIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
 import type { QuoteRequest } from '@fena-test-task/shared';
 import { useCart } from '@/entities/cart';
-import { orderQueries, PriceBreakdown } from '@/entities/order';
+import { orderQueries, PriceBreakdown, PriceBreakdownSkeleton } from '@/entities/order';
 import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
-import { ApiError } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { isApiError, NETWORK_ERROR_MESSAGE } from '@/shared/api';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { CartLineRow } from './cart-line-row';
+import { CartLineSkeleton } from './cart-line-skeleton';
 
-/** `/cart`: the browser cart with quantity controls, and a price summary worked out by the server. */
+/** A refusal from the server says what is wrong; any other failure is worth trying again. */
+function quoteErrorText(error: unknown): string {
+  if (isApiError(error, 'NETWORK_ERROR')) return NETWORK_ERROR_MESSAGE;
+  if (isApiError(error) && error.status < 500) return error.message;
+  return 'We could not work out your prices.';
+}
+
+/** `/cart` */
 export function CartPage() {
   const shopper = useShopper();
   const cart = useCart();
@@ -55,8 +63,7 @@ export function CartPage() {
     );
   }
 
-  const quoteError = quote.error instanceof ApiError ? quote.error.message : null;
-  const canCheckout = !blocked && buyable.length > 0 && quoteError === null;
+  const canCheckout = !blocked && buyable.length > 0 && !quote.isError;
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,18 +73,20 @@ export function CartPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
         <section aria-label="Items in your cart" className="min-w-0">
           {products.isError ? (
-            <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertDescription>
-                We could not load your products. Refresh the page to try again.
-              </AlertDescription>
-            </Alert>
+            <LoadErrorAlert
+              text="We could not load your products."
+              error={products.error}
+              onRetry={products.refetch}
+            />
           ) : null}
           {products.isPending && !products.isError ? (
-            <div aria-busy="true" aria-label="Loading your cart" className="flex flex-col gap-3">
-              <Skeleton className="h-24 rounded-xl" />
-              <Skeleton className="h-24 rounded-xl" />
-            </div>
+            <LoadingRegion label="Loading your cart">
+              <ul className="flex flex-col divide-y divide-border rounded-xl bg-card px-4 ring-1 ring-foreground/10">
+                {cart.lines.map((line) => (
+                  <CartLineSkeleton key={line.productId} />
+                ))}
+              </ul>
+            </LoadingRegion>
           ) : null}
           {shop ? (
             <ul className="flex flex-col divide-y divide-border rounded-xl bg-card px-4 ring-1 ring-foreground/10">
@@ -111,11 +120,13 @@ export function CartPage() {
             <CardTitle className="text-lg">Order summary</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            {quoteError ? (
-              <Alert variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertDescription>{quoteError}</AlertDescription>
-              </Alert>
+            {quote.isError ? (
+              <LoadErrorAlert
+                compact
+                text={quoteErrorText(quote.error)}
+                error={quote.error}
+                onRetry={quote.refetch}
+              />
             ) : null}
             {quote.data ? (
               <PriceBreakdown
@@ -124,16 +135,8 @@ export function CartPage() {
                 vatRatePercent={quote.data.vatRatePercent}
                 coupon={null}
               />
-            ) : quoteError ? null : (
-              <div
-                aria-busy="true"
-                aria-label="Working out your prices"
-                className="flex flex-col gap-2"
-              >
-                <Skeleton className="h-5 w-full" />
-                <Skeleton className="h-5 w-full" />
-                <Skeleton className="h-8 w-full" />
-              </div>
+            ) : quote.isError ? null : (
+              <PriceBreakdownSkeleton />
             )}
             {shopper.kind === 'guest' ? (
               <p className="text-sm text-muted-foreground">
@@ -147,14 +150,14 @@ export function CartPage() {
               </p>
             ) : null}
             {canCheckout ? (
-              <Button asChild size="lg" className="h-11 w-full text-base">
+              <Button asChild variant="cta" size="lg" className="w-full">
                 <NavLink to={routePaths.checkout}>
                   Go to checkout
                   <ArrowRightIcon aria-hidden="true" />
                 </NavLink>
               </Button>
             ) : (
-              <Button size="lg" className="h-11 w-full text-base" disabled>
+              <Button variant="cta" size="lg" className="w-full" disabled>
                 Go to checkout
               </Button>
             )}

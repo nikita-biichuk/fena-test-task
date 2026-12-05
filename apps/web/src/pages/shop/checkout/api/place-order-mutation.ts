@@ -5,15 +5,7 @@ import { sessionKeys } from '@/entities/session';
 import { apiRequest, isApiError } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
-/**
- * Places the order with the fingerprint of the quote the customer confirmed. Every attempt carries
- * an Idempotency-Key. The key is kept while the answer is unknown (the network dropped), so
- * pressing the button again retries the same order and never creates a second one; it is dropped
- * once the server answered, or when the request changed. On success the new order goes straight
- * into the cache and the order list is marked stale. When the customer's details changed
- * meanwhile (`CUSTOMER_CHANGED`), the session and every quote are refetched, so the page shows
- * the new region's prices.
- */
+/** Places the order under an Idempotency-Key that survives a dropped answer. */
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
   const idempotency = useIdempotencyKey();
@@ -23,6 +15,7 @@ export function usePlaceOrder() {
       return apiRequest('/orders', {
         method: 'POST',
         body: request,
+        // The key is kept while the answer is unknown, so pressing again retries the same order.
         headers: { [IDEMPOTENCY_KEY_HEADER]: idempotency.key(JSON.stringify(request)) },
         parse: (data) => placeOrderResponseSchema.parse(data),
       });
@@ -36,6 +29,7 @@ export function usePlaceOrder() {
     },
     onError: (error) => {
       if (!isApiError(error, 'CUSTOMER_CHANGED')) return;
+      // The customer's region changed meanwhile, so the page must show the new region's prices.
       void queryClient.invalidateQueries({ queryKey: sessionKeys.all });
       void queryClient.invalidateQueries({ queryKey: [...orderKeys.all, 'quote'] });
     },

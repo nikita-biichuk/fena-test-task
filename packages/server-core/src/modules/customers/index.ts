@@ -1,4 +1,3 @@
-// Public surface of the customers module.
 /** Customers module. */
 export { CustomersModule } from './customers.module';
 /** Finds and upserts customers. */

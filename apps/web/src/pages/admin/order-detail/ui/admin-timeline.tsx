@@ -1,11 +1,9 @@
 import { AuditMetadata, auditActionLabel, type AdminAuditEntry } from '@/entities/audit';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible';
 
-/**
- * The full timeline of an order for an admin: every audited step in order, with who did it, the
- * outcome, and the details of the row (including before and after values) one click away.
- */
 export function AdminTimeline({ entries }: { entries: readonly AdminAuditEntry[] }) {
   if (entries.length === 0) {
     return <p className="text-sm text-muted-foreground">Nothing was recorded for this order.</p>;
@@ -37,15 +35,17 @@ export function AdminTimeline({ entries }: { entries: readonly AdminAuditEntry[]
               {entry.actor.label ??
                 `${entry.actor.type}${entry.actor.id ? ` ${entry.actor.id.slice(0, 8)}` : ''}`}
             </p>
-            <details className="text-sm">
-              <summary className="w-fit rounded-sm text-xs text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-                Details
-                <span className="sr-only"> of {auditActionLabel(entry.action)}</span>
-              </summary>
-              <div className="mt-2 rounded-lg border p-3">
+            <Collapsible className="text-sm">
+              <CollapsibleTrigger asChild>
+                <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">
+                  Details
+                  <span className="sr-only"> of {auditActionLabel(entry.action)}</span>
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-2 rounded-lg border p-3">
                 <AuditMetadata metadata={entry.metadata} />
-              </div>
-            </details>
+              </CollapsibleContent>
+            </Collapsible>
           </div>
         </li>
       ))}

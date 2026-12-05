@@ -15,7 +15,7 @@ export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 /** One sort direction. */
 export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 
-/** The query members every list shares: the opaque `cursor` of the page to show and its `limit`. No cursor is the first page. */
+/** The query members every list shares: the opaque `cursor` and `limit`; no cursor is page one. */
 export const cursorQueryShape = {
   cursor: z
     .string()
@@ -31,7 +31,7 @@ export const pagingQueryShape = {
   dir: z.enum(SORT_DIRECTIONS).default('desc'),
 };
 
-/** The members every list answer has next to its `items`: the cursor of the next and of the previous page, `null` at either end. */
+/** The members of every list answer beside `items`: next and previous cursors, `null` at an end. */
 export const cursorPageShape = {
   nextCursor: z.string().nullable(),
   prevCursor: z.string().nullable(),
@@ -42,7 +42,7 @@ export function listPageSchema<Item extends z.ZodType>(item: Item) {
   return z.object({ items: z.array(item), ...cursorPageShape });
 }
 
-/** A page of a list: its rows and the cursors that lead to the pages around it (`null` at either end). */
+/** A page of a list: its rows and the cursors to the pages around it (`null` at either end). */
 export interface ListPage<Item> {
   items: Item[];
   nextCursor: string | null;

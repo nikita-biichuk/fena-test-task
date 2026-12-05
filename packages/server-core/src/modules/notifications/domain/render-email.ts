@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it';
 import sanitizeHtml from 'sanitize-html';
 import { replaceTemplateVariables } from '@fena-test-task/shared';
+import { wrapInEmailLayout } from './email-layout';
 
 // Raw HTML in a template is never allowed, so an admin cannot inject markup or scripts.
 const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false, breaks: false });
@@ -30,28 +31,31 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   transformTags: { a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }) },
 };
 
-/** A rendered email: what is stored on the outbox row and sent. */
 export interface RenderedEmail {
   subject: string;
+  /** The whole email document: the branded layout around the sanitised body. */
   bodyHtml: string;
   bodyText: string;
 }
 
-/** The editable text of a template. */
-export interface TemplateText {
+/** An email before the layout: the sanitised body alone. */
+export interface RenderedEmailBody {
+  subject: string;
+  contentHtml: string;
+  bodyText: string;
+}
+
+interface TemplateText {
   subject: string;
   bodyMarkdown: string;
 }
 
-/** Strips control characters (which could break an email header) and keeps newlines. */
+/** Control characters could break an email header. */
 function clean(value: string): string {
   return value.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]/gu, '');
 }
 
-/**
- * Makes a value inert inside Markdown: every ASCII punctuation character is backslash escaped,
- * so a value can never become a link, heading, list or emphasis. Line breaks are kept.
- */
+/** Backslash escapes ASCII punctuation so a value never becomes Markdown; line breaks stay. */
 export function escapeMarkdownValue(value: string): string {
   return clean(value)
     .replace(/^[ \t]+/gm, '')
@@ -68,21 +72,26 @@ function substitute(
   return replaceTemplateVariables(text, (name) => escape(variables[name] ?? ''));
 }
 
-/**
- * Renders a template once. Every value is escaped: in the subject only line breaks are
- * flattened, in the HTML every value is Markdown escaped, rendered with raw HTML off, then
- * sanitised. The plain text part is derived from the sanitised HTML.
- */
-export function renderEmail(
+/** Renders the subject and the sanitised body with escaped values; the text part comes from the body. */
+export function renderEmailBody(
   template: TemplateText,
   variables: Record<string, string>,
-): RenderedEmail {
+): RenderedEmailBody {
   const subject = substitute(template.subject, variables, (v) =>
     clean(v).replace(/\s+/g, ' ').trim(),
   ).trim();
   const source = substitute(template.bodyMarkdown, variables, escapeMarkdownValue);
-  const bodyHtml = sanitizeHtml(markdown.render(source), SANITIZE_OPTIONS);
-  return { subject, bodyHtml, bodyText: htmlToText(bodyHtml) };
+  const contentHtml = sanitizeHtml(markdown.render(source), SANITIZE_OPTIONS);
+  return { subject, contentHtml, bodyText: htmlToText(contentHtml) };
+}
+
+/** Renders an email: the escaped, sanitised body inside the one branded layout. */
+export function renderEmail(
+  template: TemplateText,
+  variables: Record<string, string>,
+): RenderedEmail {
+  const { subject, contentHtml, bodyText } = renderEmailBody(template, variables);
+  return { subject, bodyHtml: wrapInEmailLayout({ title: subject, contentHtml }), bodyText };
 }
 
 const ENTITIES: Record<string, string> = {
@@ -94,8 +103,9 @@ const ENTITIES: Record<string, string> = {
 };
 
 function htmlToText(html: string): string {
+  // `href` is always the first attribute here, so a title that mentions `href=` cannot be read as one.
   const withLinks = html.replace(
-    /<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gs,
+    /<a href="([^"]*)"[^>]*>(.*?)<\/a>/gs,
     (_m, href: string, text: string) => (text === href ? href : `${text} (${href})`),
   );
   const spaced = withLinks

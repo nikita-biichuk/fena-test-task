@@ -15,20 +15,18 @@ import { RequestContext } from '../../infrastructure/logging';
 import { AuditRepository } from './audit.repository';
 import type { AuditLogRow } from './audit.schema';
 
-/** Who caused an audited step. */
 export interface AuditActor {
   type: AuditActorType;
   id?: string;
 }
 
-/** What an audited step happened to. If the event relates to an order, the target is the order. */
-export interface AuditTarget {
+/** If the event relates to an order, the target is the order. */
+interface AuditTarget {
   type: AuditTargetType;
   id: string;
 }
 
-/** Input of `AuditService.record`. */
-export interface AuditEntry {
+interface AuditEntry {
   action: AuditAction;
   outcome?: AuditOutcome;
   actor: AuditActor;
@@ -36,7 +34,6 @@ export interface AuditEntry {
   metadata?: AuditMetadata;
 }
 
-/** One audit row as services see it. */
 export interface AuditRecord {
   id: number;
   occurredAt: Date;
@@ -49,19 +46,14 @@ export interface AuditRecord {
   metadata: AuditMetadata;
 }
 
-// Keys that must never appear in audit metadata, at any depth. Audit rows outlive everything
-// else and are shown to admins, so secrets and message bodies stay out by construction.
+// Audit rows outlive everything and admins read them, so secrets and message bodies stay out.
 const FORBIDDEN_KEY = /token|secret|password|cookie|authorization|^body(html|text)?$|html|^link$/i;
 
-/**
- * Writes and reads the audit log. `record` uses the current transaction when called inside
- * `TransactionRunner.run`, so the audit row commits or rolls back with the change it describes.
- */
+/** Audit rows join the open transaction, so a row commits or rolls back with its change. */
 @Injectable()
 export class AuditService {
   constructor(private readonly repository: AuditRepository) {}
 
-  /** Appends one audit row. The category comes from the action, the request ID from the current request. */
   async record(entry: AuditEntry): Promise<AuditRecord> {
     const metadata = auditMetadataSchema.parse(entry.metadata ?? {});
     assertNoSecrets(metadata);
@@ -79,13 +71,12 @@ export class AuditService {
     return toRecord(row);
   }
 
-  /** One page of the audit log for the admin page, filtered by category, action, outcome, actor, target and day. */
   async list(query: AdminAuditListQuery): Promise<ListPage<AuditRecord>> {
     const { items, nextCursor, prevCursor } = await this.repository.list(query);
     return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
-  /** Every audit row about one target, oldest first, so the newest comes last. */
+  /** Oldest first, so the newest comes last. */
   async listForTarget(target: AuditTarget): Promise<AuditRecord[]> {
     const rows = await this.repository.listForTarget(target.type, target.id);
     return rows.map(toRecord);

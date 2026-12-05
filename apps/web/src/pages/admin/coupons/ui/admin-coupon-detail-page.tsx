@@ -3,19 +3,16 @@ import { useParams } from 'react-router';
 import type { AdminCouponDetail } from '@fena-test-task/shared';
 import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { routePaths } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { AssignCouponForm } from './assign-coupon-form';
 import { CouponRedemptions } from './coupon-redemptions';
 import { CouponStatusBadge } from './coupon-status-badge';
 import { ExpireCouponDialog } from './expire-coupon-dialog';
 
-/**
- * `/admin/coupons/:couponId`: one coupon. Its rules and usage, the customers who hold it (and a way to
- * add more), every redemption with its order, and Expire.
- */
+/** `/admin/coupons/:couponId` */
 export function AdminCouponDetailPage() {
   const { couponId = '' } = useParams();
   const query = useQuery(adminCouponQueries.detail(couponId));
@@ -25,7 +22,15 @@ export function AdminCouponDetailPage() {
       query={query}
       title="Coupon"
       back={{ to: routePaths.adminCoupons, label: 'All coupons' }}
-      skeleton={<Skeleton className="h-48 rounded-xl" />}
+      skeleton={
+        <>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <CardSkeleton lines={4} />
+            <CardSkeleton fields={1} />
+          </div>
+          <CardSkeleton lines={3} />
+        </>
+      }
       missingText="No coupon has this ID."
       errorText="We could not load this coupon."
     >

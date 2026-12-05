@@ -1,15 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { apiRequest } from '@/shared/api';
+import { SESSION_ENDED_MESSAGE, apiRequest, commonApiErrorMessage } from '@/shared/api';
 import { loginPathFor, sessionKeys, type AuthKind } from '@/entities/session';
 import { routePaths } from '@/shared/config';
+import { toast } from '@/shared/ui/sonner';
 
-/**
- * Ends the session on the server (the same cookie is refused from then on), forgets everything
- * cached for that person, and leaves the signed in area. If the request fails the person stays
- * where they are, still logged in, and can try again: nobody is shown as logged out while the
- * session is still alive.
- */
+/** Logs out; on failure the person stays logged in and can retry. */
 export function useLogOut(kind: AuthKind) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -22,5 +18,12 @@ export function useLogOut(kind: AuthKind) {
         replace: true,
       });
     },
+    onError: (error) =>
+      toast.error(
+        commonApiErrorMessage(error, {
+          sessionEnded: SESSION_ENDED_MESSAGE,
+          fallback: 'We could not log you out. Try again.',
+        }),
+      ),
   });
 }

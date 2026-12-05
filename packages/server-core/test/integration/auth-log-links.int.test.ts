@@ -13,7 +13,7 @@ import { seedEmailTemplates } from '../../src/modules/notifications';
 
 // Kept apart from auth.int.test.ts, which runs with AUTH_LOG_MAGIC_LINKS=false: Nest keeps one
 // logger per process, so two apps with different log captures cannot share a test file.
-describe('AUTH_LOG_MAGIC_LINKS=true (AC-7)', () => {
+describe('AUTH_LOG_MAGIC_LINKS=true', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
   const { destination, lines } = captureLogLines();

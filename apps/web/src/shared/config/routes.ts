@@ -1,6 +1,5 @@
 import { LOGIN_VERIFY_PATHS } from '@fena-test-task/shared';
 
-/** Absolute route paths used by the route table and by links. */
 export const routePaths = {
   storefront: '/',
   cart: '/cart',
@@ -30,17 +29,20 @@ export const routePaths = {
   adminLoginVerify: LOGIN_VERIFY_PATHS.admin,
 } as const;
 
-/** Path of one order's page. A guest's private token goes in the fragment, never the query. */
+/** Whether a path is the admin area or under it. */
+export function isAdminPath(pathname: string): boolean {
+  return pathname === routePaths.admin || pathname.startsWith(`${routePaths.admin}/`);
+}
+
+/** A guest's private token goes in the fragment, never the query. */
 export function orderPath(orderId: string, token?: string): string {
   return `/orders/${orderId}${token ? `#token=${encodeURIComponent(token)}` : ''}`;
 }
 
-/** Path of one order's page in the admin area. */
 export function adminOrderPath(orderId: string): string {
   return `/admin/orders/${orderId}`;
 }
 
-/** Path of one coupon's page in the admin area. */
 export function adminCouponPath(couponId: string): string {
   return `/admin/coupons/${couponId}`;
 }

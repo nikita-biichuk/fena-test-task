@@ -1,0 +1,21 @@
+import { Injectable } from '@nestjs/common';
+import type { OrderTimelineResponse } from '@fena-test-task/shared';
+import { AuditService } from '../../audit';
+import { buildTimeline } from '../domain/timeline';
+import type { OrderViewer } from '../access/order-access';
+import { OrderAccessService } from '../access/order-access.service';
+
+/** The timeline is built from audit rows; there is no second event store. */
+@Injectable()
+export class OrderTimelineService {
+  constructor(
+    private readonly access: OrderAccessService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async timeline(orderId: string, viewer: OrderViewer): Promise<OrderTimelineResponse> {
+    const { order } = await this.access.findViewable(orderId, viewer);
+    const rows = await this.audit.listForTarget({ type: 'order', id: order.id });
+    return { entries: buildTimeline(rows) };
+  }
+}

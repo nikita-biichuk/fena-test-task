@@ -1,7 +1,8 @@
 import { Trash2Icon } from 'lucide-react';
 import { formatMoney, type Currency } from '@fena-test-task/shared';
-import { CategoryIcon, StockBadge, type ProductListItem } from '@/entities/product';
+import { ProductIcon, StockBadge, type ProductListItem } from '@/entities/product';
 import { Button } from '@/shared/ui/button';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { QuantityStepper } from './quantity-stepper';
 
 interface CartLineRowProps {
@@ -9,15 +10,12 @@ interface CartLineRowProps {
   product: ProductListItem | undefined;
   quantity: number;
   currency: Currency;
-  /** The most of this product the cart can hold. */
   limit: number;
-  /** The line total the server worked out, once the quote has arrived. */
   lineTotalMinor: number | undefined;
   onQuantityChange: (quantity: number) => void;
   onRemove: () => void;
 }
 
-/** One cart line: the product, its VAT inclusive unit price, the quantity control and the line total. */
 export function CartLineRow({
   product,
   quantity,
@@ -32,7 +30,11 @@ export function CartLineRow({
   return (
     <li className="flex flex-col gap-3 py-4">
       <div className="flex items-start gap-3">
-        <CategoryIcon category={product?.category ?? null} className="size-10" />
+        <ProductIcon
+          icon={product?.icon ?? null}
+          category={product?.category ?? null}
+          className="size-10"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-medium">{product ? product.name : 'Product no longer sold'}</span>
           {product && !unavailable && product.unitPriceMinor !== null ? (
@@ -54,16 +56,25 @@ export function CartLineRow({
             </div>
           ) : null}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          className="size-10"
-          aria-label={`Remove ${name} from the cart`}
-          onClick={onRemove}
-        >
-          <Trash2Icon aria-hidden="true" />
-        </Button>
+        <ConfirmDialog
+          trigger={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              className="size-10"
+              aria-label={`Remove ${name} from the cart`}
+            >
+              <Trash2Icon aria-hidden="true" />
+            </Button>
+          }
+          title={`Remove ${name} from the cart?`}
+          description="It leaves your cart. You can add it again from the shop."
+          cancelLabel="Keep it"
+          confirmLabel="Remove"
+          closesOnConfirm
+          onConfirm={onRemove}
+        />
       </div>
       {unavailable ? null : (
         <div className="flex items-center justify-between gap-3">

@@ -39,7 +39,6 @@ import { PaymentsService } from './payments.service';
 class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 class PayOrderDto extends createZodDto(payOrderRequestSchema) {}
 
-/** Pay an order. Under `/api/orders/:id/pay`, next to the order routes. */
 @Controller('orders')
 export class PayOrderController {
   constructor(
@@ -47,11 +46,7 @@ export class PayOrderController {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  /**
-   * Pays an order (or records a failed attempt). Needs an `Idempotency-Key` header. For the
-   * order's owner (a session) or the holder of its private token (`X-Order-Token`). A repeat of
-   * the same key returns the stored response with `Idempotent-Replayed: true`.
-   */
+  /** Needs an `Idempotency-Key`. */
   @Post(':id/pay')
   @HttpCode(200)
   @UseGuards(OptionalSessionGuard)
@@ -76,12 +71,10 @@ export class PayOrderController {
   }
 }
 
-/** "My payments" under `/api/payments`. */
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
-  /** One page (`?cursor=&limit=`) of the logged in customer's payment attempts, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')

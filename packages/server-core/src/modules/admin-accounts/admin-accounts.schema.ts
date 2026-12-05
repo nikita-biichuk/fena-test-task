@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
-/** Admins of the shop. Separate from customers: an admin can never act as a customer. */
+/** Separate from customers: an admin can never act as a customer. */
 export const admins = pgTable(
   'admins',
   {
@@ -21,5 +21,4 @@ export const admins = pgTable(
   (t) => [check('admins_email_lower_check', sql`${t.email} = lower(${t.email})`)],
 );
 
-/** A stored admin row. */
 export type AdminRow = typeof admins.$inferSelect;

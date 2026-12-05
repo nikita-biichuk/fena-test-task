@@ -1,103 +1,23 @@
-import { useMemo } from 'react';
 import { TicketPercentIcon } from 'lucide-react';
-import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
-import type { AdminCoupon, ProductCategory } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
-  FilterField,
   ListFilters,
   SearchField,
+  SelectFilter,
 } from '@/widgets/admin-layout';
-import { PRODUCT_CATEGORY_LABELS, adminCouponPath } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
-import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { COUPON_LIST } from '../model/list-config';
-import { CouponStatusBadge } from './coupon-status-badge';
 import { CreateCouponDialog } from './create-coupon-dialog';
+import { COUPON_COLUMNS } from './coupons-columns';
 
-const column = createColumnHelper<AdminCoupon>();
-
-/**
- * `/admin/coupons`: every coupon with how many customers hold it and how often it was used. Create a
- * coupon here; open one to expire it, assign it to customers and see its redemptions.
- */
+/** `/admin/coupons` */
 export function AdminCouponsPage() {
   const list = useListParams(COUPON_LIST);
   const coupons = useQuery(adminCouponQueries.list(list.query));
-
-  const columns = useMemo(
-    () => [
-      column.accessor('code', {
-        header: 'Code',
-        enableSorting: true,
-        cell: (info) => (
-          <Link
-            to={adminCouponPath(info.row.original.id)}
-            className="font-mono font-medium underline-offset-4 hover:underline focus-visible:underline"
-            aria-label={`Open coupon ${info.getValue()}`}
-          >
-            {info.getValue()}
-          </Link>
-        ),
-      }),
-      column.accessor('discountPercentage', {
-        header: 'Discount',
-        enableSorting: true,
-        cell: (info) => <span className="tabular-nums">{info.getValue()}%</span>,
-      }),
-      column.accessor('category', {
-        header: 'Applies to',
-        cell: (info) =>
-          info.getValue()
-            ? PRODUCT_CATEGORY_LABELS[info.getValue() as ProductCategory]
-            : 'All items',
-      }),
-      column.accessor('expired', {
-        header: 'Status',
-        cell: (info) => <CouponStatusBadge expired={info.getValue()} />,
-      }),
-      column.accessor('expiresAt', {
-        header: 'Expires',
-        enableSorting: true,
-        cell: (info) =>
-          info.getValue() ? (
-            <DateTime value={info.getValue() ?? ''} />
-          ) : (
-            <span className="text-muted-foreground">Never</span>
-          ),
-      }),
-      column.accessor('assignedCount', {
-        header: 'Customers',
-        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
-      }),
-      column.display({
-        id: 'usage',
-        header: 'Used',
-        cell: (info) => {
-          const { redemptions, maxRedemptions } = info.row.original;
-          const used = redemptions.consumed + redemptions.reserved;
-          return (
-            <span className="tabular-nums">
-              {used}
-              {maxRedemptions === null ? ' (no limit)' : ` of ${maxRedemptions}`}
-            </span>
-          );
-        },
-      }),
-      column.accessor('createdAt', {
-        header: 'Created',
-        enableSorting: true,
-        cell: (info) => <DateTime value={info.getValue()} />,
-      }),
-    ],
-    [],
-  );
 
   const { values, setFilter } = list;
   return (
@@ -114,19 +34,16 @@ export function AdminCouponsPage() {
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
         />
-        <FilterField label="Status">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.status ?? ''}
-              onChange={(event) => setFilter('status', event.target.value || undefined)}
-            >
-              <option value="">Active and expired</option>
-              <option value="active">Active</option>
-              <option value="expired">Expired</option>
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Status"
+          anyLabel="Active and expired"
+          value={values.status}
+          onChange={(value) => setFilter('status', value)}
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'expired', label: 'Expired' },
+          ]}
+        />
       </ListFilters>
 
       <AdminListView
@@ -141,7 +58,7 @@ export function AdminCouponsPage() {
         {(items) => (
           <DataTable
             label="Coupons"
-            columns={columns}
+            columns={COUPON_COLUMNS}
             data={items}
             minWidth="52rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}

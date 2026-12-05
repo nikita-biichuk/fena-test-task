@@ -1,5 +1,3 @@
-// Public surface of the auth module.
-
 /** Auth module: magic link login, sessions and guards. Import it to use the guards. */
 export { AuthModule } from './auth.module';
 
@@ -9,7 +7,7 @@ export { CustomerGuard } from './auth.guards';
 /** Guard for admin endpoints: 401 without a session, 403 with a customer session. */
 export { AdminGuard } from './auth.guards';
 
-/** Guard that never refuses: it sets the principal when a session exists, for guest friendly endpoints. */
+/** Guard that never refuses: sets the principal if a session exists, for guest friendly routes. */
 export { OptionalSessionGuard } from './auth.guards';
 
 /** Parameter decorator: the principal `OptionalSessionGuard` found, or `undefined`. */
@@ -19,12 +17,12 @@ export { OptionalPrincipal } from './auth.guards';
 export { CurrentPrincipal } from './auth.guards';
 
 /** Who a session belongs to: a customer or an admin, by ID. */
-export type { Principal } from './session.service';
+export type { Principal } from './session/session.service';
 
 /** The audit actor for a request an admin made. */
 export { adminActor } from './admin-actor';
 
-/** A fresh secret: 32 random bytes, URL safe. Login tokens, session IDs and private order tokens are made with it. */
+/** A fresh secret: 32 random URL safe bytes, for login tokens, session IDs and order tokens. */
 export { generateSecret } from './domain/secrets';
 
 /** SHA-256 of a secret as hex, the only form of a token that is stored. */
@@ -34,4 +32,4 @@ export { hashSecret } from './domain/secrets';
 export { assertOwnedBy } from './ownership';
 
 /** Name of the session cookie. */
-export { SESSION_COOKIE_NAME } from './session-cookie';
+export { SESSION_COOKIE_NAME } from './session/session-cookie';

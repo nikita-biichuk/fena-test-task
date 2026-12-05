@@ -3,11 +3,10 @@ import type { ReactNode } from 'react';
 interface AdminPageHeaderProps {
   title: string;
   description?: ReactNode;
-  /** Buttons that sit beside the title (a create button, a range switch). */
   actions?: ReactNode;
 }
 
-/** The top of every admin page: the document title, the one `h1`, a line of help and the page's actions. */
+/** The document title, the one `h1`, a line of help and the page's actions. */
 export function AdminPageHeader({ title, description, actions }: AdminPageHeaderProps) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">

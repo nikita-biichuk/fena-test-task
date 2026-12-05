@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { repoRoot } from './paths';
 
-// D-4: compiled server-core and shared code runs from each backend app's dist, so Node resolves
-// its imports from the app's node_modules. Every runtime dependency of those two packages must
+// Compiled server-core and shared code runs from each backend app's dist, so Node resolves its
+// imports from the app's node_modules. Every runtime dependency of those two packages must
 // therefore be declared by both backend apps, or the app fails at runtime while every other
 // check stays green.
 type Dependencies = Record<string, string>;

@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  AdminProductErrorCode,
-  AdminProductListQuery,
-  ListPage,
-  Product,
-  ProductCategory,
-  UpdateProductRequest,
+import {
+  PRODUCT_PRICE_REQUIRED_MESSAGE,
+  type AdminProductErrorCode,
+  type AdminProductListQuery,
+  type CreateProductRequest,
+  type ListPage,
+  type Product,
+  type ProductCategory,
+  type UpdateProductRequest,
 } from '@fena-test-task/shared';
 import { AuditService, changesBetween, type AuditActor } from '../audit';
 import {
@@ -16,14 +18,12 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from '../../infrastructure/errors';
 import { CatalogRepository } from './catalog.repository';
 import { toRow, type ProductInput } from './catalog.mapper';
-import type { ProductRow } from './catalog.schema';
+import type { ProductRow, products } from './catalog.schema';
 
-/** A product with the time the admin page shows. */
 export interface ProductRecord extends Product {
   updatedAt: Date;
 }
 
-/** Products as other modules see them. Other modules call this, never the table. */
 @Injectable()
 export class CatalogService {
   constructor(
@@ -33,27 +33,20 @@ export class CatalogService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Every product, by name. */
   async list(): Promise<Product[]> {
     return (await this.repository.listAll()).map(toProduct);
   }
 
-  /** Finds a product by ID. */
   async findById(id: string): Promise<Product | null> {
     const row = await this.repository.findById(id);
     return row ? toProduct(row) : null;
   }
 
-  /** The products with these IDs. Unknown IDs are simply missing. */
   async findByIds(ids: string[]): Promise<Product[]> {
     return (await this.repository.findByIds(ids)).map(toProduct);
   }
 
-  /**
-   * Locks the products (`FOR UPDATE`) in ascending ID order and returns them in that order. Only
-   * call it inside `TransactionRunner.run`: the locks last until the transaction ends, and every
-   * caller that locks several products must use this method so two carts cannot deadlock.
-   */
+  /** Locks products in ascending ID order so two carts cannot deadlock. */
   async lockForOrder(ids: string[]): Promise<Product[]> {
     if (!this.database.inTransaction) {
       throw new Error('Products can only be locked inside a transaction.');
@@ -61,45 +54,43 @@ export class CatalogService {
     return (await this.repository.lockByIds([...new Set(ids)])).map(toProduct);
   }
 
-  /**
-   * Takes units out of stock for a pending order. Call it for products locked by `lockForOrder`,
-   * in ascending ID order. Returns false when the stock guard refused (not enough left).
-   */
+  /** Reserves stock for products locked by `lockForOrder`; false when the stock guard refused. */
   reserveStock(productId: string, quantity: number): Promise<boolean> {
     return this.repository.reserveStock(productId, quantity);
   }
 
-  /**
-   * Puts the units of an expired or refunded order back into stock. Locks the products in
-   * ascending ID order first (like `lockForOrder`), so it cannot deadlock with an order being
-   * placed. Only call it inside `TransactionRunner.run`.
-   */
+  /** Returns stock, locking in ascending ID order first like `lockForOrder`. */
   async releaseStock(items: readonly { productId: string; quantity: number }[]): Promise<void> {
     const sorted = [...items].sort((a, b) => (a.productId < b.productId ? -1 : 1));
     await this.lockForOrder(sorted.map((item) => item.productId));
     for (const item of sorted) await this.repository.releaseStock(item.productId, item.quantity);
   }
 
-  /** One page of products for the admin page. */
   async listForAdmin(query: AdminProductListQuery): Promise<ListPage<ProductRecord>> {
     const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
     return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
-  /** One product with the time the admin page shows, or null. */
   async findRecord(id: string): Promise<ProductRecord | null> {
     const row = await this.repository.findById(id);
     return row ? toRecord(row) : null;
   }
 
-  /**
-   * An admin edits a product: name, description, category, prices (`null` removes a price), the
-   * stock as an absolute number, and whether it may be sold out of stock. The row is locked the way
-   * an order locks it (`lockForOrder`), so the new stock is not mixed with an order reserving units
-   * at the same moment: whichever comes second sees the other's result. The edit is audited with its
-   * before and after values in the same transaction. A product keeps a price in at least one
-   * currency (400), and a name another product has is a 409.
-   */
+  /** Adds a product, audited in the same transaction with every field as an after value. */
+  async createByAdmin(input: CreateProductRequest, actor: AuditActor): Promise<ProductRecord> {
+    return this.transactions.run(async () => {
+      const row = await this.insertUnique(toRow(input));
+      await this.audit.record({
+        action: 'product.created',
+        actor,
+        target: { type: 'product', id: row.id },
+        metadata: { changes: createdChanges(row) },
+      });
+      return toRecord(row);
+    });
+  }
+
+  /** Updates a product under the row lock an order takes, audited with before and after values. */
   async updateByAdmin(
     id: string,
     patch: UpdateProductRequest,
@@ -109,41 +100,14 @@ export class CatalogService {
       const [current] = await this.repository.lockByIds([id]);
       if (!current) throw new NotFoundError('Product not found.');
 
-      const next = {
-        name: patch.name ?? current.name,
-        shortDescription: patch.shortDescription ?? current.shortDescription,
-        category: patch.category !== undefined ? patch.category : current.category,
-        priceGbpMinor:
-          patch.priceList?.gbpMinor !== undefined
-            ? patch.priceList.gbpMinor
-            : current.priceGbpMinor,
-        priceEurMinor:
-          patch.priceList?.eurMinor !== undefined
-            ? patch.priceList.eurMinor
-            : current.priceEurMinor,
-        inStock: patch.inStock ?? current.inStock,
-        allowSellingWhenOutOfStock:
-          patch.allowSellingWhenOutOfStock ?? current.allowSellingWhenOutOfStock,
-      };
+      const next = applyPatch(current, patch);
       if (next.priceGbpMinor === null && next.priceEurMinor === null) {
-        throw new ValidationError([
-          { path: 'priceList', message: 'A product needs a price in at least one currency.' },
-        ]);
+        throw new ValidationError([{ path: 'priceList', message: PRODUCT_PRICE_REQUIRED_MESSAGE }]);
       }
       const changes = changesBetween(current, next, Object.keys(next) as (keyof typeof next)[]);
       if (Object.keys(changes).length === 0) return toRecord(current);
 
-      let updated;
-      try {
-        updated = await this.repository.updateFields(id, next);
-      } catch (error) {
-        if (isUniqueViolation(error)) {
-          throw new ConflictError('Another product already has this name.', {
-            code: 'PRODUCT_NAME_TAKEN' satisfies AdminProductErrorCode,
-          });
-        }
-        throw error;
-      }
+      const updated = await this.writeFields(id, next);
       if (!updated) throw new NotFoundError('Product not found.');
       await this.audit.record({
         action: 'product.updated',
@@ -155,7 +119,30 @@ export class CatalogService {
     });
   }
 
-  /** Creates the product, or updates the descriptive fields of the one with this name. */
+  private writeFields(id: string, next: ProductFields) {
+    return this.nameTakenAs409(() => this.repository.updateFields(id, next));
+  }
+
+  private insertUnique(values: typeof products.$inferInsert) {
+    return this.nameTakenAs409(() => this.repository.insert(values));
+  }
+
+  /** A product name that another product already has, in any letter case, is a 409. */
+  private async nameTakenAs409<T>(write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const message = 'Another product already has this name.';
+        throw new ConflictError(message, {
+          code: 'PRODUCT_NAME_TAKEN' satisfies AdminProductErrorCode,
+          errors: [{ path: 'name', message }],
+        });
+      }
+      throw error;
+    }
+  }
+
   async upsertByName(input: ProductInput): Promise<Product> {
     return toProduct(await this.repository.upsertByName(toRow(input)));
   }
@@ -173,9 +160,45 @@ function toProduct(row: ProductRow): Product {
     inStock: row.inStock,
     allowSellingWhenOutOfStock: row.allowSellingWhenOutOfStock,
     category: row.category as ProductCategory | null,
+    icon: row.icon,
     priceList: {
       ...(row.priceGbpMinor !== null ? { gbpMinor: row.priceGbpMinor } : {}),
       ...(row.priceEurMinor !== null ? { eurMinor: row.priceEurMinor } : {}),
     },
+  };
+}
+
+function createdChanges(row: ProductRow) {
+  const after = {
+    name: row.name,
+    shortDescription: row.shortDescription,
+    category: row.category,
+    icon: row.icon,
+    priceGbpMinor: row.priceGbpMinor,
+    priceEurMinor: row.priceEurMinor,
+    inStock: row.inStock,
+    allowSellingWhenOutOfStock: row.allowSellingWhenOutOfStock,
+  };
+  return Object.fromEntries(
+    Object.entries(after).map(([field, to]) => [field, { from: null, to }]),
+  );
+}
+
+type ProductFields = Required<Parameters<CatalogRepository['updateFields']>[1]>;
+
+/** The product as it will be stored: the fields the patch names, the rest as they are. */
+function applyPatch(current: ProductRow, patch: UpdateProductRequest): ProductFields {
+  return {
+    name: patch.name ?? current.name,
+    shortDescription: patch.shortDescription ?? current.shortDescription,
+    category: patch.category !== undefined ? patch.category : current.category,
+    icon: patch.icon !== undefined ? patch.icon : current.icon,
+    priceGbpMinor:
+      patch.priceList?.gbpMinor !== undefined ? patch.priceList.gbpMinor : current.priceGbpMinor,
+    priceEurMinor:
+      patch.priceList?.eurMinor !== undefined ? patch.priceList.eurMinor : current.priceEurMinor,
+    inStock: patch.inStock ?? current.inStock,
+    allowSellingWhenOutOfStock:
+      patch.allowSellingWhenOutOfStock ?? current.allowSellingWhenOutOfStock,
   };
 }

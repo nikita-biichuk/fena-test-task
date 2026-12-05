@@ -5,17 +5,13 @@ import {
   type PayOrderRequest,
 } from '@fena-test-task/shared';
 import { orderKeys, orderQueries, payOrderResponseSchema } from '@/entities/order';
-import { paymentKeys } from '@/entities/payment';
+import { PAYMENT_FAILURE_LABELS, paymentKeys } from '@/entities/payment';
 import { apiRequest } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
+import { toast } from '@/shared/ui/sonner';
+import { payErrorMessage } from '../model/messages';
 
-/**
- * Pays the order, or records a failed attempt (`simulate` picks the result). Every request carries
- * an Idempotency-Key. The key is kept while the answer is unknown (the network dropped), so
- * pressing the same button again is a retry of the same payment and never a second one; it is
- * dropped once the server answered. On success the order in the cache is replaced by the answer
- * and the timeline, the order list and My payments are marked stale.
- */
+/** Pays under an Idempotency-Key kept while the answer is unknown, so a retry never pays twice. */
 export function usePayOrder(orderId: string, token: string | undefined) {
   const queryClient = useQueryClient();
   const idempotency = useIdempotencyKey();
@@ -32,9 +28,20 @@ export function usePayOrder(orderId: string, token: string | undefined) {
         parse: (data) => payOrderResponseSchema.parse(data),
       });
     },
-    onSuccess: ({ order }) => {
-      queryClient.setQueryData(orderQueries.detail(orderId).queryKey, order);
+    onSuccess: (result) => {
+      queryClient.setQueryData(orderQueries.detail(orderId).queryKey, result.order);
+      // A payment that went through is shown by the order itself, so only a failure needs a toast.
+      if (result.outcome === 'failed') {
+        toast.error(
+          `Payment failed${result.reason ? `: ${PAYMENT_FAILURE_LABELS[result.reason]}` : ''}`,
+          {
+            description:
+              'Your order is still open and nothing was charged. Try again before the time runs out.',
+          },
+        );
+      }
     },
+    onError: (error) => toast.error(payErrorMessage(error)),
     onSettled: (_data, error) => {
       idempotency.settle(error);
       void queryClient.invalidateQueries({ queryKey: orderKeys.timeline(orderId) });

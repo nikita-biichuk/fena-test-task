@@ -12,7 +12,6 @@ interface PriceBreakdownProps {
   coupon: AppliedCoupon | null;
 }
 
-/** The order totals: subtotal, discount, net, VAT and the total to pay. */
 export function PriceBreakdown({ totals, currency, vatRatePercent, coupon }: PriceBreakdownProps) {
   const money = (minor: number) => formatMoney(minor, currency);
   return (

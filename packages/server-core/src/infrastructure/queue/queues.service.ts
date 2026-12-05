@@ -4,7 +4,6 @@ import { AppConfig } from '../config';
 import { redisConnectionOptions, withTimeout } from '../redis';
 import { ADD_TIMEOUT_MS } from './queue.constants';
 
-/** Hands out one BullMQ producer per queue name. Producers are created on first use. */
 @Injectable()
 export class QueuesService implements OnModuleDestroy {
   private readonly logger = new Logger(QueuesService.name);
@@ -12,7 +11,6 @@ export class QueuesService implements OnModuleDestroy {
 
   constructor(private readonly config: AppConfig) {}
 
-  /** The producer for a queue. */
   get(name: string): Queue {
     let queue = this.queues.get(name);
     if (!queue) {
@@ -23,10 +21,8 @@ export class QueuesService implements OnModuleDestroy {
     return queue;
   }
 
-  /**
-   * Adds a job and resolves once Redis took it; throws if Redis fails or does not answer in time.
-   * With Redis down the client queues the command and waits, and a caller on a request path must not.
-   */
+  // With Redis down the client queues the command and
+  // waits, which a caller on a request path must not.
   async addWithin(
     queueName: string,
     jobName: string,
@@ -40,10 +36,8 @@ export class QueuesService implements OnModuleDestroy {
     await withTimeout(added, timeoutMs, `Redis did not answer within ${timeoutMs} ms`);
   }
 
-  /**
-   * Registers (or updates) a repeating job under a fixed scheduler ID, so it is safe to call again.
-   * Finished jobs are removed, and the last 100 failed ones are kept.
-   */
+  // A fixed scheduler ID makes it safe to call again;
+  // finished jobs go, the last 100 failed ones stay.
   async upsertRepeat(
     queueName: string,
     schedulerId: string,

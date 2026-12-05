@@ -2,17 +2,16 @@ import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
 import { WorkerConfig } from '../../../infrastructure/config';
 
-/** One email ready to hand to SMTP. */
-export interface OutgoingEmail {
+interface OutgoingEmail {
   to: string;
   subject: string;
   html: string;
   text: string;
-  /** The outbox row ID, sent as a header so a message in Mailpit can be traced to its row. */
+  /** Sent as a header so a message in Mailpit can be traced to its row. */
   outboxId: string;
 }
 
-/** The only code that talks to SMTP. Only the worker's email processor uses it. */
+/** The only code that talks to SMTP. */
 @Injectable()
 export class MailTransport implements OnModuleDestroy {
   private readonly transporter: Transporter;

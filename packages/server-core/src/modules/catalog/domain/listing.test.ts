@@ -10,6 +10,7 @@ const product = (overrides: Partial<Product> = {}): Product => ({
   inStock: 25,
   allowSellingWhenOutOfStock: false,
   category: 'furniture',
+  icon: null,
   priceList: { gbpMinor: 12900, eurMinor: 14900 },
   ...overrides,
 });

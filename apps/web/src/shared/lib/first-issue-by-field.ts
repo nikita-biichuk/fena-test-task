@@ -1,12 +1,8 @@
-/** The part of a zod error this helper reads: its issues, each with a path and a message. */
 interface IssueSource {
   issues: readonly { path: readonly PropertyKey[]; message: string }[];
 }
 
-/**
- * The first message per form field from a failed zod parse. An issue belongs to a field when the
- * first step of its path is that field's name; issues about any other path are left out.
- */
+/** Picks the first issue per field, by the first step of its path. */
 export function firstIssueByField<Field extends string>(
   error: IssueSource,
   fields: readonly Field[],

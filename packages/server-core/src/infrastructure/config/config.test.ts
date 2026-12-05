@@ -25,8 +25,8 @@ describe('loadApiConfig', () => {
   it('applies defaults for everything except the database and Redis URLs', () => {
     const config = loadApiConfig(VALID);
     expect(config.nodeEnv).toBe('development');
-    expect(config.port).toBe(3000);
-    expect(config.webOrigins).toEqual(['http://localhost:5173']);
+    expect(config.port).toBe(8888);
+    expect(config.webOrigins).toEqual(['http://localhost:3000']);
     expect(config.isProduction).toBe(false);
   });
 
@@ -61,7 +61,7 @@ describe('loadApiConfig', () => {
 
   it('ignores the variables only the worker reads', () => {
     const config = loadApiConfig({ ...VALID, WORKER_QUEUES: 'bogus', SMTP_PORT: '0' });
-    expect(config.port).toBe(3000);
+    expect(config.port).toBe(8888);
   });
 
   it('normalises WEB_ORIGIN to origins and accepts a list', () => {
@@ -82,6 +82,21 @@ describe('loadApiConfig', () => {
     expect(problemsOf({ ...VALID, AUTH_LOG_MAGIC_LINKS: 'yes' })[0]).toMatch(
       /^AUTH_LOG_MAGIC_LINKS must be true or false/,
     );
+  });
+
+  it('refuses AUTH_LOG_MAGIC_LINKS=true in production and names the variable', () => {
+    const production = { ...VALID, NODE_ENV: 'production' };
+    expect(problemsOf({ ...production, AUTH_LOG_MAGIC_LINKS: 'true' })).toEqual([
+      'AUTH_LOG_MAGIC_LINKS must be false when NODE_ENV is production: it writes login links to the log',
+    ]);
+    expect(loadApiConfig({ ...production, AUTH_LOG_MAGIC_LINKS: 'false' }).authLogMagicLinks).toBe(
+      false,
+    );
+    expect(loadApiConfig({ ...production }).authLogMagicLinks).toBe(false);
+    expect(
+      loadApiConfig({ ...VALID, NODE_ENV: 'development', AUTH_LOG_MAGIC_LINKS: 'true' })
+        .authLogMagicLinks,
+    ).toBe(true);
   });
 
   it('parses TRUST_PROXY as a hop count, a boolean or an address list, and trusts nothing by default', () => {

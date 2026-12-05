@@ -1,39 +1,37 @@
-import { Input } from '@/shared/ui/input';
+import { DatePicker } from '@/shared/ui/date-picker';
 import { FilterField } from './list-filters';
 
 interface DateRangeFilterProps {
   fromLabel: string;
   toLabel: string;
-  /** The `from` and `to` days now in the URL, such as `2026-12-04`. */
   from: string | undefined;
   to: string | undefined;
-  /** Sets one end of the range; `undefined` clears it. */
   setFilter: (name: 'from' | 'to', value: string | undefined) => void;
 }
 
-/** Two date filters, "from" and "to", each limited by the other so the range cannot be backwards. */
+/** Each is limited by the other, so the range cannot be backwards. */
 export function DateRangeFilter({ fromLabel, toLabel, from, to, setFilter }: DateRangeFilterProps) {
   return (
     <>
       <FilterField label={fromLabel}>
         {(id) => (
-          <Input
+          <DatePicker
             id={id}
-            type="date"
-            value={from ?? ''}
+            value={from}
             max={to}
-            onChange={(event) => setFilter('from', event.target.value || undefined)}
+            placeholder="Any date"
+            onChange={(value) => setFilter('from', value)}
           />
         )}
       </FilterField>
       <FilterField label={toLabel}>
         {(id) => (
-          <Input
+          <DatePicker
             id={id}
-            type="date"
-            value={to ?? ''}
+            value={to}
             min={from}
-            onChange={(event) => setFilter('to', event.target.value || undefined)}
+            placeholder="Any date"
+            onChange={(value) => setFilter('to', value)}
           />
         )}
       </FilterField>

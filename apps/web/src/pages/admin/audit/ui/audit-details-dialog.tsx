@@ -9,7 +9,7 @@ import {
   auditActionLabel,
   type AdminAuditEntry,
 } from '@/entities/audit';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -22,7 +22,6 @@ import {
   DialogTrigger,
 } from '@/shared/ui/dialog';
 
-/** Opens one audit row: who did what to what and when, and the row's metadata with before and after values. */
 export function AuditDetailsDialog({ entry }: { entry: AdminAuditEntry }) {
   const [open, setOpen] = useState(false);
   const title = auditActionLabel(entry.action);

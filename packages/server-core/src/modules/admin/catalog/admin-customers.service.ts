@@ -13,11 +13,7 @@ import { TransactionRunner } from '../../../infrastructure/database';
 import { ConflictError, NotFoundError, requireUuid } from '../../../infrastructure/errors';
 import { OrdersAdminService } from '../../orders';
 
-/**
- * The admin's view of customers and the edit. The write goes through `CustomersService` (which
- * audits it); this service only adds the rule that needs another module: country and currency
- * cannot change while the customer has a pending order.
- */
+/** Adds the pending order rule, which needs another module, to the audited customer write. */
 @Injectable()
 export class AdminCustomersService {
   constructor(
@@ -26,7 +22,6 @@ export class AdminCustomersService {
     private readonly transactions: TransactionRunner,
   ) {}
 
-  /** One page of customers, each with whether it has a pending order. */
   async list(query: AdminCustomerListQuery): Promise<AdminCustomerListResponse> {
     const { items, nextCursor, prevCursor } = await this.customers.listForAdmin(query);
     const pending = await this.orders.customersWithPendingOrder(items.map((c) => c.id));
@@ -37,19 +32,14 @@ export class AdminCustomersService {
     };
   }
 
-  /** One customer. 404 when there is none. */
   async get(id: string): Promise<AdminCustomer> {
     const customer = isUuid(id) ? await this.customers.findRecord(id) : null;
     if (!customer) throw new NotFoundError('Customer not found.');
     return toAdminCustomer(customer, await this.orders.hasPendingOrder(id));
   }
 
-  /**
-   * Edits a customer in one transaction that holds the customer's row lock: placing an order for
-   * this customer waits for it and sees the new country and currency, and this edit waits for an
-   * order being placed and then sees it pending. A country or currency change with a pending order
-   * is a 409 (`CUSTOMER_HAS_PENDING_ORDER`) and nothing changes.
-   */
+  // The customer row lock makes an order being placed wait for this edit (and see the new country),
+  // and this edit wait for an order being placed (it then sees it pending: 409, nothing changes).
   async update(
     id: string,
     patch: UpdateCustomerRequest,

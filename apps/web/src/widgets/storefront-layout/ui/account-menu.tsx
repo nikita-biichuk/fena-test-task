@@ -8,8 +8,9 @@ import {
   UserRoundIcon,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
-import { initialsOf, useSessionUser } from '@/entities/session';
-import { LogOutFailure, useLogOut } from '@/features/auth/log-out';
+import { useSessionUser } from '@/entities/session';
+import { initialsOf } from '@/shared/lib/format';
+import { useLogOut } from '@/features/auth/log-out';
 import { routePaths } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Badge } from '@/shared/ui/badge';
@@ -24,11 +25,7 @@ import {
 } from '@/shared/ui/dropdown-menu';
 import { Skeleton } from '@/shared/ui/skeleton';
 
-/**
- * The right end of the storefront header: a login link for a visitor, the person's name with a
- * menu (account, log out) for someone logged in. If the answer cannot be loaded it falls back to
- * the login link, which always works.
- */
+/** If the answer cannot be loaded it falls back to the login link, which always works. */
 export function AccountMenu() {
   const { status, user } = useSessionUser();
   const logOut = useLogOut(user?.kind ?? 'customer');
@@ -36,14 +33,14 @@ export function AccountMenu() {
   if (status === 'loading') {
     return (
       <div aria-hidden="true" className="flex h-8 items-center">
-        <Skeleton className="h-7 w-24 rounded-lg" />
+        <Skeleton className="h-7 w-24 rounded-lg bg-gradient-foreground/20" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="inverse-outline" size="sm">
         <NavLink to={routePaths.login}>Log in</NavLink>
       </Button>
     );
@@ -53,7 +50,7 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant="inverse"
           size="sm"
           className="gap-2 pr-1.5 pl-1"
           aria-label={`Account menu for ${user.name}`}
@@ -64,7 +61,7 @@ export function AccountMenu() {
           <span className="hidden max-w-32 truncate sm:inline" data-testid="account-name">
             {user.name}
           </span>
-          <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <ChevronDownIcon className="size-3.5" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
@@ -114,7 +111,6 @@ export function AccountMenu() {
         <DropdownMenuItem
           disabled={logOut.isPending}
           onSelect={(event) => {
-            // Keep the menu open so a failure can be shown right where the person clicked.
             event.preventDefault();
             logOut.mutate();
           }}
@@ -122,7 +118,6 @@ export function AccountMenu() {
           <LogOutIcon aria-hidden="true" />
           Log out
         </DropdownMenuItem>
-        {logOut.isError ? <LogOutFailure className="px-1.5 py-1" /> : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

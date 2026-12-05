@@ -1,14 +1,6 @@
 import { MAILPIT_URL } from '../support/mailpit';
 import { expect, test } from '../support/fixtures';
-import {
-  addToCart,
-  asEmailAmount,
-  pay,
-  placeOrder,
-  productCard,
-  readTotal,
-  SEED,
-} from '../support/shop';
+import { addToCart, pay, placeOrder, productCard, readTotal, SEED } from '../support/shop';
 
 test('Shopper journey: browse, switch region, check out with a coupon, pay and get the email', async ({
   page,
@@ -106,7 +98,9 @@ test('Shopper journey: browse, switch region, check out with a coupon, pay and g
 
   await test.step('Pay (fail): the order stays open and payable', async () => {
     await pay(page, 'fail');
-    await expect(page.getByRole('alert').filter({ hasText: 'Payment failed' })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: /Notifications/ }).getByText('Payment failed'),
+    ).toBeVisible();
     await expect(page.getByText('Awaiting payment')).toBeVisible();
     await expect(page.getByRole('timer')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pay (success)' })).toBeEnabled();
@@ -129,7 +123,7 @@ test('Shopper journey: browse, switch region, check out with a coupon, pay and g
       to: SEED.customerGb,
       subject: new RegExp(`order ${reference} is confirmed`),
     });
-    expect(mail.Text).toContain(`Total paid: ${asEmailAmount(total)}`);
+    expect(mail.Text).toContain(`Total paid: ${total}`);
     expect(mail.Text).toContain('Discount: ');
     const inbox = await context.newPage();
     await inbox.goto(`${MAILPIT_URL}/view/${mail.ID}`);

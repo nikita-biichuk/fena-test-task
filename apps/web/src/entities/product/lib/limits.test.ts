@@ -10,6 +10,7 @@ const product = (
   name: 'P',
   shortDescription: '',
   category: null,
+  icon: null,
   stockStatus,
   inStock,
   allowSellingWhenOutOfStock,

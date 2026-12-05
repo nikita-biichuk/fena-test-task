@@ -15,10 +15,7 @@ export const REFUND_STATUSES = [
 /** One refund status. */
 export type RefundStatus = (typeof REFUND_STATUSES)[number];
 
-/**
- * The statuses a customer is told about. A failed attempt stays internal (an admin retries it), so
- * to the customer a `refund_failed` refund still reads as `processing`.
- */
+/** Customer facing refund statuses; `refund_failed` shows as `processing`. */
 export const CUSTOMER_REFUND_STATUSES = [
   'requested',
   'approved',
@@ -110,7 +107,7 @@ export const refundResponseSchema = z.object({ refund: customerRefundSchema });
 /** Type of the refund request answer. */
 export type RefundResponse = z.infer<typeof refundResponseSchema>;
 
-/** Answer of "the refund of this order": its open or completed refund, else its latest rejected one, else none. */
+/** The refund of an order: its open or completed one, else its latest rejected one, else none. */
 export const orderRefundResponseSchema = z.object({ refund: customerRefundSchema.nullable() });
 
 /** Type of the order refund answer. */
@@ -151,7 +148,7 @@ export const ADMIN_REFUND_FILTERS = ['open', ...REFUND_STATUSES] as const;
 /** One value of the admin queue filter. */
 export type AdminRefundFilter = (typeof ADMIN_REFUND_FILTERS)[number];
 
-/** Query of the admin queue: an optional filter and the cursor members. No filter lists every refund. The order is fixed by the filter: open refunds oldest first, the rest newest first. */
+/** Query of the admin refund queue: optional filter and cursor. */
 export const adminRefundListQuerySchema = z.object({
   status: z.enum(ADMIN_REFUND_FILTERS).optional(),
   ...cursorQueryShape,

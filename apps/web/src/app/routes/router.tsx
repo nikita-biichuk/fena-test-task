@@ -4,18 +4,6 @@ import { AccountInfoPage } from '@/pages/account/info';
 import { MyOrdersPage } from '@/pages/account/orders';
 import { MyPaymentsPage } from '@/pages/account/payments';
 import { MyRefundsPage } from '@/pages/account/refunds';
-import { AdminAuditPage } from '@/pages/admin/audit';
-import { AdminCouponDetailPage, AdminCouponsPage } from '@/pages/admin/coupons';
-import { AdminCustomersPage } from '@/pages/admin/customers';
-import { AdminPage } from '@/pages/admin/dashboard';
-import { AdminEmailsPage } from '@/pages/admin/emails';
-import { AdminOrderDetailPage } from '@/pages/admin/order-detail';
-import { AdminOrdersPage } from '@/pages/admin/orders';
-import { AdminProductsPage } from '@/pages/admin/products';
-import { AdminRefundsPage } from '@/pages/admin/refunds';
-import { AdminSettingsPage } from '@/pages/admin/settings';
-import { AdminTemplatesPage } from '@/pages/admin/templates';
-import { AdminTransactionsPage } from '@/pages/admin/transactions';
 import { LoginPage } from '@/pages/auth/login';
 import { LoginVerifyPage } from '@/pages/auth/login-verify';
 import { NotFoundPage } from '@/pages/not-found';
@@ -24,58 +12,104 @@ import { CheckoutPage } from '@/pages/shop/checkout';
 import { OrderDetailPage } from '@/pages/shop/order-detail';
 import { ProductsPage } from '@/pages/shop/products';
 import { routePaths } from '@/shared/config';
-import { AdminLayout } from '@/widgets/admin-layout';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
 import { requireSession } from './require-session';
+import { AreaErrorBoundary, RootErrorBoundary } from './route-error';
+import { RouteFallback } from './route-fallback';
+
+// The admin is staff only: loading it on demand keeps it out of the shop's first download.
+const admin = {
+  layout: () => import('@/widgets/admin-layout').then((m) => ({ Component: m.AdminLayout })),
+  dashboard: () =>
+    import('@/pages/admin/dashboard').then((m) => ({ Component: m.AdminDashboardPage })),
+  orders: () => import('@/pages/admin/orders').then((m) => ({ Component: m.AdminOrdersPage })),
+  orderDetail: () =>
+    import('@/pages/admin/order-detail').then((m) => ({ Component: m.AdminOrderDetailPage })),
+  transactions: () =>
+    import('@/pages/admin/transactions').then((m) => ({ Component: m.AdminTransactionsPage })),
+  refunds: () => import('@/pages/admin/refunds').then((m) => ({ Component: m.AdminRefundsPage })),
+  customers: () =>
+    import('@/pages/admin/customers').then((m) => ({ Component: m.AdminCustomersPage })),
+  products: () =>
+    import('@/pages/admin/products').then((m) => ({ Component: m.AdminProductsPage })),
+  coupons: () => import('@/pages/admin/coupons').then((m) => ({ Component: m.AdminCouponsPage })),
+  couponDetail: () =>
+    import('@/pages/admin/coupons').then((m) => ({ Component: m.AdminCouponDetailPage })),
+  emails: () => import('@/pages/admin/emails').then((m) => ({ Component: m.AdminEmailsPage })),
+  audit: () => import('@/pages/admin/audit').then((m) => ({ Component: m.AdminAuditPage })),
+  settings: () =>
+    import('@/pages/admin/settings').then((m) => ({ Component: m.AdminSettingsPage })),
+  templates: () =>
+    import('@/pages/admin/templates').then((m) => ({ Component: m.AdminTemplatesPage })),
+};
 
 function createRoutes(queryClient: QueryClient): RouteObject[] {
   return [
-    // Login pages stand alone: no shop header, no admin sidebar.
-    { path: routePaths.login, element: <LoginPage kind="customer" /> },
-    { path: routePaths.loginVerify, element: <LoginVerifyPage kind="customer" /> },
-    { path: routePaths.adminLogin, element: <LoginPage kind="admin" /> },
-    { path: routePaths.adminLoginVerify, element: <LoginVerifyPage kind="admin" /> },
     {
-      element: <StorefrontLayout />,
+      // Whatever the areas below do not catch lands here, so the app never shows the router's own page.
+      ErrorBoundary: RootErrorBoundary,
       children: [
-        { index: true, element: <ProductsPage /> },
-        { path: routePaths.cart, element: <CartPage /> },
-        { path: routePaths.checkout, element: <CheckoutPage /> },
-        { path: routePaths.order, element: <OrderDetailPage /> },
+        { path: routePaths.login, element: <LoginPage kind="customer" /> },
+        { path: routePaths.loginVerify, element: <LoginVerifyPage kind="customer" /> },
+        { path: routePaths.adminLogin, element: <LoginPage kind="admin" /> },
+        { path: routePaths.adminLoginVerify, element: <LoginVerifyPage kind="admin" /> },
         {
-          path: routePaths.account,
-          loader: requireSession(queryClient, 'customer'),
+          element: <StorefrontLayout />,
+          HydrateFallback: RouteFallback,
           children: [
-            { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
-            { path: 'info', element: <AccountInfoPage /> },
-            { path: 'orders', element: <MyOrdersPage /> },
-            { path: 'payments', element: <MyPaymentsPage /> },
-            { path: 'refunds', element: <MyRefundsPage /> },
-            { path: '*', element: <NotFoundPage /> },
+            {
+              // Below the layout, so the header stays when a page breaks.
+              ErrorBoundary: AreaErrorBoundary,
+              children: [
+                { index: true, element: <ProductsPage /> },
+                { path: routePaths.cart, element: <CartPage /> },
+                { path: routePaths.checkout, element: <CheckoutPage /> },
+                { path: routePaths.order, element: <OrderDetailPage /> },
+                {
+                  path: routePaths.account,
+                  loader: requireSession(queryClient, 'customer'),
+                  ErrorBoundary: AreaErrorBoundary,
+                  children: [
+                    { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
+                    { path: 'info', element: <AccountInfoPage /> },
+                    { path: 'orders', element: <MyOrdersPage /> },
+                    { path: 'payments', element: <MyPaymentsPage /> },
+                    { path: 'refunds', element: <MyRefundsPage /> },
+                    { path: '*', element: <NotFoundPage /> },
+                  ],
+                },
+                { path: '*', element: <NotFoundPage /> },
+              ],
+            },
           ],
         },
-        { path: '*', element: <NotFoundPage /> },
-      ],
-    },
-    {
-      path: routePaths.admin,
-      loader: requireSession(queryClient, 'admin'),
-      element: <AdminLayout />,
-      children: [
-        { index: true, element: <AdminPage /> },
-        { path: 'orders', element: <AdminOrdersPage /> },
-        { path: 'orders/:orderId', element: <AdminOrderDetailPage /> },
-        { path: 'transactions', element: <AdminTransactionsPage /> },
-        { path: 'refunds', element: <AdminRefundsPage /> },
-        { path: 'customers', element: <AdminCustomersPage /> },
-        { path: 'products', element: <AdminProductsPage /> },
-        { path: 'coupons', element: <AdminCouponsPage /> },
-        { path: 'coupons/:couponId', element: <AdminCouponDetailPage /> },
-        { path: 'emails', element: <AdminEmailsPage /> },
-        { path: 'audit', element: <AdminAuditPage /> },
-        { path: 'settings', element: <AdminSettingsPage /> },
-        { path: 'templates', element: <AdminTemplatesPage /> },
-        { path: '*', element: <NotFoundPage /> },
+        {
+          path: routePaths.admin,
+          loader: requireSession(queryClient, 'admin'),
+          lazy: admin.layout,
+          HydrateFallback: RouteFallback,
+          children: [
+            {
+              ErrorBoundary: AreaErrorBoundary,
+              children: [
+                { index: true, lazy: admin.dashboard },
+                { path: 'orders', lazy: admin.orders },
+                { path: 'orders/:orderId', lazy: admin.orderDetail },
+                { path: 'transactions', lazy: admin.transactions },
+                { path: 'refunds', lazy: admin.refunds },
+                { path: 'customers', lazy: admin.customers },
+                { path: 'products', lazy: admin.products },
+                { path: 'coupons', lazy: admin.coupons },
+                { path: 'coupons/:couponId', lazy: admin.couponDetail },
+                { path: 'emails', lazy: admin.emails },
+                { path: 'audit', lazy: admin.audit },
+                { path: 'settings', lazy: admin.settings },
+                { path: 'templates', lazy: admin.templates },
+                { path: '*', element: <NotFoundPage /> },
+              ],
+            },
+          ],
+        },
       ],
     },
   ];

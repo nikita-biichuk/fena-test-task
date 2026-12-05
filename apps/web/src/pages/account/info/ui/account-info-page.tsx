@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { initialsOf, sessionQueries } from '@/entities/session';
+import { sessionQueries } from '@/entities/session';
+import { initialsOf } from '@/shared/lib/format';
 import { COUNTRY_LABELS, CURRENCY_LABELS } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
 /** `/account/info`: the logged in customer's details, read only. */
 export function AccountInfoPage() {
@@ -23,21 +25,35 @@ export function AccountInfoPage() {
       </header>
 
       {me.isPending ? (
-        <Card aria-busy="true" aria-label="Loading your details">
-          <CardContent className="flex flex-col gap-4">
-            <Skeleton className="h-12 w-64" />
-            <Skeleton className="h-5 w-full max-w-sm" />
-            <Skeleton className="h-5 w-full max-w-sm" />
-          </CardContent>
-        </Card>
+        <LoadingRegion label="Loading your details" className="max-w-2xl">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <Skeleton className="size-12 shrink-0 rounded-full" />
+                <div className="flex flex-col gap-2">
+                  <Skeleton className="h-5 w-40" />
+                  <Skeleton className="h-4 w-56" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="grid gap-5 sm:grid-cols-2">
+              {[0, 1, 2, 3].map((index) => (
+                <div key={index} className="flex flex-col gap-2">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-5 w-40 max-w-full" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </LoadingRegion>
       ) : null}
 
       {me.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            We could not load your details. Refresh the page to try again.
-          </AlertDescription>
-        </Alert>
+        <LoadErrorAlert
+          text="We could not load your details."
+          error={me.error}
+          onRetry={me.refetch}
+        />
       ) : null}
 
       {customer ? (

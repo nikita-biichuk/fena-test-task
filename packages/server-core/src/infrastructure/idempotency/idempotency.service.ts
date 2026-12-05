@@ -11,47 +11,32 @@ import {
 } from './idempotency.errors';
 import { IdempotencyRepository, type KeyScope } from './idempotency.repository';
 
-/** How long a stored key and its response count: 24 hours. */
-export const IDEMPOTENCY_TTL_HOURS = 24;
+const IDEMPOTENCY_TTL_HOURS = 24;
 
-/**
- * How long a claim blocks duplicates while its request runs. A request that dies (a crash, a
- * restart) leaves its claim behind, and the same key runs again once this lease is over. Far
- * longer than any pay call (the pool cancels a statement after 30 seconds).
- */
-export const IDEMPOTENCY_LEASE_SECONDS = 60;
+// A dead request leaves its claim behind, so the key runs again after the lease;
+// far longer than any pay call (the pool cancels a statement after 30 seconds).
+const IDEMPOTENCY_LEASE_SECONDS = 60;
 
-/** What one use of a key is about: the endpoint, the record it acts on, the key and the body. */
-export interface IdempotentRequest extends KeyScope {
-  /** The validated request body. The same key with another body is refused. */
+interface IdempotentRequest extends KeyScope {
   body: unknown;
 }
 
-/** The response of the work, which is what a repeat of the same key gets back. */
-export interface IdempotentResponse<T> {
+interface IdempotentResponse<T> {
   status: number;
   body: T;
 }
 
-/** The answer of `execute`: the response, and whether it is a stored one from an earlier request. */
 export interface IdempotentResult<T> extends IdempotentResponse<T> {
   replayed: boolean;
 }
 
-/** The response header that marks an answer stored by an earlier request with the same key. */
 export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
 
-/** The one member of the Express response a controller needs to mark a replayed answer. */
 export interface ReplayResponse {
   setHeader(name: string, value: string): unknown;
 }
 
-/**
- * Makes an endpoint safe to retry. The key is claimed (and committed) before any work starts, so
- * a duplicate that arrives while the first is running gets 409. The work runs in one transaction
- * together with the write that stores its response, so a stored response always describes a
- * committed change. Keys live in Postgres, so they survive restarts and work across instances.
- */
+/** Runs a request once per idempotency key, stored in Postgres. */
 @Injectable()
 export class IdempotencyService {
   private readonly logger = new Logger(IdempotencyService.name);
@@ -62,7 +47,6 @@ export class IdempotencyService {
     private readonly database: DatabaseService,
   ) {}
 
-  /** Reads the `Idempotency-Key` header value: required, and 8 to 128 safe characters. */
   parseKey(header: string | string[] | undefined): string {
     const value = Array.isArray(header) ? header[0] : header;
     if (value === undefined || value.trim() === '') throw new IdempotencyKeyRequiredError();
@@ -71,13 +55,7 @@ export class IdempotencyService {
     return key;
   }
 
-  /**
-   * Runs `work` once for this key. Same key and body again: the stored response (`replayed`).
-   * Same key, another body: 422. Same key while the first run is in flight: 409. A key whose first
-   * run never finished (crash) or failed runs again (with the same body, once its lease is over).
-   * Call it outside any transaction (it throws inside one): the claim must commit before `work`
-   * starts, `work` gets its own transaction, and a thrown error rolls it back and frees the key.
-   */
+  /** Runs `work` once per key: a replay returns the stored response, a clash is 422 or 409. */
   async execute<T>(
     request: IdempotentRequest,
     work: () => Promise<IdempotentResponse<T>>,
@@ -116,7 +94,6 @@ export class IdempotencyService {
     }
   }
 
-  /** Deletes keys past their 24 hours. Run by the sweeper. */
   purgeExpired(): Promise<number> {
     return this.repository.purgeExpired();
   }

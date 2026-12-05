@@ -8,6 +8,7 @@ import {
   MailWarningIcon,
   PackageIcon,
   ReceiptTextIcon,
+  ShieldCheckIcon,
   SettingsIcon,
   TicketPercentIcon,
   UndoIcon,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Badge } from '@/shared/ui/badge';
+import { BrandMark } from '@/shared/ui/brand-mark';
 import { queuesBoardUrl, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
@@ -65,13 +67,14 @@ const adminGroups: { heading: string; links: AdminLink[] }[] = [
   },
 ];
 
-/** The admin console frame: a sidebar (a scrolling row on a phone) and the page. */
 export function AdminLayout() {
   return (
-    <div data-layout="admin" className="flex min-h-svh flex-col bg-muted/40 md:flex-row">
+    <div data-layout="admin" className="flex min-h-svh flex-col bg-background md:flex-row">
       <aside className="flex flex-col border-b bg-sidebar text-sidebar-foreground md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:flex-col md:items-start md:gap-3">
-          <span className="text-lg font-semibold tracking-tight">Fena Test Task</span>
+          <span className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
+            <BrandMark icon={ShieldCheckIcon} tone="primary" size="small" />
+          </span>
           <div className="flex items-center gap-2">
             <Badge variant="secondary">Admin console</Badge>
             <ThemeToggle />
@@ -87,7 +90,13 @@ export function AdminLayout() {
                 {group.heading}
               </p>
               {group.links.map((link) => (
-                <Button key={link.to} asChild variant="ghost" size="sm" className="justify-start">
+                <Button
+                  key={link.to}
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="justify-start aria-[current=page]:border-l-primary aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground"
+                >
                   <NavLink to={link.to} end={link.end ?? false}>
                     <link.icon aria-hidden="true" />
                     {link.label}

@@ -50,3 +50,12 @@ catalog:
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild
+
+# Packages with install scripts that we skip on purpose: they only build optional native speed ups
+# (cpu-features and ssh2 for Testcontainers, msgpackr-extract for BullMQ) or a version notice
+# (protobufjs), and everything works without them.
+ignoredBuiltDependencies:
+  - cpu-features
+  - msgpackr-extract
+  - protobufjs
+  - ssh2

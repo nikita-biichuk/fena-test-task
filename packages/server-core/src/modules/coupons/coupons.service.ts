@@ -17,7 +17,6 @@ import { ConflictError, NotFoundError, UnprocessableError } from '../../infrastr
 import { CouponsRepository, type CouponListRow, type RedemptionCounts } from './coupons.repository';
 import { couponRefusal, normalizeCouponCode } from './domain/coupon-rules';
 
-/** A coupon that may be used for an order: what pricing needs, and what the order snapshots. */
 export interface UsableCoupon {
   id: string;
   code: string;
@@ -25,18 +24,13 @@ export interface UsableCoupon {
   category: ProductCategory | null;
 }
 
-/** What `CouponsService.use` needs to judge a coupon. */
-export interface CouponUseRequest {
+interface CouponUseRequest {
   customerId: string;
   code: string;
-  /** The category of each cart line. */
   lineCategories: readonly (ProductCategory | null)[];
-  /** Lock the coupon row until the transaction ends. Placing an order does, a quote does not. */
+  /** Placing an order locks the coupon row, a quote does not. */
   lock: boolean;
-  /**
-   * The caller is a guest who only named the customer's email: "not assigned" is then answered
-   * as "unknown", so an email cannot be used to find out which codes a customer holds.
-   */
+  /** A guest who only named the customer's email gets "unknown" for "not assigned" (no probing). */
   guest?: boolean;
 }
 
@@ -55,14 +49,12 @@ export class CouponRejectedError extends UnprocessableError {
   }
 }
 
-/** A coupon as the admin page shows it. */
 export interface CouponRecord {
   id: string;
   code: string;
   discountPercentage: number;
   category: ProductCategory | null;
   expiresAt: Date | null;
-  /** Judged by the database clock. */
   expired: boolean;
   maxRedemptions: number | null;
   assignedCount: number;
@@ -70,13 +62,11 @@ export interface CouponRecord {
   createdAt: Date;
 }
 
-/** A coupon with who holds it, customers by ID. */
 export interface CouponDetail {
   coupon: CouponRecord;
   assigned: { customerId: string; assignedAt: Date }[];
 }
 
-/** One use of a coupon, the customer and the order by ID. */
 export interface CouponRedemptionRecord {
   id: string;
   customerId: string;
@@ -86,7 +76,6 @@ export interface CouponRedemptionRecord {
   updatedAt: Date;
 }
 
-/** Coupons, who may use them and how often they were used. */
 @Injectable()
 export class CouponsService {
   constructor(
@@ -95,13 +84,11 @@ export class CouponsService {
     private readonly audit: AuditService,
   ) {}
 
-  /** One page of coupons for the admin page. */
   async listForAdmin(query: AdminCouponListQuery): Promise<ListPage<CouponRecord>> {
     const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
     return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
-  /** One coupon with the customers who hold it, or 404. */
   async detailForAdmin(id: string): Promise<CouponDetail> {
     const row = await this.repository.findForAdmin(id);
     if (!row) throw new NotFoundError('Coupon not found.');
@@ -111,7 +98,6 @@ export class CouponsService {
     };
   }
 
-  /** One page of the redemptions of a coupon, newest first, or 404 when there is no such coupon. */
   async listRedemptionsForAdmin(
     id: string,
     query: AdminCouponRedemptionListQuery,
@@ -132,7 +118,7 @@ export class CouponsService {
     };
   }
 
-  /** An admin creates a coupon. The code is kept upper case and is unique (409 `COUPON_CODE_TAKEN`). Audited in the same transaction. */
+  /** The code is kept upper case and is unique (409 `COUPON_CODE_TAKEN`). */
   async createByAdmin(input: CreateCouponRequest, actor: AuditActor): Promise<CouponRecord> {
     return this.transactions.run(async () => {
       let row;
@@ -170,12 +156,9 @@ export class CouponsService {
     });
   }
 
-  /**
-   * An admin expires a coupon now: its expiry becomes the database clock's now, so it is refused from
-   * the next check on. Orders that already reserved it keep their reservation. The coupon row is
-   * locked, so this cannot interleave with an order counting its redemptions. 409
-   * `COUPON_ALREADY_EXPIRED` if it expired already. Audited in the same transaction.
-   */
+  // Orders that already reserved the coupon keep their reservation. The row lock orders this
+  // against an order counting redemptions, but only for a coupon with `maxRedemptions`: an
+  // unlimited one is read without a lock, so an order in flight can still apply it.
   async expireByAdmin(id: string, actor: AuditActor): Promise<CouponRecord> {
     return this.transactions.run(async () => {
       const current = await this.repository.findForAdmin(id, true);
@@ -203,10 +186,7 @@ export class CouponsService {
     });
   }
 
-  /**
-   * An admin lets customers (by ID) use a coupon. Customers who hold it already are skipped. Returns
-   * the IDs that were newly assigned. Audited in the same transaction when anything was added.
-   */
+  /** Customers who hold it already are skipped. Returns the IDs that were newly assigned. */
   async assignByAdmin(id: string, customerIds: string[], actor: AuditActor): Promise<string[]> {
     return this.transactions.run(async () => {
       const current = await this.repository.findForAdmin(id, true);
@@ -233,12 +213,8 @@ export class CouponsService {
     return toRecord(row);
   }
 
-  /**
-   * Checks that this customer may use this coupon on this cart and returns it, or throws
-   * `CouponRejectedError` with the specific reason. With `lock` the coupon row is locked, so the
-   * redemption count read here stays true until the caller's transaction ends. Only a coupon with
-   * `maxRedemptions` is locked: with no limit there is no count to protect.
-   */
+  // With `lock` the coupon row stays locked, so the redemption
+  // count read here holds until the caller's transaction ends.
   async use(request: CouponUseRequest): Promise<UsableCoupon> {
     const code = normalizeCouponCode(request.code);
     let found = await this.repository.findByCode(code, false);
@@ -273,17 +249,17 @@ export class CouponsService {
     };
   }
 
-  /** Holds one redemption of the coupon for a pending order. Call inside the order's transaction. */
+  /** Call inside the order's transaction. */
   async reserve(input: { couponId: string; customerId: string; orderId: string }): Promise<void> {
     await this.repository.insertReserved(input);
   }
 
-  /** Marks the order's reserved redemption as used, because the order was paid. Safe to repeat. */
+  /** Safe to repeat. */
   consumeForOrder(orderId: string): Promise<boolean> {
     return this.repository.settleReserved(orderId, 'consumed');
   }
 
-  /** Gives the order's reserved redemption back, because the order expired. Safe to repeat. */
+  /** Safe to repeat. */
   releaseForOrder(orderId: string): Promise<boolean> {
     return this.repository.settleReserved(orderId, 'released');
   }

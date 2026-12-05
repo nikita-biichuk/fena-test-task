@@ -8,18 +8,17 @@ import { SettingsService } from '../../settings';
 import { secretVariableNames } from '../domain/email-variables';
 import { renderEmail } from '../domain/render-email';
 import type { OutboxRow } from '../notifications.schema';
-import { outboxTargetOf } from '../outbox-target';
-import { OutboxRepository } from '../outbox.repository';
-import { EmailTemplatesService } from '../templates.service';
+import { outboxTargetOf } from '../outbox/outbox-target';
+import { OutboxRepository } from '../outbox/outbox.repository';
+import { EmailTemplatesService } from '../templates/templates.service';
 import type { DeadLetterData } from './email-job';
 import { MailTransport } from './mail-transport';
 
 const MAX_ERROR_LENGTH = 500;
 
-/** Outcome of one delivery attempt. */
 export type DeliveryResult = 'sent' | 'skipped';
 
-/** Sends one outbox row. Idempotent: a row that is not `queued` is never sent. */
+/** Idempotent: a row that is not `queued` is never sent. */
 @Injectable()
 export class EmailDeliveryService {
   private readonly logger = new Logger(EmailDeliveryService.name);
@@ -34,7 +33,7 @@ export class EmailDeliveryService {
     private readonly queues: QueuesService,
   ) {}
 
-  /** One send attempt. Throws when the send fails, so the queue retries with backoff. */
+  /** Throws when the send fails, so the queue retries with backoff. */
   async deliver(outboxId: string): Promise<DeliveryResult> {
     const started = await this.outbox.startAttempt(outboxId);
     if (!started) {
@@ -43,8 +42,8 @@ export class EmailDeliveryService {
     }
     const row = started.renderedAt ? started : await this.render(started);
 
-    // Simulated failures (the `emailFailureRate` setting) happen before SMTP, so tests and demos
-    // can exercise retries and the dead letter queue.
+    // Simulated failures (the `emailFailureRate` setting) happen before SMTP, so retries and the
+    // dead letter queue can be exercised.
     const failureRate = await this.settings.get('emailFailureRate');
     if (failureRate > 0 && Math.random() < failureRate) {
       throw new Error('Simulated email failure (emailFailureRate setting)');
@@ -74,10 +73,7 @@ export class EmailDeliveryService {
     return 'sent';
   }
 
-  /**
-   * Records a failed attempt. After the last attempt the row becomes `failed`, the failure is
-   * audited, and an entry goes to the dead letter queue.
-   */
+  /** Records a failed attempt; after the last one the row is `failed` and dead lettered. */
   async recordFailure(outboxId: string, error: Error, isLastAttempt: boolean): Promise<void> {
     // SMTP replies name the rejected recipient: scrub before the text is stored, audited or logged.
     const message = scrubEmails(error.message).slice(0, MAX_ERROR_LENGTH);

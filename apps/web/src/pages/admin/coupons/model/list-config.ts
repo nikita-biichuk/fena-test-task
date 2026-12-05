@@ -1,6 +1,5 @@
 import type { AdminCouponSort } from '@fena-test-task/shared';
 
-/** The URL state of the coupons list. */
 export const COUPON_LIST = {
   sorts: [
     'createdAt',

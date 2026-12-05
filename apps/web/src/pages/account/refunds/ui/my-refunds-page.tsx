@@ -1,17 +1,15 @@
 import { Undo2Icon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import { formatMoney } from '@fena-test-task/shared';
-import { orderReference } from '@/entities/order';
+import { formatMoney, orderReference } from '@fena-test-task/shared';
 import { RefundStatusBadge, refundQueries, type CustomerRefund } from '@/entities/refund';
 import { orderPath, routePaths } from '@/shared/config';
 import { useCursorParam } from '@/shared/lib/use-list-params';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
-import { CustomerListPage } from '@/shared/ui/customer-list-page';
+import { AccountListFrame } from '@/widgets/account-list';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
-/** One line under a refund request: what happened, or the reason it was rejected. */
 function refundDetail(refund: CustomerRefund): string {
   switch (refund.status) {
     case 'requested':
@@ -29,17 +27,13 @@ function refundDetail(refund: CustomerRefund): string {
   }
 }
 
-/**
- * `/account/refunds`: every refund request of the logged in customer, newest first, with its
- * order, amount and status. A rejected request shows the reason. A failed attempt is internal, so
- * the customer sees such a refund as still processing.
- */
+/** `/account/refunds`: the customer's refunds. */
 export function MyRefundsPage() {
   const { cursor, setCursor } = useCursorParam();
   const refunds = useQuery(refundQueries.list(cursor));
 
   return (
-    <CustomerListPage
+    <AccountListFrame
       documentTitle="My refunds"
       heading="My refund requests"
       description="Every refund you asked for, newest first. A refund is always the full amount of the order. Open an order to request one."
@@ -48,7 +42,6 @@ export function MyRefundsPage() {
       noun="requests"
       loadingLabel="Loading your refunds"
       skeletonCount={2}
-      skeletonClassName="h-24 rounded-xl"
       errorText="We could not load your refund requests."
       empty={{
         icon: Undo2Icon,
@@ -78,6 +71,6 @@ export function MyRefundsPage() {
           </li>
         ))
       }
-    </CustomerListPage>
+    </AccountListFrame>
   );
 }

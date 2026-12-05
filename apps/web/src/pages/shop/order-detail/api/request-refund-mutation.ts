@@ -3,15 +3,10 @@ import { IDEMPOTENCY_KEY_HEADER } from '@fena-test-task/shared';
 import { orderKeys } from '@/entities/order';
 import { refundKeys, refundResponseSchema } from '@/entities/refund';
 import { apiRequest } from '@/shared/api';
+import { toast } from '@/shared/ui/sonner';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
-/**
- * Asks for a full refund of the order. Like paying, every request carries an Idempotency-Key. The
- * key is kept while the answer is unknown (the network dropped), so pressing the button again is
- * a retry of the same request and never a second refund; it is dropped once the server answered.
- * On success the order's refund in the cache is replaced by the answer, and the refund list and
- * the timeline are marked stale.
- */
+/** Requests a refund under an Idempotency-Key kept while the answer is unknown. */
 export function useRequestRefund(orderId: string) {
   const queryClient = useQueryClient();
   const idempotency = useIdempotencyKey();
@@ -27,6 +22,7 @@ export function useRequestRefund(orderId: string) {
     },
     onSuccess: ({ refund }) => {
       queryClient.setQueryData(refundKeys.order(orderId), { refund });
+      toast.success('Refund requested', { description: 'We will email you when it is decided.' });
     },
     onSettled: (_data, error) => {
       idempotency.settle(error);

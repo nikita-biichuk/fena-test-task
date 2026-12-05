@@ -9,15 +9,11 @@ import {
 import { isOpenRefund } from '../model/open-refund';
 import { refundKeys, type AdminRefundParams } from './refund-keys';
 
-/** How often a refund that is still moving is read again on the order page. */
 const MOVING_REFETCH_MS = 5000;
 
-/** How often the admin queue is read again while a refund in it is being processed. */
 const QUEUE_PROCESSING_REFETCH_MS = 3000;
 
-/** Reads of the refund entity. */
 export const refundQueries = {
-  /** One page of the logged in customer's refund requests, newest first. No cursor is the first page. */
   list: (cursor?: string) =>
     queryOptions({
       queryKey: refundKeys.listPage(cursor),
@@ -29,7 +25,6 @@ export const refundQueries = {
       placeholderData: keepPreviousData,
     }),
 
-  /** The refund of one of the customer's own orders, or `refund: null` when there is none. */
   forOrder: (orderId: string) =>
     queryOptions({
       queryKey: refundKeys.order(orderId),
@@ -45,7 +40,6 @@ export const refundQueries = {
       },
     }),
 
-  /** One page of the admin refunds queue. Reads again while a refund is being processed. */
   admin: (params: AdminRefundParams) =>
     queryOptions({
       queryKey: refundKeys.admin(params),

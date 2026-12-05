@@ -5,7 +5,6 @@ import { apiEnvSchema, cliEnvSchema, workerEnvSchema } from './env.schema';
 type NodeEnv = 'development' | 'test' | 'production';
 type Env = Record<string, string | undefined>;
 
-/** Thrown when the environment is missing a variable or holds an invalid one. */
 export class ConfigError extends Error {
   constructor(readonly problems: string[]) {
     super(`Invalid environment configuration:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
@@ -13,7 +12,6 @@ export class ConfigError extends Error {
   }
 }
 
-/** What the command line scripts read: the database and the mode. */
 export class CliConfig {
   readonly nodeEnv: NodeEnv;
   readonly databaseUrl: string;
@@ -23,13 +21,11 @@ export class CliConfig {
     this.databaseUrl = values.databaseUrl;
   }
 
-  /** True when `NODE_ENV=production`: JSON logs, no pretty printing. */
   get isProduction(): boolean {
     return this.nodeEnv === 'production';
   }
 }
 
-/** What the api and the worker both read: the CLI values plus logging and Redis. */
 export class AppConfig extends CliConfig {
   readonly logLevel: string;
   readonly redisUrl: string;
@@ -46,7 +42,6 @@ export class AppConfig extends CliConfig {
   }
 }
 
-/** Configuration of the HTTP process, read from the environment once at startup. */
 export class ApiConfig extends AppConfig {
   readonly port: number;
   readonly webOrigins: readonly string[];
@@ -71,7 +66,6 @@ export class ApiConfig extends AppConfig {
   }
 }
 
-/** Configuration of the worker process, read from the environment once at startup. */
 export class WorkerConfig extends AppConfig {
   readonly smtp: { readonly host: string; readonly port: number; readonly from: string };
   readonly workerQueues: readonly ConsumerQueue[];
@@ -88,7 +82,6 @@ export class WorkerConfig extends AppConfig {
   }
 }
 
-/** Validates an environment object against the api schema. Throws `ConfigError` naming each bad variable. */
 export function loadApiConfig(env: Env): ApiConfig {
   const v = validate(apiEnvSchema, env);
   return new ApiConfig({
@@ -103,7 +96,6 @@ export function loadApiConfig(env: Env): ApiConfig {
   });
 }
 
-/** Validates an environment object against the worker schema. Needs no `PORT` and no `WEB_ORIGIN`. */
 export function loadWorkerConfig(env: Env): WorkerConfig {
   const v = validate(workerEnvSchema, env);
   return new WorkerConfig({
@@ -116,23 +108,20 @@ export function loadWorkerConfig(env: Env): WorkerConfig {
   });
 }
 
-/** Validates an environment object against the script schema: only `DATABASE_URL` (and `NODE_ENV`). */
 export function loadCliConfig(env: Env): CliConfig {
   const v = validate(cliEnvSchema, env);
   return new CliConfig({ nodeEnv: v.NODE_ENV, databaseUrl: v.DATABASE_URL });
 }
 
-/** Reads `process.env` for the api. The only place the process environment is read. */
+/** The only place the process environment is read. */
 export function loadApiConfigFromProcess(): ApiConfig {
   return loadApiConfig(process.env);
 }
 
-/** Reads `process.env` for the worker. */
 export function loadWorkerConfigFromProcess(): WorkerConfig {
   return loadWorkerConfig(process.env);
 }
 
-/** Reads `process.env` for a command line script. */
 export function loadCliConfigFromProcess(): CliConfig {
   return loadCliConfig(process.env);
 }

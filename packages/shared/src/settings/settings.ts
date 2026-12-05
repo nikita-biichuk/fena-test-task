@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Two decimals at most: the order column is numeric(5,2), so the rate that priced an order must fit it.
+// Two decimals at most: the order column is numeric(5,2), so a priced rate must fit it.
 const vatPercent = z
   .number()
   .min(0)
@@ -44,13 +44,13 @@ export function isSettingKey(value: string): value is SettingKey {
   return (SETTING_KEYS as string[]).includes(value);
 }
 
-/** When a changed setting takes effect: `frozen` is copied onto each order when it is placed, `live` applies the next time it is checked. */
+/** When a setting change takes effect: `frozen` is copied onto orders, `live` when read. */
 export const SETTING_APPLIES = ['frozen', 'live'] as const;
 
 /** One timing of a setting change. */
 export type SettingApplies = (typeof SETTING_APPLIES)[number];
 
-/** What the admin settings page says about each setting. The bounds themselves come from `settingSchemas`. */
+/** What the admin settings page says about each setting; the bounds come from `settingSchemas`. */
 export const SETTING_META: Record<
   SettingKey,
   { label: string; description: string; applies: SettingApplies }
@@ -82,17 +82,14 @@ export const SETTING_META: Record<
   },
 };
 
-/** The inclusive bounds of a numeric setting field, read from its zod schema so they are written once. */
+/** The inclusive bounds of a numeric setting field, read from its zod schema once. */
 export interface SettingBounds {
   min: number;
   max: number;
   integer: boolean;
 }
 
-/**
- * The bounds of every number the settings page edits, keyed by the field it edits: a plain
- * setting key, or `vatRates.GB` and `vatRates.IE`. Read from `settingSchemas`, never repeated.
- */
+/** Bounds keyed by the edited field (a setting key, `vatRates.GB` or `vatRates.IE`). */
 export const SETTING_BOUNDS: Record<
   Exclude<SettingKey, 'vatRates'> | 'vatRates.GB' | 'vatRates.IE',
   SettingBounds
@@ -113,7 +110,7 @@ function boundsOf(schema: {
   return { min: schema.minValue ?? 0, max: schema.maxValue ?? 0, integer: schema.isInt };
 }
 
-/** Body of the admin settings change: any subset of the settings, each checked by its own schema. */
+/** Body of the admin settings change: any subset of settings, each checked by its own schema. */
 export const updateSettingsRequestSchema = z
   .strictObject(settingSchemas)
   .partial()

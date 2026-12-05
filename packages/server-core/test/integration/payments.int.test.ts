@@ -134,7 +134,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     await environment.cleanup();
   });
 
-  describe('pay (success) (AC-1)', () => {
+  describe('pay (success)', () => {
     it('marks the order paid, records the attempt, counts the order, consumes the coupon and writes the outbox row', async () => {
       const { customer, placed, id, couponCode } = await placeScenario({ coupon: true });
       expect(couponCode).toBeDefined();
@@ -206,7 +206,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     });
   });
 
-  describe('pay (fail) (AC-2)', () => {
+  describe('pay (fail)', () => {
     it('records a failed attempt with a reason, leaves the order pending and payable, and changes no counter', async () => {
       const { customer, placed, id } = await placeScenario({ coupon: true });
       const before = await counters(customer.id);
@@ -238,7 +238,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     });
   });
 
-  describe('idempotency keys (AC-3)', () => {
+  describe('idempotency keys', () => {
     it('refuses a pay request with no Idempotency-Key header or a malformed one', async () => {
       const { placed, id } = await placeScenario();
       const base = () =>
@@ -449,7 +449,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     });
   });
 
-  describe('one payment per order (AC-4)', () => {
+  describe('one payment per order', () => {
     it('answers 409 for a paid order and for an expired one', async () => {
       const paid = await placeScenario();
       await shop.payWithToken(paid.placed).expect(200);
@@ -515,7 +515,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     });
   });
 
-  describe('pay racing the expiry (AC-7)', () => {
+  describe('pay racing the expiry', () => {
     const makeDue = (id: string) =>
       shop.query(`update orders set expires_at = now() - interval '1 second' where id = $1`, [id]);
     const orderExpiredAudits = (id: string) =>
@@ -664,7 +664,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     });
   });
 
-  describe('the confirmation email (AC-8)', () => {
+  describe('the confirmation email', () => {
     it('arrives in Mailpit with lines, quantities, discount, VAT, total and currency, and the outbox row ends sent', async () => {
       const customer = await shop.newCustomer();
       const product = await shop.newProduct({ priceList: { gbpMinor: 10000, eurMinor: 12000 } });
@@ -684,11 +684,10 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
       for (const expected of [
         product.name,
         '2 x',
-        '200.00',
-        '20.00',
-        '36.00',
-        '216.00',
-        'GBP',
+        '£200.00',
+        `Discount: £20.00 (coupon ${couponCode})`,
+        '£36.00',
+        'Total paid: £216.00',
         couponCode,
       ]) {
         expect(text).toContain(expected);
@@ -727,7 +726,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     });
   });
 
-  describe('the pay rate limit (AC-14)', () => {
+  describe('the pay rate limit', () => {
     it('allows 10 requests per order per minute, then answers 429 as problem details, per order', async () => {
       const limited = await placeScenario();
       const other = await placeScenario();
@@ -776,7 +775,7 @@ describe('payments: pay, idempotency, expiry race, confirmation email', () => {
     });
   });
 
-  describe('My payments (AC-13)', () => {
+  describe('My payments', () => {
     it("lists the logged in customer's attempts newest first, and nobody else's", async () => {
       const first = await placeScenario();
       await shop.payWithToken(first.placed, 'failure').expect(200);

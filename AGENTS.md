@@ -10,7 +10,7 @@
 
 ## Build approach
 
-One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each is built from its spec, checked, tidied and merged before the next starts.
+One spec per task in `ai-tasks/_root/` (0001 scaffold to 0008 polish). Each is built from its spec, checked, tidied and merged before the next starts.
 
 ## Commands
 
@@ -18,13 +18,13 @@ One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each
 pnpm install                 # install, sets up git hooks
 pnpm bootstrap               # setup:env, infra:up, db:migrate, db:seed (named `bootstrap` because `pnpm setup` is a pnpm built-in that edits your shell profile)
 pnpm setup:env               # copy each .env.example to .env beside it, only where that .env is missing (never overwrites)
-pnpm infra:up                # docker compose up -d --wait: Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
+pnpm infra:up                # scripts/infra-up.mjs: starts Docker Desktop if it is down, then docker compose up -d --wait: Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
 pnpm infra:down              # stop them, data kept (a volume is only removed by docker compose down -v)
 pnpm infra:logs              # follow the logs of all three
 pnpm db:migrate              # apply SQL migrations (apps never migrate on startup)
 pnpm db:seed                 # re-runnable
 pnpm db:reset                # drop, migrate, seed (refuses NODE_ENV=production)
-pnpm dev                     # api :3000 (/api), worker, web :5173 (proxies /api)
+pnpm dev                     # setup:env and infra:up first, then api :8888 (/api), worker, web :3000 (calls the api at `VITE_API_URL` with credentials, no proxy)
 pnpm build
 pnpm test                    # every Vitest project; integration tests start containers, Docker must be running
 pnpm e2e                     # the Playwright journeys, headless, without the `@slow` expiry one; starts compose, its own database, api, worker and web
@@ -55,7 +55,8 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - Contracts (zod schemas and their types) are defined once in `packages/shared` and never redefined in api or web. `packages/shared` imports no Node, Nest or React.
 - Services throw typed domain errors; one exception filter maps them to the single HTTP error shape. No ad hoc error responses in controllers.
 - Named exports only. Default exports only where a tool requires one (config files).
-- Every export of a module `index.ts`, `server-core/src/index.ts` and `shared/src/index.ts` has a one line JSDoc.
+- Every export of a module `index.ts` and `server-core/src/index.ts` has a one line JSDoc. `shared/src/index.ts` re-exports each area file (`export * from './orders/order'`), and the one line JSDoc sits on the definition there.
+- Comments explain why (a reason, a trade off, a gotcha, a security note) and nothing else: no comment that restates a name or the next lines, no history, no spec or decision number in code (those stay in `AGENTS.md` and `ai-tasks/`). No file over 250 lines of code (ESLint `max-lines`, blank lines and comments not counted, tests and the shadcn files excepted), and no function over 40 lines unless splitting it hurts reading.
 - UI meets WCAG AA: labelled controls, visible focus, full keyboard use, AA contrast.
 - No `any`. `verbatimModuleSyntax` stays off: type only imports of injected classes break Nest DI.
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).

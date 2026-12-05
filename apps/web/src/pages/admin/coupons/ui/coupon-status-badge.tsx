@@ -1,7 +1,6 @@
 import { CheckCircle2Icon, TimerOffIcon } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 
-/** Whether a coupon can still be used, in words and an icon. */
 export function CouponStatusBadge({ expired }: { expired: boolean }) {
   return expired ? (
     <Badge variant="destructive">
@@ -9,7 +8,7 @@ export function CouponStatusBadge({ expired }: { expired: boolean }) {
       Expired
     </Badge>
   ) : (
-    <Badge>
+    <Badge variant="success">
       <CheckCircle2Icon aria-hidden="true" />
       Active
     </Badge>

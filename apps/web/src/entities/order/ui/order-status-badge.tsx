@@ -7,12 +7,11 @@ interface OrderStatusBadgeProps {
   status: OrderPaymentStatus;
 }
 
-/** The payment status of an order, in words and an icon. */
 export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
   const label = ORDER_STATUS_LABELS[status];
   if (status === 'paid') {
     return (
-      <Badge>
+      <Badge variant="success">
         <CheckCircle2Icon aria-hidden="true" />
         {label}
       </Badge>
@@ -35,7 +34,7 @@ export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
     );
   }
   return (
-    <Badge variant="secondary">
+    <Badge variant="warning">
       <ClockIcon aria-hidden="true" />
       {label}
     </Badge>

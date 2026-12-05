@@ -1,21 +1,21 @@
 import { PackageIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import { formatMoney } from '@fena-test-task/shared';
-import { OrderStatusBadge, orderQueries, orderReference } from '@/entities/order';
+import { formatMoney, orderReference } from '@fena-test-task/shared';
+import { OrderStatusBadge, orderQueries } from '@/entities/order';
 import { isOpenRefund, RefundStatusBadge, refundQueries } from '@/entities/refund';
 import { orderPath, routePaths } from '@/shared/config';
 import { useCursorParam } from '@/shared/lib/use-list-params';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
-import { CustomerListPage } from '@/shared/ui/customer-list-page';
+import { AccountListFrame } from '@/widgets/account-list';
 import { ListRowLink } from '@/shared/ui/list-row-link';
 
-/** `/account/orders`: the logged in customer's orders, newest first, each opening its order page. */
+/** `/account/orders` */
 export function MyOrdersPage() {
   const { cursor, setCursor } = useCursorParam();
   const orders = useQuery(orderQueries.list(cursor));
-  // A refund on its way shows next to its order. A failed read of the refunds only hides the badges.
+  // A refund on its way shows next to its order; a failed refunds read only hides the badges.
   const refunds = useQuery(refundQueries.list());
   const openRefunds = new Map(
     (refunds.data?.items ?? [])
@@ -24,7 +24,7 @@ export function MyOrdersPage() {
   );
 
   return (
-    <CustomerListPage
+    <AccountListFrame
       documentTitle="My orders"
       heading="My orders"
       description="Newest first. Open an order to see its items, VAT and status."
@@ -33,7 +33,6 @@ export function MyOrdersPage() {
       noun="orders"
       loadingLabel="Loading your orders"
       skeletonCount={3}
-      skeletonClassName="h-20 rounded-xl"
       errorText="We could not load your orders."
       empty={{
         icon: PackageIcon,
@@ -69,6 +68,6 @@ export function MyOrdersPage() {
           );
         })
       }
-    </CustomerListPage>
+    </AccountListFrame>
   );
 }

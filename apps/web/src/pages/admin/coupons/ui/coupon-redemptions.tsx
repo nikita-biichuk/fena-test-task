@@ -1,17 +1,16 @@
-import { TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { OrderLink } from '@/entities/order';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { isApiError } from '@/shared/api';
 import { useCursorParam } from '@/shared/lib/use-list-params';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 
@@ -21,7 +20,7 @@ const REDEMPTION_LABELS = {
   released: 'Given back',
 } as const;
 
-/** The redemptions of one coupon, newest first, paged by cursor (kept in the URL like every list). */
+/** Paged by cursor, kept in the URL like every list. */
 export function CouponRedemptions({ couponId }: { couponId: string }) {
   const { cursor, setCursor } = useCursorParam();
   const query = useQuery(adminCouponQueries.redemptions(couponId, cursor));
@@ -38,19 +37,21 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
         <CardDescription>Newest first.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
+        {query.isPending ? (
+          <LoadingRegion label="Loading the redemptions">
+            <TableSkeleton columns={4} rows={3} />
+          </LoadingRegion>
+        ) : null}
         {invalidCursor ? (
-          <Alert variant="destructive">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription className="flex flex-wrap items-center gap-3">
-              This page of the redemptions is no longer available.
-              <Button type="button" variant="outline" size="sm" onClick={() => setCursor(null)}>
-                Back to the first page
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
+            This page of the redemptions is no longer available.
+            <Button type="button" variant="outline" size="sm" onClick={() => setCursor(null)}>
+              Back to the first page
+            </Button>
+          </ErrorAlert>
         ) : query.isError && !data ? (
           <LoadErrorAlert
+            compact
             text="We could not load the redemptions."
             error={query.error}
             onRetry={query.refetch}
@@ -81,7 +82,7 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
                         <OrderLink orderId={redemption.orderId} />
                       </TableCell>
                       <TableCell>
-                        <Badge variant={redemption.status === 'consumed' ? 'default' : 'secondary'}>
+                        <Badge variant={redemption.status === 'consumed' ? 'success' : 'secondary'}>
                           {REDEMPTION_LABELS[redemption.status]}
                         </Badge>
                       </TableCell>

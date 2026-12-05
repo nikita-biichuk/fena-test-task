@@ -1,6 +1,5 @@
 import { NETWORK_ERROR_MESSAGE, isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 
-/** What to tell someone whose login link request failed. */
 export function requestErrorMessage(error: unknown): string {
   if (isRateLimited(error)) return rateLimitedMessage(error);
   if (isApiError(error, 'NETWORK_ERROR')) {

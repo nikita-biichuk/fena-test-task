@@ -8,7 +8,7 @@ import {
   Undo2Icon,
   XCircleIcon,
 } from 'lucide-react';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { PAYMENT_FAILURE_LABELS, type OrderTimelineEntry } from '../model/types';
 
 interface OrderTimelineProps {
@@ -43,11 +43,7 @@ function EntryIcon({ entry }: { entry: OrderTimelineEntry }) {
   }
 }
 
-/**
- * What happened to an order, oldest first: placed, each payment attempt with its outcome and
- * reason, paid or expired, and the confirmation email. It only shows what the server sends: a
- * time, a label, and for attempts the outcome and failure reason.
- */
+/** Shows the timeline entries the server sends. */
 export function OrderTimeline({ entries }: OrderTimelineProps) {
   return (
     <ol aria-label="Order timeline" className="flex flex-col">

@@ -1,7 +1,6 @@
 import type { Database } from '../../infrastructure/database';
 import { customers, customerUpsertSet } from './customers.schema';
 
-/** Emails of the two seed customers, for seeds of other modules that refer to them. */
 export const SEED_CUSTOMER_EMAILS = {
   GB: 'seed-customer-gb@example.com',
   IE: 'seed-customer-ie@example.com',
@@ -22,10 +21,7 @@ const SEED_CUSTOMERS = [
   },
 ];
 
-/**
- * Upserts the two seed customers by email. An existing customer keeps its order counters,
- * so re-seeding never rewinds history.
- */
+/** An existing customer keeps its order counters, so re-seeding never rewinds history. */
 export async function seedCustomers(db: Database): Promise<void> {
   for (const customer of SEED_CUSTOMERS) {
     await db

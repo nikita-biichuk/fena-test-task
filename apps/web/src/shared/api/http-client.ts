@@ -5,17 +5,12 @@ import { ApiError } from './api-error';
 interface RequestOptions<T> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
-  /** Validates the response body. Reads of known contracts always pass the schema from `@fena-test-task/shared`. */
   parse?: (data: unknown) => T;
   signal?: AbortSignal;
-  /** Extra request headers, such as the private order token. */
   headers?: Record<string, string>;
 }
 
-/**
- * The one HTTP client of the web app and the only place that calls `fetch`. Sends and reads
- * JSON, relies on the same origin session cookie, and turns every failure into an `ApiError`.
- */
+/** The only caller of `fetch`: sends the session cookie and turns failures into an `ApiError`. */
 export async function apiRequest<T = void>(
   path: string,
   options: RequestOptions<T> = {},
@@ -24,7 +19,7 @@ export async function apiRequest<T = void>(
   try {
     response = await fetch(`${apiUrl}${path}`, {
       method: options.method ?? 'GET',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: {
         Accept: 'application/json, application/problem+json',
         ...options.headers,

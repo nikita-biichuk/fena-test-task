@@ -10,5 +10,4 @@ export const swcJsc = {
   transform: { legacyDecorator: true, decoratorMetadata: true, useDefineForClassFields: false },
 };
 
-// The Vitest plugin the backend workspaces share: SWC with the same settings, as ES modules.
 export const swcVitePlugin = () => swc.vite({ module: { type: 'es6' }, jsc: swcJsc });

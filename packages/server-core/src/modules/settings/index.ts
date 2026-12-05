@@ -1,4 +1,3 @@
-// Public surface of the settings module.
 /** Settings module. */
 export { SettingsModule } from './settings.module';
 /** Reads and changes runtime settings. */

@@ -6,7 +6,7 @@ import { CatalogController } from './catalog.controller';
 import { CatalogModule } from './catalog.module';
 import { ProductListingService } from './product-listing.service';
 
-/** The public product list under `/api/products`. Loaded by the API process only. */
+/** Loaded by the API process only. */
 @Module({
   imports: [AuthModule, CatalogModule, CustomersModule, SettingsModule],
   controllers: [CatalogController],

@@ -3,25 +3,17 @@ import { and, eq, lte, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { idempotencyKeys, type IdempotencyKeyRow } from './idempotency.schema';
 
-/** What identifies one idempotency key. */
 export interface KeyScope {
   endpoint: string;
   resourceId: string;
   key: string;
 }
 
-/** Idempotency key queries. Every state change is one guarded statement. */
+/** Every state change is one guarded statement. */
 @Injectable()
 export class IdempotencyRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /**
-   * Claims the key in one statement. A new key is inserted. An existing one is taken over only
-   * when it is past its 24 hours (any body may use it then), or when its first request never
-   * finished, its lease ran out and the body is the same one. A lapsed claim with another body is
-   * not taken over, so the caller answers 422 as it does while the first request is alive.
-   * Returns the claimed row, or nothing when someone else holds or has completed the key.
-   */
   async claim(
     scope: KeyScope,
     values: { requestHash: string; leaseToken: string; leaseSeconds: number; ttlHours: number },
@@ -70,7 +62,6 @@ export class IdempotencyRepository {
     return row;
   }
 
-  /** Stores the response and finishes the key, only while the caller still holds the claim. */
   async complete(
     id: string,
     leaseToken: string,
@@ -95,7 +86,6 @@ export class IdempotencyRepository {
     return rows.length > 0;
   }
 
-  /** Gives the claim up after a failure, so the same key can run again. Only the holder can. */
   async release(id: string, leaseToken: string): Promise<void> {
     await this.database.db
       .delete(idempotencyKeys)
@@ -108,7 +98,6 @@ export class IdempotencyRepository {
       );
   }
 
-  /** Deletes keys past their 24 hours. Returns how many. */
   async purgeExpired(): Promise<number> {
     const rows = await this.database.db
       .delete(idempotencyKeys)

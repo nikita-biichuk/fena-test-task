@@ -45,10 +45,7 @@ export const AUDIT_TARGET_TYPES = [
 /** One audit target type. */
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 
-/**
- * Every audited action and its category. Later specs add their actions here, so the union
- * stays typed and the category can never disagree with the action.
- */
+/** Every audited action and its category, so the category can never disagree with the action. */
 export const AUDIT_ACTION_CATEGORY = {
   'auth.login_link_requested': 'auth',
   'auth.login_succeeded': 'auth',
@@ -74,6 +71,7 @@ export const AUDIT_ACTION_CATEGORY = {
   'notification.template_updated': 'notification',
   'notification.template_reset': 'notification',
   'customer.updated': 'customer',
+  'product.created': 'product',
   'product.updated': 'product',
   'coupon.created': 'coupon',
   'coupon.expired': 'coupon',

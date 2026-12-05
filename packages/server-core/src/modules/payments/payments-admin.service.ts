@@ -9,7 +9,6 @@ import type {
 import { PaymentsRepository } from './payments.repository';
 import type { PaymentAttemptRow } from './payments.schema';
 
-/** One payment attempt as an admin sees it. */
 export interface PaymentAttemptRecord {
   id: string;
   orderId: string;
@@ -23,18 +22,15 @@ export interface PaymentAttemptRecord {
   createdAt: Date;
 }
 
-/** What an admin reads from payments: the transactions list and the attempts of one order. Reads only. */
 @Injectable()
 export class PaymentsAdminService {
   constructor(private readonly repository: PaymentsRepository) {}
 
-  /** One page of payment attempts, filtered and sorted on the server, by keyset. */
   async list(query: AdminTransactionListQuery): Promise<ListPage<PaymentAttemptRecord>> {
     const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
     return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
-  /** Every attempt of one order, oldest first. */
   async listForOrder(orderId: string): Promise<PaymentAttemptRecord[]> {
     return (await this.repository.listForOrder(orderId)).map(toRecord);
   }

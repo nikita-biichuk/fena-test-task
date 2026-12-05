@@ -7,15 +7,15 @@ import type {
   Country,
   Currency,
 } from '@fena-test-task/shared';
-import type { OrderSummaryRow } from './orders.repository';
+import type { OrderSummaryRow } from './listing/order-listing.repository';
 import type { OrderLineRow, OrderRow } from './orders.schema';
 
-/** Maps a stored line to the shape the customer sees. */
-export function toPricedLine(row: OrderLineRow): PricedLine {
+function toPricedLine(row: OrderLineRow): PricedLine {
   return {
     productId: row.productId,
     name: row.productName,
     category: row.category as ProductCategory | null,
+    icon: row.icon,
     unitPriceMinor: row.unitPriceMinor,
     quantity: row.quantity,
     subtotalMinor: row.subtotalMinor,
@@ -26,7 +26,7 @@ export function toPricedLine(row: OrderLineRow): PricedLine {
   };
 }
 
-/** Maps a stored order and its lines to the order the customer sees. Reads the snapshots only. */
+/** Builds the API order from the snapshot columns only. */
 export function toOrder(row: OrderRow, lines: OrderLineRow[], serverTime: Date): Order {
   return {
     id: row.id,
@@ -55,7 +55,6 @@ export function toOrder(row: OrderRow, lines: OrderLineRow[], serverTime: Date):
   };
 }
 
-/** Maps a row of the order list. */
 export function toOrderSummary(row: OrderSummaryRow): OrderSummary {
   return {
     id: row.id,

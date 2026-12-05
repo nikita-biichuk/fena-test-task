@@ -4,9 +4,7 @@ import { listPath } from '@/shared/lib/use-list-params';
 import { paymentListResponseSchema } from '../model/types';
 import { paymentKeys } from './payment-keys';
 
-/** Reads of the payment entity. */
 export const paymentQueries = {
-  /** One page of the logged in customer's payment attempts, newest first. No cursor is the first page. */
   list: (cursor?: string) =>
     queryOptions({
       queryKey: paymentKeys.listPage(cursor),

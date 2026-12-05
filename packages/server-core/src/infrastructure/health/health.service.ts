@@ -5,16 +5,13 @@ import { REDIS_CLIENT, withTimeout } from '../redis';
 
 const CHECK_TIMEOUT_MS = 2000;
 
-/** Result of probing one dependency. */
-export type DependencyStatus = 'up' | 'down';
+type DependencyStatus = 'up' | 'down';
 
-/** Result of the readiness probe: each dependency by name. */
 export interface Readiness {
   postgres: DependencyStatus;
   redis: DependencyStatus;
 }
 
-/** Probes the dependencies the API cannot work without. */
 @Injectable()
 export class HealthService {
   constructor(
@@ -22,7 +19,7 @@ export class HealthService {
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
   ) {}
 
-  /** Asks Postgres and Redis, each with a short timeout, so a hung dependency reads as down. */
+  /** Each probe has a short timeout, so a hung dependency reads as down. */
   async check(): Promise<Readiness> {
     const [postgres, redis] = await Promise.all([
       probe(() => this.database.pool.query('select 1')),

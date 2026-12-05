@@ -1,4 +1,3 @@
-// Public surface of the audit module.
 /** The audit log module. */
 export { AuditModule } from './audit.module';
 /** Writes audit rows and lists them by target. */

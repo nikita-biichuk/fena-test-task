@@ -14,7 +14,6 @@ import { RefundsService } from '../../refunds';
 import { AdminAuditService } from '../audit/admin-audit.service';
 import { toPerson, type Person } from '../common/person';
 
-/** The admin's view of orders and payment attempts: lists and the detail of one order. Reads only. */
 @Injectable()
 export class AdminOrdersService {
   constructor(
@@ -25,7 +24,6 @@ export class AdminOrdersService {
     private readonly audit: AdminAuditService,
   ) {}
 
-  /** One page of orders. */
   async list(query: AdminOrderListQuery): Promise<AdminOrderListResponse> {
     const { items, nextCursor, prevCursor } = await this.orders.list(query);
     return {
@@ -39,7 +37,7 @@ export class AdminOrdersService {
     };
   }
 
-  /** One order with its customer, payment attempts, refund and full timeline. 404 when there is none. */
+  /** 404 when there is none. */
   async detail(orderId: string): Promise<AdminOrderDetail> {
     const { order, customerId, paidAt } = await this.orders.find(orderId);
     const [customer, attempts, refund, timeline] = await Promise.all([
@@ -59,7 +57,6 @@ export class AdminOrdersService {
     };
   }
 
-  /** One page of payment attempts, each with its customer. */
   async transactions(query: AdminTransactionListQuery): Promise<AdminTransactionListResponse> {
     const { items: attempts, nextCursor, prevCursor } = await this.payments.list(query);
     const customers = await this.customers.findManyByIds(attempts.map((a) => a.customerId));

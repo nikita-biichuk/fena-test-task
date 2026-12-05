@@ -41,25 +41,21 @@ import {
   IdempotencyService,
   type ReplayResponse,
 } from '../../infrastructure/idempotency';
-import { OrderReorderService } from './order-reorder.service';
-import { OrderTimelineService } from './order-timeline.service';
+import { OrderReorderService } from './reorder/order-reorder.service';
+import { OrderTimelineService } from './timeline/order-timeline.service';
 import { OrdersService } from './orders.service';
-import { ShopperService } from './shopper.service';
+import { ShopperService } from './placement/shopper.service';
 
 class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 class CustomerLookupDto extends createZodDto(customerLookupRequestSchema) {}
 class QuoteRequestDto extends createZodDto(quoteRequestSchema) {}
 class PlaceOrderDto extends createZodDto(placeOrderRequestSchema) {}
 
-/** The guest checkout's email step under `/api/checkout`. */
 @Controller('checkout')
 export class CheckoutController {
   constructor(private readonly shoppers: ShopperService) {}
 
-  /**
-   * Checks that an email belongs to an existing customer (404 if not) and returns only what
-   * prices depend on. Limited to 10 a minute per IP.
-   */
+  /** Limited to 10 a minute per IP. */
   @Post('customer')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
@@ -71,7 +67,6 @@ export class CheckoutController {
   }
 }
 
-/** Quotes, order creation and reading orders under `/api/orders`. */
 @Controller('orders')
 export class OrdersController {
   constructor(
@@ -81,7 +76,7 @@ export class OrdersController {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  /** Prices a cart. Logged in customers send items; guests add an email (or just a country for a preview). */
+  /** Logged in customers send items; guests add an email (or just a country for a preview). */
   @Post('quote')
   @HttpCode(200)
   @UseGuards(OptionalSessionGuard)
@@ -94,11 +89,7 @@ export class OrdersController {
     return this.orders.quote(principal, body, originOf(request));
   }
 
-  /**
-   * Places a pending order, if the fingerprint the customer confirmed is still the server's quote.
-   * Needs an `Idempotency-Key` header: a repeat of the same key answers the same order (with a new
-   * private token) and `Idempotent-Replayed: true`, and creates no second order.
-   */
+  /** Needs an `Idempotency-Key`; a repeat answers the same order with a new private token. */
   @Post()
   @HttpCode(201)
   @UseGuards(OptionalSessionGuard)
@@ -119,7 +110,6 @@ export class OrdersController {
     return result.body;
   }
 
-  /** One page (`?cursor=&limit=`) of the logged in customer's own orders, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')
@@ -130,7 +120,7 @@ export class OrdersController {
     return this.orders.listMine(principal, query);
   }
 
-  /** One order: for its owner's session, or for the private token in the `X-Order-Token` header. Else 404. */
+  /** For its owner's session, or for the private token in the `X-Order-Token` header. */
   @Get(':id')
   @UseGuards(OptionalSessionGuard)
   @Header('Cache-Control', 'no-store')
@@ -142,10 +132,6 @@ export class OrdersController {
     return this.orders.get(id, { principal, token });
   }
 
-  /**
-   * The order's timeline (created, each payment attempt, paid or expired, confirmation email
-   * sent), built from audit rows with whitelisted fields only. Same access as the order itself.
-   */
   @Get(':id/timeline')
   @UseGuards(OptionalSessionGuard)
   @Header('Cache-Control', 'no-store')
@@ -157,10 +143,7 @@ export class OrdersController {
     return this.timeline.timeline(id, { principal, token });
   }
 
-  /**
-   * Reorder of an expired order: the cart to fill (what can still be bought, the coupon if still
-   * eligible, and what changed). It places nothing: checkout quotes the cart fresh.
-   */
+  /** It places nothing: checkout quotes the cart fresh. */
   @Post(':id/reorder')
   @HttpCode(200)
   @UseGuards(OptionalSessionGuard)

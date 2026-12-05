@@ -44,7 +44,7 @@ const FAST_JOB_OPTIONS = {
   removeOnFail: true,
 } as const;
 
-describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () => {
+describe('admin failed emails, settings and templates', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
   let worker: INestApplicationContext;
@@ -124,7 +124,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
     await environment.cleanup();
   });
 
-  describe('failed emails (AC-4)', () => {
+  describe('failed emails', () => {
     it('lists failed outbox rows with their last error, even after a Redis flush, and Retry sends them once SMTP works', async () => {
       await workerSettings.update('emailFailureRate', 1, { type: 'system' });
       const to = recipient();
@@ -221,7 +221,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
     });
   });
 
-  describe('settings (AC-5)', () => {
+  describe('settings', () => {
     afterEach(resetSettings);
 
     it('lists every setting with its value', async () => {
@@ -458,7 +458,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
     });
   });
 
-  describe('email templates (AC-6)', () => {
+  describe('email templates', () => {
     const list = async () =>
       adminTemplateListResponseSchema.parse(
         (await call('get', '/api/admin/templates').expect(200)).body,
@@ -609,11 +609,11 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
       const sample = EMAIL_SAMPLE_VARIABLES[type];
       const result = await preview(type, {
         subject: 'Order {{orderId}} for {{name}}',
-        bodyMarkdown: 'Total **{{total}} {{currency}}**\n\n{{lines}}',
+        bodyMarkdown: 'Total **{{total}}**\n\n{{lines}}',
       });
       expect(result.subject).toBe(`Order ${sample['orderId']} for ${sample['name']}`);
-      expect(result.bodyHtml).toContain('<strong>248.40 GBP</strong>');
-      expect(result.bodyText).toContain('248.40 GBP');
+      expect(result.bodyHtml).toContain('£248.40</strong>');
+      expect(result.bodyText).toContain('£248.40');
       expect(result.sample).toEqual(sample);
       expect((await list()).find((template) => template.type === type)?.isCustomized).toBe(false);
     });
@@ -631,6 +631,7 @@ describe('admin failed emails, settings and templates (AC-4, AC-5, AC-6)', () =>
       const stored = await row(entry.id);
       expect(stored.subject).toBe(rendered.subject);
       expect(stored.body_html).toBe(rendered.bodyHtml);
+      expect(stored.body_html).toMatch(/^<!doctype html>[\s\S]*Sent by Fena Test Task/);
       expect(stored.body_text).toBe(rendered.bodyText);
     });
 

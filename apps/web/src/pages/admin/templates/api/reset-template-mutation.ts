@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminTemplateResponseSchema, type EmailType } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
+import { toast } from '@/shared/ui/sonner';
 import { refreshTemplates } from './templates-queries';
 
-/** Puts the default subject and body back. */
 export function useResetTemplate(type: EmailType) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -13,6 +13,9 @@ export function useResetTemplate(type: EmailType) {
         body: {},
         parse: (data) => adminTemplateResponseSchema.parse(data),
       }),
-    onSuccess: () => refreshTemplates(queryClient),
+    onSuccess: () => {
+      toast.success('Template reset', { description: 'It has the wording the shop shipped with.' });
+      return refreshTemplates(queryClient);
+    },
   });
 }

@@ -20,8 +20,7 @@ function isThemePreference(value: string): value is ThemePreference {
   return OPTIONS.some((option) => option.value === value);
 }
 
-/** A menu button to choose the light, dark or system theme. The icon shows the current choice. */
-export function ThemeToggle() {
+export function ThemeToggle({ variant = 'ghost' }: { variant?: 'ghost' | 'inverse' }) {
   const { preference, setPreference } = useTheme();
   const current = OPTIONS.find((option) => option.value === preference) ?? OPTIONS[2];
   const CurrentIcon = current?.icon ?? MonitorIcon;
@@ -29,7 +28,7 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Theme: ${current?.label ?? 'System'}`}>
+        <Button variant={variant} size="icon" aria-label={`Theme: ${current?.label ?? 'System'}`}>
           <CurrentIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

@@ -1,94 +1,25 @@
-import { useMemo } from 'react';
 import { ArrowLeftRightIcon } from 'lucide-react';
-import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CURRENCIES,
-  PAYMENT_OUTCOMES,
-  formatMoney,
-  type AdminPaymentAttempt,
-} from '@fena-test-task/shared';
-import { OrderLink } from '@/entities/order';
-import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment';
+import { PAYMENT_OUTCOMES } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
   DateRangeFilter,
-  FilterField,
   ListFilters,
   SearchField,
+  SelectFilter,
+  CurrencyFilter,
 } from '@/widgets/admin-layout';
 import { useListParams } from '@/shared/lib/use-list-params';
-import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminTransactionQueries } from '../api/admin-transactions-queries';
 import { TRANSACTION_LIST } from '../model/list-config';
+import { TRANSACTION_COLUMNS } from './transactions-columns';
 
-const column = createColumnHelper<AdminPaymentAttempt>();
-
-/**
- * `/admin/transactions`: every payment attempt with its order, amount, outcome and time. Filter by
- * outcome, currency and date, search by order, sort and page, all on the server.
- */
+/** `/admin/transactions` */
 export function AdminTransactionsPage() {
   const list = useListParams(TRANSACTION_LIST);
   const transactions = useQuery(adminTransactionQueries.list(list.query));
-
-  const columns = useMemo(
-    () => [
-      column.accessor('createdAt', {
-        header: 'Time',
-        enableSorting: true,
-        cell: (info) => <DateTime value={info.getValue()} />,
-      }),
-      column.accessor('orderId', {
-        header: 'Order',
-        cell: (info) => <OrderLink orderId={info.getValue()} />,
-      }),
-      column.display({
-        id: 'customer',
-        header: 'Customer',
-        cell: (info) => (
-          <span className="break-all">
-            {info.row.original.customer?.email ?? 'Unknown customer'}
-          </span>
-        ),
-      }),
-      column.accessor('amountMinor', {
-        header: 'Amount',
-        enableSorting: true,
-        cell: (info) => (
-          <span className="font-medium tabular-nums">
-            {formatMoney(info.getValue(), info.row.original.currency)}
-          </span>
-        ),
-      }),
-      column.accessor('outcome', {
-        header: 'Outcome',
-        enableSorting: true,
-        cell: (info) => (
-          <div className="flex flex-col items-start gap-1">
-            <PaymentOutcomeBadge outcome={info.getValue()} />
-            {info.row.original.reason ? (
-              <span className="text-xs text-muted-foreground">
-                {PAYMENT_FAILURE_LABELS[info.row.original.reason]}
-              </span>
-            ) : null}
-          </div>
-        ),
-      }),
-      column.accessor('providerReference', {
-        header: 'Provider reference',
-        cell: (info) => (
-          <span className="font-mono text-xs break-all text-muted-foreground">
-            {info.getValue() ?? '—'}
-          </span>
-        ),
-      }),
-    ],
-    [],
-  );
 
   const { values, setFilter } = list;
   return (
@@ -103,43 +34,26 @@ export function AdminTransactionsPage() {
         onClear={list.clearFilters}
       >
         <SearchField
+          main
           label="Search by order ID"
           placeholder="3F2A9C1B"
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
         />
-        <FilterField label="Outcome">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.outcome ?? ''}
-              onChange={(event) => setFilter('outcome', event.target.value || undefined)}
-            >
-              <option value="">Any outcome</option>
-              {PAYMENT_OUTCOMES.map((outcome) => (
-                <option key={outcome} value={outcome}>
-                  {outcome === 'succeeded' ? 'Succeeded' : 'Failed'}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Currency">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.currency ?? ''}
-              onChange={(event) => setFilter('currency', event.target.value || undefined)}
-            >
-              <option value="">Any currency</option>
-              {CURRENCIES.map((currency) => (
-                <option key={currency} value={currency}>
-                  {currency}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Outcome"
+          anyLabel="Any outcome"
+          value={values.outcome}
+          onChange={(value) => setFilter('outcome', value)}
+          options={PAYMENT_OUTCOMES.map((outcome) => ({
+            value: outcome,
+            label: outcome === 'succeeded' ? 'Succeeded' : 'Failed',
+          }))}
+        />
+        <CurrencyFilter
+          value={values.currency}
+          onChange={(value) => setFilter('currency', value)}
+        />
         <DateRangeFilter
           fromLabel="From"
           toLabel="To"
@@ -161,7 +75,7 @@ export function AdminTransactionsPage() {
         {(items) => (
           <DataTable
             label="Payment attempts"
-            columns={columns}
+            columns={TRANSACTION_COLUMNS}
             data={items}
             minWidth="48rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}

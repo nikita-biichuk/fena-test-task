@@ -9,7 +9,6 @@ import {
 } from '../../infrastructure/database';
 import { customers, customerUpsertSet, type CustomerRow } from './customers.schema';
 
-/** The sort columns of the admin customers list. `name` is compared case insensitively. */
 const CUSTOMER_SORT_COLUMNS: Record<AdminCustomerListQuery['sort'], KeysetColumn> = {
   name: { expression: sql`lower(${customers.name})`, type: 'text' },
   email: { expression: customers.email, type: 'text' },
@@ -18,7 +17,6 @@ const CUSTOMER_SORT_COLUMNS: Record<AdminCustomerListQuery['sort'], KeysetColumn
   abandonedOrdersCount: { expression: customers.abandonedOrdersCount, type: 'integer' },
 };
 
-/** Customer queries. Only this module's service and seed touch the `customers` table. */
 @Injectable()
 export class CustomersRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -61,7 +59,7 @@ export class CustomersRepository {
     return row as CustomerRow;
   }
 
-  /** Adds 1 to a counter in one atomic statement, so concurrent payments never lose an update. */
+  /** One atomic statement, so concurrent payments never lose an update. */
   async incrementCounter(
     id: string,
     counter: 'completedOrdersCount' | 'abandonedOrdersCount',
@@ -73,7 +71,6 @@ export class CustomersRepository {
       .where(eq(customers.id, id));
   }
 
-  /** One page of customers for the admin page: search by name or email, country and currency filters, a sort. Keyset on (sort column, id). */
   listForAdmin(query: AdminCustomerListQuery): Promise<ListPage<CustomerRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const pattern = query.search ? containsPattern(query.search) : undefined;
@@ -98,7 +95,7 @@ export class CustomersRepository {
     });
   }
 
-  /** Locks the row until the transaction ends (`FOR UPDATE`): nobody places an order for the customer or edits it meanwhile. */
+  /** Nobody places an order for the customer or edits it meanwhile. */
   async lockForUpdate(id: string): Promise<CustomerRow | undefined> {
     const [row] = await this.database.db
       .select()
@@ -108,10 +105,8 @@ export class CustomersRepository {
     return row;
   }
 
-  /**
-   * Takes a weak lock (`FOR KEY SHARE`): it only conflicts with `FOR UPDATE`, so placing an order
-   * waits for an admin edit in progress and never blocks the counter updates of payment and expiry.
-   */
+  // `FOR KEY SHARE` only conflicts with `FOR UPDATE`: an order being placed waits
+  // for an admin edit but never blocks the counter updates of payment and expiry.
   async lockForOrder(id: string): Promise<CustomerRow | undefined> {
     const [row] = await this.database.db
       .select()

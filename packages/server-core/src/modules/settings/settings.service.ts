@@ -16,13 +16,9 @@ import { TransactionRunner } from '../../infrastructure/database';
 import { ValidationError, zodFieldErrors } from '../../infrastructure/errors';
 import { SettingsRepository } from './settings.repository';
 
-/**
- * How long a process keeps a read of the settings table. Every api and worker instance
- * therefore sees a change within this time, with no restart. Must stay well under 15 seconds.
- */
+// Every instance sees a change within this time with no restart; must stay well under 15 seconds.
 export const SETTINGS_CACHE_TTL_MS = 5000;
 
-/** The one way to read and change runtime settings. */
 @Injectable()
 export class SettingsService {
   private readonly logger = new Logger(SettingsService.name);
@@ -37,12 +33,10 @@ export class SettingsService {
     private readonly transactions: TransactionRunner,
   ) {}
 
-  /** Reads one setting, from the cache when it is fresh. */
   async get<K extends SettingKey>(key: K): Promise<SettingValue<K>> {
     return (await this.getAll())[key];
   }
 
-  /** Reads every setting, from the cache when it is fresh. */
   async getAll(): Promise<Settings> {
     const cached = this.cache;
     if (cached && Date.now() - cached.loadedAt < SETTINGS_CACHE_TTL_MS) return cached.values;
@@ -65,13 +59,7 @@ export class SettingsService {
     }
   }
 
-  /**
-   * Changes one setting. No production route calls it (the admin page goes through `updateMany`);
-   * it is the entry point of the integration tests and scripts that set a single setting. The value
-   * is checked against the shared schema, the change is audited
-   * with its before and after values in the same transaction, and this instance's cache is dropped
-   * once the outermost transaction commits.
-   */
+  /** Sets one setting; only tests and scripts use it, the admin page uses `updateMany`. */
   async update<K extends SettingKey>(
     key: K,
     value: unknown,
@@ -91,12 +79,7 @@ export class SettingsService {
     return next;
   }
 
-  /**
-   * Changes several settings at once for the admin page, all or nothing. Every value is checked
-   * against its shared schema first and one validation error lists every bad field. A setting whose
-   * value did not change is left alone (no write, no audit row); every change is audited with its
-   * before and after values in the same transaction. Returns the settings after the change.
-   */
+  /** Updates settings all or nothing. */
   async updateMany(
     changes: Partial<Record<SettingKey, unknown>>,
     actor: AuditActor,
@@ -126,7 +109,6 @@ export class SettingsService {
     return this.getAll();
   }
 
-  /** Writes one setting and its audit row with the before and after values. Call inside a transaction, with the row locked. */
   private async writeAudited(
     key: SettingKey,
     before: unknown,
@@ -142,7 +124,6 @@ export class SettingsService {
     });
   }
 
-  /** Drops this instance's cache once the outermost transaction commits. */
   private invalidateCache(): void {
     this.transactions.afterCommit(() => {
       this.generation += 1;
@@ -151,7 +132,6 @@ export class SettingsService {
     });
   }
 
-  /** Who changed each setting last and when, for the admin page. A setting never edited has no entry. */
   async lastChanges(): Promise<{ key: SettingKey; updatedAt: Date; updatedBy: string | null }[]> {
     const rows = await this.repository.findAllCommitted();
     return rows.flatMap((row) =>

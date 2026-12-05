@@ -13,10 +13,7 @@ function rotate<T>(reasons: readonly [T, ...T[]], attemptNumber: number): T {
   return reasons[(attemptNumber - 1) % reasons.length] as T;
 }
 
-/**
- * The simulated provider behind the Pay (success) and Pay (fail) buttons and the admin's Simulate
- * refund buttons. It answers at once and never calls anything. In production it is removed together with the buttons.
- */
+/** Answers at once and calls nothing; removed with the Pay buttons in production. */
 @Injectable()
 export class MockPaymentProvider extends PaymentProvider {
   readonly name = 'mock';

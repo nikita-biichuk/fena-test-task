@@ -4,7 +4,7 @@ import { AppConfig } from '../config';
 import { redisConnectionOptions } from './connection';
 import { REDIS_CLIENT } from './redis.constants';
 
-/** Shared Redis client for health checks and rate limits. Queues create their own connections. */
+/** Queues create their own connections. */
 @Global()
 @Module({
   providers: [
@@ -15,7 +15,8 @@ import { REDIS_CLIENT } from './redis.constants';
         const logger = new Logger('Redis');
         const client = new Redis({
           ...redisConnectionOptions(config.redisUrl),
-          // Fail a command fast so a Redis outage shows up as a quick error, not a hung request.
+          // Fail a command fast so a Redis outage shows up as a quick error, not a hung request. A
+          // request makes up to three rate limit calls, so it can wait about three times this.
           commandTimeout: 2000,
           maxRetriesPerRequest: 1,
         });

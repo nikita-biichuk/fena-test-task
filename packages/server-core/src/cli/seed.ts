@@ -1,8 +1,7 @@
 import { run, withDatabase } from './run';
 import { runSeeds, SEEDS } from './seeds';
 
-// `pnpm db:seed` runs every seed, `pnpm db:seed <name>...` only the named ones. Every seed is
-// safe to run again: customers and products are upserted by natural key, settings and
+// Every seed is safe to run again: customers and products are upserted by natural key, settings and
 // templates are only inserted when missing, so an admin's edits survive.
 run(async () => {
   const requested = process.argv.slice(2);

@@ -7,7 +7,7 @@ The HTTP process: bootstraps NestJS with `ApiModule` from `@fena-test-task/serve
 ## Commands
 
 ```bash
-pnpm --filter @fena-test-task/api dev      # port 3000, restarts on server-core edits, loads apps/api/.env
+pnpm --filter @fena-test-task/api dev      # port 8888, restarts on server-core edits, loads apps/api/.env
 pnpm --filter @fena-test-task/api build    # SWC into dist/
 pnpm --filter @fena-test-task/api start    # plain node on the build output, loads apps/api/.env
 pnpm --filter @fena-test-task/api test

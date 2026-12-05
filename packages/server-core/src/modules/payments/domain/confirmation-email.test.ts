@@ -15,6 +15,7 @@ const order: Order = {
       productId: 'p1',
       name: 'Oak Coffee Table',
       category: 'furniture',
+      icon: null,
       unitPriceMinor: 10000,
       quantity: 2,
       subtotalMinor: 20000,
@@ -27,6 +28,7 @@ const order: Order = {
       productId: 'p2',
       name: 'Desk Lamp',
       category: null,
+      icon: null,
       unitPriceMinor: 1005,
       quantity: 1,
       subtotalMinor: 1005,
@@ -53,20 +55,20 @@ describe('confirmationEmailVariables', () => {
       name: 'Ada Buyer',
       orderId: '3F2A9C1B',
       currency: 'GBP',
-      subtotal: '210.05',
-      discount: '20.00 (coupon WELCOME10)',
-      vat: '38.01',
-      total: '228.06',
+      subtotal: '£210.05',
+      discount: '£20.00 (coupon WELCOME10)',
+      vat: '£38.01',
+      total: '£228.06',
     });
     expect(variables['lines']).toBe(
-      '2 x Oak Coffee Table: 216.00 GBP incl. VAT\n1 x Desk Lamp: 12.06 GBP incl. VAT',
+      '2 x Oak Coffee Table: £216.00 incl. VAT\n1 x Desk Lamp: £12.06 incl. VAT',
     );
   });
 
   it('shows a plain zero discount when there is no coupon', () => {
     expect(
       confirmationEmailVariables({ ...order, coupon: null, discountMinor: 0 }, 'Ada')['discount'],
-    ).toBe('0.00');
+    ).toBe('£0.00');
   });
 
   it('fits the variables the order_confirmation template declares', () => {

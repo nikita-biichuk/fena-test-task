@@ -6,7 +6,7 @@ import type { Database } from '../infrastructure/database';
 import { seedEmailTemplates } from '../modules/notifications';
 import { seedSettings } from '../modules/settings';
 
-/** Every seed by name. Customers come before coupons, which are assigned to them; the rest are independent. */
+// Customers come before coupons, which are assigned to them; the rest are independent.
 export const SEEDS: Record<string, (db: Database) => Promise<void>> = {
   admins: seedAdminAccounts,
   customers: seedCustomers,
@@ -17,7 +17,6 @@ export const SEEDS: Record<string, (db: Database) => Promise<void>> = {
   templates: seedEmailTemplates,
 };
 
-/** Runs the named seeds (all of them by default) with one database handle, reporting each as it finishes. */
 export async function runSeeds(
   db: Database,
   names: string[] = Object.keys(SEEDS),

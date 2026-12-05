@@ -13,10 +13,9 @@ import { AuthController } from './auth.controller';
 import { AdminGuard, CustomerGuard, OptionalSessionGuard } from './auth.guards';
 import { AuthRepository } from './auth.repository';
 import { AuthService } from './auth.service';
-import { SessionClientResolver } from './session-client.resolver';
-import { SessionService } from './session.service';
+import { SessionClientResolver } from './session/session-client.resolver';
+import { SessionService } from './session/session.service';
 
-/** Magic link login, sessions and the guards that protect customer and admin endpoints. */
 @Module({
   imports: [AdminAccountsModule, AuditModule, CustomersModule, NotificationsModule, SecurityModule],
   controllers: [AuthController],
@@ -27,11 +26,10 @@ import { SessionService } from './session.service';
     CustomerGuard,
     AdminGuard,
     OptionalSessionGuard,
-    // The general rate limit of every route counts a live session as one client, which only this module can tell.
+    // The general limit counts a live session as one client, which only this module can tell.
     { provide: RateLimitClientResolver, useClass: SessionClientResolver },
     { provide: APP_GUARD, useClass: GeneralRateLimitGuard },
   ],
-  // A module that guards its routes imports AuthModule and uses the guards with @UseGuards.
   exports: [SessionService, CustomerGuard, AdminGuard, OptionalSessionGuard],
 })
 export class AuthModule {}

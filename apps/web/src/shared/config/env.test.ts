@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseEnv } from './env';
 
 describe('parseEnv', () => {
-  it('defaults the API URL to /api', () => {
-    expect(parseEnv({})).toEqual({ apiUrl: '/api' });
+  it('defaults the API URL to the local api', () => {
+    expect(parseEnv({})).toEqual({ apiUrl: 'http://localhost:8888/api' });
   });
 
   it('accepts a path or an http(s) URL and drops a trailing slash', () => {
@@ -14,7 +14,9 @@ describe('parseEnv', () => {
   });
 
   it('ignores variables it does not read', () => {
-    expect(parseEnv({ MODE: 'test', VITE_OTHER: 'x' })).toEqual({ apiUrl: '/api' });
+    expect(parseEnv({ MODE: 'test', VITE_OTHER: 'x' })).toEqual({
+      apiUrl: 'http://localhost:8888/api',
+    });
   });
 
   it('names an invalid variable', () => {

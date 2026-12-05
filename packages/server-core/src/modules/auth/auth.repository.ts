@@ -5,10 +5,9 @@ import { DatabaseService } from '../../infrastructure/database';
 import { loginTokens, sessions, type LoginTokenRow, type SessionRow } from './auth.schema';
 import type { RefusedLoginToken } from './domain/secrets';
 
-/** A session is only written again when it was last used longer ago than this (a sliding window with few writes). */
+// A session is written again only if last used longer ago than this (few writes, still sliding).
 const TOUCH_AFTER_SECONDS = 60;
 
-/** Queries of login tokens and sessions. Uses the current transaction when there is one. */
 @Injectable()
 export class AuthRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -23,10 +22,8 @@ export class AuthRepository {
     });
   }
 
-  /**
-   * Single use, atomic: marks the token consumed only if it is of this kind, not used and not
-   * expired. Two requests with the same token race on this one UPDATE and exactly one wins.
-   */
+  // Single use: one UPDATE marks it consumed only if of this kind,
+  // unused and unexpired, so racing requests have one winner.
   async consumeLoginToken(tokenHash: string, kind: AuthKind): Promise<LoginTokenRow | undefined> {
     const [row] = await this.database.db
       .update(loginTokens)
@@ -43,7 +40,6 @@ export class AuthRepository {
     return row;
   }
 
-  /** What `refusalReason` needs about a token; `expired` is judged by the database clock. */
   async findLoginToken(tokenHash: string): Promise<RefusedLoginToken | undefined> {
     const [row] = await this.database.db
       .select({
@@ -67,7 +63,6 @@ export class AuthRepository {
     return row as SessionRow;
   }
 
-  /** A session that is neither revoked nor expired. */
   async findActiveSession(sessionHash: string): Promise<SessionRow | undefined> {
     const [row] = await this.database.db
       .select()
@@ -82,7 +77,7 @@ export class AuthRepository {
     return row;
   }
 
-  /** Slides the session's expiry forward, at most once a minute. Returns true when it wrote. */
+  /** At most once a minute. Returns true when it wrote. */
   async touchSession(id: string): Promise<boolean> {
     const rows = await this.database.db
       .update(sessions)
@@ -101,7 +96,6 @@ export class AuthRepository {
     return rows.length > 0;
   }
 
-  /** Ends the session at once. Returns the session if it was active. */
   async revokeSession(sessionHash: string): Promise<SessionRow | undefined> {
     const [row] = await this.database.db
       .update(sessions)

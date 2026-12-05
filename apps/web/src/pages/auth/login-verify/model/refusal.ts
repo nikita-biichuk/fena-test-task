@@ -1,11 +1,10 @@
 import { LOGIN_LINK_TTL_MINUTES, type LoginLinkErrorCode } from '@fena-test-task/shared';
 import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 
-/** What to tell someone whose login link could not be used, and whether a new link will help. */
 export interface Refusal {
   title: string;
   description: string;
-  /** A new link fixes it. False for a network failure, where trying the same link again can work. */
+  /** False for a network failure, where trying the same link again can work. */
   needsNewLink: boolean;
 }
 
@@ -27,7 +26,6 @@ const LINK_REFUSALS: Record<LoginLinkErrorCode, Refusal> = {
   },
 };
 
-/** The message for a failed attempt to open a session. */
 export function refusalFor(error: unknown): Refusal {
   if (isApiError(error)) {
     const known = LINK_REFUSALS[error.code as LoginLinkErrorCode];
@@ -54,5 +52,4 @@ export function refusalFor(error: unknown): Refusal {
   };
 }
 
-/** The refusal for a page opened without a token in its address. */
 export const MISSING_TOKEN: Refusal = LINK_REFUSALS.LOGIN_LINK_INVALID;

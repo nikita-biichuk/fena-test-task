@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useCart } from '@/entities/cart';
 import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS } from '@/shared/config';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
-import { Button } from '@/shared/ui/button';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ProductCard } from './product-card';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
+import { ProductCardSkeleton } from './product-card-skeleton';
 
-/** `/`: every product with its price including VAT, in the shopper's currency, and a cart button. */
+/** `/` */
 export function ProductsPage() {
   const shopper = useShopper();
   const cart = useCart();
@@ -18,7 +17,6 @@ export function ProductsPage() {
     ...productQueries.list(shopper.country),
     enabled: shopper.status === 'ready',
   });
-  // Said out loud to screen readers when something is added.
   const [announcement, setAnnouncement] = useState('');
 
   const data = products.data;
@@ -43,33 +41,22 @@ export function ProductsPage() {
       </p>
 
       {products.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            We could not load the products.
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void products.refetch()}
-            >
-              <RefreshCwIcon aria-hidden="true" />
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadErrorAlert
+          text="We could not load the products."
+          error={products.error}
+          onRetry={products.refetch}
+        />
       ) : null}
 
       {loading && !products.isError ? (
-        <div
-          aria-busy="true"
-          aria-label="Loading products"
+        <LoadingRegion
+          label="Loading products"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {[0, 1, 2, 3, 4, 5].map((slot) => (
-            <Skeleton key={slot} className="h-52 rounded-xl" />
+            <ProductCardSkeleton key={slot} />
           ))}
-        </div>
+        </LoadingRegion>
       ) : null}
 
       {data && data.products.length === 0 ? (

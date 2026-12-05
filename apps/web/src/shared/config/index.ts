@@ -1,5 +1,5 @@
 export { apiUrl, queuesBoardUrl } from './env';
-export { adminCouponPath, adminOrderPath, orderPath, routePaths } from './routes';
+export { adminCouponPath, adminOrderPath, isAdminPath, orderPath, routePaths } from './routes';
 export {
   COUNTRY_LABELS,
   CURRENCY_LABELS,

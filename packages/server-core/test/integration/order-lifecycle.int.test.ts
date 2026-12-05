@@ -84,7 +84,7 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
     await environment.cleanup();
   });
 
-  describe('expiry (AC-5)', () => {
+  describe('expiry', () => {
     it('expires a due pending order: releases its stock and coupon, counts it abandoned, audits it, sends no email', async () => {
       const { customer, product, couponCode, id } = await placeScenario();
       expect(await shop.stockOf(product.id)).toBe(7);
@@ -189,7 +189,7 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
     });
   });
 
-  describe('a job that wakes early (AC-5)', () => {
+  describe('a job that wakes early', () => {
     const fakeJob = (orderId: string) => {
       const moveToDelayed = vi.fn().mockResolvedValue(undefined);
       return { job: { data: { orderId }, moveToDelayed } as unknown as Job, moveToDelayed };
@@ -257,7 +257,7 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
     });
   });
 
-  describe('the sweeper (AC-6)', () => {
+  describe('the sweeper', () => {
     it('expires an overdue pending order whose delayed job was lost, and leaves orders that are not due', async () => {
       const lost = await placeScenario();
       const notDue = await placeScenario();
@@ -312,7 +312,7 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
     });
   });
 
-  describe('the timeline (AC-12)', () => {
+  describe('the timeline', () => {
     it('shows created, each payment attempt, paid and the confirmation email, with only whitelisted fields', async () => {
       const { customer, placed, id } = await placeScenario();
       const userAgent = 'timeline-test-agent/9.9';
@@ -434,7 +434,7 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
     });
   });
 
-  describe('reorder (AC-10)', () => {
+  describe('reorder', () => {
     const reorderAs = (id: string, headers: Record<string, string>) =>
       shop
         .http()

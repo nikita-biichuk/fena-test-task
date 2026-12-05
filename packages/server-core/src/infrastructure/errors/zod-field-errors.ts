@@ -1,9 +1,6 @@
 import type { ProblemFieldError } from '@fena-test-task/shared';
 
-/**
- * Turns the issues of a zod error into the field list of a problem details body: each path is
- * joined with dots, after an optional prefix for a value that was checked on its own.
- */
+/** Maps zod issues to dotted field paths, with an optional prefix for a value checked alone. */
 export function zodFieldErrors(
   error: unknown,
   pathPrefix: readonly string[] = [],

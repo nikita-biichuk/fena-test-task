@@ -19,13 +19,10 @@ import {
   type RedemptionRow,
 } from './coupons.schema';
 
-/** A coupon with the facts its rules need, read in one go. */
-export interface CouponFacts extends CouponRow {
-  /** Judged by the database clock. */
+interface CouponFacts extends CouponRow {
   expired: boolean;
 }
 
-/** How a coupon's redemptions stand. */
 export interface RedemptionCounts {
   reserved: number;
   consumed: number;
@@ -34,10 +31,8 @@ export interface RedemptionCounts {
 
 const COUPON_ID: KeysetColumn = { expression: coupons.id, type: 'uuid' };
 
-/**
- * The sort columns of the admin coupons list. A coupon that never expires sorts after every dated
- * one when ascending, like a far future date (`infinity`), so the sort value is never NULL.
- */
+// A coupon that never expires sorts after dated ones when
+// ascending (like `infinity`), so the sort value is never NULL.
 const COUPON_SORT_COLUMNS: Record<AdminCouponListQuery['sort'], KeysetColumn> = {
   code: { expression: coupons.code, type: 'text' },
   createdAt: { expression: coupons.createdAt, type: 'timestamptz' },
@@ -48,27 +43,22 @@ const COUPON_SORT_COLUMNS: Record<AdminCouponListQuery['sort'], KeysetColumn> = 
   },
 };
 
-/** A coupon is expired when its expiry is set and has passed on the database clock. */
+/** Judged by the database clock. */
 const EXPIRED = sql`${coupons.expiresAt} is not null and ${coupons.expiresAt} <= now()`;
 
-/** The redemption counts of a coupon nobody used. */
 const NO_REDEMPTIONS: RedemptionCounts = { reserved: 0, consumed: 0, released: 0 };
 
-/** A coupon row with how many customers hold it and how its redemptions stand, for the admin page. */
 export interface CouponListRow extends CouponFacts {
   assignedCount: number;
   redemptions: RedemptionCounts;
 }
 
-/** Coupon queries. Only this module's service and seed touch these tables. */
 @Injectable()
 export class CouponsRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /**
-   * Finds a coupon by its upper case code. With `lock` the row is locked until the transaction
-   * ends (`FOR UPDATE`), so concurrent orders count its redemptions one at a time.
-   */
+  // With `lock` the row stays locked until the transaction
+  // ends, so concurrent orders count redemptions one at a time.
   async findByCode(code: string, lock: boolean): Promise<CouponFacts | undefined> {
     const query = this.database.db
       .select(this.factsColumns())
@@ -88,7 +78,6 @@ export class CouponsRepository {
     return rows.length > 0;
   }
 
-  /** Redemptions that count against `maxRedemptions`: reserved by a pending order or consumed. */
   async countActiveRedemptions(couponId: string): Promise<number> {
     const [row] = await this.database.db
       .select({ n: sql<number>`count(*)::int` })
@@ -110,11 +99,7 @@ export class CouponsRepository {
     await this.database.db.insert(couponRedemptions).values({ ...values, status: 'reserved' });
   }
 
-  /**
-   * Moves the order's redemption from `reserved` to `consumed` (the order was paid) or to
-   * `released` (it expired). Guarded on `reserved`, so repeating it changes nothing. Returns
-   * whether a redemption changed.
-   */
+  /** Settles a reserved redemption (guarded, so repeating it is harmless). */
   async settleReserved(orderId: string, status: 'consumed' | 'released'): Promise<boolean> {
     const rows = await this.database.db
       .update(couponRedemptions)
@@ -124,7 +109,6 @@ export class CouponsRepository {
     return rows.length > 0;
   }
 
-  /** The columns of a coupon with its clock-judged `expired` flag. */
   private factsColumns() {
     return {
       id: coupons.id,
@@ -139,7 +123,6 @@ export class CouponsRepository {
     };
   }
 
-  /** One page of coupons for the admin page: search by code, an active or expired filter, a sort. Keyset on (sort column, id). */
   async listForAdmin(query: AdminCouponListQuery): Promise<ListPage<CouponListRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
@@ -162,7 +145,7 @@ export class CouponsRepository {
     return { ...page, items: await this.withCounts(page.items) };
   }
 
-  /** One coupon with the same counts, or nothing. With `lock` the coupon row is locked (`FOR UPDATE`) until the transaction ends. */
+  /** With `lock` the coupon row is locked until the transaction ends. */
   async findForAdmin(id: string, lock = false): Promise<CouponListRow | undefined> {
     const query = this.database.db
       .select(this.factsColumns())
@@ -174,7 +157,6 @@ export class CouponsRepository {
     return withCounts;
   }
 
-  /** Adds how many customers hold each coupon and how its redemptions stand. */
   private async withCounts(rows: CouponFacts[]): Promise<CouponListRow[]> {
     const ids = rows.map((row) => row.id);
     const [assigned, redeemed] = await Promise.all([
@@ -225,7 +207,6 @@ export class CouponsRepository {
     return row as CouponRow;
   }
 
-  /** Sets the expiry to the database clock's now, only if the coupon is not expired already. */
   async expireNow(id: string): Promise<CouponRow | undefined> {
     const [row] = await this.database.db
       .update(coupons)
@@ -235,7 +216,6 @@ export class CouponsRepository {
     return row;
   }
 
-  /** Lets these customers use the coupon. Returns the IDs that were not assigned before. */
   async assign(couponId: string, customerIds: string[]): Promise<string[]> {
     if (customerIds.length === 0) return [];
     const rows = await this.database.db
@@ -246,7 +226,6 @@ export class CouponsRepository {
     return rows.map((row) => row.customerId);
   }
 
-  /** The latest `limit` customers who may use the coupon, newest assignment first. */
   listAssigned(
     couponId: string,
     limit: number,
@@ -259,7 +238,6 @@ export class CouponsRepository {
       .limit(limit);
   }
 
-  /** One page of the coupon's redemptions, newest first. Keyset on (created_at, id). */
   listRedemptions(
     couponId: string,
     query: AdminCouponRedemptionListQuery,

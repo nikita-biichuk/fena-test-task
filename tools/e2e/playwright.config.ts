@@ -4,12 +4,8 @@ import { ports } from './src/stack-env.mjs';
 const baseURL = `http://localhost:${ports.web}`;
 
 /**
- * The journeys (tests/*.e2e.ts) in a real browser against the whole stack, one after another (one
- * worker). `pnpm e2e` runs them headless and skips the ones tagged `@slow`, `pnpm e2e:full` runs all
- * of them headless, `pnpm e2e:headed` runs all of them in a visible window with every action slowed
- * down, so a person can watch, and `pnpm e2e:ui` opens Playwright's UI mode. The `webServer` below
- * brings up the compose services, a database of its own and the api, worker and web app (see
- * src/stack.mjs). It is not part of `pnpm test`.
+ * Not part of `pnpm test`. The `webServer` brings up the compose services, a database of its own
+ * and the api, worker and web app (see src/stack.mjs).
  */
 export default defineConfig({
   testDir: './tests',
@@ -31,7 +27,7 @@ export default defineConfig({
     { name: 'headless', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'headed',
-      // Slowed down for a person to follow, so a journey (and the one minute wait of the expiry one) takes minutes.
+      // Slowed down for a person to follow, so a journey (the expiry one waits a minute) is slow.
       timeout: 300_000,
       use: { ...devices['Desktop Chrome'], headless: false, launchOptions: { slowMo: 400 } },
     },

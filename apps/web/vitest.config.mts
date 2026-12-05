@@ -7,8 +7,10 @@ export default mergeConfig(
     test: {
       name: 'web',
       environment: 'jsdom',
-      setupFiles: ['./src/shared/config/test-setup.ts'],
+      setupFiles: ['./test/setup.ts'],
       css: false,
+      // The fake API (`test/helpers/api.ts`) answers paths under /api, whatever apps/web/.env points at.
+      env: { VITE_API_URL: '/api' },
     },
   }),
 );

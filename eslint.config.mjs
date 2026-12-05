@@ -11,6 +11,10 @@ const subpathImports = {
   group: ['@fena-test-task/server-core/*', '@fena-test-task/shared/*'],
   message: 'Import a workspace package through its public entry point only.',
 };
+const webTestHelpers = {
+  group: ['**/test/**'],
+  message: 'Application code never imports the test helpers in apps/web/test.',
+};
 const webForbidden = {
   group: ['@fena-test-task/server-core', '@fena-test-task/api', '@fena-test-task/worker'],
   message:
@@ -46,6 +50,25 @@ const webColorRules = [
   {
     selector: `JSXAttribute[name.name='style'] Property[key.name=/color|^(?:fill|stroke|background)$/i] > Literal[value=/${styleColorValue}/i]`,
     message: colorMessage,
+  },
+];
+
+// Every control is a shadcn component: no native dropdown and no native date picker.
+const nativeDateMessage =
+  'Use the shadcn DatePicker (Popover and Calendar), not a native date input.';
+const nativeControlRules = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: 'Use the shadcn Select (shared/ui/select, or OptionSelect), not a native <select>.',
+  },
+  {
+    selector: "JSXAttribute[name.name='type'][value.value=/^(date|datetime-local|month|week)$/]",
+    message: nativeDateMessage,
+  },
+  {
+    selector:
+      "JSXAttribute[name.name='type'] > JSXExpressionContainer > Literal[value=/^(date|datetime-local|month|week)$/]",
+    message: nativeDateMessage,
   },
 ];
 
@@ -85,6 +108,18 @@ export default tseslint.config(
     },
   },
   {
+    // Long files hide how a unit is built: split by role before a file passes 250 lines.
+    files: ['**/*.{ts,tsx,mjs}'],
+    ignores: [
+      '**/*.test.*',
+      'packages/server-core/test/**',
+      'packages/server-core/drizzle/**',
+      'tools/e2e/tests/**',
+      'apps/web/src/shared/ui/{alert,avatar,badge,button,card,checkbox,dialog,dropdown-menu,field,input,label,separator,skeleton,table,textarea}.tsx',
+    ],
+    rules: { 'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }] },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
@@ -101,8 +136,19 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', noProcessEnv] },
   },
   {
+    // Unit tests beside their file may use the shared test helpers; nothing else may.
     files: ['apps/web/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', ...webColorRules] },
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [subpathImports, webForbidden, webTestHelpers] },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...webColorRules, ...nativeControlRules] },
   },
   {
     // Import boundaries. Violations are errors, never warnings.

@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { CheckIcon, CopyIcon, LinkIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
+import { toast } from '@/shared/ui/sonner';
 
-/**
- * Tells a guest that the page address is the only way back to this order, and offers to copy it.
- * The private token sits in the address fragment, which browsers never send to any server.
- */
+/** Tells the guest the page address is the only way back, as the token sits in its fragment. */
 export function PrivateLinkCard() {
   const [copied, setCopied] = useState(false);
 
@@ -13,9 +11,10 @@ export function PrivateLinkCard() {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
+      toast.success('Private link copied');
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Clipboard blocked: the person can still copy the address from the bar.
+      toast.error('Could not copy the link. Copy the address from the browser bar instead.');
     }
   }
 
@@ -41,9 +40,6 @@ export function PrivateLinkCard() {
         {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
         {copied ? 'Link copied' : 'Copy private link'}
       </Button>
-      <p role="status" className="sr-only">
-        {copied ? 'Private link copied to the clipboard.' : ''}
-      </p>
     </div>
   );
 }

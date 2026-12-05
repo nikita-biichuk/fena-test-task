@@ -51,7 +51,7 @@ function discoverAdminRoutes(api: NestExpressApplication) {
   return routes;
 }
 
-describe('every admin endpoint needs an admin session (AC-12), and Bull Board too (AC-11)', () => {
+describe('every admin endpoint needs an admin session, and Bull Board too', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
   let shop: ShopHarness;

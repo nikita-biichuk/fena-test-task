@@ -17,7 +17,7 @@ export interface EmailVariable {
   name: string;
   required: boolean;
   description: string;
-  /** Holds a secret such as a login link. It is removed from the outbox row once the email is sent. */
+  /** Holds a secret such as a login link; removed from the outbox row once the email is sent. */
   secret?: boolean;
 }
 
@@ -54,23 +54,31 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
     variables: [
       { name: 'name', required: true, description: 'Customer name' },
       { name: 'orderId', required: true, description: 'Order number' },
-      { name: 'currency', required: true, description: 'Order currency code' },
-      { name: 'lines', required: true, description: 'Order lines, one per line of text' },
-      { name: 'subtotal', required: false, description: 'Subtotal before discount' },
-      { name: 'discount', required: false, description: 'Discount amount' },
-      { name: 'vat', required: false, description: 'VAT amount' },
-      { name: 'total', required: true, description: 'Total paid' },
+      {
+        name: 'currency',
+        required: false,
+        description: 'Order currency code (amounts already include the sign)',
+      },
+      {
+        name: 'lines',
+        required: true,
+        description: 'Order lines with their amounts, one per line of text',
+      },
+      { name: 'subtotal', required: false, description: 'Subtotal before discount, with currency' },
+      { name: 'discount', required: false, description: 'Discount amount, with currency' },
+      { name: 'vat', required: false, description: 'VAT amount, with currency' },
+      { name: 'total', required: true, description: 'Total paid, with currency' },
     ],
     defaultSubject: 'Your Fena Test Task order {{orderId}} is confirmed',
     defaultBodyMarkdown:
-      'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}} {{currency}}\n- Discount: {{discount}} {{currency}}\n- VAT: {{vat}} {{currency}}\n\nTotal paid: **{{total}} {{currency}}**\n',
+      'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}}\n- Discount: {{discount}}\n- VAT: {{vat}}\n\nTotal paid: **{{total}}**\n',
   },
   refund_completed: {
     description: 'Sent when a refund has been completed.',
     variables: [
       { name: 'name', required: true, description: 'Customer name' },
       { name: 'orderId', required: true, description: 'Order number' },
-      { name: 'amount', required: true, description: 'Refunded amount with currency' },
+      { name: 'amount', required: true, description: 'Refunded amount, with currency' },
     ],
     defaultSubject: 'Your refund for order {{orderId}}',
     defaultBodyMarkdown:
@@ -101,11 +109,7 @@ export function extractTemplateVariables(text: string): string[] {
   return [...new Set([...text.matchAll(VARIABLE_PATTERN)].map((match) => match[1] as string))];
 }
 
-/**
- * Replaces every `{{variable}}` of a template text with `valueOf(name)`, in one pass (a value
- * that contains `{{other}}` is not expanded again). Uses the same placeholder rule as
- * `extractTemplateVariables`, so what validation accepts is exactly what rendering replaces.
- */
+/** Replaces `{{name}}` placeholders in one pass, by the same rule validation uses. */
 export function replaceTemplateVariables(text: string, valueOf: (name: string) => string): string {
   return text.replace(VARIABLE_PATTERN, (_match, name: string) => valueOf(name));
 }
@@ -162,7 +166,7 @@ export const emailTemplateInputSchema = z.object({
 /** Type of the editable part of a template. */
 export type EmailTemplateInput = z.infer<typeof emailTemplateInputSchema>;
 
-/** Template input schema for one email type: also rejects undeclared and dropped required variables. */
+/** Template input schema for one email type. */
 export function emailTemplateSchemaFor(type: EmailType): z.ZodType<EmailTemplateInput> {
   return emailTemplateInputSchema.superRefine((template, context) => {
     for (const issue of validateEmailTemplate(type, template)) {
@@ -171,7 +175,7 @@ export function emailTemplateSchemaFor(type: EmailType): z.ZodType<EmailTemplate
   });
 }
 
-/** Sample values for the template preview, one per declared variable of each email type. Never real customer data. */
+/** Sample values for the template preview, one per declared variable of each email type. */
 export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> = {
   test: { name: 'Ada Example' },
   magic_link: {
@@ -183,13 +187,13 @@ export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> =
     name: 'Ada Example',
     orderId: '3F2A9C1B',
     currency: 'GBP',
-    lines: '2 x Oak Coffee Table: 240.00 GBP incl. VAT\n1 x Desk Lamp: 36.00 GBP incl. VAT',
-    subtotal: '230.00',
-    discount: '23.00',
-    vat: '41.40',
-    total: '248.40',
+    lines: '2 x Oak Coffee Table: £240.00 incl. VAT\n1 x Desk Lamp: £36.00 incl. VAT',
+    subtotal: '£230.00',
+    discount: '£23.00',
+    vat: '£41.40',
+    total: '£248.40',
   },
-  refund_completed: { name: 'Ada Example', orderId: '3F2A9C1B', amount: '248.40 GBP' },
+  refund_completed: { name: 'Ada Example', orderId: '3F2A9C1B', amount: '£248.40' },
   refund_rejected: {
     name: 'Ada Example',
     orderId: '3F2A9C1B',
@@ -208,7 +212,7 @@ export const adminTemplateSchema = z.object({
   variables: z.array(
     z.object({ name: z.string(), required: z.boolean(), description: z.string() }),
   ),
-  /** True when the stored text differs from the default, so "reset to default" has something to do. */
+  /** True when the stored text differs from the default, so "reset to default" does something. */
   isCustomized: z.boolean(),
   updatedAt: z.iso.datetime().nullable(),
   updatedBy: z.string().nullable(),
@@ -231,7 +235,7 @@ export const adminTemplateResponseSchema = z.object({ template: adminTemplateSch
 /** Type of the template save or reset answer. */
 export type AdminTemplateResponse = z.infer<typeof adminTemplateResponseSchema>;
 
-/** Body of the live preview: the text being edited, which is not saved. Lenient, so a half typed template still previews. */
+/** Body of the live preview: the unsaved text being edited, lenient for half typed templates. */
 export const templatePreviewRequestSchema = z.object({
   subject: z.string().max(200),
   bodyMarkdown: z.string().max(20_000),
@@ -240,7 +244,7 @@ export const templatePreviewRequestSchema = z.object({
 /** Type of the preview body. */
 export type TemplatePreviewRequest = z.infer<typeof templatePreviewRequestSchema>;
 
-/** Answer of the live preview: the email as it would be sent with the sample data, and what is wrong with the text. */
+/** Answer of the live preview: the email with sample data, and what is wrong with the text. */
 export const templatePreviewResponseSchema = z.object({
   subject: z.string(),
   /** Sanitised by the same renderer that builds real emails, so it is safe to show as HTML. */

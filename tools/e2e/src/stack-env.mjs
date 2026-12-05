@@ -1,22 +1,19 @@
-// The environment of the Playwright stack: the example values of the api, the worker, the web app and
-// the database scripts (their `.env.example` files, never a `.env`), pointed at a database, a Redis
-// database and ports of its own, so an end to end run never touches the data or the servers of
-// `pnpm dev`. Every variable those examples define is set here, so a `.env` beside an app (which
+// The environment of the Playwright stack: the example values of the api, the worker, the web app
+// and the database scripts (their `.env.example` files, never a `.env`), pointed at a database, a
+// Redis database and ports of its own, so an end to end run never touches the data or the servers
+// of `pnpm dev`. Every variable those examples define is set here, so a `.env` beside an app (which
 // Node loads without overriding what is already set) cannot change the run.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The repository root. */
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-/** Where the stack listens. Different from `pnpm dev` (3000 and 5173) so both can run together. */
+// Different from `pnpm dev` (8888 and 3000) so both can run together.
 export const ports = { api: 3100, web: 5273 };
 
-/** Name of the Postgres database the end to end run owns. */
 export const e2eDatabase = 'fena_test_task_e2e';
 
-/** Number of the Redis database the end to end run owns. */
 export const e2eRedisDatabase = 14;
 
 function parseEnvFile(text) {
@@ -47,7 +44,6 @@ function readExamples() {
   return values;
 }
 
-/** Environment variables for every process of the stack (and for the database scripts). */
 export function stackEnv() {
   const base = readExamples();
 
@@ -69,6 +65,6 @@ export function stackEnv() {
     WORKER_QUEUES: 'all',
     LOG_LEVEL: 'warn',
     AUTH_LOG_MAGIC_LINKS: 'false',
-    API_PROXY_TARGET: `http://localhost:${ports.api}`,
+    VITE_API_URL: `http://localhost:${ports.api}/api`,
   };
 }

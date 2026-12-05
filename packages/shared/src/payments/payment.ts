@@ -30,21 +30,8 @@ export const PAYMENT_FAILURE_LABELS: Record<PaymentFailureReason, string> = {
 /** The result the simulated payment buttons ask the mock provider for. */
 export const SIMULATED_PAYMENT_RESULTS = ['success', 'failure'] as const;
 
-/** Name of the header that carries the idempotency key of a pay request. */
-export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
-
-/** How a key may look: 8 to 128 letters, digits and `_ . : -`. A random UUID fits. */
-export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_.:-]{8,128}$/;
-
-/** Stable error codes of the payment flow. Web and tests depend on them. */
-export const PAYMENT_ERROR_CODES = [
-  'IDEMPOTENCY_KEY_REQUIRED',
-  'IDEMPOTENCY_KEY_INVALID',
-  'IDEMPOTENCY_KEY_REUSED',
-  'REQUEST_IN_PROGRESS',
-  'ORDER_ALREADY_PAID',
-  'ORDER_EXPIRED',
-] as const;
+/** Stable error codes of the payment flow itself. Web and tests depend on them. */
+export const PAYMENT_ERROR_CODES = ['ORDER_ALREADY_PAID', 'ORDER_EXPIRED'] as const;
 
 /** One error code of the payment flow. */
 export type PaymentErrorCode = (typeof PAYMENT_ERROR_CODES)[number];
@@ -103,10 +90,7 @@ export const ORDER_TIMELINE_KINDS = [
 /** One kind of timeline entry. */
 export type OrderTimelineKind = (typeof ORDER_TIMELINE_KINDS)[number];
 
-/**
- * One timeline entry: a time, a label, and for payment attempts the outcome and failure reason.
- * Strict on purpose: nothing else (IPs, user agents, request IDs, error details) may ever be added.
- */
+/** Strict on purpose: nothing else (IPs, user agents, request IDs, errors) may ever be added. */
 export const orderTimelineEntrySchema = z.strictObject({
   at: z.iso.datetime(),
   kind: z.enum(ORDER_TIMELINE_KINDS),
@@ -157,11 +141,7 @@ export const reorderChangeSchema = z.discriminatedUnion('kind', [
 /** Type of one reorder change. */
 export type ReorderChange = z.infer<typeof reorderChangeSchema>;
 
-/**
- * Answer of a reorder: the cart to fill (product and quantity only, never prices), the email of
- * the order (so a guest's checkout is pre filled), the coupon still eligible, and what changed.
- * The customer sees a fresh quote at checkout before anything is placed.
- */
+/** The cart to fill (product and quantity, never prices), the order's email, coupon and changes. */
 export const reorderResponseSchema = z.object({
   items: z.array(orderItemInputSchema),
   email: z.string(),

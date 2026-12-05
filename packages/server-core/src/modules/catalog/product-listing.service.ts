@@ -10,7 +10,6 @@ import { SettingsService } from '../settings';
 import { CatalogService } from './catalog.service';
 import { toListItem } from './domain/listing';
 
-/** The shop's product list: every product priced for who is looking. */
 @Injectable()
 export class ProductListingService {
   constructor(
@@ -19,10 +18,6 @@ export class ProductListingService {
     private readonly settings: SettingsService,
   ) {}
 
-  /**
-   * The shop list with VAT inclusive unit prices. A logged in customer is priced in their own
-   * currency and country; anyone else in the picked country's currency.
-   */
   async listForShopper(
     principal: Principal | undefined,
     pickedCountry: Country,

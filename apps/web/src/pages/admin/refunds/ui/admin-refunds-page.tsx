@@ -10,11 +10,7 @@ import { RefundsTable } from './refunds-table';
 
 const isFilter = isOneOf(ADMIN_REFUND_FILTERS);
 
-/**
- * `/admin/refunds`: the queue of refund requests. Open ones (everything not final) come oldest
- * first, so the longest waiting is on top. Each row shows the order, the customer, the amount and
- * the age, and offers the actions its status allows. The filter and the cursor of the page are in the URL.
- */
+/** `/admin/refunds`: open refunds, oldest first; the filter and cursor are in the URL. */
 export function AdminRefundsPage() {
   const list = useListParams(REFUND_LIST);
   const filter = isFilter(list.values.status) ? list.values.status : 'open';
@@ -35,7 +31,7 @@ export function AdminRefundsPage() {
             key={value}
             type="button"
             size="sm"
-            variant={value === filter ? 'default' : 'outline'}
+            variant={value === filter ? 'selected' : 'outline'}
             aria-pressed={value === filter}
             onClick={() => list.setFilter('status', value === 'open' ? undefined : value)}
           >

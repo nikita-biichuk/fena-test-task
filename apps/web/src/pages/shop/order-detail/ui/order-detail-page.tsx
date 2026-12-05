@@ -1,31 +1,22 @@
-import { ArrowLeftIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation, useParams } from 'react-router';
-import {
-  OrderStatusBadge,
-  orderQueries,
-  orderReference,
-  PriceBreakdown,
-  PriceLines,
-} from '@/entities/order';
+import { OrderStatusBadge, orderQueries, PriceBreakdown, PriceLines } from '@/entities/order';
+import { orderReference } from '@fena-test-task/shared';
 import { useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
+import { BackLink } from '@/shared/ui/back-link';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { orderTokenFromHash } from '../lib/order-token';
 import { ActivityCard } from './activity-card';
+import { OrderDetailSkeleton } from './order-detail-skeleton';
 import { PaymentStatus } from './payment-status';
 import { PrivateLinkCard } from './private-link-card';
 
-/**
- * `/orders/:orderId`: lines, discount, VAT, total, status and a countdown to expiry by the
- * server's clock. A guest opens it with the private token in the address fragment, the owner with
- * their session. Anyone else is told it was not found.
- */
+/** `/orders/:orderId`: opened with the private token (guest) or the session (owner). */
 export function OrderDetailPage() {
   const { orderId = '' } = useParams();
   const location = useLocation();
@@ -40,20 +31,11 @@ export function OrderDetailPage() {
       <title>
         {data ? `Order ${orderReference(data.id)} · Fena Test Task` : 'Order · Fena Test Task'}
       </title>
-      <NavLink
-        to={user?.kind === 'customer' ? routePaths.accountOrders : routePaths.storefront}
-        className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <ArrowLeftIcon className="size-4" aria-hidden="true" />
+      <BackLink to={user?.kind === 'customer' ? routePaths.accountOrders : routePaths.storefront}>
         {user?.kind === 'customer' ? 'My orders' : 'Back to the shop'}
-      </NavLink>
+      </BackLink>
 
-      {order.isPending ? (
-        <div aria-busy="true" aria-label="Loading your order" className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-72" />
-          <Skeleton className="h-64 w-full rounded-xl" />
-        </div>
-      ) : null}
+      {order.isPending ? <OrderDetailSkeleton /> : null}
 
       {notFound ? (
         <div className="flex max-w-xl flex-col items-start gap-4 rounded-xl bg-muted p-6">

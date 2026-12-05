@@ -21,30 +21,23 @@ import { refunds, type RefundRow } from './refunds.schema';
 const REFUND_ID: KeysetColumn = { expression: refunds.id, type: 'uuid' };
 const REFUND_CREATED: KeysetColumn = { expression: refunds.createdAt, type: 'timestamptz' };
 
-/** What a new refund is created with. The rest has defaults. */
-export interface NewRefund {
+interface NewRefund {
   orderId: string;
   customerId: string;
   amountMinor: number;
   currency: Currency;
 }
 
-/** Columns a guarded update may set, each a value or an SQL expression such as `now()`. */
 type RefundPatch = {
   [K in keyof typeof refunds.$inferInsert]?: (typeof refunds.$inferInsert)[K] | SQL;
 };
 
-/** A refund that has been processing for too long, and the attempt that was lost. */
-export interface StuckRefund {
+interface StuckRefund {
   id: string;
   attempts: number;
 }
 
-/**
- * Refund queries. Uses the current transaction when there is one. Every status change is a
- * guarded update that names the statuses it may start from (`allowedSources`), so a repeated or
- * stale action changes nothing and returns `undefined`.
- */
+/** Every status change is a guarded update naming the statuses it may start from. */
 @Injectable()
 export class RefundsRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -59,7 +52,7 @@ export class RefundsRepository {
     return row;
   }
 
-  /** Locks the refund row until the transaction ends. Take it after the order row lock. */
+  /** Take it after the order row lock. */
   async lockById(id: string): Promise<RefundRow | undefined> {
     const [row] = await this.database.db
       .select()
@@ -69,7 +62,7 @@ export class RefundsRepository {
     return row;
   }
 
-  /** The order's refund that is not rejected (open or completed). There is at most one. */
+  /** There is at most one. */
   async findActiveByOrder(orderId: string): Promise<RefundRow | undefined> {
     const [row] = await this.database.db
       .select()
@@ -78,7 +71,6 @@ export class RefundsRepository {
     return row;
   }
 
-  /** The refund to show for an order: its open or completed one, else the latest rejected one. */
   async findLatestByOrder(orderId: string): Promise<RefundRow | undefined> {
     const [row] = await this.database.db
       .select()
@@ -89,7 +81,6 @@ export class RefundsRepository {
     return row;
   }
 
-  /** One page of the customer's refunds, newest first, by keyset on (created_at, id). */
   listForCustomer(customerId: string, query: CustomerListQuery): Promise<ListPage<RefundRow>> {
     return keysetPage({
       request: {
@@ -112,7 +103,7 @@ export class RefundsRepository {
     });
   }
 
-  /** One page of the admin queue. Open refunds come oldest first (the oldest waits longest), the rest newest first. Keyset on (created_at, id). */
+  /** Open refunds come oldest first (the oldest waits longest), the rest newest first. */
   listForAdmin(query: AdminRefundListQuery): Promise<ListPage<RefundRow>> {
     const { status: filter, cursor, limit } = query;
     const where =
@@ -142,12 +133,10 @@ export class RefundsRepository {
     });
   }
 
-  /** `requested` to `approved`. */
   approve(id: string, adminId: string): Promise<RefundRow | undefined> {
     return this.guarded(id, 'approved', { decidedBy: adminId, decidedAt: sql`now()` });
   }
 
-  /** `requested` to `rejected`, with the reason the customer is told. */
   reject(id: string, adminId: string, reason: string): Promise<RefundRow | undefined> {
     return this.guarded(id, 'rejected', {
       decidedBy: adminId,
@@ -156,11 +145,8 @@ export class RefundsRepository {
     });
   }
 
-  /**
-   * `approved` or `refund_failed` to `processing`, storing the outcome the admin picked in the
-   * same update, starting a new attempt and clearing the last failure. The job and the sweeper
-   * read the outcome from this row.
-   */
+  // Stores the outcome the admin picked in the same
+  // update; the job and the sweeper read it from this row.
   startProcessing(id: string, outcome: RefundSimulatedOutcome): Promise<RefundRow | undefined> {
     return this.guarded(id, 'processing', {
       simulatedOutcome: outcome,
@@ -170,17 +156,14 @@ export class RefundsRepository {
     });
   }
 
-  /** `processing` to `refunded`. */
   complete(id: string, providerReference: string): Promise<RefundRow | undefined> {
     return this.guarded(id, 'refunded', { providerReference, completedAt: sql`now()` });
   }
 
-  /** `processing` to `refund_failed`, with why. An admin may retry from here. */
   fail(id: string, reason: RefundFailureReason): Promise<RefundRow | undefined> {
     return this.guarded(id, 'refund_failed', { failureReason: reason });
   }
 
-  /** Refunds that have been `processing` for more than `olderThanSeconds` by the database clock, oldest first. */
   findStuck(olderThanSeconds: number, limit: number): Promise<StuckRefund[]> {
     return this.database.db
       .select({ id: refunds.id, attempts: refunds.attempts })
@@ -208,10 +191,7 @@ export class RefundsRepository {
     return row;
   }
 
-  /**
-   * The total refunded per currency: refunds completed within the last `days` days of the database
-   * clock (null is all time). Counts the refund amount, which is the order's total with VAT.
-   */
+  /** Counts the refund amount, which is the order's total with VAT. */
   async refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
     const rows = await this.database.db
       .select({

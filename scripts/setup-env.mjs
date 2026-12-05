@@ -1,5 +1,6 @@
 // Copies every `.env.example` of the repo to `.env` beside it, unless that `.env` already exists.
-// Never overwrites, never reads an existing `.env`. Run with `pnpm setup:env` (part of `pnpm bootstrap`).
+// Never overwrites, never reads an existing `.env`. Run with `pnpm setup:env` (part of
+// `pnpm bootstrap`).
 import { copyFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

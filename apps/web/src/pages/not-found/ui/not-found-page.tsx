@@ -1,18 +1,37 @@
-import { NavLink } from 'react-router';
-import { routePaths } from '@/shared/config';
+import { CompassIcon } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router';
+import { isAdminPath, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
+import { StatePanel } from '@/shared/ui/state-panel';
 
+/** The 404 page; a path under `/admin` also links back to the admin. */
 export function NotFoundPage() {
+  const { pathname } = useLocation();
+  const inAdmin = isAdminPath(pathname);
   return (
-    <div className="flex flex-col items-start gap-4 py-12">
-      <p className="text-sm font-medium text-muted-foreground">Error 404</p>
-      <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
-      <p className="max-w-prose text-muted-foreground">
-        The page you are looking for does not exist or has moved.
-      </p>
-      <Button asChild>
-        <NavLink to={routePaths.storefront}>Back to the shop</NavLink>
-      </Button>
-    </div>
+    <>
+      <title>Page not found · Fena Test Task</title>
+      <StatePanel
+        size="page"
+        icon={CompassIcon}
+        eyebrow="404"
+        title="Page not found"
+        actions={
+          <>
+            <Button asChild>
+              <NavLink to={routePaths.storefront}>Back to the shop</NavLink>
+            </Button>
+            {inAdmin ? (
+              <Button asChild variant="outline">
+                <NavLink to={routePaths.admin}>Back to the admin</NavLink>
+              </Button>
+            ) : null}
+          </>
+        }
+      >
+        We could not find that page. The address may have a typo, or the page has moved. Nothing is
+        wrong with your account or your orders.
+      </StatePanel>
+    </>
   );
 }

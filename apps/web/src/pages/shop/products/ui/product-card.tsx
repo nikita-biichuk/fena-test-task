@@ -1,22 +1,19 @@
 import { ShoppingCartIcon } from 'lucide-react';
 import { formatMoney, type Currency } from '@fena-test-task/shared';
-import { CategoryIcon, StockBadge, type ProductListItem } from '@/entities/product';
+import { ProductIcon, StockBadge, type ProductListItem } from '@/entities/product';
 import { Button } from '@/shared/ui/button';
 
 interface ProductCardProps {
   product: ProductListItem;
   currency: Currency;
   vatRatePercent: number;
-  /** Units of this product already in the cart. */
   inCart: number;
-  /** The most of this product the cart can hold. */
   limit: number;
   onAdd: () => void;
 }
 
 const NO_PRICE_LABEL = 'Not sold in this currency';
 
-/** One product: category icon, name, short description, stock, the price with VAT and an add button. */
 export function ProductCard({
   product,
   currency,
@@ -38,7 +35,7 @@ export function ProductCard({
       className="flex flex-col gap-4 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10"
     >
       <div className="flex items-start gap-3">
-        <CategoryIcon category={product.category} />
+        <ProductIcon icon={product.icon} category={product.category} />
         <div className="flex min-w-0 flex-col gap-1.5">
           <h2 id={labelId} className="text-base leading-snug font-semibold">
             {product.name}
@@ -70,7 +67,7 @@ export function ProductCard({
           <Button
             type="button"
             size="lg"
-            className="h-10 min-w-32 px-4"
+            className="min-w-32"
             disabled={!product.available || atLimit}
             aria-label={`${actionLabel}: ${product.name}`}
             onClick={onAdd}

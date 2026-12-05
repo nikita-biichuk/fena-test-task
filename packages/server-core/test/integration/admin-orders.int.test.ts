@@ -18,7 +18,7 @@ import { seedAdminAccounts } from '../../src/modules/admin-accounts';
 import { createDatabase } from '../../src/infrastructure/database';
 import { seedSettings } from '../../src/modules/settings';
 
-describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
+describe('admin orders, transactions and audit log', () => {
   let environment: TestEnvironment;
   let api: NestExpressApplication;
   let shop: ShopHarness;
@@ -60,7 +60,7 @@ describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
     await environment.cleanup();
   });
 
-  describe('orders list (AC-2)', () => {
+  describe('orders list', () => {
     // Five orders with known statuses, currencies, totals and emails.
     const made: { id: string; email: string; status: string; currency: string; total: number }[] =
       [];
@@ -230,7 +230,7 @@ describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
     });
   });
 
-  describe('order detail (AC-2)', () => {
+  describe('order detail', () => {
     it('shows lines, totals, every payment attempt, the refund and the full timeline', async () => {
       const customer = await shop.newCustomer('GB');
       const product = await shop.newProduct({ priceList: { gbpMinor: 12000 }, inStock: 10 });
@@ -324,7 +324,7 @@ describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
     });
   });
 
-  describe('transactions (AC-3)', () => {
+  describe('transactions', () => {
     let paid: Awaited<ReturnType<ShopHarness['placeOrder']>>;
     let declined: Awaited<ReturnType<ShopHarness['placeOrder']>>;
     let eur: Awaited<ReturnType<ShopHarness['placeOrder']>>;
@@ -390,7 +390,7 @@ describe('admin orders, transactions and audit log (AC-2, AC-3, AC-10)', () => {
     });
   });
 
-  describe('audit log (AC-10)', () => {
+  describe('audit log', () => {
     it('filters by category, actor, target, outcome and date, and carries each row metadata', async () => {
       const customer = await shop.newCustomer('GB');
       const placed = await placeFor(customer, 1, 9000);

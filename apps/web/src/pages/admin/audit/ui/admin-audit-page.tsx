@@ -1,8 +1,5 @@
-import { useMemo } from 'react';
 import { ClipboardListIcon } from 'lucide-react';
-import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { OrderLink } from '@/entities/order';
 import {
   AUDIT_ACTOR_LABELS,
   AUDIT_ACTOR_TYPES,
@@ -12,112 +9,25 @@ import {
   AUDIT_OUTCOME_LABELS,
   AUDIT_TARGET_LABELS,
   AUDIT_TARGET_TYPES,
-  auditActionLabel,
-  type AdminAuditEntry,
 } from '@/entities/audit';
 import {
   AdminListView,
   AdminPageHeader,
   DateRangeFilter,
-  FilterField,
   ListFilters,
+  SelectFilter,
 } from '@/widgets/admin-layout';
 import { useListParams } from '@/shared/lib/use-list-params';
-import { DateTime } from '@/shared/ui/date-time';
-import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
-import { Input } from '@/shared/ui/input';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminAuditQueries } from '../api/admin-audit-queries';
 import { AUDIT_LIST } from '../model/list-config';
-import { AuditDetailsDialog } from './audit-details-dialog';
+import { AUDIT_COLUMNS } from './audit-columns';
+import { IdFilter } from './id-filter';
 
-const column = createColumnHelper<AdminAuditEntry>();
-
-/**
- * `/admin/audit`: the append only log of what happened. Filter by category, outcome, actor, target and
- * date, flip the time order, page, and open a row to read its metadata (before and after values of an
- * edit, the reason of a failure). The server filters and pages.
- */
+/** `/admin/audit`: the append only log of what happened. The server filters and pages. */
 export function AdminAuditPage() {
   const list = useListParams(AUDIT_LIST);
   const audit = useQuery(adminAuditQueries.list(list.query));
-
-  const columns = useMemo(
-    () => [
-      column.accessor('occurredAt', {
-        header: 'Time',
-        enableSorting: true,
-        cell: (info) => <DateTime value={info.getValue()} />,
-      }),
-      column.accessor('action', {
-        header: 'Action',
-        cell: (info) => (
-          <div className="flex min-w-40 flex-col items-start gap-1">
-            <span className="font-medium">{auditActionLabel(info.getValue())}</span>
-            <span className="text-xs text-muted-foreground">
-              {AUDIT_CATEGORY_LABELS[info.row.original.category]}
-            </span>
-          </div>
-        ),
-      }),
-      column.accessor('outcome', {
-        header: 'Outcome',
-        cell: (info) =>
-          info.getValue() === 'failure' ? (
-            <Badge variant="destructive">{AUDIT_OUTCOME_LABELS.failure}</Badge>
-          ) : (
-            <Badge variant="secondary">{AUDIT_OUTCOME_LABELS.success}</Badge>
-          ),
-      }),
-      column.display({
-        id: 'actor',
-        header: 'Actor',
-        cell: (info) => {
-          const { actor } = info.row.original;
-          return (
-            <div className="flex min-w-36 flex-col">
-              <span>{actor.label ?? AUDIT_ACTOR_LABELS[actor.type]}</span>
-              {actor.id ? (
-                <span className="font-mono text-xs break-all text-muted-foreground">
-                  {actor.id.slice(0, 8)}
-                </span>
-              ) : null}
-            </div>
-          );
-        },
-      }),
-      column.display({
-        id: 'target',
-        header: 'Target',
-        cell: (info) => {
-          const { target } = info.row.original;
-          if (!target) return <span className="text-muted-foreground">None</span>;
-          return (
-            <div className="flex flex-col">
-              <span>{AUDIT_TARGET_LABELS[target.type]}</span>
-              {target.type === 'order' ? (
-                <OrderLink
-                  orderId={target.id}
-                  className="w-fit text-xs underline-offset-4 hover:underline focus-visible:underline"
-                />
-              ) : (
-                <span className="font-mono text-xs break-all text-muted-foreground">
-                  {target.id.slice(0, 18)}
-                </span>
-              )}
-            </div>
-          );
-        },
-      }),
-      column.display({
-        id: 'details',
-        header: 'Metadata',
-        cell: (info) => <AuditDetailsDialog entry={info.row.original} />,
-      }),
-    ],
-    [],
-  );
 
   const { values, setFilter } = list;
   return (
@@ -131,106 +41,58 @@ export function AdminAuditPage() {
         hasFilters={list.hasFilters}
         onClear={list.clearFilters}
       >
-        <FilterField label="Category">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.category ?? ''}
-              onChange={(event) => setFilter('category', event.target.value || undefined)}
-            >
-              <option value="">Any category</option>
-              {AUDIT_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {AUDIT_CATEGORY_LABELS[category]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Outcome">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.outcome ?? ''}
-              onChange={(event) => setFilter('outcome', event.target.value || undefined)}
-            >
-              <option value="">Any outcome</option>
-              {AUDIT_OUTCOMES.map((outcome) => (
-                <option key={outcome} value={outcome}>
-                  {AUDIT_OUTCOME_LABELS[outcome]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Actor type">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.actorType ?? ''}
-              onChange={(event) => setFilter('actorType', event.target.value || undefined)}
-            >
-              <option value="">Any actor</option>
-              {AUDIT_ACTOR_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {AUDIT_ACTOR_LABELS[type]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Actor ID">
-          {(id) => (
-            <Input
-              id={id}
-              key={`actor-${values.actorId ?? ''}`}
-              defaultValue={values.actorId ?? ''}
-              placeholder="Full actor ID"
-              onBlur={(event) =>
-                event.target.value.trim() !== (values.actorId ?? '') &&
-                setFilter('actorId', event.target.value.trim() || undefined)
-              }
-              onKeyDown={(event) =>
-                event.key === 'Enter' &&
-                setFilter('actorId', event.currentTarget.value.trim() || undefined)
-              }
-            />
-          )}
-        </FilterField>
-        <FilterField label="Target type">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.targetType ?? ''}
-              onChange={(event) => setFilter('targetType', event.target.value || undefined)}
-            >
-              <option value="">Any target</option>
-              {AUDIT_TARGET_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {AUDIT_TARGET_LABELS[type]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Target ID">
-          {(id) => (
-            <Input
-              id={id}
-              key={`target-${values.targetId ?? ''}`}
-              defaultValue={values.targetId ?? ''}
-              placeholder="Full target ID"
-              onBlur={(event) =>
-                event.target.value.trim() !== (values.targetId ?? '') &&
-                setFilter('targetId', event.target.value.trim() || undefined)
-              }
-              onKeyDown={(event) =>
-                event.key === 'Enter' &&
-                setFilter('targetId', event.currentTarget.value.trim() || undefined)
-              }
-            />
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Category"
+          anyLabel="Any category"
+          value={values.category}
+          onChange={(value) => setFilter('category', value)}
+          options={AUDIT_CATEGORIES.map((category) => ({
+            value: category,
+            label: AUDIT_CATEGORY_LABELS[category],
+          }))}
+        />
+        <SelectFilter
+          label="Outcome"
+          anyLabel="Any outcome"
+          value={values.outcome}
+          onChange={(value) => setFilter('outcome', value)}
+          options={AUDIT_OUTCOMES.map((outcome) => ({
+            value: outcome,
+            label: AUDIT_OUTCOME_LABELS[outcome],
+          }))}
+        />
+        <SelectFilter
+          label="Actor type"
+          anyLabel="Any actor"
+          value={values.actorType}
+          onChange={(value) => setFilter('actorType', value)}
+          options={AUDIT_ACTOR_TYPES.map((type) => ({
+            value: type,
+            label: AUDIT_ACTOR_LABELS[type],
+          }))}
+        />
+        <IdFilter
+          label="Actor ID"
+          placeholder="Full actor ID"
+          value={values.actorId}
+          onCommit={(value) => setFilter('actorId', value)}
+        />
+        <SelectFilter
+          label="Target type"
+          anyLabel="Any target"
+          value={values.targetType}
+          onChange={(value) => setFilter('targetType', value)}
+          options={AUDIT_TARGET_TYPES.map((type) => ({
+            value: type,
+            label: AUDIT_TARGET_LABELS[type],
+          }))}
+        />
+        <IdFilter
+          label="Target ID"
+          placeholder="Full target ID"
+          value={values.targetId}
+          onCommit={(value) => setFilter('targetId', value)}
+        />
         <DateRangeFilter
           fromLabel="From"
           toLabel="To"
@@ -252,7 +114,7 @@ export function AdminAuditPage() {
         {(items) => (
           <DataTable
             label="Audit log"
-            columns={columns}
+            columns={AUDIT_COLUMNS}
             data={items}
             minWidth="52rem"
             sort={{ id: list.sort, dir: list.dir, onSort: list.toggleSort }}

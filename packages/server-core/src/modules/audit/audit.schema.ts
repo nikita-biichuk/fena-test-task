@@ -8,7 +8,7 @@ import {
 } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/** Append only log of what happened. A database trigger rejects UPDATE, DELETE and TRUNCATE. */
+/** A database trigger rejects UPDATE, DELETE and TRUNCATE. */
 export const auditLogs = pgTable(
   'audit_logs',
   {
@@ -27,7 +27,8 @@ export const auditLogs = pgTable(
     metadata: jsonb('metadata').$type<AuditMetadata>().notNull().default({}),
   },
   (t) => [
-    // The admin audit list is ordered by (occurred_at, id) in either direction (keyset paging), so every filter index ends with both.
+    // The admin audit list is ordered by (occurred_at, id) in either direction (keyset paging), so
+    // every filter index ends with both.
     index('audit_logs_target_idx').on(t.targetType, t.targetId, t.occurredAt, t.id),
     index('audit_logs_occurred_idx').on(t.occurredAt, t.id),
     index('audit_logs_category_idx').on(t.category, t.occurredAt, t.id),
@@ -39,5 +40,4 @@ export const auditLogs = pgTable(
   ],
 );
 
-/** A stored audit row. */
 export type AuditLogRow = typeof auditLogs.$inferSelect;

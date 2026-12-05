@@ -6,34 +6,28 @@ import {
   type ColumnDef,
   type RowData,
 } from '@tanstack/react-table';
+import { Button } from '@/shared/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 
-/** What the table knows about the server's sort: the sorted column ID, the direction, and the click handler. */
-export interface DataTableSort {
+interface DataTableSort {
   id: string;
   dir: 'asc' | 'desc';
   onSort: (columnId: string) => void;
 }
 
 interface DataTableProps<T extends RowData> {
-  /** The accessible name of the table. */
   label: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a column list mixes value types
   columns: ColumnDef<T, any>[];
   data: readonly T[];
-  /** Server side sort. A column is sortable when it has `enableSorting: true` and its ID is a sort the server knows. */
+  /** Sortable when `enableSorting: true` and its ID is a sort the server knows. */
   sort?: DataTableSort;
-  /** CSS min width of the table: below it the table scrolls inside its own container, never the page. */
+  /** Below it the table scrolls inside its own container, never the page. */
   minWidth?: string;
   getRowId?: (row: T) => string;
 }
 
-/**
- * The shadcn data table pattern over TanStack Table. Paging, sorting and filtering happen on the
- * server (`manualSorting`, no client row models beyond the core one), so the table only renders the
- * rows it is given. A wide table scrolls inside its own container. A sortable header is a button and
- * its cell carries `aria-sort`.
- */
+/** Paging, sorting and filtering are the server's; a sortable header is a button with `aria-sort`. */
 export function DataTable<T extends RowData>({
   label,
   columns,
@@ -83,9 +77,11 @@ export function DataTable<T extends RowData>({
                     }
                   >
                     {sortable ? (
-                      <button
+                      <Button
                         type="button"
-                        className="-mx-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                        variant="ghost"
+                        size="sm"
+                        className="-mx-1.5 px-1.5 font-medium"
                         onClick={() => sort.onSort(header.column.id)}
                       >
                         {content}
@@ -106,7 +102,7 @@ export function DataTable<T extends RowData>({
                             ? `, sorted ${sort.dir === 'asc' ? 'ascending' : 'descending'}. Activate to reverse.`
                             : ', not sorted. Activate to sort.'}
                         </span>
-                      </button>
+                      </Button>
                     ) : (
                       content
                     )}

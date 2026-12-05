@@ -14,7 +14,6 @@ const REMOVED_REASONS = {
   out_of_stock: 'it is out of stock',
 } as const;
 
-/** One plain sentence for each thing a reorder changed, so the customer knows what to check. */
 export function reorderChangeMessage(change: ReorderChange): string {
   switch (change.kind) {
     case 'removed':

@@ -1,7 +1,19 @@
-import { Body, Controller, Get, Header, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import {
   adminProductListQuerySchema,
+  createProductRequestSchema,
   updateProductRequestSchema,
   type AdminProductListResponse,
   type AdminProductResponse,
@@ -10,29 +22,38 @@ import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../../
 import { AdminProductsService } from './admin-products.service';
 
 class ProductListQueryDto extends createZodDto(adminProductListQuerySchema) {}
+class CreateProductDto extends createZodDto(createProductRequestSchema) {}
 class UpdateProductDto extends createZodDto(updateProductRequestSchema) {}
 
-/** `/api/admin/products`: products, their stock screen and their edit. Admins only. */
 @Controller('admin/products')
 @UseGuards(AdminGuard)
 export class AdminProductsController {
   constructor(private readonly products: AdminProductsService) {}
 
-  /** One page of products, each with the units pending orders hold (for information). */
   @Get()
   @Header('Cache-Control', 'no-store')
   list(@Query() query: ProductListQueryDto): Promise<AdminProductListResponse> {
     return this.products.list(query);
   }
 
-  /** One product. */
+  /** 409 `PRODUCT_NAME_TAKEN` for a name another product has, in any letter case. */
+  @Post()
+  @HttpCode(201)
+  @Header('Cache-Control', 'no-store')
+  async create(
+    @Body() body: CreateProductDto,
+    @CurrentPrincipal() principal: Principal,
+  ): Promise<AdminProductResponse> {
+    return { product: await this.products.create(body, adminActor(principal)) };
+  }
+
   @Get(':id')
   @Header('Cache-Control', 'no-store')
   async get(@Param('id') id: string): Promise<AdminProductResponse> {
     return { product: await this.products.get(id) };
   }
 
-  /** Edits a product. `inStock` is the new absolute stock. Audited with before and after. */
+  /** `inStock` is the new absolute stock. */
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   async update(

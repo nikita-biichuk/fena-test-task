@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { CircleCheckIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
 import { MAX_COUPON_ASSIGN_BATCH, assignCouponRequestSchema } from '@fena-test-task/shared';
 import { isApiError, serverFieldErrors } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
+import { Spinner } from '@/shared/ui/spinner';
 import { useAssignCoupon } from '../api/assign-coupon-mutation';
-import { couponErrorMessage } from '../model/messages';
 
-/** Splits what an admin typed (one email per line, or separated by commas or spaces) into a list of emails. */
-export function splitEmails(text: string): string[] {
+function splitEmails(text: string): string[] {
   return [
     ...new Set(
       text
@@ -21,7 +18,7 @@ export function splitEmails(text: string): string[] {
   ];
 }
 
-/** Assign a coupon to customers by email. An email that belongs to no customer is refused by name and nothing is assigned. */
+/** An email that belongs to no customer is refused by name and nothing is assigned. */
 export function AssignCouponForm({ couponId, expired }: { couponId: string; expired: boolean }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
@@ -63,7 +60,7 @@ export function AssignCouponForm({ couponId, expired }: { couponId: string; expi
           onChange={(event) => {
             setText(event.target.value);
             setError(undefined);
-            if (assign.isError || assign.isSuccess) assign.reset();
+            if (assign.isError) assign.reset();
           }}
         />
         <FieldDescription id="assign-emails-help">
@@ -72,26 +69,9 @@ export function AssignCouponForm({ couponId, expired }: { couponId: string; expi
         </FieldDescription>
         {shown ? <FieldError>{shown}</FieldError> : null}
       </Field>
-      {assign.isError && !serverMessage ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{couponErrorMessage(assign.error)}</AlertDescription>
-        </Alert>
-      ) : null}
-      <div aria-live="polite" className="empty:hidden">
-        {assign.isSuccess ? (
-          <Alert>
-            <CircleCheckIcon aria-hidden="true" />
-            <AlertDescription>
-              Done. These customers can use the coupon now. Customers who already had it were
-              skipped.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-      </div>
       <div>
         <Button type="submit" disabled={assign.isPending}>
-          {assign.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
+          {assign.isPending ? <Spinner /> : null}
           Assign coupon
         </Button>
       </div>

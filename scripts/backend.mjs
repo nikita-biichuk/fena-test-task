@@ -19,9 +19,7 @@ import { swcJsc } from './swc-options.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = process.cwd();
 const distDir = join(appDir, 'dist');
-// Wait this long after the last change to a file before recompiling it in watch mode.
 const RECOMPILE_DEBOUNCE_MS = 50;
-// Workspace packages compiled into every app, by import name.
 const workspacePackages = {
   '@fena-test-task/server-core': 'packages/server-core',
   '@fena-test-task/shared': 'packages/shared',
@@ -49,7 +47,6 @@ const swcOptions = (filename) => ({
   module: { type: 'commonjs' },
   jsc: {
     ...swcJsc,
-    // Rewrites workspace package imports to relative paths inside the output.
     baseUrl: repoRoot,
     paths: Object.fromEntries(
       Object.entries(workspacePackages).map(([name, dir]) => [name, [`${dir}/src/index.ts`]]),
@@ -123,7 +120,6 @@ if (mode === 'build') {
     [
       '--watch',
       '--watch-preserve-output',
-      // Local convenience: load the app's own .env when it exists (see .env.example beside it).
       `--env-file-if-exists=${join(appDir, '.env')}`,
       `--watch-path=${distDir}`,
       '--enable-source-maps',

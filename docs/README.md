@@ -22,7 +22,7 @@ pnpm bootstrap   # .env files from the .env.example beside each app, then Postgr
 pnpm dev
 ```
 
-The API runs on port 3000 and the web app on port 5173. The root [README](../README.md) lists every command (and why it is `pnpm bootstrap`, not `pnpm setup`). Each app has its own `.env.example`; a leftover root `.env` is no longer read.
+The API runs on port 8888 and the web app on port 3000. The root [README](../README.md) lists every command (and why it is `pnpm bootstrap`, not `pnpm setup`). Each app has its own `.env.example`; there is no root `.env`.
 
 ## Pages
 

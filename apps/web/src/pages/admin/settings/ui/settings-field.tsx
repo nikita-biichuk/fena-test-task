@@ -1,6 +1,7 @@
+import { SETTING_BOUNDS } from '@fena-test-task/shared';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
-import { boundsOf, type SettingField } from '../lib/settings-form';
+import type { SettingField } from '../model/settings-form';
 
 interface SettingsFieldProps {
   field: SettingField;
@@ -12,7 +13,6 @@ interface SettingsFieldProps {
   onChange: (value: string) => void;
 }
 
-/** One number of the settings page: a labelled input with its bounds as help, and its error right under it. */
 export function SettingsField({
   field,
   label,
@@ -22,7 +22,7 @@ export function SettingsField({
   error,
   onChange,
 }: SettingsFieldProps) {
-  const bounds = boundsOf(field);
+  const bounds = SETTING_BOUNDS[field];
   const id = `setting-${field.replace('.', '-')}`;
   return (
     <Field data-invalid={error ? true : undefined} className="max-w-xs">

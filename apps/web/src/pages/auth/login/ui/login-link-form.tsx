@@ -1,24 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Loader2Icon, MailCheckIcon, TriangleAlertIcon } from 'lucide-react';
+import { MailCheckIcon } from 'lucide-react';
 import { LOGIN_LINK_TTL_MINUTES } from '@fena-test-task/shared';
 import type { AuthKind } from '@/entities/session';
 import { requestErrorMessage, useRequestLoginLink } from '@/features/auth/request-login-link';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field';
-import { Input } from '@/shared/ui/input';
+import { EmailField } from '@/shared/ui/email-field';
+import { FieldGroup } from '@/shared/ui/field';
+import { Spinner } from '@/shared/ui/spinner';
 import { emailFormSchema } from '../model/email-form';
 
 interface LoginLinkFormProps {
   kind: AuthKind;
-  /** Page to open after login, carried inside the link. Must already be a safe path. */
+  /** Must already be a safe path. */
   next?: string | undefined;
 }
 
-/**
- * Email form that asks for a login link. After sending it always says the same thing, whether
- * or not an account exists, so the page can never be used to find out who has an account.
- */
+/** Asks for a login link and always answers the same, so it cannot reveal who has an account. */
 export function LoginLinkForm({ kind, next }: LoginLinkFormProps) {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -26,7 +24,8 @@ export function LoginLinkForm({ kind, next }: LoginLinkFormProps) {
   const sentHeading = useRef<HTMLHeadingElement>(null);
   const sent = mutation.isSuccess;
 
-  // Move focus to the confirmation, so a screen reader announces it and keyboard users are not left on a removed form.
+  // Move focus to the confirmation, so a screen reader announces it and keyboard users are not left
+  // on a removed form.
   useEffect(() => {
     if (sent) sentHeading.current?.focus();
   }, [sent]);
@@ -75,48 +74,26 @@ export function LoginLinkForm({ kind, next }: LoginLinkFormProps) {
     );
   }
 
-  const errorId = 'login-email-error';
-  const hintId = 'login-email-hint';
-
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      {mutation.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{requestErrorMessage(mutation.error)}</AlertDescription>
-        </Alert>
-      ) : null}
+      {mutation.isError ? <ErrorAlert>{requestErrorMessage(mutation.error)}</ErrorAlert> : null}
       <FieldGroup>
-        <Field data-invalid={fieldError ? true : undefined}>
-          <FieldLabel htmlFor="login-email">Email address</FieldLabel>
-          <Input
-            id="login-email"
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoFocus
-            required
-            placeholder="name@example.com"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              if (fieldError) setFieldError(null);
-            }}
-            aria-invalid={fieldError ? true : undefined}
-            aria-describedby={fieldError ? `${hintId} ${errorId}` : hintId}
-            className="h-10 text-base"
-          />
-          <FieldDescription id={hintId}>
-            We email you a one time link. There is no password.
-          </FieldDescription>
-          {fieldError ? <FieldError id={errorId}>{fieldError}</FieldError> : null}
-        </Field>
+        <EmailField
+          id="login-email"
+          autoFocus
+          value={email}
+          hint="We email you a one time link. There is no password."
+          error={fieldError}
+          onChange={(value) => {
+            setEmail(value);
+            if (fieldError) setFieldError(null);
+          }}
+        />
       </FieldGroup>
-      <Button type="submit" size="lg" className="h-10 w-full" disabled={mutation.isPending}>
+      <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending}>
         {mutation.isPending ? (
           <>
-            <Loader2Icon className="animate-spin" aria-hidden="true" />
+            <Spinner />
             Sending link
           </>
         ) : (

@@ -3,7 +3,6 @@ import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-o
 import { COUNTRIES, CURRENCIES } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/** Existing customers, as in the brief. Coupons live in their own tables (spec 4). */
 export const customers = pgTable(
   'customers',
   {
@@ -25,7 +24,7 @@ export const customers = pgTable(
       .default(sql`now()`),
   },
   (t) => [
-    // The admin customers list, one index per sort column, each ended by the ID (the keyset tie break).
+    // One index per sort column of the admin list, each ended by the ID (the keyset tie break).
     index('customers_name_idx').on(sql`lower(${t.name})`, t.id),
     index('customers_email_idx').on(t.email, t.id),
     index('customers_created_idx').on(t.createdAt, t.id),
@@ -41,13 +40,9 @@ export const customers = pgTable(
   ],
 );
 
-/** A stored customer row. */
 export type CustomerRow = typeof customers.$inferSelect;
 
-/**
- * The columns an upsert by email refreshes. The order counters are left out, so an existing
- * customer's history is never reset. The seed and the repository use it.
- */
+/** The order counters are left out, so an existing customer's history is never reset. */
 export function customerUpsertSet(values: typeof customers.$inferInsert) {
   return {
     name: values.name,

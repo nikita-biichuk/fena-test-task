@@ -2,7 +2,7 @@ import type { AdminRefund, CustomerRefund, Customer } from '@fena-test-task/shar
 import { customerStatusOf } from './domain/refund-state';
 import type { RefundRow } from './refunds.schema';
 
-/** A refund as its customer sees it: a failed attempt reads as processing and its reason never leaves. */
+/** A failed attempt reads as processing and its reason never leaves. */
 export function toCustomerRefund(row: RefundRow): CustomerRefund {
   return {
     id: row.id,
@@ -16,7 +16,7 @@ export function toCustomerRefund(row: RefundRow): CustomerRefund {
   };
 }
 
-/** A refund as an admin sees it in the queue, with its customer (unknown if the customer is gone). */
+/** The customer is unknown if the customer row is gone. */
 export function toAdminRefund(row: RefundRow, customer: Customer | undefined): AdminRefund {
   return {
     id: row.id,

@@ -100,11 +100,12 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 ### Rules
 
 - Slice groups (FSD v2.1): where related slices grow, a folder groups them by area, `pages/{shop,account,auth,admin}/<page>` and `features/auth/<action>`. The group holds no code and no `index.ts`; each slice inside keeps its own `index.ts` and is imported by its full path (`@/pages/shop/cart`). Slices in one group never import each other. Entities and widgets stay flat. Steiger accepts the nesting with its recommended config.
-- Reads live in entities, writes live in features. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
+- Reads shared by two or more pages live in entities, writes shared by two or more pages live in features; one page keeps its own in its `api/` segment. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
 - Contracts are never redefined in the web app; they come from `@fena-test-task/shared` through the entity's `model`.
-- Entities do not import each other. When a view needs two entities, compose them in a widget or feature.
+- Entities do not import each other. When a view needs two entities, compose them in a widget or feature. The one exception is an `@x` public API (`entities/product/@x/order`, for the product icon on an order line).
 - Colors come only from theme tokens, so the palette changes in `src/app/styles/index.css` alone. No literal colors and no Tailwind palette classes (lint enforced).
 - Every enabled button and clickable control shows a pointer cursor on hover.
+- Controls are shadcn components; no native select or date input (lint enforced). The palette is deep navy, and its contrast is checked by a script in both themes.
 - The app supports light and dark themes (default follows the system, a toggle in the header switches and remembers the choice); every color works in both.
 
 ## Infrastructure (local)
@@ -243,7 +244,7 @@ Env holds infrastructure and dev switches only. Business rules live in admin set
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/api/.env.example`        | `NODE_ENV`, `PORT`, `LOG_LEVEL`, `WEB_ORIGIN`, `TRUST_PROXY` (optional), `DATABASE_URL`, `REDIS_URL`, `AUTH_LOG_MAGIC_LINKS`                       |
 | `apps/worker/.env.example`     | `NODE_ENV`, `LOG_LEVEL`, `WORKER_QUEUES`, `DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (no `PORT`, no `WEB_ORIGIN`)         |
-| `apps/web/.env.example`        | `VITE_API_URL` (default `/api`), `API_PROXY_TARGET` (Vite dev proxy, default `http://localhost:3000`)                                             |
+| `apps/web/.env.example`        | `VITE_API_URL` (default `http://localhost:8888/api`)                                             |
 | `packages/server-core/.env.example` | `NODE_ENV`, `DATABASE_URL`: the database scripts only                                                                                      |
 
 The api, the worker and the database scripts each validate their own variables with zod at startup (`packages/server-core/src/infrastructure/config`, one schema per process built from shared database, Redis, SMTP and logging pieces); the web app validates its `import.meta.env` in `shared/config`. `pnpm setup:env` copies every `.env.example` to `.env` when that `.env` is missing.

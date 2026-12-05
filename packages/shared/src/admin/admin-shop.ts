@@ -9,9 +9,7 @@ import {
   pagingQueryShape,
 } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
-
-// ---------------------------------------------------------------------------------------------
-// Customers
+import { productIconKeySchema, storedProductIconSchema } from '../catalog/product-icon';
 
 /** Stable error codes of the admin customer edit. */
 export const ADMIN_CUSTOMER_ERROR_CODES = [
@@ -34,7 +32,7 @@ export const ADMIN_CUSTOMER_SORTS = [
 /** One sort column of the customers list. */
 export type AdminCustomerSort = (typeof ADMIN_CUSTOMER_SORTS)[number];
 
-/** Query of the customers page: a search by name or email, filters by country and currency, a sort and the cursor members. */
+/** Query of the customers page: search, country and currency filters, sort and cursor. */
 export const adminCustomerListQuerySchema = z.object({
   search: searchText,
   country: z.enum(COUNTRIES).optional(),
@@ -89,13 +87,10 @@ export const adminCustomerResponseSchema = z.object({ customer: adminCustomerSch
 /** Type of the customer answer. */
 export type AdminCustomerResponse = z.infer<typeof adminCustomerResponseSchema>;
 
-// ---------------------------------------------------------------------------------------------
-// Products
-
-/** Stable error codes of the admin product edit. */
+/** Stable error codes of the admin product create and edit. */
 export const ADMIN_PRODUCT_ERROR_CODES = ['PRODUCT_NAME_TAKEN'] as const;
 
-/** One error code of the admin product edit. */
+/** One error code of the admin product create and edit. */
 export type AdminProductErrorCode = (typeof ADMIN_PRODUCT_ERROR_CODES)[number];
 
 /** The columns the products list can sort by. */
@@ -104,10 +99,10 @@ export const ADMIN_PRODUCT_SORTS = ['name', 'inStock', 'category', 'updatedAt'] 
 /** One sort column of the products list. */
 export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
 
-/** The category filter of the products list: a category, or `none` for products with no category. */
+/** Category filter of the products list: a category, or `none` for products without one. */
 export const ADMIN_PRODUCT_CATEGORY_FILTERS = [...PRODUCT_CATEGORIES, 'none'] as const;
 
-/** Query of the products page: a search by name, a category filter, a stock filter, a sort and the cursor members. */
+/** Query of the products page: name search, category and stock filters, sort and cursor. */
 export const adminProductListQuerySchema = z.object({
   search: searchText,
   category: z.enum(ADMIN_PRODUCT_CATEGORY_FILTERS).optional(),
@@ -121,15 +116,13 @@ export const adminProductListQuerySchema = z.object({
 /** Type of the products query, after defaults. */
 export type AdminProductListQuery = z.infer<typeof adminProductListQuerySchema>;
 
-/**
- * A product as an admin sees it. `inStock` is what can still be sold: units held by pending
- * orders are already taken out of it. `heldByPendingOrders` only shows how many those are.
- */
+/** A product for an admin: `inStock` excludes units pending orders hold (`heldByPendingOrders`). */
 export const adminProductSchema = z.object({
   id: z.string(),
   name: z.string(),
   shortDescription: z.string(),
   category: z.enum(PRODUCT_CATEGORIES).nullable(),
+  icon: storedProductIconSchema,
   priceList: z.object({
     gbpMinor: z.number().int().min(0).optional(),
     eurMinor: z.number().int().min(0).optional(),
@@ -154,20 +147,26 @@ export const MAX_PRODUCT_STOCK = 10_000_000;
 
 const priceMinor = z.number().int().min(0).max(100_000_000_000);
 
-/**
- * Body of a product edit, any of: name, description, category, prices (`null` removes a price, so
- * the product is not sold in that currency), the absolute stock, and `allowSellingWhenOutOfStock`.
- */
+/** Message for a product body that carries no price in any currency. */
+export const PRODUCT_PRICE_REQUIRED_MESSAGE = 'A product needs a price in at least one currency.';
+
+// The rules a product create and a product edit both hold; each body adds its own defaults.
+const productFieldRules = {
+  name: z.string().trim().min(1).max(120),
+  shortDescription: z.string().trim().min(1).max(500),
+  category: z.enum(PRODUCT_CATEGORIES).nullable(),
+  icon: productIconKeySchema.nullable(),
+  inStock: z.number().int().min(0).max(MAX_PRODUCT_STOCK),
+};
+
+/** Body of a product edit: a `null` price removes it, `inStock` is the absolute stock. */
 export const updateProductRequestSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(120),
-    shortDescription: z.string().trim().min(1).max(500),
-    category: z.enum(PRODUCT_CATEGORIES).nullable(),
+    ...productFieldRules,
     priceList: z.strictObject({
       gbpMinor: priceMinor.nullable().optional(),
       eurMinor: priceMinor.nullable().optional(),
     }),
-    inStock: z.number().int().min(0).max(MAX_PRODUCT_STOCK),
     allowSellingWhenOutOfStock: z.boolean(),
   })
   .partial()
@@ -176,14 +175,31 @@ export const updateProductRequestSchema = z
 /** Type of the product edit body. */
 export type UpdateProductRequest = z.infer<typeof updateProductRequestSchema>;
 
+/** Body of a product create: at least one price, no category or icon by default. */
+export const createProductRequestSchema = z
+  .strictObject({
+    ...productFieldRules,
+    category: productFieldRules.category.default(null),
+    icon: productFieldRules.icon.default(null),
+    priceList: z.strictObject({
+      gbpMinor: priceMinor.nullish(),
+      eurMinor: priceMinor.nullish(),
+    }),
+    allowSellingWhenOutOfStock: z.boolean().default(false),
+  })
+  .refine((body) => body.priceList.gbpMinor != null || body.priceList.eurMinor != null, {
+    path: ['priceList'],
+    message: PRODUCT_PRICE_REQUIRED_MESSAGE,
+  });
+
+/** Type of the product create body, after defaults. */
+export type CreateProductRequest = z.infer<typeof createProductRequestSchema>;
+
 /** Answer of a product read or edit. */
 export const adminProductResponseSchema = z.object({ product: adminProductSchema });
 
 /** Type of the product answer. */
 export type AdminProductResponse = z.infer<typeof adminProductResponseSchema>;
-
-// ---------------------------------------------------------------------------------------------
-// Coupons
 
 /** Stable error codes of the admin coupon actions. */
 export const ADMIN_COUPON_ERROR_CODES = ['COUPON_CODE_TAKEN', 'COUPON_ALREADY_EXPIRED'] as const;
@@ -197,7 +213,7 @@ export const ADMIN_COUPON_SORTS = ['code', 'createdAt', 'discountPercentage', 'e
 /** One sort column of the coupons list. */
 export type AdminCouponSort = (typeof ADMIN_COUPON_SORTS)[number];
 
-/** Query of the coupons page: a search by code, an active or expired filter, a sort and the cursor members. */
+/** Query of the coupons page: code search, active or expired filter, sort and cursor. */
 export const adminCouponListQuerySchema = z.object({
   search: searchText,
   status: z.enum(['active', 'expired']).optional(),
@@ -236,7 +252,7 @@ export const adminCouponListResponseSchema = listPageSchema(adminCouponSchema);
 /** Type of the coupons list answer. */
 export type AdminCouponListResponse = z.infer<typeof adminCouponListResponseSchema>;
 
-/** Body of a coupon create: a code (kept upper case), the percentage, and optionally a category, an expiry and a redemption limit. */
+/** Body of a coupon create: an upper cased code, percentage, optional category, expiry, limit. */
 export const createCouponRequestSchema = z.strictObject({
   code: z
     .string()
@@ -297,10 +313,10 @@ export type AdminCouponRedemptionListResponse = z.infer<
   typeof adminCouponRedemptionListResponseSchema
 >;
 
-/** A coupon with the customers who hold it. Its redemptions are paged apart (`/admin/coupons/:id/redemptions`). */
+/** A coupon with its holders. */
 export const adminCouponDetailSchema = z.object({
   coupon: adminCouponSchema,
-  /** The most recently assigned first. At most `COUPON_DETAIL_CUSTOMER_LIMIT` (`coupon.assignedCount` is the total). */
+  /** Newest first, up to `COUPON_DETAIL_CUSTOMER_LIMIT` (`assignedCount` is the total). */
   customers: z.array(adminPersonSchema.extend({ assignedAt: z.iso.datetime() })),
 });
 
