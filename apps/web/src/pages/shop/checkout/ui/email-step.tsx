@@ -49,13 +49,7 @@ export function EmailStep({ initialEmail, onFound }: EmailStepProps) {
           }}
         />
       </FieldGroup>
-      <Button
-        type="submit"
-        variant="secondary"
-        size="lg"
-        className="w-fit"
-        disabled={lookup.isPending}
-      >
+      <Button type="submit" size="lg" className="w-fit" disabled={lookup.isPending}>
         {lookup.isPending ? (
           <>
             <Spinner />

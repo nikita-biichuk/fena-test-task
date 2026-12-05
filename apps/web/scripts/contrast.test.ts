@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkContrast, contrastRatio, readThemes } from './contrast';
+
+const STYLESHEET = join(import.meta.dirname, '../src/app/styles/index.css');
 
 describe('theme contrast', () => {
   it('computes the WCAG ratio', () => {
@@ -29,6 +33,27 @@ describe('theme contrast', () => {
           `${theme}: ${front} on ${back} is ${ratio.toFixed(2)}, needs ${minimum}`,
       );
     expect(failures).toEqual([]);
+  });
+
+  it('checks the veil of a hovered inverse button along the whole gradient', () => {
+    const veil = checkContrast().filter((result) => result.back.endsWith('under the veil'));
+    expect(veil.map((result) => result.back)).toEqual([
+      'gradient start under the veil',
+      'gradient middle under the veil',
+      'gradient end under the veil',
+      'gradient start under the veil',
+      'gradient middle under the veil',
+      'gradient end under the veil',
+    ]);
+  });
+
+  it('fails a veil that lightens the gradient, as a white overlay did', () => {
+    const { light } = readThemes(readFileSync(STYLESHEET, 'utf8'));
+    const whiteVeil = { ...light, 'gradient-shade': '#ffffff', 'gradient-shade-weight': '15%' };
+    const failing = checkContrast({ light: whiteVeil, dark: whiteVeil }).filter(
+      (result) => !result.ok && result.back.endsWith('under the veil'),
+    );
+    expect(failing).toHaveLength(6);
   });
 
   it('checks both themes', () => {

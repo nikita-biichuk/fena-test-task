@@ -11,6 +11,8 @@ import { CheckoutErrorAlert } from './checkout-error-alert';
 
 interface OrderReviewCardProps {
   ready: boolean;
+  /** The email step is still the shopper's next move, so Continue is the one primary. */
+  emailStep: boolean;
   quote: UseQueryResult<Quote>;
   stuck: boolean;
   priceChanged: boolean;
@@ -21,6 +23,7 @@ interface OrderReviewCardProps {
 
 export function OrderReviewCard({
   ready,
+  emailStep,
   quote,
   stuck,
   priceChanged,
@@ -83,7 +86,7 @@ export function OrderReviewCard({
 
         <Button
           type="button"
-          variant="cta"
+          variant={emailStep ? 'outline' : 'cta'}
           size="lg"
           className="w-full"
           disabled={!quote.data || stuck || quote.isFetching || placing}

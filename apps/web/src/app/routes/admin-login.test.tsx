@@ -12,6 +12,15 @@ describe('the staff sign in (AC-17)', () => {
     expect(screen.getByText(/Every sign in to this console is logged/)).toBeInTheDocument();
   });
 
+  it('says "Staff sign in" at every width, not only in the wide panel', async () => {
+    mockApi();
+    renderAt('/admin/login');
+    await screen.findByRole('heading', { level: 1, name: 'Admin login' });
+    // jsdom ignores the stylesheet, so a class that hides the text below a breakpoint is the signal.
+    expect(screen.getByText('Staff sign in').closest('.hidden')).toBeNull();
+    expect(screen.getByText(/for the people who run the shop/).closest('.hidden')).not.toBeNull();
+  });
+
   it('has no shop header, cart or customer link', async () => {
     mockApi();
     renderAt('/admin/login');

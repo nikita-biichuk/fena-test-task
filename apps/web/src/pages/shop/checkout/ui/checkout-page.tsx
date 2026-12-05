@@ -65,6 +65,7 @@ export function CheckoutPage() {
 
         <OrderReviewCard
           ready={checkout.ready}
+          emailStep={shopper.status === 'ready' && !checkout.ready}
           quote={quote}
           stuck={checkout.stuck}
           priceChanged={place.changedNotice}

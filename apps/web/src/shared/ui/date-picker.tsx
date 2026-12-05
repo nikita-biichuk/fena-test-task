@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, ChevronsLeftIcon, ChevronsRightIcon } from 'lucide-react';
+import type { Matcher } from 'react-day-picker';
 import { cn } from '@/shared/lib/utils';
 import { Button } from './button';
 import { Calendar } from './calendar';
@@ -21,11 +22,11 @@ function textOf(day: Date): string {
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }
 
-const shown = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const SHOWN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
 
 interface DatePickerProps {
   id?: string;
-  /** `YYYY-MM-DD`, the same text a native date input gave. */
+  /** `YYYY-MM-DD`. */
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   /** Days before this `YYYY-MM-DD` cannot be picked. */
@@ -34,6 +35,66 @@ interface DatePickerProps {
   max?: string;
   placeholder?: string;
   className?: string;
+  invalid?: boolean;
+  /** ID of an error or hint to read after the chosen day. */
+  describedBy?: string | undefined;
+}
+
+interface DayPanelProps {
+  selected: Date | undefined;
+  startMonth: Date | undefined;
+  disabled: Matcher[];
+  onPick: (day: Date) => void;
+  onClear: () => void;
+}
+
+/** The calendar with a step of a year each way, so a day years back is not one click per month. */
+function DayPanel({ selected, startMonth, disabled, onPick, onClear }: DayPanelProps) {
+  const [month, setMonth] = useState(startMonth ?? new Date());
+  const stepYear = (years: number) =>
+    setMonth(new Date(month.getFullYear() + years, month.getMonth(), 1));
+
+  return (
+    <>
+      <Calendar
+        mode="single"
+        required
+        autoFocus
+        selected={selected}
+        month={month}
+        onMonthChange={setMonth}
+        disabled={disabled}
+        onSelect={onPick}
+      />
+      <div className="flex items-center gap-1 border-t p-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Previous year"
+          onClick={() => stepYear(-1)}
+        >
+          <ChevronsLeftIcon aria-hidden="true" />
+        </Button>
+        {selected ? (
+          <Button type="button" variant="ghost" size="sm" className="flex-1" onClick={onClear}>
+            Clear date
+          </Button>
+        ) : (
+          <span className="flex-1" />
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Next year"
+          onClick={() => stepYear(1)}
+        >
+          <ChevronsRightIcon aria-hidden="true" />
+        </Button>
+      </div>
+    </>
+  );
 }
 
 /** A Popover with a Calendar that reads and writes `YYYY-MM-DD` text. */
@@ -45,6 +106,8 @@ export function DatePicker({
   max,
   placeholder = 'Pick a date',
   className,
+  invalid,
+  describedBy,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const valueId = useId();
@@ -60,44 +123,34 @@ export function DatePicker({
           id={id}
           type="button"
           variant="outline"
-          aria-describedby={valueId}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={describedBy ? `${valueId} ${describedBy}` : valueId}
           className={cn(
             'w-full justify-between font-normal',
             !selected && 'text-muted-foreground',
             className,
           )}
         >
-          <span id={valueId}>{selected ? shown.format(selected) : placeholder}</span>
+          <span id={valueId}>
+            {selected ? selected.toLocaleDateString('en-GB', SHOWN) : placeholder}
+          </span>
           <CalendarIcon aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
-        <Calendar
-          mode="single"
+        <DayPanel
           selected={selected}
-          defaultMonth={selected ?? after ?? before}
+          startMonth={selected ?? after ?? before}
           disabled={disabled}
-          onSelect={(day) => {
-            onChange(day ? textOf(day) : undefined);
+          onPick={(day) => {
+            onChange(textOf(day));
+            setOpen(false);
+          }}
+          onClear={() => {
+            onChange(undefined);
             setOpen(false);
           }}
         />
-        {selected ? (
-          <div className="border-t p-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="w-full"
-              onClick={() => {
-                onChange(undefined);
-                setOpen(false);
-              }}
-            >
-              Clear date
-            </Button>
-          </div>
-        ) : null}
       </PopoverContent>
     </Popover>
   );

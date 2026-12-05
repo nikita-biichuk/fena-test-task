@@ -6,6 +6,7 @@ import {
   type ColumnDef,
   type RowData,
 } from '@tanstack/react-table';
+import { Button } from '@/shared/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 
 interface DataTableSort {
@@ -76,9 +77,11 @@ export function DataTable<T extends RowData>({
                     }
                   >
                     {sortable ? (
-                      <button
+                      <Button
                         type="button"
-                        className="-mx-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+                        variant="ghost"
+                        size="sm"
+                        className="-mx-1.5 px-1.5 font-medium"
                         onClick={() => sort.onSort(header.column.id)}
                       >
                         {content}
@@ -99,7 +102,7 @@ export function DataTable<T extends RowData>({
                             ? `, sorted ${sort.dir === 'asc' ? 'ascending' : 'descending'}. Activate to reverse.`
                             : ', not sorted. Activate to sort.'}
                         </span>
-                      </button>
+                      </Button>
                     ) : (
                       content
                     )}

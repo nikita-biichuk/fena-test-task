@@ -1,7 +1,7 @@
 import { DatePicker } from './date-picker';
 import { Input } from './input';
 
-/** A day picked without a time ends at the end of that day. */
+/** The time a day gets when it is picked without one: 23:59, the last minute of that day. */
 const DEFAULT_TIME = '23:59';
 
 interface DateTimeFieldProps {
@@ -11,10 +11,19 @@ interface DateTimeFieldProps {
   onChange: (value: string) => void;
   timeLabel: string;
   invalid?: boolean;
+  /** ID of the error text, read after the label of both controls. */
+  errorId?: string;
 }
 
 /** A date picker and a time input that read and write `YYYY-MM-DDTHH:mm`. */
-export function DateTimeField({ id, value, onChange, timeLabel, invalid }: DateTimeFieldProps) {
+export function DateTimeField({
+  id,
+  value,
+  onChange,
+  timeLabel,
+  invalid,
+  errorId,
+}: DateTimeFieldProps) {
   const [day = '', time = ''] = value.split('T');
 
   return (
@@ -23,16 +32,21 @@ export function DateTimeField({ id, value, onChange, timeLabel, invalid }: DateT
         id={id}
         value={day || undefined}
         placeholder="No expiry"
+        invalid={Boolean(invalid)}
+        describedBy={errorId}
         onChange={(next) => onChange(next ? `${next}T${time || DEFAULT_TIME}` : '')}
       />
       <Input
         type="time"
         aria-label={timeLabel}
         aria-invalid={invalid ? true : undefined}
+        aria-describedby={errorId}
         disabled={!day}
         value={time}
-
-        onChange={(event) => onChange(`${day}T${event.target.value || DEFAULT_TIME}`)}
+        onChange={(event) => onChange(`${day}T${event.target.value}`)}
+        onBlur={() => {
+          if (day && !time) onChange(`${day}T${DEFAULT_TIME}`);
+        }}
       />
     </div>
   );

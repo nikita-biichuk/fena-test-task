@@ -26,7 +26,16 @@ export const PAIRS: readonly Pair[] = [
   ...text('foreground', 'background', 'card', 'popover', 'muted', 'secondary', 'accent'),
   ...text('card-foreground', 'card'),
   ...text('popover-foreground', 'popover'),
-  ...text('muted-foreground', 'background', 'card', 'popover', 'muted', 'secondary', 'accent'),
+  ...text(
+    'muted-foreground',
+    'background',
+    'card',
+    'popover',
+    'muted',
+    'secondary',
+    'accent',
+    'sidebar',
+  ),
   ...text('primary', 'background', 'card', 'popover'),
   ...text('primary-foreground', 'primary'),
   ...text('secondary-foreground', 'secondary'),
@@ -41,8 +50,8 @@ export const PAIRS: readonly Pair[] = [
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
   ...text('gradient-from', 'gradient-foreground'),
   ...control('input', 'background', 'card', 'popover', 'sidebar'),
-  ...control('ring', 'background', 'card', 'popover', 'sidebar'),
-  ...control('primary', 'background', 'card'),
+  ...control('ring', 'background', 'card', 'popover', 'sidebar', 'secondary'),
+  ...control('primary', 'background', 'card', 'sidebar'),
 ];
 
 function blockOf(css: string, selector: RegExp): string {
@@ -111,7 +120,50 @@ function colorOf(tokens: Tokens, name: string, theme: Theme): string {
   return value;
 }
 
-/** Checks every pair in both themes. */
+function channels(hex: string): number[] {
+  return [0, 1, 2].map((index) => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16));
+}
+
+/** `front` laid over `back` at `alpha`, as the browser composites a translucent layer. */
+function blend(front: string, back: string, alpha: number): string {
+  const back3 = channels(back);
+  const mixed = channels(front).map((value, index) =>
+    Math.round(value * alpha + (back3[index] ?? 0) * (1 - alpha)),
+  );
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const GRADIENT_POINTS = [
+  ['start', 'gradient-from', 0],
+  ['middle', 'gradient-from', 0.5],
+  ['end', 'gradient-to', 0],
+] as const;
+
+/** White text under the hover and open veil of an `inverse` button, along the gradient. */
+function veilResults(tokens: Tokens, theme: Theme): Result[] {
+  const weight = /^(\d+(?:\.\d+)?)%$/.exec(tokens['gradient-shade-weight'] ?? '');
+  if (!weight) throw new Error(`--gradient-shade-weight (${theme}) must be a percentage`);
+  const alpha = Number(weight[1]) / 100;
+  const shade = colorOf(tokens, 'gradient-shade', theme);
+  const front = colorOf(tokens, 'gradient-foreground', theme);
+  const to = colorOf(tokens, 'gradient-to', theme);
+  return GRADIENT_POINTS.map(([point, name, towardEnd]) => {
+    const start = colorOf(tokens, name, theme);
+    const under = towardEnd ? blend(to, start, towardEnd) : start;
+    const ratio = contrastRatio(front, blend(shade, under, alpha));
+    return {
+      theme,
+      kind: 'text',
+      front: 'gradient-foreground',
+      back: `gradient ${point} under the veil`,
+      ratio,
+      minimum: MINIMUM.text,
+      ok: ratio >= MINIMUM.text,
+    };
+  });
+}
+
+/** Checks every pair in both themes, and the translucent states that no single token pair shows. */
 export function checkContrast(themes = readThemes()): Result[] {
   const results: Result[] = [];
   for (const theme of ['light', 'dark'] as const) {
@@ -121,6 +173,7 @@ export function checkContrast(themes = readThemes()): Result[] {
       const minimum = MINIMUM[kind];
       results.push({ theme, kind, front, back, ratio, minimum, ok: ratio >= minimum });
     }
+    results.push(...veilResults(tokens, theme));
   }
   return results;
 }

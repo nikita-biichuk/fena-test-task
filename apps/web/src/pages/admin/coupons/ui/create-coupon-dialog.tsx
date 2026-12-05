@@ -67,11 +67,15 @@ function CreateCouponForm({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     const expiry = expires === '' ? null : new Date(expires);
+    if (expiry && Number.isNaN(expiry.getTime())) {
+      setErrors({ expiresAt: 'Choose a day and a time.' });
+      return;
+    }
     const parsed = createCouponRequestSchema.safeParse({
       code,
       discountPercentage: percent.trim() === '' ? Number.NaN : Number(percent),
       category: category === '' ? null : category,
-      expiresAt: expiry && !Number.isNaN(expiry.getTime()) ? expiry.toISOString() : null,
+      expiresAt: expiry ? expiry.toISOString() : null,
       maxRedemptions: limit.trim() === '' ? null : Number(limit),
     });
     if (!parsed.success) {
@@ -148,9 +152,12 @@ function CreateCouponForm({
             value={expires}
             timeLabel="Expiry time"
             invalid={Boolean(errors.expiresAt)}
+            errorId="coupon-expires-error"
             onChange={setExpires}
           />
-          {errors.expiresAt ? <FieldError>{errors.expiresAt}</FieldError> : null}
+          {errors.expiresAt ? (
+            <FieldError id="coupon-expires-error">{errors.expiresAt}</FieldError>
+          ) : null}
         </Field>
         <Field data-invalid={errors.maxRedemptions ? true : undefined}>
           <FieldLabel htmlFor="coupon-limit">Most uses (optional)</FieldLabel>

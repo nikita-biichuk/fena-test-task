@@ -52,6 +52,15 @@
   color: var(--gradient-foreground);
 }
 
+/* A darkening veil for hover and open states over the gradient; white text stays above 4.5:1. */
+@utility bg-gradient-veil {
+  background-color: color-mix(
+    in srgb,
+    var(--gradient-shade) var(--gradient-shade-weight),
+    transparent
+  );
+}
+
 :root {
   --background: #f2f5fc;
   --foreground: #14273f;
@@ -82,6 +91,8 @@
   --gradient-from: #7c3aed;
   --gradient-to: #2563eb;
   --gradient-foreground: #ffffff;
+  --gradient-shade: #0b1a2e;
+  --gradient-shade-weight: 20%;
   --accent-gradient: linear-gradient(135deg, var(--gradient-from), var(--gradient-to));
   --radius: 0.75rem;
 }

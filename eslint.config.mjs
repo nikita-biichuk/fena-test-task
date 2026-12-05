@@ -59,6 +59,11 @@ const nativeControlRules = [
     selector: "JSXAttribute[name.name='type'][value.value=/^(date|datetime-local|month|week)$/]",
     message: 'Use the shadcn DatePicker (Popover and Calendar), not a native date input.',
   },
+  {
+    selector:
+      "JSXAttribute[name.name='type'] > JSXExpressionContainer > Literal[value=/^(date|datetime-local|month|week)$/]",
+    message: 'Use the shadcn DatePicker (Popover and Calendar), not a native date input.',
+  },
 ];
 
 // Config is read from the environment once, in the config module, validated and injected.

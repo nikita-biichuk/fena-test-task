@@ -20,7 +20,7 @@ const buttonVariants = cva(
           'bg-destructive text-destructive-foreground shadow-sm hover:brightness-90 focus-visible:border-destructive',
         link: 'text-primary underline-offset-4 hover:underline',
         inverse:
-          'text-gradient-foreground hover:bg-gradient-foreground/15 aria-expanded:bg-gradient-foreground/15 focus-visible:border-gradient-foreground focus-visible:ring-gradient-foreground focus-visible:ring-offset-0',
+          'text-gradient-foreground hover:bg-gradient-veil aria-expanded:bg-gradient-veil focus-visible:border-gradient-foreground focus-visible:ring-gradient-foreground focus-visible:ring-offset-0',
       },
       size: {
         default:
