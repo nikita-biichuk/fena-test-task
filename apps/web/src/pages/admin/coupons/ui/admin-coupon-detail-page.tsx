@@ -5,7 +5,7 @@ import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { AssignCouponForm } from './assign-coupon-form';
 import { CouponRedemptions } from './coupon-redemptions';
@@ -22,7 +22,15 @@ export function AdminCouponDetailPage() {
       query={query}
       title="Coupon"
       back={{ to: routePaths.adminCoupons, label: 'All coupons' }}
-      skeleton={<Skeleton className="h-48 rounded-xl" />}
+      skeleton={
+        <>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <CardSkeleton lines={4} />
+            <CardSkeleton fields={1} />
+          </div>
+          <CardSkeleton lines={3} />
+        </>
+      }
       missingText="No coupon has this ID."
       errorText="We could not load this coupon."
     >

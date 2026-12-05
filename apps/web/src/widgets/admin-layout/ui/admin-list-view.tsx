@@ -9,7 +9,7 @@ import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { TableSkeleton } from '@/shared/ui/skeleton-shapes';
 
 interface AdminListViewProps<Item> {
   query: UseQueryResult<ListPage<Item>>;
@@ -41,11 +41,8 @@ export function AdminListView<Item>({
 
   if (query.isPending) {
     return (
-      <div aria-busy="true" aria-label={`Loading ${noun}`} className="flex flex-col gap-2">
-        <Skeleton className="h-12 rounded-lg" />
-        <Skeleton className="h-16 rounded-lg" />
-        <Skeleton className="h-16 rounded-lg" />
-        <Skeleton className="h-16 rounded-lg" />
+      <div aria-busy="true" aria-label={`Loading ${noun}`}>
+        <TableSkeleton />
       </div>
     );
   }

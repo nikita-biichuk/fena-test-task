@@ -3,10 +3,10 @@ import { useSearchParams } from 'react-router';
 import type { DashboardRange } from '@fena-test-task/shared';
 import { AdminPageHeader } from '@/widgets/admin-layout';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { dashboardQueries } from '../api/dashboard-queries';
 import { DEFAULT_RANGE, isRange } from '../model/ranges';
 import { DashboardFigures } from './dashboard-figures';
+import { DashboardSkeleton } from './dashboard-skeleton';
 import { RangePicker } from './range-picker';
 import { RevenueSection } from './revenue-section';
 import { ShortcutsSection } from './shortcuts-section';
@@ -32,17 +32,7 @@ export function AdminDashboardPage() {
         }
       />
 
-      {dashboard.isPending ? (
-        <div
-          aria-busy="true"
-          aria-label="Loading the dashboard"
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          {[0, 1, 2, 3].map((index) => (
-            <Skeleton key={index} className="h-32 rounded-xl" />
-          ))}
-        </div>
-      ) : null}
+      {dashboard.isPending ? <DashboardSkeleton /> : null}
 
       {dashboard.isError && !data ? (
         <LoadErrorAlert

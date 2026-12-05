@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftIcon } from 'lucide-react';
+import { ArrowLeftIcon, SearchXIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { isApiError } from '@/shared/api';
-import { ErrorAlert } from '@/shared/ui/error-alert';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
+import { StatePanel } from '@/shared/ui/state-panel';
 import { Button } from '@/shared/ui/button';
 import { AdminPageHeader } from './admin-page-header';
 
@@ -55,14 +56,13 @@ export function AdminDetailFrame<D>({
     return (
       <div className="flex flex-col gap-6">
         <AdminPageHeader title={missing ? `${title} not found` : title} actions={backButton} />
-        <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
-          {missing ? missingText : errorText}
-          {missing ? null : (
-            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-              Try again
-            </Button>
-          )}
-        </ErrorAlert>
+        {missing ? (
+          <StatePanel role="alert" size="section" icon={SearchXIcon} title={`${title} not found`}>
+            {missingText}
+          </StatePanel>
+        ) : (
+          <LoadErrorAlert text={errorText} error={query.error} onRetry={query.refetch} />
+        )}
       </div>
     );
   }

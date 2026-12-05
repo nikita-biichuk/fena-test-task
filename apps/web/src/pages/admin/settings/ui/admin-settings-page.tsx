@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { AdminPageHeader } from '@/widgets/admin-layout';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { settingsQueries } from '../api/settings-queries';
 import { DEFAULT_TAB, type SettingTabId } from '../config/setting-tabs';
 import { tabFromParam } from '../model/setting-tabs';
 import { SettingsForm } from './settings-form';
+import { SettingsSkeleton } from './settings-skeleton';
 
 /** `/admin/settings`: numbers checked against the shared schemas and saved all or nothing, by topic. */
 export function AdminSettingsPage() {
@@ -24,12 +24,7 @@ export function AdminSettingsPage() {
         title="Settings"
         description="Change how the shop behaves without a deploy. Each setting says when a change takes effect."
       />
-      {settings.isPending ? (
-        <div aria-busy="true" aria-label="Loading settings" className="flex flex-col gap-4">
-          <Skeleton className="h-56 rounded-xl" />
-          <Skeleton className="h-56 rounded-xl" />
-        </div>
-      ) : null}
+      {settings.isPending ? <SettingsSkeleton /> : null}
       {settings.isError ? (
         <LoadErrorAlert
           text="We could not load the settings."

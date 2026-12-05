@@ -6,9 +6,9 @@ import { EMAIL_TYPE_LABELS } from '@/shared/config';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { templateQueries } from '../api/templates-queries';
 import { TemplateEditor } from './template-editor';
+import { TemplatesSkeleton } from './templates-skeleton';
 
 /** `/admin/templates`: edits email templates; a bad variable blocks saving. */
 export function AdminTemplatesPage() {
@@ -51,12 +51,7 @@ export function AdminTemplatesPage() {
         </ul>
       </nav>
 
-      {templates.isPending ? (
-        <div aria-busy="true" aria-label="Loading templates" className="flex flex-col gap-4">
-          <Skeleton className="h-64 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
-        </div>
-      ) : null}
+      {templates.isPending ? <TemplatesSkeleton /> : null}
       {templates.isError ? (
         <LoadErrorAlert
           text="We could not load the templates."

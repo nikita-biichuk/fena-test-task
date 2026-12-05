@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { RefreshCwIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useCart } from '@/entities/cart';
 import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS } from '@/shared/config';
-import { ErrorAlert } from '@/shared/ui/error-alert';
-import { Button } from '@/shared/ui/button';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ProductCard } from './product-card';
+import { ProductCardSkeleton } from './product-card-skeleton';
 
 /** `/` */
 export function ProductsPage() {
@@ -42,13 +40,11 @@ export function ProductsPage() {
       </p>
 
       {products.isError ? (
-        <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
-          We could not load the products.
-          <Button type="button" variant="outline" size="sm" onClick={() => void products.refetch()}>
-            <RefreshCwIcon aria-hidden="true" />
-            Try again
-          </Button>
-        </ErrorAlert>
+        <LoadErrorAlert
+          text="We could not load the products."
+          error={products.error}
+          onRetry={products.refetch}
+        />
       ) : null}
 
       {loading && !products.isError ? (
@@ -58,7 +54,7 @@ export function ProductsPage() {
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {[0, 1, 2, 3, 4, 5].map((slot) => (
-            <Skeleton key={slot} className="h-52 rounded-xl" />
+            <ProductCardSkeleton key={slot} />
           ))}
         </div>
       ) : null}

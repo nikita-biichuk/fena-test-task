@@ -10,6 +10,7 @@ import { isApiError } from '@/shared/api';
 import { routePaths } from '@/shared/config';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Separator } from '@/shared/ui/separator';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { useRequestRefund } from '../api/request-refund-mutation';
@@ -70,24 +71,22 @@ export function RefundPanel({ order }: RefundPanelProps) {
   if (refund.isPending) {
     return (
       <Section>
-        <Skeleton aria-busy="true" aria-label="Loading the refund" className="h-16 w-full" />
+        <div aria-busy="true" aria-label="Loading the refund" className="flex flex-col gap-2">
+          <Skeleton aria-hidden="true" className="h-5 w-40" />
+          <Skeleton aria-hidden="true" className="h-9 w-36 rounded-lg" />
+        </div>
       </Section>
     );
   }
   if (refund.isError) {
     return (
       <Section>
-        <p className="text-sm text-muted-foreground">
-          We could not load the refund status.{' '}
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto p-0"
-            onClick={() => void refund.refetch()}
-          >
-            Try again
-          </Button>
-        </p>
+        <LoadErrorAlert
+          compact
+          text="We could not load the refund status."
+          error={refund.error}
+          onRetry={refund.refetch}
+        />
       </Section>
     );
   }

@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { TableSkeleton } from '@/shared/ui/skeleton-shapes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 
@@ -37,7 +37,11 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
         <CardDescription>Newest first.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
+        {query.isPending ? (
+          <div aria-busy="true" aria-label="Loading the redemptions">
+            <TableSkeleton columns={4} rows={3} />
+          </div>
+        ) : null}
         {invalidCursor ? (
           <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
             This page of the redemptions is no longer available.
@@ -47,6 +51,7 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
           </ErrorAlert>
         ) : query.isError && !data ? (
           <LoadErrorAlert
+            compact
             text="We could not load the redemptions."
             error={query.error}
             onRetry={query.refetch}

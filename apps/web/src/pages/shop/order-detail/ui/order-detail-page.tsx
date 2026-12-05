@@ -10,9 +10,9 @@ import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { BackLink } from '@/shared/ui/back-link';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { orderTokenFromHash } from '../lib/order-token';
 import { ActivityCard } from './activity-card';
+import { OrderDetailSkeleton } from './order-detail-skeleton';
 import { PaymentStatus } from './payment-status';
 import { PrivateLinkCard } from './private-link-card';
 
@@ -35,12 +35,7 @@ export function OrderDetailPage() {
         {user?.kind === 'customer' ? 'My orders' : 'Back to the shop'}
       </BackLink>
 
-      {order.isPending ? (
-        <div aria-busy="true" aria-label="Loading your order" className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-72" />
-          <Skeleton className="h-64 w-full rounded-xl" />
-        </div>
-      ) : null}
+      {order.isPending ? <OrderDetailSkeleton /> : null}
 
       {notFound ? (
         <div className="flex max-w-xl flex-col items-start gap-4 rounded-xl bg-muted p-6">

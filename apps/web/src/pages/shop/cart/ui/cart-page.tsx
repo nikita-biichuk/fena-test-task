@@ -9,10 +9,12 @@ import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
 import { ApiError } from '@/shared/api';
 import { ErrorAlert } from '@/shared/ui/error-alert';
+import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { CartLineRow } from './cart-line-row';
+import { CartLineSkeleton } from './cart-line-skeleton';
 
 /** `/cart` */
 export function CartPage() {
@@ -66,13 +68,22 @@ export function CartPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
         <section aria-label="Items in your cart" className="min-w-0">
           {products.isError ? (
-            <ErrorAlert>We could not load your products. Refresh the page to try again.</ErrorAlert>
+            <LoadErrorAlert
+              text="We could not load your products."
+              error={products.error}
+              onRetry={products.refetch}
+            />
           ) : null}
           {products.isPending && !products.isError ? (
-            <div aria-busy="true" aria-label="Loading your cart" className="flex flex-col gap-3">
-              <Skeleton className="h-24 rounded-xl" />
-              <Skeleton className="h-24 rounded-xl" />
-            </div>
+            <ul
+              aria-busy="true"
+              aria-label="Loading your cart"
+              className="flex flex-col divide-y divide-border rounded-xl bg-card px-4 ring-1 ring-foreground/10"
+            >
+              {cart.lines.map((line) => (
+                <CartLineSkeleton key={line.productId} />
+              ))}
+            </ul>
           ) : null}
           {shop ? (
             <ul className="flex flex-col divide-y divide-border rounded-xl bg-card px-4 ring-1 ring-foreground/10">

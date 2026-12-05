@@ -42,7 +42,6 @@ export function MyRefundsPage() {
       noun="requests"
       loadingLabel="Loading your refunds"
       skeletonCount={2}
-      skeletonClassName="h-24 rounded-xl"
       errorText="We could not load your refund requests."
       empty={{
         icon: Undo2Icon,

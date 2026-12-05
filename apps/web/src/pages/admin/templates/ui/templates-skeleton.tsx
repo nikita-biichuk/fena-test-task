@@ -1,0 +1,11 @@
+import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
+
+/** The wording card (subject and body) beside the preview, as the editor lays them out. */
+export function TemplatesSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading templates" className="grid gap-6 xl:grid-cols-2">
+      <CardSkeleton fields={3} />
+      <CardSkeleton lines={9} />
+    </div>
+  );
+}

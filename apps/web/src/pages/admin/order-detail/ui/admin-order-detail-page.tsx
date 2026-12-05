@@ -6,7 +6,7 @@ import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
 import { adminOrderDetailQueries } from '../api/admin-order-detail-queries';
 import { AdminTimeline } from './admin-timeline';
 import { OrderFactsCard } from './order-facts-card';
@@ -24,10 +24,13 @@ export function AdminOrderDetailPage() {
       title="Order"
       back={{ to: routePaths.adminOrders, label: 'All orders' }}
       skeleton={
-        <>
-          <Skeleton className="h-48 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
-        </>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="flex flex-col gap-6">
+            <CardSkeleton lines={5} />
+            <CardSkeleton lines={4} />
+          </div>
+          <CardSkeleton lines={6} />
+        </div>
       }
       missingText="No order has this ID. It may have been mistyped."
       errorText="We could not load this order."

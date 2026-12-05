@@ -33,7 +33,6 @@ export function MyOrdersPage() {
       noun="orders"
       loadingLabel="Loading your orders"
       skeletonCount={3}
-      skeletonClassName="h-20 rounded-xl"
       errorText="We could not load your orders."
       empty={{
         icon: PackageIcon,

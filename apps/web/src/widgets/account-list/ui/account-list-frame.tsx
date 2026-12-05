@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { ListRowSkeleton } from './list-row-skeleton';
 
 interface AccountListFrameProps<Item> {
   documentTitle: string;
@@ -18,7 +18,6 @@ interface AccountListFrameProps<Item> {
   noun: string;
   loadingLabel: string;
   skeletonCount: number;
-  skeletonClassName: string;
   errorText: string;
   empty: { icon: LucideIcon; title: string; hint: string; action: ReactNode };
   listLabel?: string;
@@ -35,7 +34,6 @@ export function AccountListFrame<Item>({
   noun,
   loadingLabel,
   skeletonCount,
-  skeletonClassName,
   errorText,
   empty: { icon: EmptyIcon, title, hint, action },
   listLabel,
@@ -58,7 +56,7 @@ export function AccountListFrame<Item>({
       {query.isPending ? (
         <div aria-busy="true" aria-label={loadingLabel} className="flex flex-col gap-3">
           {Array.from({ length: skeletonCount }, (_, index) => (
-            <Skeleton key={index} className={skeletonClassName} />
+            <ListRowSkeleton key={index} />
           ))}
         </div>
       ) : null}
