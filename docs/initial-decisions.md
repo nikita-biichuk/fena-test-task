@@ -99,6 +99,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 
 ### Rules
 
+- Slice groups (FSD v2.1): where related slices grow, a folder groups them by area, `pages/{shop,account,auth,admin}/<page>` and `features/auth/<action>`. The group holds no code and no `index.ts`; each slice inside keeps its own `index.ts` and is imported by its full path (`@/pages/shop/cart`). Slices in one group never import each other. Entities and widgets stay flat. Steiger accepts the nesting with its recommended config.
 - Reads live in entities, writes live in features. A feature is named for the user action (`features/apply-coupon`, `features/pay-order`), not the entity.
 - Contracts are never redefined in the web app; they come from `@fena-test-task/shared` through the entity's `model`.
 - Entities do not import each other. When a view needs two entities, compose them in a widget or feature.
@@ -108,7 +109,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 
 ## Infrastructure (local)
 
-- `pnpm infra:up`: Postgres, Redis, Mailpit (`docker-compose.yml`). `pnpm run setup` copies each `.env.example` to `.env` beside it, starts the compose services, migrates and seeds.
+- `pnpm infra:up`: Postgres, Redis, Mailpit (`docker-compose.yml`). `pnpm bootstrap` copies each `.env.example` to `.env` beside it, starts the compose services, migrates and seeds.
 - Redis runs with `--appendonly yes --maxmemory-policy noeviction`.
 - Postgres is the source of truth. Redis is a disposable to-do list; every job can be rebuilt from Postgres state.
 

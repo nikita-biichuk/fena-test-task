@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { initialsOf, useSessionUser } from '@/entities/session';
-import { LogOutFailure, useLogOut } from '@/features/log-out';
+import { LogOutFailure, useLogOut } from '@/features/auth/log-out';
 import { routePaths } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Badge } from '@/shared/ui/badge';

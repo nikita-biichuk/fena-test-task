@@ -11,7 +11,7 @@
   "scripts": {
     "prepare": "husky",
     "setup:env": "node scripts/setup-env.mjs",
-    "setup": "pnpm setup:env && pnpm infra:up && pnpm db:migrate && pnpm db:seed",
+    "bootstrap": "pnpm setup:env && pnpm infra:up && pnpm db:migrate && pnpm db:seed",
     "dev": "concurrently -n api,worker,web -c blue,magenta,green \"pnpm --filter @fena-test-task/api dev\" \"pnpm --filter @fena-test-task/worker dev\" \"pnpm --filter @fena-test-task/web dev\"",
     "build": "pnpm -r --if-present build",
     "test": "vitest run",

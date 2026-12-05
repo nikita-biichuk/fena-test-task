@@ -16,7 +16,7 @@ One spec per task in `ai-tasks/_root/` (0001 scaffold to 0007 admin panel). Each
 
 ```bash
 pnpm install                 # install, sets up git hooks
-pnpm run setup               # setup:env, infra:up, db:migrate, db:seed (not `pnpm setup`: that is a pnpm built-in that edits your shell profile)
+pnpm bootstrap               # setup:env, infra:up, db:migrate, db:seed (named `bootstrap` because `pnpm setup` is a pnpm built-in that edits your shell profile)
 pnpm setup:env               # copy each .env.example to .env beside it, only where that .env is missing (never overwrites)
 pnpm infra:up                # docker compose up -d --wait: Postgres, Redis (AOF, noeviction), Mailpit (inbox :8025)
 pnpm infra:down              # stop them, data kept (a volume is only removed by docker compose down -v)

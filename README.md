@@ -23,11 +23,11 @@ Node 24 (see `.nvmrc`) and pnpm 10 (`corepack enable` picks the pinned version).
 
 ```bash
 pnpm install        # install everything and set up the git hooks
-pnpm run setup      # copy every .env.example to .env, start Postgres, Redis and Mailpit, migrate, seed
+pnpm bootstrap      # copy every .env.example to .env, start Postgres, Redis and Mailpit, migrate, seed
 pnpm dev            # api on :3000, worker, web on :5173
 ```
 
-Use `pnpm run setup`, not `pnpm setup`: `pnpm setup` is a built-in pnpm command (it edits your shell profile) and wins over a script of the same name.
+Use `pnpm bootstrap`, not `pnpm setup`: `pnpm setup` is a built-in pnpm command that edits your shell profile, so the script is named `bootstrap`.
 
 Each process has its own env file beside it: `apps/api/.env.example`, `apps/worker/.env.example`, `apps/web/.env.example` and `packages/server-core/.env.example` (the database scripts). `pnpm setup:env` copies each to `.env` only when that `.env` does not exist yet, so it is safe to run again. A leftover `.env` in the repo root from before is no longer read and can be deleted.
 
@@ -36,7 +36,7 @@ Each process has its own env file beside it: `apps/api/.env.example`, `apps/work
 | Command           | What it does                                                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm install`    | Install everything and set up the git hooks                                                                                            |
-| `pnpm run setup`  | `setup:env`, then `infra:up`, `db:migrate` and `db:seed`                                                                               |
+| `pnpm bootstrap`  | `setup:env`, then `infra:up`, `db:migrate` and `db:seed`                                                                               |
 | `pnpm setup:env`  | Copy each `.env.example` to `.env` beside it, only where that `.env` is missing                                                        |
 | `pnpm infra:up`   | Start Postgres, Redis and Mailpit and wait until healthy (inbox on http://localhost:8025)                                              |
 | `pnpm infra:down` | Stop them; the data is kept                                                                                                            |
@@ -53,7 +53,7 @@ Each process has its own env file beside it: `apps/api/.env.example`, `apps/work
 | `pnpm typecheck`  | Type check every workspace                                                                                                             |
 | `pnpm format`     | Format with Prettier (`pnpm format:check` only checks)                                                                                 |
 
-After the rename from `fena` to `fena-test-task`, run `docker compose -p fena down` once to stop the old containers (volumes are kept, remove them with `-v` if you do not need the old data), then `pnpm run setup`. The database, its user and the volumes are new and empty.
+After the rename from `fena` to `fena-test-task`, run `docker compose -p fena down` once to stop the old containers (volumes are kept, remove them with `-v` if you do not need the old data), then `pnpm bootstrap`. The database, its user and the volumes are new and empty.
 
 Finer scripts live in the workspace that owns them, for example `pnpm --filter @fena-test-task/server-core db:seed:products`, `db:generate` and `email:test`, or `pnpm --filter @fena-test-task/web lint:fsd` (listed in each workspace's `AGENTS.md`).
 
