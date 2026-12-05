@@ -6,6 +6,7 @@ import type {
   AdminOrderDetail,
 } from '@fena-test-task/shared';
 import { ADMIN, mockApi, ok, problem, renderAt } from '../helpers/api';
+import { cancelConfirm, openConfirm } from '../helpers/controls';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
@@ -403,12 +404,15 @@ describe('admin coupon detail', () => {
       },
     });
     renderAt('/admin/coupons/cp1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Expire coupon' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Expire WELCOME10 now?' });
+    const trigger = await screen.findByRole('button', { name: 'Expire coupon' });
+    const ask = () => openConfirm(trigger, 'Expire WELCOME10 now?', 'Keep it active', 'Expire now');
+    await cancelConfirm(await ask(), 'Keep it active');
+    expect(requests.some((r) => r.path.endsWith('/expire'))).toBe(false);
+    const dialog = await ask();
     expect(requests.some((r) => r.path.endsWith('/expire'))).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Expire now' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(
       await screen.findByText('Expired', { selector: '[data-slot="badge"]' }),
     ).toBeInTheDocument();

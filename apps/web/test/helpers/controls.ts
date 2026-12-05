@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { expect } from 'vitest';
 
 /** The cell of a day of the open calendar, left out when it only shows from the next month. */
 export const dayCell = (iso: string) =>
@@ -50,4 +51,27 @@ export function todayIso(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Opens an AlertDialog by its trigger and checks it asks first: Cancel has focus, confirm is solid destructive. */
+export async function openConfirm(
+  trigger: HTMLElement,
+  title: string | RegExp,
+  cancel: string,
+  confirm: string,
+) {
+  fireEvent.click(trigger);
+  const dialog = await screen.findByRole('alertdialog', { name: title });
+  expect(within(dialog).getByRole('button', { name: cancel })).toHaveFocus();
+  expect(within(dialog).getByRole('button', { name: confirm })).toHaveAttribute(
+    'data-variant',
+    'destructive',
+  );
+  return dialog;
+}
+
+/** Cancels an open AlertDialog and waits for it to go. */
+export async function cancelConfirm(dialog: HTMLElement, cancel: string) {
+  fireEvent.click(within(dialog).getByRole('button', { name: cancel }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 }

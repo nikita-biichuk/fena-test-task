@@ -1,17 +1,9 @@
 import { useState } from 'react';
 import { REFUND_REASON_MAX_LENGTH } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
-import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/shared/ui/dialog';
-import { DialogActions } from '@/shared/ui/dialog-actions';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Field, FieldDescription, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
 import { useRejectRefund } from '../api/reject-refund-mutation';
@@ -30,8 +22,10 @@ export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps)
   const trimmed = reason.trim();
 
   return (
-    <Dialog open={dialog.open} onOpenChange={dialog.change}>
-      <DialogTrigger asChild>
+    <ConfirmDialog
+      open={dialog.open}
+      onOpenChange={dialog.change}
+      trigger={
         <Button
           type="button"
           variant="outline"
@@ -40,43 +34,29 @@ export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps)
         >
           Reject
         </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (trimmed && !reject.isPending) {
-              reject.mutate(trimmed, { onSuccess: dialog.close });
-            }
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Reject the refund for {label}?</DialogTitle>
-            <DialogDescription>
-              The customer gets your reason by email, and the order stays paid. They may ask again.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor={`reject-reason-${refundId}`}>Reason for the customer</FieldLabel>
-            <Textarea
-              id={`reject-reason-${refundId}`}
-              value={reason}
-              maxLength={REFUND_REASON_MAX_LENGTH}
-              required
-              aria-describedby={`reject-reason-help-${refundId}`}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <FieldDescription id={`reject-reason-help-${refundId}`}>
-              Required, {reason.length} of {REFUND_REASON_MAX_LENGTH} characters.
-            </FieldDescription>
-          </Field>
-          {reject.isError ? <ErrorAlert>{adminRefundErrorMessage(reject.error)}</ErrorAlert> : null}
-          <DialogActions variant="destructive" disabled={!trimmed} pending={reject.isPending}>
-            Reject refund
-          </DialogActions>
-        </form>
-      </DialogContent>
-    </Dialog>
+      }
+      title={`Reject the refund for ${label}?`}
+      description="The customer gets your reason by email, and the order stays paid. They may ask again."
+      confirmLabel="Reject refund"
+      confirmDisabled={!trimmed}
+      pending={reject.isPending}
+      onConfirm={() => reject.mutate(trimmed, { onSuccess: dialog.close })}
+    >
+      <Field>
+        <FieldLabel htmlFor={`reject-reason-${refundId}`}>Reason for the customer</FieldLabel>
+        <Textarea
+          id={`reject-reason-${refundId}`}
+          value={reason}
+          maxLength={REFUND_REASON_MAX_LENGTH}
+          required
+          aria-describedby={`reject-reason-help-${refundId}`}
+          onChange={(event) => setReason(event.target.value)}
+        />
+        <FieldDescription id={`reject-reason-help-${refundId}`}>
+          Required, {reason.length} of {REFUND_REASON_MAX_LENGTH} characters.
+        </FieldDescription>
+      </Field>
+      {reject.isError ? <ErrorAlert>{adminRefundErrorMessage(reject.error)}</ErrorAlert> : null}
+    </ConfirmDialog>
   );
 }

@@ -19,7 +19,7 @@ const primaryButtons = () =>
     .filter(
       (button) =>
         button.getAttribute('data-variant') !== 'destructive' ||
-        button.closest('[role="dialog"]') === null,
+        button.closest('[role="dialog"], [role="alertdialog"]') === null,
     )
     .map((button) => button.textContent?.trim());
 

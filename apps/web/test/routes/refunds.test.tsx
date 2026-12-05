@@ -11,6 +11,7 @@ import type {
 } from '@fena-test-task/shared';
 import { refundKeys } from '@/entities/refund';
 import { createQueryClient } from '@/shared/api';
+import { cancelConfirm, openConfirm } from '../helpers/controls';
 import { ADMIN, CUSTOMER, mockApi, ok, problem, renderAt, type FakeResponse } from '../helpers/api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
@@ -408,12 +409,14 @@ describe('the admin refunds queue', () => {
       },
     });
     renderAt('/admin/refunds');
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Reject the refund for order 3F2A9C1B' }),
-    );
-    const dialog = await screen.findByRole('dialog', {
-      name: /Reject the refund for order 3F2A9C1B/,
+    const trigger = await screen.findByRole('button', {
+      name: 'Reject the refund for order 3F2A9C1B',
     });
+    const ask = () =>
+      openConfirm(trigger, /Reject the refund for order 3F2A9C1B/, 'Cancel', 'Reject refund');
+    await cancelConfirm(await ask(), 'Cancel');
+    expect(requests.some((request) => request.path.endsWith('/reject'))).toBe(false);
+    const dialog = await ask();
     const submit = within(dialog).getByRole('button', { name: 'Reject refund' });
     expect(submit).toBeDisabled();
     fireEvent.change(within(dialog).getByLabelText('Reason for the customer'), {

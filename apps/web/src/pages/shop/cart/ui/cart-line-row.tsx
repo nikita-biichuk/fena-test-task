@@ -2,6 +2,7 @@ import { Trash2Icon } from 'lucide-react';
 import { formatMoney, type Currency } from '@fena-test-task/shared';
 import { ProductIcon, StockBadge, type ProductListItem } from '@/entities/product';
 import { Button } from '@/shared/ui/button';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { QuantityStepper } from './quantity-stepper';
 
 interface CartLineRowProps {
@@ -55,16 +56,25 @@ export function CartLineRow({
             </div>
           ) : null}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          className="size-10"
-          aria-label={`Remove ${name} from the cart`}
-          onClick={onRemove}
-        >
-          <Trash2Icon aria-hidden="true" />
-        </Button>
+        <ConfirmDialog
+          trigger={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              className="size-10"
+              aria-label={`Remove ${name} from the cart`}
+            >
+              <Trash2Icon aria-hidden="true" />
+            </Button>
+          }
+          title={`Remove ${name} from the cart?`}
+          description="It leaves your cart. You can add it again from the shop."
+          cancelLabel="Keep it"
+          confirmLabel="Remove"
+          closesOnConfirm
+          onConfirm={onRemove}
+        />
       </div>
       {unavailable ? null : (
         <div className="flex items-center justify-between gap-3">

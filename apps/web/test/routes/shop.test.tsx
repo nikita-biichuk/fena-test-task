@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Order, OrderListResponse, ProductListResponse, Quote } from '@fena-test-task/shared';
+import { cancelConfirm, openConfirm } from '../helpers/controls';
 import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
@@ -117,6 +118,9 @@ const orderOf = (overrides: Partial<Order> = {}): Order => ({
   serverTime: new Date().toISOString(),
   ...overrides,
 });
+
+const confirmRemoval = async () =>
+  within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' });
 
 const putInCart = (...lines: { productId: string; quantity: number }[]) =>
   localStorage.setItem('fena-test-task.cart.v1', JSON.stringify(lines));
@@ -291,9 +295,13 @@ describe('the cart page', () => {
       ),
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Remove Last One Floor Lamp from the cart' }),
-    );
+    const remove = screen.getByRole('button', { name: 'Remove Last One Floor Lamp from the cart' });
+    const ask = () =>
+      openConfirm(remove, 'Remove Last One Floor Lamp from the cart?', 'Keep it', 'Remove');
+    await cancelConfirm(await ask(), 'Keep it');
+    expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toHaveLength(2);
+    await ask();
+    fireEvent.click(await confirmRemoval());
     await waitFor(() =>
       expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual([
         { productId: TABLE, quantity: 25 },
@@ -311,6 +319,7 @@ describe('the cart page', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Remove Limited Edition Monitor from the cart' }),
     );
+    fireEvent.click(await confirmRemoval());
     expect(await screen.findByRole('link', { name: /Go to checkout/ })).toBeInTheDocument();
   });
 });

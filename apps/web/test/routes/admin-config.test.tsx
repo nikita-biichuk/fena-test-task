@@ -12,7 +12,7 @@ import {
   type EmailType,
   type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
-import { chooseOption } from '../helpers/controls';
+import { cancelConfirm, chooseOption, openConfirm } from '../helpers/controls';
 import { ADMIN, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
@@ -669,10 +669,17 @@ describe('admin email templates', () => {
     });
     renderAt('/admin/templates');
     await screen.findByDisplayValue('Custom');
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Reset this template to the default?',
-    });
+    const trigger = screen.getByRole('button', { name: 'Reset to default' });
+    const ask = () =>
+      openConfirm(
+        trigger,
+        'Reset this template to the default?',
+        'Keep my text',
+        'Reset to default',
+      );
+    await cancelConfirm(await ask(), 'Keep my text');
+    expect(requests.some((r) => r.path.endsWith('/reset'))).toBe(false);
+    const dialog = await ask();
     expect(requests.some((r) => r.path.endsWith('/reset'))).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset to default' }));
     await waitFor(() =>
@@ -681,7 +688,7 @@ describe('admin email templates', () => {
       ).toBe(true),
     );
     expect(await screen.findByDisplayValue('Test email from Fena Test Task')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('has nothing to reset on a default template with no edits', async () => {
