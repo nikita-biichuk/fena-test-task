@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import type { AdminCouponDetail } from '@fena-test-task/shared';
 import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { routePaths } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { adminCouponQueries } from '../api/admin-coupons-queries';

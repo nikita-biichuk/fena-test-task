@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { CircleCheckIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
+import { CircleCheckIcon, Loader2Icon } from 'lucide-react';
 import { MAX_COUPON_ASSIGN_BATCH, assignCouponRequestSchema } from '@fena-test-task/shared';
 import { isApiError, serverFieldErrors } from '@/shared/api';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
@@ -73,10 +74,7 @@ export function AssignCouponForm({ couponId, expired }: { couponId: string; expi
         {shown ? <FieldError>{shown}</FieldError> : null}
       </Field>
       {assign.isError && !serverMessage ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{couponErrorMessage(assign.error)}</AlertDescription>
-        </Alert>
+        <ErrorAlert>{couponErrorMessage(assign.error)}</ErrorAlert>
       ) : null}
       <div aria-live="polite" className="empty:hidden">
         {assign.isSuccess ? (

@@ -8,7 +8,7 @@ import {
   orderTimelineResponseSchema,
   quoteSchema,
 } from '../model/types';
-import { remainingMs } from '../lib/countdown';
+import { remainingMs } from '@/shared/lib/time';
 import { orderKeys } from './order-keys';
 
 /** How often a pending order is read again, so its status and countdown stay true. */

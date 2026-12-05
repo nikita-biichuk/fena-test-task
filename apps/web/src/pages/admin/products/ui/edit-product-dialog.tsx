@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PencilIcon, TriangleAlertIcon } from 'lucide-react';
+import { PencilIcon } from 'lucide-react';
 import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
@@ -10,27 +10,25 @@ import {
   type AdminProduct,
   type UpdateProductRequest,
 } from '@fena-test-task/shared';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
-import { DialogSubmit } from '@/shared/ui/dialog-submit';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { NativeSelect } from '@/shared/ui/native-select';
 import { Textarea } from '@/shared/ui/textarea';
 import { useUpdateProduct } from '../api/update-product-mutation';
-import { inputToMinor, minorToInput } from '../lib/price-input';
+import { inputToMinor, minorToInput } from '@/shared/lib/format';
 import { productErrorMessage } from '../model/messages';
 
 type FieldName = 'name' | 'shortDescription' | 'gbp' | 'eur' | 'inStock' | 'priceList';
@@ -242,23 +240,11 @@ function EditProductForm({
         </Label>
       </div>
 
-      {update.isError ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{productErrorMessage(update.error)}</AlertDescription>
-        </Alert>
-      ) : null}
+      {update.isError ? <ErrorAlert>{productErrorMessage(update.error)}</ErrorAlert> : null}
 
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <DialogSubmit disabled={!dirty} pending={update.isPending}>
-          Save product
-        </DialogSubmit>
-      </DialogFooter>
+      <DialogActions disabled={!dirty} pending={update.isPending}>
+        Save product
+      </DialogActions>
     </form>
   );
 }

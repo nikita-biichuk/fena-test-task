@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useCart } from '@/entities/cart';
 import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS } from '@/shared/config';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { ProductCard } from './product-card';
@@ -43,21 +43,13 @@ export function ProductsPage() {
       </p>
 
       {products.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            We could not load the products.
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void products.refetch()}
-            >
-              <RefreshCwIcon aria-hidden="true" />
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
+          We could not load the products.
+          <Button type="button" variant="outline" size="sm" onClick={() => void products.refetch()}>
+            <RefreshCwIcon aria-hidden="true" />
+            Try again
+          </Button>
+        </ErrorAlert>
       ) : null}
 
       {loading && !products.isError ? (

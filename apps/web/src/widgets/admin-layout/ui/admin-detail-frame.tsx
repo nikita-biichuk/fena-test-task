@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { isApiError } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { AdminPageHeader } from './admin-page-header';
 
@@ -63,22 +63,14 @@ export function AdminDetailFrame<D>({
     return (
       <div className="flex flex-col gap-6">
         <AdminPageHeader title={missing ? `${title} not found` : title} actions={backButton} />
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            {missing ? missingText : errorText}
-            {missing ? null : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void query.refetch()}
-              >
-                Try again
-              </Button>
-            )}
-          </AlertDescription>
-        </Alert>
+        <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
+          {missing ? missingText : errorText}
+          {missing ? null : (
+            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+              Try again
+            </Button>
+          )}
+        </ErrorAlert>
       </div>
     );
   }

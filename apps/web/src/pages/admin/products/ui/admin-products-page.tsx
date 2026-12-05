@@ -11,16 +11,15 @@ import {
 import {
   AdminListView,
   AdminPageHeader,
-  FilterField,
   ListFilters,
   SearchField,
+  SelectFilter,
 } from '@/widgets/admin-layout';
 import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminProductQueries } from '../api/admin-products-queries';
 import { PRODUCT_LIST } from '../model/list-config';
 import { EditProductDialog } from './edit-product-dialog';
@@ -124,35 +123,26 @@ export function AdminProductsPage() {
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
         />
-        <FilterField label="Category">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.category ?? ''}
-              onChange={(event) => setFilter('category', event.target.value || undefined)}
-            >
-              <option value="">Any category</option>
-              {PRODUCT_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {PRODUCT_CATEGORY_LABELS[category]}
-                </option>
-              ))}
-              <option value="none">No category</option>
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Stock">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.stock ?? ''}
-              onChange={(event) => setFilter('stock', event.target.value || undefined)}
-            >
-              <option value="">Any stock level</option>
-              <option value="out">Out of stock</option>
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Category"
+          anyLabel="Any category"
+          value={values.category}
+          onChange={(value) => setFilter('category', value)}
+          options={[
+            ...PRODUCT_CATEGORIES.map((category) => ({
+              value: category,
+              label: PRODUCT_CATEGORY_LABELS[category],
+            })),
+            { value: 'none', label: 'No category' },
+          ]}
+        />
+        <SelectFilter
+          label="Stock"
+          anyLabel="Any stock level"
+          value={values.stock}
+          onChange={(value) => setFilter('stock', value)}
+          options={[{ value: 'out', label: 'Out of stock' }]}
+        />
       </ListFilters>
 
       <AdminListView

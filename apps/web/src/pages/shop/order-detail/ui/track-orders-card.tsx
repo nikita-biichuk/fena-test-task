@@ -1,8 +1,8 @@
-import { Loader2Icon, MailCheckIcon, TriangleAlertIcon } from 'lucide-react';
+import { Loader2Icon, MailCheckIcon } from 'lucide-react';
 import { LOGIN_LINK_TTL_MINUTES } from '@fena-test-task/shared';
 import { requestErrorMessage, useRequestLoginLink } from '@/features/auth/request-login-link';
 import { routePaths } from '@/shared/config';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 
 interface TrackOrdersCardProps {
@@ -51,12 +51,7 @@ export function TrackOrdersCard({ email }: TrackOrdersCardProps) {
         {request.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
         Log in to track your orders
       </Button>
-      {request.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{requestErrorMessage(request.error)}</AlertDescription>
-        </Alert>
-      ) : null}
+      {request.isError ? <ErrorAlert>{requestErrorMessage(request.error)}</ErrorAlert> : null}
     </div>
   );
 }

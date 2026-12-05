@@ -1,19 +1,17 @@
-import { RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
+import { RotateCcwIcon } from 'lucide-react';
 import type { AdminTemplate } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
-import { DialogSubmit } from '@/shared/ui/dialog-submit';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { useResetTemplate } from '../api/reset-template-mutation';
 
 interface ResetTemplateDialogProps {
@@ -46,28 +44,17 @@ export function ResetTemplateDialog({ template, dirty }: ResetTemplateDialogProp
           </DialogDescription>
         </DialogHeader>
         {reset.isError ? (
-          <Alert variant="destructive" role="alert">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription>
-              The template could not be reset. Try again in a moment.
-            </AlertDescription>
-          </Alert>
+          <ErrorAlert>The template could not be reset. Try again in a moment.</ErrorAlert>
         ) : null}
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Keep my text
-            </Button>
-          </DialogClose>
-          <DialogSubmit
-            type="button"
-            variant="destructive"
-            pending={reset.isPending}
-            onClick={() => reset.mutate(undefined, { onSuccess: dialog.close })}
-          >
-            Reset to default
-          </DialogSubmit>
-        </DialogFooter>
+        <DialogActions
+          cancelLabel="Keep my text"
+          type="button"
+          variant="destructive"
+          pending={reset.isPending}
+          onClick={() => reset.mutate(undefined, { onSuccess: dialog.close })}
+        >
+          Reset to default
+        </DialogActions>
       </DialogContent>
     </Dialog>
   );

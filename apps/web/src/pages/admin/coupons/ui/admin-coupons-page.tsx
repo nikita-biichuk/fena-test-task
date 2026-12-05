@@ -7,15 +7,14 @@ import type { AdminCoupon, ProductCategory } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
-  FilterField,
   ListFilters,
   SearchField,
+  SelectFilter,
 } from '@/widgets/admin-layout';
 import { PRODUCT_CATEGORY_LABELS, adminCouponPath } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { COUPON_LIST } from '../model/list-config';
 import { CouponStatusBadge } from './coupon-status-badge';
@@ -114,19 +113,16 @@ export function AdminCouponsPage() {
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
         />
-        <FilterField label="Status">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.status ?? ''}
-              onChange={(event) => setFilter('status', event.target.value || undefined)}
-            >
-              <option value="">Active and expired</option>
-              <option value="active">Active</option>
-              <option value="expired">Expired</option>
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Status"
+          anyLabel="Active and expired"
+          value={values.status}
+          onChange={(value) => setFilter('status', value)}
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'expired', label: 'Expired' },
+          ]}
+        />
       </ListFilters>
 
       <AdminListView

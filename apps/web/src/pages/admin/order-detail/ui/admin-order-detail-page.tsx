@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { formatMoney, type AdminOrderDetail } from '@fena-test-task/shared';
-import { OrderStatusBadge, PriceBreakdown, PriceLines, orderReference } from '@/entities/order';
+import { OrderStatusBadge, PriceBreakdown, PriceLines } from '@/entities/order';
+import { orderReference } from '@fena-test-task/shared';
 import { AdminRefundStatusBadge, REFUND_FAILURE_LABELS } from '@/entities/refund';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment';
 import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';

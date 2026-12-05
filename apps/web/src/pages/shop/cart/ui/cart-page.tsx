@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ShoppingCartIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowRightIcon, ShoppingCartIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
 import type { QuoteRequest } from '@fena-test-task/shared';
@@ -8,7 +8,7 @@ import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
 import { ApiError } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -66,12 +66,7 @@ export function CartPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
         <section aria-label="Items in your cart" className="min-w-0">
           {products.isError ? (
-            <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertDescription>
-                We could not load your products. Refresh the page to try again.
-              </AlertDescription>
-            </Alert>
+            <ErrorAlert>We could not load your products. Refresh the page to try again.</ErrorAlert>
           ) : null}
           {products.isPending && !products.isError ? (
             <div aria-busy="true" aria-label="Loading your cart" className="flex flex-col gap-3">
@@ -111,12 +106,7 @@ export function CartPage() {
             <CardTitle className="text-lg">Order summary</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            {quoteError ? (
-              <Alert variant="destructive">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertDescription>{quoteError}</AlertDescription>
-              </Alert>
-            ) : null}
+            {quoteError ? <ErrorAlert>{quoteError}</ErrorAlert> : null}
             {quote.data ? (
               <PriceBreakdown
                 totals={quote.data}

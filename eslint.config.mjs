@@ -85,6 +85,18 @@ export default tseslint.config(
     },
   },
   {
+    // Long files hide how a unit is built: split by role before a file passes 250 lines.
+    files: ['**/*.{ts,tsx,mjs}'],
+    ignores: [
+      '**/*.test.*',
+      'packages/server-core/test/**',
+      'packages/server-core/drizzle/**',
+      'tools/e2e/tests/**',
+      'apps/web/src/shared/ui/{alert,avatar,badge,button,card,checkbox,dialog,dropdown-menu,field,input,label,separator,skeleton,table,textarea}.tsx',
+    ],
+    rules: { 'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }] },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },

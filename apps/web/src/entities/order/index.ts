@@ -1,10 +1,7 @@
 export { orderKeys } from './api/order-keys';
 export { orderQueries } from './api/order-queries';
-export { formatCountdown } from './lib/countdown';
-export { orderReference } from './lib/order-reference';
 export { ORDER_STATUS_LABELS } from './config/labels';
 export { readReorderHandoff, reorderHandoffState } from './lib/reorder-handoff';
-export { useCountdown } from './model/use-countdown';
 export {
   COUPON_ERROR_CODES,
   payOrderResponseSchema,

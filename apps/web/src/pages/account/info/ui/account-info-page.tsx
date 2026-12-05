@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { initialsOf, sessionQueries } from '@/entities/session';
+import { sessionQueries } from '@/entities/session';
+import { initialsOf } from '@/shared/lib/format';
 import { COUNTRY_LABELS, CURRENCY_LABELS } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Alert, AlertDescription } from '@/shared/ui/alert';

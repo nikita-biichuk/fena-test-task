@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { TriangleAlertIcon, type LucideIcon } from 'lucide-react';
+import { type LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
 import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
@@ -56,15 +56,12 @@ export function AdminListView<Item>({
 
   if (query.isError && isApiError(query.error, 'INVALID_CURSOR')) {
     return (
-      <Alert variant="destructive">
-        <TriangleAlertIcon aria-hidden="true" />
-        <AlertDescription className="flex flex-wrap items-center gap-3">
-          This page of the {noun} is no longer available.
-          <Button type="button" variant="outline" size="sm" onClick={() => onCursor(null)}>
-            Back to the first page
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
+        This page of the {noun} is no longer available.
+        <Button type="button" variant="outline" size="sm" onClick={() => onCursor(null)}>
+          Back to the first page
+        </Button>
+      </ErrorAlert>
     );
   }
 
@@ -98,17 +95,14 @@ export function AdminListView<Item>({
   return (
     <div className="flex flex-col gap-4" aria-busy={query.isPlaceholderData}>
       {query.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            {isRateLimited(query.error)
-              ? rateLimitedMessage(query.error)
-              : `The ${noun} could not be refreshed. This is the last list we loaded.`}
-            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
+          {isRateLimited(query.error)
+            ? rateLimitedMessage(query.error)
+            : `The ${noun} could not be refreshed. This is the last list we loaded.`}
+          <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+            Try again
+          </Button>
+        </ErrorAlert>
       ) : null}
       {data.items.length > 0 ? (
         children(data.items)

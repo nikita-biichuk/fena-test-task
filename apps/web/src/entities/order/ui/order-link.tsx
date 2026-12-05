@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { adminOrderPath } from '@/shared/config';
-import { orderReference } from '../lib/order-reference';
+import { orderReference } from '@fena-test-task/shared';
 
 const DEFAULT_CLASS_NAME = 'font-medium underline-offset-4 hover:underline focus-visible:underline';
 

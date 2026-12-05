@@ -1,5 +1,5 @@
 import { AuditMetadata, auditActionLabel, type AdminAuditEntry } from '@/entities/audit';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
 
 /**

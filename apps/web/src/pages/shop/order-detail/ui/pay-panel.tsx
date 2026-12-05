@@ -3,6 +3,7 @@ import type { PayOrderRequest } from '@fena-test-task/shared';
 import type { PayOrderResponse } from '@/entities/order';
 import { PAYMENT_FAILURE_LABELS } from '@/entities/payment';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { usePayOrder } from '../api/pay-order-mutation';
 import { payErrorMessage } from '../model/messages';
@@ -88,12 +89,7 @@ export function PayPanel({ orderId, token }: PayPanelProps) {
         </Alert>
       ) : null}
 
-      {pay.isError ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{payErrorMessage(pay.error)}</AlertDescription>
-        </Alert>
-      ) : null}
+      {pay.isError ? <ErrorAlert>{payErrorMessage(pay.error)}</ErrorAlert> : null}
     </div>
   );
 }

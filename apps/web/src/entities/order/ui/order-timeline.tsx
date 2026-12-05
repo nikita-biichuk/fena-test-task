@@ -8,7 +8,7 @@ import {
   Undo2Icon,
   XCircleIcon,
 } from 'lucide-react';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { PAYMENT_FAILURE_LABELS, type OrderTimelineEntry } from '../model/types';
 
 interface OrderTimelineProps {

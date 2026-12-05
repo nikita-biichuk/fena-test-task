@@ -1,5 +1,5 @@
 import { CheckCircle2Icon, CircleXIcon, Loader2Icon, TriangleAlertIcon } from 'lucide-react';
-import { orderReference } from '@/entities/order';
+import { orderReference } from '@fena-test-task/shared';
 import type { AdminRefund } from '@/entities/refund';
 import { Button } from '@/shared/ui/button';
 import { useApproveRefund } from '../api/approve-refund-mutation';

@@ -1,14 +1,12 @@
 import { UserRoundCheckIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
-import type { Country, CustomerLookupResponse, Currency } from '@fena-test-task/shared';
+import type { Country, Currency } from '@fena-test-task/shared';
 import { COUNTRY_LABELS, CURRENCY_LABELS, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
+import type { Identity } from '../model/identity';
 import { EmailStep } from './email-step';
-
-/** The account a guest looked up by email. */
-export type Identity = CustomerLookupResponse & { email: string };
 
 interface DetailsCardProps {
   /** `loading` until the session is known. */

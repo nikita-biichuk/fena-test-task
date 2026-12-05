@@ -1,8 +1,8 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { formatMoney } from '@fena-test-task/shared';
-import { orderReference } from '@/entities/order';
+import { orderReference } from '@fena-test-task/shared';
 import { AdminRefundStatusBadge, REFUND_FAILURE_LABELS, type AdminRefund } from '@/entities/refund';
-import { formatAge, formatDateTime } from '@/shared/lib/format-date';
+import { formatAge, formatDateTime } from '@/shared/lib/time';
 import { DataTable } from '@/shared/ui/data-table';
 import { RefundActions } from './refund-actions';
 

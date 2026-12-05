@@ -21,13 +21,13 @@ import {
   DateRangeFilter,
   FilterField,
   ListFilters,
+  SelectFilter,
 } from '@/widgets/admin-layout';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
 import { Input } from '@/shared/ui/input';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminAuditQueries } from '../api/admin-audit-queries';
 import { AUDIT_LIST } from '../model/list-config';
 import { AuditDetailsDialog } from './audit-details-dialog';
@@ -131,54 +131,36 @@ export function AdminAuditPage() {
         hasFilters={list.hasFilters}
         onClear={list.clearFilters}
       >
-        <FilterField label="Category">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.category ?? ''}
-              onChange={(event) => setFilter('category', event.target.value || undefined)}
-            >
-              <option value="">Any category</option>
-              {AUDIT_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {AUDIT_CATEGORY_LABELS[category]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Outcome">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.outcome ?? ''}
-              onChange={(event) => setFilter('outcome', event.target.value || undefined)}
-            >
-              <option value="">Any outcome</option>
-              {AUDIT_OUTCOMES.map((outcome) => (
-                <option key={outcome} value={outcome}>
-                  {AUDIT_OUTCOME_LABELS[outcome]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Actor type">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.actorType ?? ''}
-              onChange={(event) => setFilter('actorType', event.target.value || undefined)}
-            >
-              <option value="">Any actor</option>
-              {AUDIT_ACTOR_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {AUDIT_ACTOR_LABELS[type]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Category"
+          anyLabel="Any category"
+          value={values.category}
+          onChange={(value) => setFilter('category', value)}
+          options={AUDIT_CATEGORIES.map((category) => ({
+            value: category,
+            label: AUDIT_CATEGORY_LABELS[category],
+          }))}
+        />
+        <SelectFilter
+          label="Outcome"
+          anyLabel="Any outcome"
+          value={values.outcome}
+          onChange={(value) => setFilter('outcome', value)}
+          options={AUDIT_OUTCOMES.map((outcome) => ({
+            value: outcome,
+            label: AUDIT_OUTCOME_LABELS[outcome],
+          }))}
+        />
+        <SelectFilter
+          label="Actor type"
+          anyLabel="Any actor"
+          value={values.actorType}
+          onChange={(value) => setFilter('actorType', value)}
+          options={AUDIT_ACTOR_TYPES.map((type) => ({
+            value: type,
+            label: AUDIT_ACTOR_LABELS[type],
+          }))}
+        />
         <FilterField label="Actor ID">
           {(id) => (
             <Input
@@ -197,22 +179,16 @@ export function AdminAuditPage() {
             />
           )}
         </FilterField>
-        <FilterField label="Target type">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.targetType ?? ''}
-              onChange={(event) => setFilter('targetType', event.target.value || undefined)}
-            >
-              <option value="">Any target</option>
-              {AUDIT_TARGET_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {AUDIT_TARGET_LABELS[type]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Target type"
+          anyLabel="Any target"
+          value={values.targetType}
+          onChange={(value) => setFilter('targetType', value)}
+          options={AUDIT_TARGET_TYPES.map((type) => ({
+            value: type,
+            label: AUDIT_TARGET_LABELS[type],
+          }))}
+        />
         <FilterField label="Target ID">
           {(id) => (
             <Input

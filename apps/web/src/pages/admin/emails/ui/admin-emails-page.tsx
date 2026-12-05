@@ -1,25 +1,19 @@
 import { useMemo } from 'react';
-import {
-  CircleCheckIcon,
-  Loader2Icon,
-  MailCheckIcon,
-  RotateCcwIcon,
-  TriangleAlertIcon,
-} from 'lucide-react';
+import { CircleCheckIcon, Loader2Icon, MailCheckIcon, RotateCcwIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { EMAIL_TYPES, type AdminFailedEmail } from '@fena-test-task/shared';
-import { orderReference } from '@/entities/order';
-import { AdminListView, AdminPageHeader, FilterField, ListFilters } from '@/widgets/admin-layout';
+import { orderReference } from '@fena-test-task/shared';
+import { AdminListView, AdminPageHeader, ListFilters, SelectFilter } from '@/widgets/admin-layout';
 import { isApiError } from '@/shared/api';
 import { EMAIL_TYPE_LABELS, adminOrderPath } from '@/shared/config';
-import { formatAge, formatDateTime } from '@/shared/lib/format-date';
+import { formatAge, formatDateTime } from '@/shared/lib/time';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminEmailQueries } from '../api/admin-emails-queries';
 import { useRetryEmail } from '../api/retry-email-mutation';
 import { EMAIL_LIST } from '../model/list-config';
@@ -131,16 +125,13 @@ export function AdminEmailsPage() {
           </Alert>
         ) : null}
         {retry.isError ? (
-          <Alert variant="destructive" role="alert">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription>
-              {isApiError(retry.error, 'CONFLICT')
-                ? 'This email is not failed any more, so there was nothing to retry. The list was refreshed.'
-                : isApiError(retry.error) && retry.error.status === 404
-                  ? 'This email no longer exists.'
-                  : 'The retry did not go through. Try again in a moment.'}
-            </AlertDescription>
-          </Alert>
+          <ErrorAlert>
+            {isApiError(retry.error, 'CONFLICT')
+              ? 'This email is not failed any more, so there was nothing to retry. The list was refreshed.'
+              : isApiError(retry.error) && retry.error.status === 404
+                ? 'This email no longer exists.'
+                : 'The retry did not go through. Try again in a moment.'}
+          </ErrorAlert>
         ) : null}
       </div>
 
@@ -149,22 +140,13 @@ export function AdminEmailsPage() {
         hasFilters={list.hasFilters}
         onClear={list.clearFilters}
       >
-        <FilterField label="Email type">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.type ?? ''}
-              onChange={(event) => setFilter('type', event.target.value || undefined)}
-            >
-              <option value="">Any type</option>
-              {EMAIL_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {EMAIL_TYPE_LABELS[type]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Email type"
+          anyLabel="Any type"
+          value={values.type}
+          onChange={(value) => setFilter('type', value)}
+          options={EMAIL_TYPES.map((type) => ({ value: type, label: EMAIL_TYPE_LABELS[type] }))}
+        />
       </ListFilters>
 
       <AdminListView

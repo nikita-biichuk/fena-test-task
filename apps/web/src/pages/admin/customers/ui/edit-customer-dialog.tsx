@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LockIcon, PencilIcon, TriangleAlertIcon } from 'lucide-react';
+import { LockIcon, PencilIcon } from 'lucide-react';
 import {
   COUNTRIES,
   CURRENCIES,
@@ -10,19 +10,17 @@ import {
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { COUNTRY_LABELS, CURRENCY_LABELS } from '@/shared/config';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
-import { DialogSubmit } from '@/shared/ui/dialog-submit';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
@@ -161,23 +159,11 @@ function EditCustomerForm({
         </FieldDescription>
       ) : null}
 
-      {update.isError ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{customerErrorMessage(update.error)}</AlertDescription>
-        </Alert>
-      ) : null}
+      {update.isError ? <ErrorAlert>{customerErrorMessage(update.error)}</ErrorAlert> : null}
 
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <DialogSubmit disabled={!dirty} pending={update.isPending}>
-          Save customer
-        </DialogSubmit>
-      </DialogFooter>
+      <DialogActions disabled={!dirty} pending={update.isPending}>
+        Save customer
+      </DialogActions>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { remainingMs } from '../lib/countdown';
+import { remainingMs } from './countdown';
 
 /**
  * Milliseconds until an order expires, ticking every second. It follows the server's clock: pass

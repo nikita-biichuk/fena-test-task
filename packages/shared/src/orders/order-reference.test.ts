@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orderReference } from './order-reference';
+import { orderReference } from './order';
 
 describe('orderReference', () => {
   it('shortens an order ID', () => {

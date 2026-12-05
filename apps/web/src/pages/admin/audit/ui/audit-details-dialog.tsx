@@ -9,7 +9,7 @@ import {
   auditActionLabel,
   type AdminAuditEntry,
 } from '@/entities/audit';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,

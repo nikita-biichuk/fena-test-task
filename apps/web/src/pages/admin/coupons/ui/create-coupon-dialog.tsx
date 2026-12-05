@@ -1,23 +1,21 @@
 import { useState } from 'react';
-import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { PRODUCT_CATEGORIES, createCouponRequestSchema } from '@fena-test-task/shared';
 import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { firstIssueByField } from '@/shared/lib/first-issue-by-field';
 import { isApiError } from '@/shared/api';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
-import { DialogSubmit } from '@/shared/ui/dialog-submit';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { NativeSelect } from '@/shared/ui/native-select';
@@ -172,20 +170,10 @@ function CreateCouponForm({
       </div>
 
       {create.isError && !codeTaken ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{couponErrorMessage(create.error)}</AlertDescription>
-        </Alert>
+        <ErrorAlert>{couponErrorMessage(create.error)}</ErrorAlert>
       ) : null}
 
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Cancel
-          </Button>
-        </DialogClose>
-        <DialogSubmit pending={create.isPending}>Create coupon</DialogSubmit>
-      </DialogFooter>
+      <DialogActions pending={create.isPending}>Create coupon</DialogActions>
     </form>
   );
 }

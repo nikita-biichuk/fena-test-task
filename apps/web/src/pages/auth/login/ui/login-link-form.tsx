@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Loader2Icon, MailCheckIcon, TriangleAlertIcon } from 'lucide-react';
+import { Loader2Icon, MailCheckIcon } from 'lucide-react';
 import { LOGIN_LINK_TTL_MINUTES } from '@fena-test-task/shared';
 import type { AuthKind } from '@/entities/session';
 import { requestErrorMessage, useRequestLoginLink } from '@/features/auth/request-login-link';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
@@ -80,12 +80,7 @@ export function LoginLinkForm({ kind, next }: LoginLinkFormProps) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      {mutation.isError ? (
-        <Alert variant="destructive">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>{requestErrorMessage(mutation.error)}</AlertDescription>
-        </Alert>
-      ) : null}
+      {mutation.isError ? <ErrorAlert>{requestErrorMessage(mutation.error)}</ErrorAlert> : null}
       <FieldGroup>
         <Field data-invalid={fieldError ? true : undefined}>
           <FieldLabel htmlFor="login-email">Email address</FieldLabel>

@@ -2,20 +2,20 @@ import { useMemo } from 'react';
 import { ClockIcon, UsersIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import { COUNTRIES, CURRENCIES, type AdminCustomer } from '@fena-test-task/shared';
+import { COUNTRIES, type AdminCustomer } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
-  FilterField,
   ListFilters,
   SearchField,
+  SelectFilter,
+  CurrencyFilter,
 } from '@/widgets/admin-layout';
 import { COUNTRY_LABELS } from '@/shared/config';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminCustomerQueries } from '../api/admin-customers-queries';
 import { CUSTOMER_LIST } from '../model/list-config';
 import { EditCustomerDialog } from './edit-customer-dialog';
@@ -107,38 +107,17 @@ export function AdminCustomersPage() {
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
         />
-        <FilterField label="Delivery country">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.country ?? ''}
-              onChange={(event) => setFilter('country', event.target.value || undefined)}
-            >
-              <option value="">Any country</option>
-              {COUNTRIES.map((country) => (
-                <option key={country} value={country}>
-                  {COUNTRY_LABELS[country]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Currency">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.currency ?? ''}
-              onChange={(event) => setFilter('currency', event.target.value || undefined)}
-            >
-              <option value="">Any currency</option>
-              {CURRENCIES.map((currency) => (
-                <option key={currency} value={currency}>
-                  {currency}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Delivery country"
+          anyLabel="Any country"
+          value={values.country}
+          onChange={(value) => setFilter('country', value)}
+          options={COUNTRIES.map((country) => ({ value: country, label: COUNTRY_LABELS[country] }))}
+        />
+        <CurrencyFilter
+          value={values.currency}
+          onChange={(value) => setFilter('currency', value)}
+        />
       </ListFilters>
 
       <AdminListView

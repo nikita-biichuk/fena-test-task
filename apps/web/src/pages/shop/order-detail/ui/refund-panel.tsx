@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { TriangleAlertIcon, Undo2Icon } from 'lucide-react';
+import { Undo2Icon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { formatMoney } from '@fena-test-task/shared';
 import { orderKeys, type Order } from '@/entities/order';
@@ -8,20 +8,18 @@ import { RefundStatusBadge, refundQueries, type CustomerRefund } from '@/entitie
 import { useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
 import { routePaths } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog';
-import { DialogSubmit } from '@/shared/ui/dialog-submit';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Separator } from '@/shared/ui/separator';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { useRequestRefund } from '../api/request-refund-mutation';
@@ -183,26 +181,15 @@ export function RefundPanel({ order }: RefundPanelProps) {
                 partial.
               </DialogDescription>
             </DialogHeader>
-            {request.isError ? (
-              <Alert variant="destructive" role="alert">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertDescription>{refundErrorMessage(request.error)}</AlertDescription>
-              </Alert>
-            ) : null}
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  {request.isError ? 'Close' : 'Cancel'}
-                </Button>
-              </DialogClose>
-              <DialogSubmit
-                type="button"
-                pending={request.isPending}
-                onClick={() => request.mutate(undefined, { onSuccess: dialog.close })}
-              >
-                Request refund
-              </DialogSubmit>
-            </DialogFooter>
+            {request.isError ? <ErrorAlert>{refundErrorMessage(request.error)}</ErrorAlert> : null}
+            <DialogActions
+              cancelLabel={request.isError ? 'Close' : 'Cancel'}
+              type="button"
+              pending={request.isPending}
+              onClick={() => request.mutate(undefined, { onSuccess: dialog.close })}
+            >
+              Request refund
+            </DialogActions>
           </DialogContent>
         </Dialog>
       </div>

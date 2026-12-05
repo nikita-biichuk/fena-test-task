@@ -1,4 +1,5 @@
-import { initialsOf, useSessionUser } from '@/entities/session';
+import { useSessionUser } from '@/entities/session';
+import { initialsOf } from '@/shared/lib/format';
 import { LogOutButton } from '@/features/auth/log-out';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Skeleton } from '@/shared/ui/skeleton';

@@ -5,6 +5,7 @@ import { reorderHandoffState } from '@/entities/order';
 import { isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { routePaths } from '@/shared/config';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { useReorder } from '../api/reorder-mutation';
 
@@ -57,14 +58,11 @@ export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
         </Alert>
       ) : null}
       {reorder.isError ? (
-        <Alert variant="destructive" role="alert">
-          <TriangleAlertIcon aria-hidden="true" />
-          <AlertDescription>
-            {isRateLimited(reorder.error)
-              ? rateLimitedMessage(reorder.error)
-              : 'We could not prepare your reorder. Try again in a moment.'}
-          </AlertDescription>
-        </Alert>
+        <ErrorAlert>
+          {isRateLimited(reorder.error)
+            ? rateLimitedMessage(reorder.error)
+            : 'We could not prepare your reorder. Try again in a moment.'}
+        </ErrorAlert>
       ) : null}
     </div>
   );

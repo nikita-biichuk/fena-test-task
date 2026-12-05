@@ -3,26 +3,23 @@ import { ReceiptTextIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
 import {
-  CURRENCIES,
   ORDER_PAYMENT_STATUSES,
   formatMoney,
   type AdminOrderListItem,
-  type Currency,
-  type OrderPaymentStatus,
 } from '@fena-test-task/shared';
 import { ORDER_STATUS_LABELS, OrderLink, OrderStatusBadge } from '@/entities/order';
 import {
   AdminListView,
   AdminPageHeader,
   DateRangeFilter,
-  FilterField,
   ListFilters,
   SearchField,
+  SelectFilter,
+  CurrencyFilter,
 } from '@/widgets/admin-layout';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminOrderQueries } from '../api/admin-orders-queries';
 import { ORDER_LIST } from '../model/list-config';
 
@@ -86,38 +83,20 @@ export function AdminOrdersPage() {
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
         />
-        <FilterField label="Status">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.status ?? ''}
-              onChange={(event) => setFilter('status', event.target.value || undefined)}
-            >
-              <option value="">Any status</option>
-              {ORDER_PAYMENT_STATUSES.map((status: OrderPaymentStatus) => (
-                <option key={status} value={status}>
-                  {ORDER_STATUS_LABELS[status]}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Currency">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.currency ?? ''}
-              onChange={(event) => setFilter('currency', event.target.value || undefined)}
-            >
-              <option value="">Any currency</option>
-              {CURRENCIES.map((currency: Currency) => (
-                <option key={currency} value={currency}>
-                  {currency}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Status"
+          anyLabel="Any status"
+          value={values.status}
+          onChange={(value) => setFilter('status', value)}
+          options={ORDER_PAYMENT_STATUSES.map((status) => ({
+            value: status,
+            label: ORDER_STATUS_LABELS[status],
+          }))}
+        />
+        <CurrencyFilter
+          value={values.currency}
+          onChange={(value) => setFilter('currency', value)}
+        />
         <DateRangeFilter
           fromLabel="Created from"
           toLabel="Created to"

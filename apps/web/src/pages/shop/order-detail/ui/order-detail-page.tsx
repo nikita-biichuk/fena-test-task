@@ -1,17 +1,12 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation, useParams } from 'react-router';
-import {
-  OrderStatusBadge,
-  orderQueries,
-  orderReference,
-  PriceBreakdown,
-  PriceLines,
-} from '@/entities/order';
+import { OrderStatusBadge, orderQueries, PriceBreakdown, PriceLines } from '@/entities/order';
+import { orderReference } from '@fena-test-task/shared';
 import { useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';

@@ -1,10 +1,9 @@
-import { TriangleAlertIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { OrderLink } from '@/entities/order';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { isApiError } from '@/shared/api';
 import { useCursorParam } from '@/shared/lib/use-list-params';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -40,15 +39,12 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
       <CardContent className="flex flex-col gap-4">
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
         {invalidCursor ? (
-          <Alert variant="destructive">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription className="flex flex-wrap items-center gap-3">
-              This page of the redemptions is no longer available.
-              <Button type="button" variant="outline" size="sm" onClick={() => setCursor(null)}>
-                Back to the first page
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
+            This page of the redemptions is no longer available.
+            <Button type="button" variant="outline" size="sm" onClick={() => setCursor(null)}>
+              Back to the first page
+            </Button>
+          </ErrorAlert>
         ) : query.isError && !data ? (
           <LoadErrorAlert
             text="We could not load the redemptions."

@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import { TriangleAlertIcon } from 'lucide-react';
 import { REFUND_REASON_MAX_LENGTH } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@/shared/ui/dialog';
-import { DialogSubmit } from '@/shared/ui/dialog-submit';
+import { DialogActions } from '@/shared/ui/dialog-actions';
 import { Field, FieldDescription, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
 import { useRejectRefund } from '../api/reject-refund-mutation';
@@ -78,22 +75,10 @@ export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps)
               Required, {reason.length} of {REFUND_REASON_MAX_LENGTH} characters.
             </FieldDescription>
           </Field>
-          {reject.isError ? (
-            <Alert variant="destructive" role="alert">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertDescription>{adminRefundErrorMessage(reject.error)}</AlertDescription>
-            </Alert>
-          ) : null}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline">
-                Cancel
-              </Button>
-            </DialogClose>
-            <DialogSubmit variant="destructive" disabled={!trimmed} pending={reject.isPending}>
-              Reject refund
-            </DialogSubmit>
-          </DialogFooter>
+          {reject.isError ? <ErrorAlert>{adminRefundErrorMessage(reject.error)}</ErrorAlert> : null}
+          <DialogActions variant="destructive" disabled={!trimmed} pending={reject.isPending}>
+            Reject refund
+          </DialogActions>
         </form>
       </DialogContent>
     </Dialog>

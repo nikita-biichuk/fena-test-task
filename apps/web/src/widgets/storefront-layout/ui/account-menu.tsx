@@ -8,7 +8,8 @@ import {
   UserRoundIcon,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
-import { initialsOf, useSessionUser } from '@/entities/session';
+import { useSessionUser } from '@/entities/session';
+import { initialsOf } from '@/shared/lib/format';
 import { LogOutFailure, useLogOut } from '@/features/auth/log-out';
 import { routePaths } from '@/shared/config';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';

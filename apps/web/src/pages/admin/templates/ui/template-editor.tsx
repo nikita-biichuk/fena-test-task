@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { CircleCheckIcon, Loader2Icon, PlusIcon, TriangleAlertIcon } from 'lucide-react';
+import { CircleCheckIcon, Loader2Icon, PlusIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { EMAIL_TEMPLATE_DEFINITIONS, type AdminTemplate } from '@fena-test-task/shared';
 import { serverFieldErrors } from '@/shared/api';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { useDebounced } from '@/shared/lib/use-debounced';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -131,16 +132,13 @@ export function TemplateEditor({ template }: { template: AdminTemplate }) {
             </Field>
 
             {issues.length > 1 ? (
-              <Alert variant="destructive" role="alert">
-                <TriangleAlertIcon aria-hidden="true" />
-                <AlertDescription>
-                  <ul className="flex list-disc flex-col gap-1 pl-4">
-                    {issues.map((issue) => (
-                      <li key={`${issue.path}:${issue.message}`}>{issue.message}</li>
-                    ))}
-                  </ul>
-                </AlertDescription>
-              </Alert>
+              <ErrorAlert>
+                <ul className="flex list-disc flex-col gap-1 pl-4">
+                  {issues.map((issue) => (
+                    <li key={`${issue.path}:${issue.message}`}>{issue.message}</li>
+                  ))}
+                </ul>
+              </ErrorAlert>
             ) : null}
 
             <div aria-live="polite" className="empty:hidden">
@@ -153,12 +151,7 @@ export function TemplateEditor({ template }: { template: AdminTemplate }) {
                 </Alert>
               ) : null}
               {save.isError && Object.keys(serverErrors).length === 0 ? (
-                <Alert variant="destructive" role="alert">
-                  <TriangleAlertIcon aria-hidden="true" />
-                  <AlertDescription>
-                    The template could not be saved. Try again in a moment.
-                  </AlertDescription>
-                </Alert>
+                <ErrorAlert>The template could not be saved. Try again in a moment.</ErrorAlert>
               ) : null}
             </div>
 
@@ -260,12 +253,7 @@ export function TemplateEditor({ template }: { template: AdminTemplate }) {
               />
             </section>
           ) : preview.isError ? (
-            <Alert variant="destructive">
-              <TriangleAlertIcon aria-hidden="true" />
-              <AlertDescription>
-                The preview could not be made. Keep editing, it tries again.
-              </AlertDescription>
-            </Alert>
+            <ErrorAlert>The preview could not be made. Keep editing, it tries again.</ErrorAlert>
           ) : (
             <p className="text-sm text-muted-foreground" aria-busy="true">
               Preparing the preview…

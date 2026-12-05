@@ -2,26 +2,21 @@ import { useMemo } from 'react';
 import { ArrowLeftRightIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CURRENCIES,
-  PAYMENT_OUTCOMES,
-  formatMoney,
-  type AdminPaymentAttempt,
-} from '@fena-test-task/shared';
+import { PAYMENT_OUTCOMES, formatMoney, type AdminPaymentAttempt } from '@fena-test-task/shared';
 import { OrderLink } from '@/entities/order';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment';
 import {
   AdminListView,
   AdminPageHeader,
   DateRangeFilter,
-  FilterField,
   ListFilters,
   SearchField,
+  SelectFilter,
+  CurrencyFilter,
 } from '@/widgets/admin-layout';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { DateTime } from '@/shared/ui/date-time';
 import { DataTable } from '@/shared/ui/data-table';
-import { NativeSelect } from '@/shared/ui/native-select';
 import { adminTransactionQueries } from '../api/admin-transactions-queries';
 import { TRANSACTION_LIST } from '../model/list-config';
 
@@ -108,38 +103,20 @@ export function AdminTransactionsPage() {
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
         />
-        <FilterField label="Outcome">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.outcome ?? ''}
-              onChange={(event) => setFilter('outcome', event.target.value || undefined)}
-            >
-              <option value="">Any outcome</option>
-              {PAYMENT_OUTCOMES.map((outcome) => (
-                <option key={outcome} value={outcome}>
-                  {outcome === 'succeeded' ? 'Succeeded' : 'Failed'}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
-        <FilterField label="Currency">
-          {(id) => (
-            <NativeSelect
-              id={id}
-              value={values.currency ?? ''}
-              onChange={(event) => setFilter('currency', event.target.value || undefined)}
-            >
-              <option value="">Any currency</option>
-              {CURRENCIES.map((currency) => (
-                <option key={currency} value={currency}>
-                  {currency}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </FilterField>
+        <SelectFilter
+          label="Outcome"
+          anyLabel="Any outcome"
+          value={values.outcome}
+          onChange={(value) => setFilter('outcome', value)}
+          options={PAYMENT_OUTCOMES.map((outcome) => ({
+            value: outcome,
+            label: outcome === 'succeeded' ? 'Succeeded' : 'Failed',
+          }))}
+        />
+        <CurrencyFilter
+          value={values.currency}
+          onChange={(value) => setFilter('currency', value)}
+        />
         <DateRangeFilter
           fromLabel="From"
           toLabel="To"

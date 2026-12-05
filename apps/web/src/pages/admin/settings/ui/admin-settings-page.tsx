@@ -1,18 +1,13 @@
 import { useState } from 'react';
-import {
-  CircleCheckIcon,
-  Loader2Icon,
-  SnowflakeIcon,
-  TriangleAlertIcon,
-  ZapIcon,
-} from 'lucide-react';
+import { CircleCheckIcon, Loader2Icon, SnowflakeIcon, ZapIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { SETTING_KEYS, SETTING_META, type AdminSettingsResponse } from '@fena-test-task/shared';
 import { AdminPageHeader } from '@/widgets/admin-layout';
 import { ADMIN_SESSION_ENDED_MESSAGE, isApiError, serverFieldErrors } from '@/shared/api';
-import { formatDateTime } from '@/shared/lib/format-date';
+import { formatDateTime } from '@/shared/lib/time';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -146,23 +141,17 @@ function SettingsForm({ saved }: { saved: AdminSettingsResponse }) {
           </Alert>
         ) : null}
         {save.isError && Object.keys(serverErrors).length === 0 ? (
-          <Alert variant="destructive" role="alert">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription>
-              {isApiError(save.error) && (save.error.status === 401 || save.error.status === 403)
-                ? ADMIN_SESSION_ENDED_MESSAGE
-                : 'The settings could not be saved. Nothing was changed. Try again in a moment.'}
-            </AlertDescription>
-          </Alert>
+          <ErrorAlert>
+            {isApiError(save.error) && (save.error.status === 401 || save.error.status === 403)
+              ? ADMIN_SESSION_ENDED_MESSAGE
+              : 'The settings could not be saved. Nothing was changed. Try again in a moment.'}
+          </ErrorAlert>
         ) : null}
         {Object.keys(errors).length > 0 ? (
-          <Alert variant="destructive" role="alert">
-            <TriangleAlertIcon aria-hidden="true" />
-            <AlertDescription>
-              Some values are outside their bounds. Fix the fields marked below, then save again.
-              Nothing was changed.
-            </AlertDescription>
-          </Alert>
+          <ErrorAlert>
+            Some values are outside their bounds. Fix the fields marked below, then save again.
+            Nothing was changed.
+          </ErrorAlert>
         ) : null}
       </div>
 
