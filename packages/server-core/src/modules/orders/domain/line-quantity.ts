@@ -1,12 +1,10 @@
 import type { OrderItemInput } from '@fena-test-task/shared';
 
-/** A cart line that breaks a rule, with the field path the client can show it on. */
-export interface LineQuantityIssue {
+interface LineQuantityIssue {
   path: string;
   message: string;
 }
 
-/** The first cart line that asks for more than `max` of one product, or `null` when none does. */
 export function firstLineQuantityIssue(
   items: readonly OrderItemInput[],
   max: number,

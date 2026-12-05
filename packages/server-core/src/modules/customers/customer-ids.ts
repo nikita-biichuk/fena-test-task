@@ -3,8 +3,8 @@ import type { Database } from '../../infrastructure/database';
 import { customers } from './customers.schema';
 
 /**
- * Maps customer emails to their IDs, for scripts that cannot use Nest (the coupon seed assigns
- * coupons to the seed customers). Emails with no customer are simply missing from the map.
+ * For scripts that cannot use Nest (the coupon seed). Emails with no customer are missing from the
+ * map.
  */
 export async function findCustomerIdsByEmail(
   db: Database,

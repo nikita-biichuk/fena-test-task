@@ -3,7 +3,6 @@ import { eq, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database';
 import { admins, type AdminRow } from './admin-accounts.schema';
 
-/** Admin queries. Only this module's service and seed touch the `admins` table. */
 @Injectable()
 export class AdminAccountsRepository {
   constructor(private readonly database: DatabaseService) {}

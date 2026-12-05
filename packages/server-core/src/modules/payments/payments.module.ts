@@ -12,7 +12,6 @@ import { PaymentsRepository } from './payments.repository';
 import { PaymentsService } from './payments.service';
 import { PaymentProviderModule } from './provider/payment-provider.module';
 
-/** Simulated payments behind a `PaymentProvider`, with idempotent pay and "My payments". */
 @Module({
   imports: [
     AuditModule,

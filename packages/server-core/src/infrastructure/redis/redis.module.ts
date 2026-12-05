@@ -4,7 +4,7 @@ import { AppConfig } from '../config';
 import { redisConnectionOptions } from './connection';
 import { REDIS_CLIENT } from './redis.constants';
 
-/** Shared Redis client for health checks and rate limits. Queues create their own connections. */
+/** Queues create their own connections. */
 @Global()
 @Module({
   providers: [

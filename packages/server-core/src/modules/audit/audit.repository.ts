@@ -4,7 +4,6 @@ import type { AdminAuditListQuery, ListPage } from '@fena-test-task/shared';
 import { dayRange, DatabaseService, keysetPage } from '../../infrastructure/database';
 import { auditLogs, type AuditLogRow } from './audit.schema';
 
-/** Inserts and reads audit rows. Uses the current transaction when there is one. */
 @Injectable()
 export class AuditRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -22,7 +21,7 @@ export class AuditRepository {
       .orderBy(asc(auditLogs.occurredAt), asc(auditLogs.id));
   }
 
-  /** One page of the log, filtered, newest first unless `dir` says oldest first. Keyset on (occurred_at, id): ties break on the ID so a walk never repeats or skips a row. */
+  /** Ties break on the ID, so a walk never repeats or skips a row. */
   list(query: AdminAuditListQuery): Promise<ListPage<AuditLogRow>> {
     const { cursor, limit, dir, ...filters } = query;
     const where = and(

@@ -9,7 +9,6 @@ import { MailTransport } from './mail-transport';
 import { OutboxRelayProcessor } from './outbox-relay.processor';
 import { OutboxRelayService } from './outbox-relay.service';
 
-/** Worker only: the email queue consumer, the outbox relay and the SMTP transport. */
 @Module({
   imports: [NotificationsModule, AuditModule, SettingsModule],
   providers: [

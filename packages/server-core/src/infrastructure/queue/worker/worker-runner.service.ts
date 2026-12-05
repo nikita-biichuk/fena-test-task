@@ -45,7 +45,6 @@ export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(QUEUE_SCHEDULE_REFRESH_MS) private readonly refreshMs: number,
   ) {}
 
-  /** Names of the queues this process consumes. */
   get activeQueues(): string[] {
     return [...this.workers.keys()];
   }
@@ -80,8 +79,8 @@ export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /**
-   * Registers every repeat schedule again. Idempotent (each scheduler has a fixed ID), so it is
-   * safe on a timer: it restores a schedule Redis lost and leaves a live one where it is.
+   * Each scheduler has a fixed ID, so this restores a schedule Redis lost and leaves a live one
+   * where it is.
    */
   async refreshSchedules(): Promise<void> {
     if (this.refreshing) return;

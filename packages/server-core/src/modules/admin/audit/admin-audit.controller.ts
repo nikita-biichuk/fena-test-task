@@ -6,13 +6,11 @@ import { AdminAuditService } from './admin-audit.service';
 
 class AuditListQueryDto extends createZodDto(adminAuditListQuerySchema) {}
 
-/** `/api/admin/audit`: the audit log, filtered by category, actor, target and date. Admins only. */
 @Controller('admin/audit')
 @UseGuards(AdminGuard)
 export class AdminAuditController {
   constructor(private readonly audit: AdminAuditService) {}
 
-  /** One page of audit rows, each with its metadata. */
   @Get()
   @Header('Cache-Control', 'no-store')
   list(@Query() query: AuditListQueryDto): Promise<AdminAuditListResponse> {

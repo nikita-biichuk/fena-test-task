@@ -12,9 +12,8 @@ import { OrderNotExpiredError } from './orders.errors';
 import { OrdersRepository } from './orders.repository';
 
 /**
- * Reorder of an expired order. It changes nothing: it works out the cart (what can still be
- * bought, and whether the coupon still applies) for the browser to fill. The customer then sees a
- * fresh quote at checkout and places a new order the normal way.
+ * It changes nothing: it works out the cart for the browser to fill, and the customer places a new
+ * order the normal way after a fresh quote.
  */
 @Injectable()
 export class OrderReorderService {
@@ -50,7 +49,6 @@ export class OrderReorderService {
         quantity: line.quantity,
       })),
       products,
-      // The customer's currency today, which is what checkout will price in.
       currency: customer.orderCurrency,
       maxQuantityPerLine: settings.maxQuantityPerLine,
     });

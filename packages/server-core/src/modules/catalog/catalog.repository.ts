@@ -10,7 +10,7 @@ import {
 import { productUpsertSet } from './catalog.mapper';
 import { products, type ProductRow } from './catalog.schema';
 
-/** The sort columns of the admin products list. `name` is compared case insensitively; products with no category sort as the largest value. */
+/** `name` is compared case insensitively; products with no category sort as the largest value. */
 const PRODUCT_SORT_COLUMNS: Record<AdminProductListQuery['sort'], KeysetColumn> = {
   name: { expression: sql`lower(${products.name})`, type: 'text' },
   inStock: { expression: products.inStock, type: 'integer' },
@@ -18,7 +18,6 @@ const PRODUCT_SORT_COLUMNS: Record<AdminProductListQuery['sort'], KeysetColumn> 
   updatedAt: { expression: products.updatedAt, type: 'timestamptz' },
 };
 
-/** Product queries. Only this module's service and seed touch the `products` table. */
 @Injectable()
 export class CatalogRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -38,8 +37,8 @@ export class CatalogRepository {
   }
 
   /**
-   * Locks the rows (`FOR UPDATE`) in ascending ID order and returns them in that order. Every
-   * transaction that locks several products must do it this way, so two carts cannot deadlock.
+   * Every transaction that locks several products must lock them in ascending ID order, so two
+   * carts cannot deadlock.
    */
   async lockByIds(ids: string[]): Promise<ProductRow[]> {
     if (ids.length === 0) return [];
@@ -52,8 +51,8 @@ export class CatalogRepository {
   }
 
   /**
-   * Takes `quantity` units out of stock. Guarded, so stock cannot drop below zero unless selling
-   * out of stock is allowed. Returns false when the guard refused.
+   * Guarded, so stock cannot drop below zero unless selling out of stock is allowed. Returns false
+   * when the guard refused.
    */
   async reserveStock(id: string, quantity: number): Promise<boolean> {
     const rows = await this.database.db
@@ -69,7 +68,6 @@ export class CatalogRepository {
     return rows.length > 0;
   }
 
-  /** Puts `quantity` units back into stock, the exact reverse of `reserveStock`. */
   async releaseStock(id: string, quantity: number): Promise<void> {
     await this.database.db
       .update(products)
@@ -89,7 +87,6 @@ export class CatalogRepository {
     return row as ProductRow;
   }
 
-  /** One page of products for the admin page: search by name, category and stock filters, a sort. Keyset on (sort column, id). */
   listForAdmin(query: AdminProductListQuery): Promise<ListPage<ProductRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
@@ -115,7 +112,7 @@ export class CatalogRepository {
     });
   }
 
-  /** Writes the edited fields of a product. Call it for a row locked by `lockByIds`. */
+  /** Call it for a row locked by `lockByIds`. */
   async updateFields(
     id: string,
     patch: Partial<

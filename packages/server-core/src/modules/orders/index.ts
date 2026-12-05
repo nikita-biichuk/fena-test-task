@@ -1,7 +1,9 @@
-// Public surface of the orders module.
 /** Orders module: quotes, order creation, reading orders, the timeline and reorder. */
 export { OrdersModule } from './orders.module';
-/** The payment status changes of an order, without any HTTP or Redis: loaded by the api and the worker. */
+/**
+ * The payment status changes of an order, without any HTTP or Redis: loaded by the api and the
+ * worker.
+ */
 export { OrderLifecycleModule } from './lifecycle/order-lifecycle.module';
 /** The delayed expiry job handler, exported so a test can run it on a fake job. */
 export { OrderExpiryProcessor } from './jobs/order-expiry.processor';
@@ -15,5 +17,8 @@ export type { PayableOrder } from './lifecycle/order-lifecycle.service';
 export type { OrderViewer } from './access/order-access';
 /** 409 `ORDER_EXPIRED`: the order expired, so it can no longer be paid. */
 export { OrderExpiredError } from './orders.errors';
-/** What an admin reads from orders: the list, one order, the dashboard numbers and a few facts for other screens. */
+/**
+ * What an admin reads from orders: the list, one order, the dashboard numbers and a few facts for
+ * other screens.
+ */
 export { OrdersAdminService } from './orders-admin.service';

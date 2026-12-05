@@ -1,5 +1,4 @@
-/** Connection settings understood by both ioredis and BullMQ. */
-export interface RedisConnectionOptions {
+interface RedisConnectionOptions {
   host: string;
   port: number;
   username?: string;
@@ -8,7 +7,6 @@ export interface RedisConnectionOptions {
   tls?: Record<string, never>;
 }
 
-/** Turns a `redis://` or `rediss://` URL into connection options for ioredis and BullMQ. */
 export function redisConnectionOptions(url: string): RedisConnectionOptions {
   const parsed = new URL(url);
   const db = parsed.pathname.length > 1 ? Number(parsed.pathname.slice(1)) : 0;

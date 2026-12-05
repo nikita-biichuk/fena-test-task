@@ -14,22 +14,16 @@ import { RateLimiter } from '../../infrastructure/security';
 import { CHECKOUT_LIMITS, type CheckoutStep } from './domain/checkout-limits';
 import { CustomerNotFoundError } from './orders.errors';
 
-/** Who a quote is for: an existing customer, or an anonymous visitor asking for a price preview. */
 export interface QuoteShopper {
   country: Country;
   currency: Currency;
-  /** `null` for a price preview with no account behind it. */
   customer: Customer | null;
-  /** No customer session: the shopper only named a customer's email (or sent a country). */
   guest: boolean;
 }
 
 const LIMIT_MESSAGE = 'Too many checkout requests. Try again in a minute.';
 
-/**
- * Works out who is shopping: the logged in customer, a guest who named an existing customer by
- * email, or an anonymous visitor who only wants prices. Owns the email lookup rate limits.
- */
+/** Owns the email lookup rate limits. */
 @Injectable()
 export class ShopperService {
   constructor(
@@ -38,16 +32,12 @@ export class ShopperService {
     private readonly audit: AuditService,
   ) {}
 
-  /** The checkout email lookup: only what prices depend on, never a name, ID or coupon. */
   async lookup(email: string, origin: RequestOrigin): Promise<CustomerLookupResponse> {
     const customer = await this.customerByEmail(email, origin, 'lookup');
     return { orderCurrency: customer.orderCurrency, deliveryCountry: customer.deliveryCountry };
   }
 
-  /**
-   * The customer an order is placed for: the logged in one (an admin cannot buy), or the guest's
-   * email. The order is only ever visible to that customer or through its private link.
-   */
+  /** The order is only ever visible to that customer or through its private link. */
   async customerForOrder(
     principal: Principal | undefined,
     email: string | undefined,
@@ -61,10 +51,6 @@ export class ShopperService {
     return this.customerByEmail(email, origin, step);
   }
 
-  /**
-   * Who a quote is for: the logged in customer, a guest who named a customer by email, or an
-   * anonymous visitor (an admin browsing the shop is one) who sent a country for a price preview.
-   */
   async shopperForQuote(
     principal: Principal | undefined,
     input: { email?: string | undefined; country?: Country | undefined },

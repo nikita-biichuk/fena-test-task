@@ -10,8 +10,7 @@ import type {
 import type { OrderSummaryRow } from './order-listing.repository';
 import type { OrderLineRow, OrderRow } from './orders.schema';
 
-/** Maps a stored line to the shape the customer sees. */
-export function toPricedLine(row: OrderLineRow): PricedLine {
+function toPricedLine(row: OrderLineRow): PricedLine {
   return {
     productId: row.productId,
     name: row.productName,
@@ -26,7 +25,7 @@ export function toPricedLine(row: OrderLineRow): PricedLine {
   };
 }
 
-/** Maps a stored order and its lines to the order the customer sees. Reads the snapshots only. */
+/** Reads the snapshots only. */
 export function toOrder(row: OrderRow, lines: OrderLineRow[], serverTime: Date): Order {
   return {
     id: row.id,
@@ -55,7 +54,6 @@ export function toOrder(row: OrderRow, lines: OrderLineRow[], serverTime: Date):
   };
 }
 
-/** Maps a row of the order list. */
 export function toOrderSummary(row: OrderSummaryRow): OrderSummary {
   return {
     id: row.id,

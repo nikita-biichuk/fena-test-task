@@ -19,7 +19,6 @@ import { OrdersRepository } from './orders.repository';
 import { OrdersService } from './orders.service';
 import { ShopperService } from './shopper.service';
 
-/** Quotes, order creation with stock and coupon reservation, reading, the timeline and reorder. */
 @Module({
   imports: [
     AuditModule,

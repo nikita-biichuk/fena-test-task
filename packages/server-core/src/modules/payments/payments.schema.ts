@@ -13,9 +13,9 @@ import { CURRENCIES, PAYMENT_FAILURE_REASONS, PAYMENT_OUTCOMES } from '@fena-tes
 import { inList } from '../../infrastructure/database';
 
 /**
- * One row per payment attempt, successful or not. The order and customer are plain IDs: orders and
- * customers live in their own modules. A partial unique index lets an order have only one
- * `succeeded` attempt, so even a bug cannot take money twice.
+ * The order and customer are plain IDs: orders and customers live in their own modules. A partial
+ * unique index lets an order have only one `succeeded` attempt, so even a bug cannot take money
+ * twice.
  */
 export const paymentAttempts = pgTable(
   'payment_attempts',
@@ -45,7 +45,7 @@ export const paymentAttempts = pgTable(
     index('payment_attempts_order_idx').on(t.orderId, t.createdAt),
     // My payments: one customer's attempts newest first, ID as the keyset tie break.
     index('payment_attempts_customer_idx').on(t.customerId, t.createdAt, t.id),
-    // The admin transactions list, one index per sort column, each ended by the ID.
+    // The admin transactions list: one index per sort column, each ended by the ID.
     index('payment_attempts_created_idx').on(t.createdAt, t.id),
     index('payment_attempts_amount_idx').on(t.amountMinor, t.id),
     index('payment_attempts_outcome_idx').on(t.outcome, t.id),
@@ -59,5 +59,4 @@ export const paymentAttempts = pgTable(
   ],
 );
 
-/** A stored payment attempt row. */
 export type PaymentAttemptRow = typeof paymentAttempts.$inferSelect;

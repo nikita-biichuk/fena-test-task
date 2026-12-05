@@ -1,4 +1,3 @@
-// Public surface of the coupons module.
 /** Coupons module. */
 export { CouponsModule } from './coupons.module';
 /** Checks a coupon for a customer and cart, and reserves redemptions. */

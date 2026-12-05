@@ -14,8 +14,8 @@ function rotate<T>(reasons: readonly [T, ...T[]], attemptNumber: number): T {
 }
 
 /**
- * The simulated provider behind the Pay (success) and Pay (fail) buttons and the admin's Simulate
- * refund buttons. It answers at once and never calls anything. In production it is removed together with the buttons.
+ * Answers at once and never calls anything. In production it is removed together with the Pay
+ * buttons.
  */
 @Injectable()
 export class MockPaymentProvider extends PaymentProvider {

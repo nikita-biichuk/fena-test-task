@@ -9,7 +9,7 @@ import { QueueModule, QueueWorkerModule } from '../infrastructure/queue';
 import { RefundsJobsModule } from '../modules/refunds';
 import { SettingsModule } from '../modules/settings';
 
-/** Root module of the worker process. The only place that loads job submodules. */
+/** The only place that loads job submodules. */
 @Module({
   imports: [
     ConfigModule.forWorker(),

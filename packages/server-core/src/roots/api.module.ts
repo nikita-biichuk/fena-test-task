@@ -21,7 +21,7 @@ import { RefundsModule } from '../modules/refunds';
 import { SecurityModule } from '../infrastructure/security';
 import { SettingsModule } from '../modules/settings';
 
-/** Root module of the HTTP process. Loads HTTP modules only, never a `jobs/` submodule. */
+/** Loads HTTP modules only, never a `jobs/` submodule. */
 @Module({
   imports: [
     ConfigModule.forApi(),

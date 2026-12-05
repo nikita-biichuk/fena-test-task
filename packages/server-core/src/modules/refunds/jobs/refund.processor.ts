@@ -9,9 +9,8 @@ import {
 } from '../processing/refund-processing.service';
 
 /**
- * Processes one refund. The simulated outcome is read from the refund row in Postgres, never from
- * the job data. Idempotent: a redelivered job, or one the sweeper queued for a refund that has
- * meanwhile finished, finds the refund no longer `processing` and changes nothing.
+ * The simulated outcome is read from the refund row in Postgres, never from the job data.
+ * Idempotent: a refund no longer `processing` is left unchanged.
  */
 @QueueProcessor(QUEUE_NAMES.refunds, { concurrency: 3 })
 export class RefundProcessor implements QueueJobHandler {

@@ -4,30 +4,24 @@ import type { Currency, OrderPaymentStatus } from '@fena-test-task/shared';
 import { DatabaseService, withinLastDays } from '../../infrastructure/database';
 import { orderLines, orders, type OrderLineRow, type OrderRow } from './orders.schema';
 
-/** An order row with the database clock at the time it was read, for the countdown. */
 export interface OrderWithClock {
   order: OrderRow;
   serverTime: Date;
 }
 
-/** The order numbers behind the dashboard, for one window. */
 export interface OrderDashboardRows {
-  /** Orders created in the window, by status. */
   byStatus: Record<OrderPaymentStatus, number>;
-  /** Orders paid in the window (also those refunded since), and how many of them are refunded. */
   paidInWindow: { paid: number; refunded: number };
-  /** The total of the orders paid in the window, per currency, VAT included. */
   paidTotals: { currency: Currency; totalMinor: number }[];
 }
 
-/** Order queries. Uses the current transaction when there is one. */
 @Injectable()
 export class OrdersRepository {
   constructor(private readonly database: DatabaseService) {}
 
   /**
-   * Inserts an order. `expires_at` is the database clock plus `expiryMinutes`, the same clock
-   * every expiry check and countdown reads.
+   * `expires_at` is the database clock plus `expiryMinutes`, the same clock every expiry check and
+   * countdown reads.
    */
   async insertOrder(
     values: Omit<typeof orders.$inferInsert, 'expiresAt'>,
@@ -60,16 +54,15 @@ export class OrdersRepository {
       .orderBy(asc(orderLines.position));
   }
 
-  /** The database clock, the one `expires_at` is set and judged by. */
   async databaseNow(): Promise<Date> {
     const result = await this.database.db.execute<{ now: Date }>(sql`select now() as now`);
     return new Date((result.rows[0] as { now: Date }).now);
   }
 
   /**
-   * Locks the order row (`FOR UPDATE`) until the transaction ends, whatever its status. Paying
-   * takes this lock first and keeps it through the provider call, so the expiry, whose guarded
-   * update needs the same row, waits for the payment to finish and then finds the order paid.
+   * Paying takes this lock first and keeps it through the provider call, so the expiry, whose
+   * guarded update needs the same row, waits for the payment to finish and then finds the order
+   * paid.
    */
   async lockById(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
@@ -80,12 +73,11 @@ export class OrdersRepository {
     return row;
   }
 
-  /** Replaces the hash of the private link token, for a replayed placement (the first token was never stored in clear). */
+  /** For a replayed placement: the first token was never stored in clear. */
   async replaceAccessTokenHash(id: string, accessTokenHash: string): Promise<void> {
     await this.database.db.update(orders).set({ accessTokenHash }).where(eq(orders.id, id));
   }
 
-  /** `pending` to `paid`. A guarded update, so it changes nothing unless the order is still pending. */
   async markPaid(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
       .update(orders)
@@ -95,7 +87,6 @@ export class OrdersRepository {
     return row;
   }
 
-  /** `paid` to `refunded`. A guarded update, so it changes nothing unless the order is still paid. */
   async markRefunded(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
       .update(orders)
@@ -106,10 +97,9 @@ export class OrdersRepository {
   }
 
   /**
-   * `pending` to `expired`, only when the deadline has passed by the database clock (read at the
-   * moment of the update, not at the start of the transaction, so an order that was waiting on a
-   * lock is judged by the time it really got it). A guarded update: if a payment holds the row
-   * lock it waits, then finds the order paid and changes nothing.
+   * The deadline is judged at the moment of the update, not at the start of the transaction, so an
+   * order that waited on a lock is judged by the time it really got it. If a payment holds the row
+   * lock this waits, then finds the order paid and changes nothing.
    */
   async markExpired(id: string): Promise<OrderRow | undefined> {
     const [row] = await this.database.db
@@ -126,10 +116,6 @@ export class OrdersRepository {
     return row;
   }
 
-  /**
-   * Milliseconds the database clock still has to run before a pending order is due, rounded up.
-   * Nothing when the order is not pending or is already due.
-   */
   async msUntilDue(id: string): Promise<number | undefined> {
     const [row] = await this.database.db
       .select({
@@ -146,7 +132,6 @@ export class OrdersRepository {
     return row?.ms;
   }
 
-  /** IDs of pending orders past their deadline, oldest deadline first. */
   async findOverdueIds(limit: number): Promise<string[]> {
     const rows = await this.database.db
       .select({ id: orders.id })
@@ -158,9 +143,8 @@ export class OrdersRepository {
   }
 
   /**
-   * The order numbers of the dashboard. `days` is the window length (null is all time), counted back
-   * from the database clock's now. Orders by status and the conversion use the creation time; the
-   * refund rate and the revenue use the payment time (`paid_at`, set while an order is paid or refunded).
+   * Orders by status and the conversion use the creation time; the refund rate and the revenue use
+   * the payment time (`paid_at`, set while an order is paid or refunded).
    */
   async dashboard(days: number | null): Promise<OrderDashboardRows> {
     const byStatusRows = await this.database.db
@@ -202,7 +186,6 @@ export class OrdersRepository {
     };
   }
 
-  /** The IDs, among these customers, of those who have at least one pending order. */
   async customerIdsWithPending(customerIds: string[]): Promise<string[]> {
     if (customerIds.length === 0) return [];
     const rows = await this.database.db
@@ -212,7 +195,6 @@ export class OrdersRepository {
     return rows.map((row) => row.customerId);
   }
 
-  /** How many units of each of these products pending orders hold right now. */
   async pendingUnitsByProduct(productIds: string[]): Promise<Map<string, number>> {
     if (productIds.length === 0) return new Map();
     const rows = await this.database.db

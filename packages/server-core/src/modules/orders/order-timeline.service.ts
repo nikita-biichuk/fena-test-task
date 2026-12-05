@@ -5,7 +5,7 @@ import { buildTimeline } from './domain/timeline';
 import type { OrderViewer } from './access/order-access';
 import { OrderAccessService } from './access/order-access.service';
 
-/** The order timeline, built from the order's audit rows. There is no second event store. */
+/** There is no second event store. */
 @Injectable()
 export class OrderTimelineService {
   constructor(
@@ -13,7 +13,6 @@ export class OrderTimelineService {
     private readonly audit: AuditService,
   ) {}
 
-  /** The timeline of an order the viewer may use. Each entry carries only whitelisted fields. */
   async timeline(orderId: string, viewer: OrderViewer): Promise<OrderTimelineResponse> {
     const { order } = await this.access.findViewable(orderId, viewer);
     const rows = await this.audit.listForTarget({ type: 'order', id: order.id });

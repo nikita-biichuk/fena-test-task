@@ -2,47 +2,35 @@ import { createHash } from 'node:crypto';
 import { isUuid, type SortDirection } from '@fena-test-task/shared';
 import { InvalidCursorError } from '../../errors';
 
-/** The SQL type of a keyset column. The cursor keeps the value as text and casts it back to this type. */
 export type KeysetType = 'timestamptz' | 'integer' | 'bigint' | 'text' | 'uuid';
 
-/** Which side of the boundary row a cursor reads: `after` it or `before` it, in the list's own order. */
-export type CursorMode = 'after' | 'before';
+type CursorMode = 'after' | 'before';
 
-/** What a cursor points at: the last row of the page before it (`after`) or the first row of the page after it (`before`). */
 export interface CursorBoundary {
   mode: CursorMode;
-  /** The sort value of the boundary row as Postgres prints it (`null` for a NULL, which sorts as the largest value). */
+  /** Postgres' text for the value, `null` for a NULL, which sorts as the largest value. */
   sortKey: string | null;
-  /** The ID of the boundary row, the tie break. */
   idKey: string;
-  /** True for the cursor of an empty page: it includes the boundary row itself, in case it still exists. */
+  /**
+   * True for the cursor of an empty page: it includes the boundary row, in case it still exists.
+   */
   inclusive: boolean;
 }
 
-/** Where a cursor must belong: the list, its sort and direction, and every filter. */
 export interface CursorBinding {
-  /** Names the list, such as `admin.orders`. */
   scope: string;
   sort: string;
   dir: SortDirection;
-  /** Every filter of the request (not the cursor, limit, sort or direction). Undefined values are ignored. */
   filters: Record<string, unknown>;
 }
 
 interface CursorPayload {
-  /** Sort name. */
   s: string;
-  /** Sort direction. */
   d: SortDirection;
-  /** Hash of the scope and the filters. */
   h: string;
-  /** `a` after, `b` before. */
   m: 'a' | 'b';
-  /** Sort key text, or null. */
   k: string | null;
-  /** ID key text. */
   i: string;
-  /** 1 when inclusive. */
   e: 0 | 1;
 }
 
@@ -55,7 +43,6 @@ const TIMESTAMP_KEY =
 
 const INT_MAX = 2_147_483_647;
 
-/** True when `value` can be cast to the type without an error (the cursor is untrusted input). */
 export function isValidKey(value: string, type: KeysetType): boolean {
   switch (type) {
     case 'timestamptz':
@@ -71,7 +58,7 @@ export function isValidKey(value: string, type: KeysetType): boolean {
   }
 }
 
-/** A stable hash of the list and its filters: key order and undefined values do not matter. */
+/** Key order and undefined values do not change the hash. */
 export function filterHash(scope: string, filters: Record<string, unknown>): string {
   const sorted = Object.keys(filters)
     .filter((name) => filters[name] !== undefined)
@@ -88,9 +75,8 @@ function checksum(body: string): string {
 }
 
 /**
- * Turns a boundary into an opaque cursor: base64url JSON of the sort, direction, filter hash and
- * boundary row, then a short checksum. The checksum catches a cut or damaged cursor; it is not a
- * secret, and a hand made cursor can only move to another position of the same list.
+ * The checksum only catches a cut or damaged cursor. It is not a secret: a hand made cursor can
+ * only move to another position of the same list.
  */
 export function encodeCursor(binding: CursorBinding, boundary: CursorBoundary): string {
   const payload: CursorPayload = {
@@ -120,11 +106,6 @@ function isPayload(value: unknown): value is CursorPayload {
   );
 }
 
-/**
- * Reads a cursor of this list. Throws `InvalidCursorError` (400 `INVALID_CURSOR`) for one that is
- * malformed, damaged, made for another list, sort, direction or filter, or whose values do not fit
- * the column types (`sortType`, `idType`), so a bad cursor never reaches the database.
- */
 export function decodeCursor(
   cursor: string,
   binding: CursorBinding,

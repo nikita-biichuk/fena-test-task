@@ -31,24 +31,18 @@ import { toOrder, toOrderSummary } from './orders.mapper';
 import { OrdersRepository } from './orders.repository';
 import { ShopperService, type QuoteShopper } from './shopper.service';
 
-/** The idempotency endpoint name of order placement. */
-export const PLACE_ORDER_ENDPOINT = 'orders.place';
+const PLACE_ORDER_ENDPOINT = 'orders.place';
 
-/** What a stored placement keeps: the order only. The private token is never stored in clear. */
 interface StoredPlacement {
   order: Order;
 }
 
-/** What one placement needs from the request besides the body. */
-export interface PlaceOrderContext {
+interface PlaceOrderContext {
   idempotencyKey: string;
   origin: RequestOrigin;
 }
 
-/**
- * Quotes and places orders, and reads them back. All prices are worked out here, in integer
- * minor units, by the domain `priceOrder`; whatever the client sends about money is ignored.
- */
+/** Whatever the client sends about money is ignored. */
 @Injectable()
 export class OrdersService {
   constructor(
@@ -67,7 +61,6 @@ export class OrdersService {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  /** Prices a cart for who is shopping, without holding stock or a coupon. */
   async quote(
     principal: Principal | undefined,
     request: QuoteRequest,
@@ -85,14 +78,10 @@ export class OrdersService {
   }
 
   /**
-   * Places a pending order in one transaction. Locks the products in ascending ID order (and the
-   * coupon after them), prices the cart again from what is stored, refuses when the fresh quote
-   * is not the one the customer confirmed, reserves stock and the coupon redemption, and writes
-   * the order with every amount as a snapshot. Needs an idempotency key, scoped to the customer:
-   * the key is claimed first and committed, the placement runs under it, and a repeat of the key
-   * answers the same order (409 while the first request is running, 422 for another body), so a
-   * retry after a lost answer never creates a second order. Only the order is stored; a replay
-   * issues a new private token (the answer that carried the first one was lost, or is superseded).
+   * The key is claimed first and committed, then the placement runs under it, so a retry after a
+   * lost answer never creates a second order (409 while the first request is running, 422 for
+   * another body). A replay issues a new private token: the answer that carried the first one was
+   * lost.
    */
   async place(
     principal: Principal | undefined,
@@ -137,23 +126,29 @@ export class OrdersService {
       }),
     );
 
-    if (result.replayed) {
-      const replayToken = generateSecret();
-      await this.repository.replaceAccessTokenHash(result.body.order.id, hashSecret(replayToken));
-      const order = await this.access.readOrder(result.body.order.id);
-      return { ...result, body: { order, accessToken: replayToken } };
-    }
-    // After the commit: the job must never run before the order is visible. A failure here is
-    // logged and the sweeper covers it, so an order is never lost to Redis being down.
-    const { order } = result.body;
+    if (result.replayed) return { ...result, body: await this.issueReplayToken(result.body.order) };
+    await this.scheduleExpiry(result.body.order);
+    return { ...result, body: { order: result.body.order, accessToken } };
+  }
+
+  /** A replay gets a new private token: the answer that carried the first one was lost. */
+  private async issueReplayToken(stored: Order): Promise<PlaceOrderResponse> {
+    const accessToken = generateSecret();
+    await this.repository.replaceAccessTokenHash(stored.id, hashSecret(accessToken));
+    return { order: await this.access.readOrder(stored.id), accessToken };
+  }
+
+  /**
+   * After the commit: the job must never run before the order is visible. A failure here is
+   * logged and the sweeper covers it, so an order is never lost to Redis being down.
+   */
+  private async scheduleExpiry(order: Order): Promise<void> {
     await this.expiryScheduler.schedule(
       { id: order.id, expiresAt: new Date(order.expiresAt) },
       new Date(order.serverTime),
     );
-    return { ...result, body: { order, accessToken } };
   }
 
-  /** The placement transaction, run under the idempotency claim. Joins its transaction. */
   private async placeInTransaction(
     principal: Principal | undefined,
     request: PlaceOrderRequest,
@@ -179,7 +174,8 @@ export class OrdersService {
       const order = await this.repository.insertOrder(
         newOrderValues({
           customerId: customer.id,
-          // The customer's own address as locked now, never one from the body: a session order ignores the body email.
+          // The customer's own address as locked now, never one from the body: a session order
+          // ignores the body email.
           customerEmail: current.email,
           quote,
           coupon,
@@ -219,7 +215,6 @@ export class OrdersService {
     return current;
   }
 
-  /** Reserves the stock, products in ascending ID order, the same order they were locked in. */
   private async reserveStock(products: Product[], request: PlaceOrderRequest): Promise<void> {
     const quantities = new Map(request.items.map((item) => [item.productId, item.quantity]));
     for (const product of products) {
@@ -256,16 +251,11 @@ export class OrdersService {
     });
   }
 
-  /**
-   * One order, for its owner (a customer session) or for whoever holds its private token. Anyone
-   * else, or a wrong token, gets 404, so an order's existence is never revealed.
-   */
   async get(orderId: string, viewer: OrderViewer): Promise<Order> {
     const { order, serverTime } = await this.access.findViewable(orderId, viewer);
     return toOrder(order, await this.repository.findLines(order.id), serverTime);
   }
 
-  /** One page of the customer's orders, newest first. */
   async listMine(principal: Principal, query: CustomerListQuery): Promise<OrderListResponse> {
     const { items, nextCursor, prevCursor } = await this.listing.listForCustomer(
       principal.id,

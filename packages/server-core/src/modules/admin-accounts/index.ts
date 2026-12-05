@@ -1,5 +1,3 @@
-// Public surface of the admin-accounts module (the admin identities: who may log in to the admin area).
-
 /** Admin accounts module. */
 export { AdminAccountsModule } from './admin-accounts.module';
 

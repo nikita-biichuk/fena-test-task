@@ -15,17 +15,14 @@ import {
 } from './session/session-cookie';
 import { SessionService, type ActiveSession, type Principal } from './session/session.service';
 
-/** The members of the Express request the guards read and set. */
-export interface AuthenticatedRequest {
+interface AuthenticatedRequest {
   headers: { cookie?: string };
-  /** Set by `CustomerGuard` and `AdminGuard`. Read it with `@CurrentPrincipal()`. */
   principal?: Principal;
 }
 
 /**
- * Reads the session cookie of an HTTP request and finds its session. `check` may throw to refuse
- * the session; when it does not, the session slid forward, so the browser cookie is refreshed to
- * last as long, and the principal is set on the request. Gives `null` when there is no session.
+ * When `check` does not refuse, the session slid forward, so the browser cookie is refreshed to
+ * last as long.
  */
 async function findSession(
   sessions: SessionService,
@@ -46,7 +43,6 @@ async function findSession(
   return session;
 }
 
-/** Lets the request through when it has a session of `kind`: else 401, or 403 for the other kind. */
 async function authorize(
   sessions: SessionService,
   config: AppConfig,
@@ -67,10 +63,7 @@ async function authorize(
   return true;
 }
 
-/**
- * Lets a request through only with a customer session: 401 without a session, 403 with an admin
- * session (admins cannot buy). Read who it is with `@CurrentPrincipal()`.
- */
+/** 401 without a session, 403 with an admin session (admins cannot buy). */
 @Injectable()
 export class CustomerGuard implements CanActivate {
   constructor(
@@ -83,10 +76,7 @@ export class CustomerGuard implements CanActivate {
   }
 }
 
-/**
- * Lets a request through only with an admin session: 401 without a session, 403 with a customer
- * session. Read who it is with `@CurrentPrincipal()`.
- */
+/** 401 without a session, 403 with a customer session. */
 @Injectable()
 export class AdminGuard implements CanActivate {
   constructor(
@@ -99,7 +89,6 @@ export class AdminGuard implements CanActivate {
   }
 }
 
-/** Parameter decorator: the principal (kind and ID) the guard found. Only on guarded routes. */
 export const CurrentPrincipal = createParamDecorator(
   (_data: unknown, context: ExecutionContext) => {
     const principal = context.switchToHttp().getRequest<AuthenticatedRequest>().principal;
@@ -109,9 +98,7 @@ export const CurrentPrincipal = createParamDecorator(
 );
 
 /**
- * Never refuses a request. Looks for a session and, when there is one, makes the principal
- * available to `@OptionalPrincipal()`. For endpoints that serve guests and logged in customers
- * (the product list, a private order link). Slides the session like the other guards do.
+ * For endpoints that serve guests and logged in customers (the product list, a private order link).
  */
 @Injectable()
 export class OptionalSessionGuard implements CanActivate {
@@ -127,7 +114,6 @@ export class OptionalSessionGuard implements CanActivate {
   }
 }
 
-/** Parameter decorator: the principal `OptionalSessionGuard` found, or `undefined` for a guest. */
 export const OptionalPrincipal = createParamDecorator(
   (_data: unknown, context: ExecutionContext): Principal | undefined =>
     context.switchToHttp().getRequest<AuthenticatedRequest>().principal,

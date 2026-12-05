@@ -6,14 +6,13 @@ import { ProductListingService } from './product-listing.service';
 
 class ProductListQueryDto extends createZodDto(productListQuerySchema) {}
 
-/** The product list under `/api/products`. */
 @Controller('products')
 export class CatalogController {
   constructor(private readonly listing: ProductListingService) {}
 
   /**
-   * Every product with its VAT inclusive unit price. A logged in customer always gets their own
-   * currency and country. A guest (or an admin) gets the `country` they picked, GB by default.
+   * A logged in customer always gets their own currency and country. A guest (or an admin) gets the
+   * `country` they picked, GB by default.
    */
   @Get()
   @UseGuards(OptionalSessionGuard)

@@ -3,14 +3,13 @@ import { and, eq, lte, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { idempotencyKeys, type IdempotencyKeyRow } from './idempotency.schema';
 
-/** What identifies one idempotency key. */
 export interface KeyScope {
   endpoint: string;
   resourceId: string;
   key: string;
 }
 
-/** Idempotency key queries. Every state change is one guarded statement. */
+/** Every state change is one guarded statement. */
 @Injectable()
 export class IdempotencyRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -70,7 +69,6 @@ export class IdempotencyRepository {
     return row;
   }
 
-  /** Stores the response and finishes the key, only while the caller still holds the claim. */
   async complete(
     id: string,
     leaseToken: string,
@@ -95,7 +93,6 @@ export class IdempotencyRepository {
     return rows.length > 0;
   }
 
-  /** Gives the claim up after a failure, so the same key can run again. Only the holder can. */
   async release(id: string, leaseToken: string): Promise<void> {
     await this.database.db
       .delete(idempotencyKeys)
@@ -108,7 +105,6 @@ export class IdempotencyRepository {
       );
   }
 
-  /** Deletes keys past their 24 hours. Returns how many. */
   async purgeExpired(): Promise<number> {
     const rows = await this.database.db
       .delete(idempotencyKeys)

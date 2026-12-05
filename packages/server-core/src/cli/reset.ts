@@ -4,8 +4,7 @@ import { runMigrations } from '../infrastructure/database';
 import { run, withDatabase } from './run';
 import { runSeeds } from './seeds';
 
-// `pnpm db:reset`: drops everything, migrates and seeds, so the database is back to its seeded
-// defaults. Destructive, so it refuses to run in production.
+// Destructive, so it refuses to run in production.
 run(() =>
   withDatabase(async (db, config) => {
     if (config.isProduction) throw new Error('db:reset refuses to run with NODE_ENV=production.');

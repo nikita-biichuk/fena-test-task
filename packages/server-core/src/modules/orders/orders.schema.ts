@@ -23,9 +23,9 @@ import { inList } from '../../infrastructure/database';
 const amount = (name: string) => bigint(name, { mode: 'number' }).notNull();
 
 /**
- * Orders. Every amount, the VAT rate and the coupon are snapshots taken when the order was
- * placed and are never recalculated. Money is integer minor units. The customer is a plain ID:
- * customers live in their own module. The private link token is stored only as a hash.
+ * Every amount, the VAT rate and the coupon are snapshots taken when the order was placed and never
+ * recalculated. The customer is a plain ID: customers live in their own module. The private link
+ * token is stored only as a hash.
  */
 export const orders = pgTable(
   'orders',
@@ -34,7 +34,6 @@ export const orders = pgTable(
       .primaryKey()
       .default(sql`gen_random_uuid()`),
     customerId: uuid('customer_id').notNull(),
-    // The email the order was placed with, as typed (lower case).
     customerEmail: text('customer_email').notNull(),
     currency: text('currency').notNull(),
     deliveryCountry: text('delivery_country').notNull(),
@@ -49,8 +48,7 @@ export const orders = pgTable(
     totalMinor: amount('total_minor'),
     paymentStatus: text('payment_status').notNull().default('pending'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-    // When the payment succeeded (database clock). The refund window counts from it. Set exactly
-    // while the order is `paid` or `refunded`.
+    /** The refund window counts from it. Set exactly while the order is `paid` or `refunded`. */
     paidAt: timestamp('paid_at', { withTimezone: true }),
     accessTokenHash: text('access_token_hash').notNull().unique(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -63,17 +61,16 @@ export const orders = pgTable(
   (t) => [
     // My orders: one customer's orders newest first, ID as the keyset tie break.
     index('orders_customer_created_idx').on(t.customerId, t.createdAt, t.id),
-    // The admin orders list, one index per sort column, each ended by the ID (the keyset tie break). `created_at` also serves the dashboard windows.
+    // The admin orders list: one index per sort column, each ended by the ID (the keyset tie
+    // break). `created_at` also serves the dashboard windows.
     index('orders_created_idx').on(t.createdAt, t.id),
     index('orders_total_idx').on(t.totalMinor, t.id),
     index('orders_status_idx').on(t.paymentStatus, t.id),
     index('orders_currency_idx').on(t.currency, t.id),
-    // The most common filter, a status, with the default sort.
     index('orders_status_created_idx').on(t.paymentStatus, t.createdAt, t.id),
     index('orders_paid_at_idx')
       .on(t.paidAt)
       .where(sql`${t.paidAt} is not null`),
-    // The sweeper looks for pending orders past their deadline, so it only needs those rows.
     index('orders_pending_expiry_idx')
       .on(t.expiresAt)
       .where(sql`${t.paymentStatus} = 'pending'`),
@@ -100,7 +97,7 @@ export const orders = pgTable(
   ],
 );
 
-/** Lines of an order, with the product name, price and amounts copied at order time. */
+/** The product name, price and amounts are copied at order time. */
 export const orderLines = pgTable(
   'order_lines',
   {
@@ -110,9 +107,8 @@ export const orderLines = pgTable(
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),
-    // Cart order, so the order page lists lines the way the customer saw them.
     position: smallint('position').notNull(),
-    // A plain ID: products live in their own module and can be edited later.
+    /** A plain ID: products live in their own module and can be edited later. */
     productId: uuid('product_id').notNull(),
     productName: text('product_name').notNull(),
     category: text('category'),
@@ -138,8 +134,6 @@ export const orderLines = pgTable(
   ],
 );
 
-/** A stored order row. */
 export type OrderRow = typeof orders.$inferSelect;
 
-/** A stored order line row. */
 export type OrderLineRow = typeof orderLines.$inferSelect;

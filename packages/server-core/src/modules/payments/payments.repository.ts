@@ -20,14 +20,12 @@ const ATTEMPT_CREATED: KeysetColumn = {
   type: 'timestamptz',
 };
 
-/** The sort columns of the transactions list. */
 const TRANSACTION_SORT_COLUMNS: Record<AdminTransactionListQuery['sort'], KeysetColumn> = {
   createdAt: ATTEMPT_CREATED,
   amountMinor: { expression: paymentAttempts.amountMinor, type: 'bigint' },
   outcome: { expression: paymentAttempts.outcome, type: 'text' },
 };
 
-/** Payment attempt queries. Uses the current transaction when there is one. */
 @Injectable()
 export class PaymentsRepository {
   constructor(private readonly database: DatabaseService) {}
@@ -37,7 +35,7 @@ export class PaymentsRepository {
     return row as PaymentAttemptRow;
   }
 
-  /** How many attempts the order has had so far, for numbering the next one. */
+  /** For numbering the next one. */
   async countForOrder(orderId: string): Promise<number> {
     const [row] = await this.database.db
       .select({ n: count() })
@@ -46,7 +44,6 @@ export class PaymentsRepository {
     return row?.n ?? 0;
   }
 
-  /** One page of the customer's attempts, newest first, by keyset on (created_at, id). */
   listForCustomer(
     customerId: string,
     query: CustomerListQuery,
@@ -72,7 +69,6 @@ export class PaymentsRepository {
     });
   }
 
-  /** One page of attempts for the admin page: filters by outcome, currency, day and order, a sort. Keyset on (sort column, id). */
   listForAdmin(query: AdminTransactionListQuery): Promise<ListPage<PaymentAttemptRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
@@ -97,7 +93,6 @@ export class PaymentsRepository {
     });
   }
 
-  /** Every attempt of one order, oldest first. */
   listForOrder(orderId: string): Promise<PaymentAttemptRow[]> {
     return this.database.db
       .select()

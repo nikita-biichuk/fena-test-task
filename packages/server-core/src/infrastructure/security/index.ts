@@ -1,5 +1,3 @@
-// Public surface of the security module.
-
 /** Module with the Redis backed rate limiter and the Origin check. */
 export { SecurityModule } from './security.module';
 
@@ -8,13 +6,17 @@ export { RateLimiter } from './rate-limit/rate-limiter';
 
 /** The general rate limit of every API route, per client. Registered by the auth module. */
 export { GeneralRateLimitGuard } from './rate-limit/general-rate-limit';
-/** Tells the general limit who a request is when it has a live session; the auth module provides it. */
+/**
+ * Tells the general limit who a request is when it has a live session; the auth module provides it.
+ */
 export { RateLimitClientResolver } from './rate-limit/general-rate-limit';
 /** The members of the Express request the general limit reads. */
 export type { RateLimitedRequest } from './rate-limit/general-rate-limit';
 /** Marks a controller or route that the general rate limit never counts (the health checks). */
 export { SkipGeneralRateLimit } from './rate-limit/general-rate-limit';
-/** Marks a POST route that only reads (a preview), so the general rate limit counts it as a read. */
+/**
+ * Marks a POST route that only reads (a preview), so the general rate limit counts it as a read.
+ */
 export { CountAsRead } from './rate-limit/general-rate-limit';
 /** Injection token of the numbers of the general rate limit; tests override it. */
 export { GENERAL_RATE_LIMITS } from './rate-limit/general-rate-limit';

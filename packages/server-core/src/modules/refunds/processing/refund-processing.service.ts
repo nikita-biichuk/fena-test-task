@@ -12,21 +12,18 @@ import { RefundJobScheduler } from './refund-job.scheduler';
 import { RefundsRepository } from '../refunds.repository';
 import type { RefundRow } from '../refunds.schema';
 
-/** What one processing run did: finished the refund one way or the other, or left it alone. */
 export type RefundProcessResult = 'refunded' | 'refund_failed' | 'skipped';
 
-/** What one sweeper run did. */
-export interface RefundSweepResult {
+interface RefundSweepResult {
   found: number;
   queued: number;
 }
 
 /**
- * Runs an approved refund against the provider and records the result. The outcome to simulate
- * is read from the refund row (stored when the admin clicked), never from the job. One
- * transaction: the order row lock, then the refund row lock, then the provider, then the result.
- * Idempotent: a refund that is no longer `processing` is left alone, so a redelivered job or a
- * sweeper that got there second changes nothing, and stock is added back exactly once.
+ * The outcome to simulate is read from the refund row (stored when the admin clicked), never from
+ * the job. One transaction: the order row lock, then the refund row lock, then the provider, then
+ * the result. A refund no longer `processing` is left alone, so a redelivered job or a sweeper that
+ * got there second changes nothing and stock is added back exactly once.
  */
 @Injectable()
 export class RefundProcessingService {
@@ -43,7 +40,6 @@ export class RefundProcessingService {
     private readonly scheduler: RefundJobScheduler,
   ) {}
 
-  /** Processes one refund. Safe to call twice: the second call finds it finished and does nothing. */
   async process(refundId: string): Promise<RefundProcessResult> {
     const peek = await this.repository.findById(refundId);
     if (!peek || peek.status !== 'processing') return 'skipped';
@@ -68,11 +64,11 @@ export class RefundProcessingService {
   }
 
   /**
-   * The one path every provider result takes, whether it came from the mock now or from a provider
-   * webhook later. Call it inside the transaction that holds the order and refund row locks. A
-   * success completes the refund, marks the order `refunded` with its stock back, and writes the
-   * customer's email (to the address on the order) to the outbox. A failure records why and leaves the refund for an admin to
-   * retry, with no email.
+   * The one path every provider result takes, from the mock now or a provider webhook later. Call
+   * it inside the transaction that holds the order and refund row locks. A success completes the
+   * refund, marks the order `refunded` with its stock back and writes the customer's email (to the
+   * address on the order) to the outbox. A failure records why and leaves the refund for an admin
+   * to retry, with no email.
    */
   async handleResult(refund: RefundRow, result: RefundResult): Promise<RefundProcessResult> {
     const target = { type: 'order', id: refund.orderId } as const;
@@ -119,11 +115,7 @@ export class RefundProcessingService {
     return 'refunded';
   }
 
-  /**
-   * The sweeper's work: puts refunds that have been `processing` for too long back on the queue
-   * (the job was lost, or the worker died mid refund and its transaction rolled back). The job ID
-   * names the attempt, so a refund whose job is merely waiting is not queued twice.
-   */
+  /** The job ID names the attempt, so a refund whose job is merely waiting is not queued twice. */
   async sweepStuck(
     olderThanSeconds = REFUND_STUCK_AFTER_SECONDS,
     limit = REFUND_SWEEPER_BATCH_SIZE,

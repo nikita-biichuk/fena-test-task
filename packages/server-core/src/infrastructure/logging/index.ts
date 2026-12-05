@@ -1,4 +1,3 @@
-// Public surface of the logging module.
 /** Global module: pino logger plus request ID handling. */
 export { LoggingModule } from './logging.module';
 /** The request ID of the current request or job, kept in AsyncLocalStorage. */

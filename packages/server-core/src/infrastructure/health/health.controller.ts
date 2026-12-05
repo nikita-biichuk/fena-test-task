@@ -4,20 +4,18 @@ import { DependencyUnavailableError } from '../errors';
 import { SkipGeneralRateLimit } from '../security';
 import { HealthService, type Readiness } from './health.service';
 
-/** Liveness and readiness probes for the orchestrator. */
 @Controller('health')
 @SkipThrottle()
 @SkipGeneralRateLimit()
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 
-  /** Answers 200 while the process runs. Checks nothing else, so a dependency outage never restarts it. */
+  /** Checks nothing else, so a dependency outage never restarts the process. */
   @Get('live')
   live(): { status: 'ok' } {
     return { status: 'ok' };
   }
 
-  /** Answers 200 when Postgres and Redis answer, else 503 naming the ones that do not. */
   @Get('ready')
   async ready(): Promise<{ status: 'ok'; dependencies: Readiness }> {
     const dependencies = await this.health.check();

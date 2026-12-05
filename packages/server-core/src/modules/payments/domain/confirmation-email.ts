@@ -1,11 +1,6 @@
 import { formatMoney, orderReference, type Order } from '@fena-test-task/shared';
 
-/**
- * The values of the `order_confirmation` template for a paid order: its lines, quantities,
- * discount, VAT, total and currency, all read from the order's stored snapshots. Every amount
- * carries its currency sign, so a template never has to add one. One line per order line,
- * separated by line breaks.
- */
+/** Every amount carries its currency sign, so a template never has to add one. */
 export function confirmationEmailVariables(
   order: Order,
   customerName: string,

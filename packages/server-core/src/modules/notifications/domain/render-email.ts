@@ -30,27 +30,25 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   transformTags: { a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer' }) },
 };
 
-/** A rendered email: what is stored on the outbox row and sent. */
 export interface RenderedEmail {
   subject: string;
   bodyHtml: string;
   bodyText: string;
 }
 
-/** The editable text of a template. */
-export interface TemplateText {
+interface TemplateText {
   subject: string;
   bodyMarkdown: string;
 }
 
-/** Strips control characters (which could break an email header) and keeps newlines. */
+/** Control characters could break an email header. */
 function clean(value: string): string {
   return value.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]/gu, '');
 }
 
 /**
- * Makes a value inert inside Markdown: every ASCII punctuation character is backslash escaped,
- * so a value can never become a link, heading, list or emphasis. Line breaks are kept.
+ * Every ASCII punctuation character is backslash escaped, so a value can never become a link,
+ * heading, list or emphasis. Line breaks are kept.
  */
 export function escapeMarkdownValue(value: string): string {
   return clean(value)
@@ -69,9 +67,9 @@ function substitute(
 }
 
 /**
- * Renders a template once. Every value is escaped: in the subject only line breaks are
- * flattened, in the HTML every value is Markdown escaped, rendered with raw HTML off, then
- * sanitised. The plain text part is derived from the sanitised HTML.
+ * Every value is escaped: in the subject only line breaks are flattened, in the HTML every value is
+ * Markdown escaped, rendered with raw HTML off, then sanitised. The plain text part comes from the
+ * sanitised HTML.
  */
 export function renderEmail(
   template: TemplateText,

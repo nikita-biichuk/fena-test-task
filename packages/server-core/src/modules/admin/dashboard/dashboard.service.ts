@@ -9,17 +9,12 @@ import { OutboxService } from '../../notifications';
 import { OrdersAdminService } from '../../orders';
 import { RefundsService } from '../../refunds';
 
-/** The window length in days of a dashboard range, or null for all time. */
 const rangeDays = (range: DashboardRange): number | null =>
   range === '7d' ? 7 : range === '30d' ? 30 : null;
 
 const ratio = (part: number, whole: number): number | null => (whole === 0 ? null : part / whole);
 
-/**
- * The dashboard numbers, put together from the modules that own the data: orders (by status, paid
- * and refunded counts, paid totals), refunds (what was refunded) and the outbox (failed emails).
- * Every number comes from a database query over the window, never from the browser.
- */
+/** Every number comes from a database query over the window, never from the browser. */
 @Injectable()
 export class DashboardService {
   constructor(
@@ -36,11 +31,13 @@ export class DashboardService {
       this.outbox.countFailed(),
     ]);
 
-    // Conversion: paid over paid plus expired, among orders created in the window. A refunded order was paid.
+    // Conversion: paid over paid plus expired, among orders created in the window. A refunded order
+    // was paid.
     const paid = orders.byStatus.paid + orders.byStatus.refunded;
     const expired = orders.byStatus.expired;
 
-    // Revenue per currency, never summed across currencies: paid in the window minus refunded in the window.
+    // Revenue per currency, never summed across currencies: paid in the window minus refunded in
+    // the window.
     const paidBy = new Map<Currency, number>(
       orders.paidTotals.map((row) => [row.currency, row.totalMinor]),
     );

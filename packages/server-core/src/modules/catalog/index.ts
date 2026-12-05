@@ -1,4 +1,3 @@
-// Public surface of the catalog module.
 /** Catalog module. */
 export { CatalogModule } from './catalog.module';
 /** The public product list route, loaded by the API only. */

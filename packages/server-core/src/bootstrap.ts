@@ -4,7 +4,6 @@ import helmet from 'helmet';
 import { ApiConfig } from './infrastructure/config';
 import { PinoAppLogger } from './infrastructure/logging';
 
-/** Largest request body the API accepts. */
 const BODY_LIMIT = '100kb';
 
 /**
@@ -19,7 +18,6 @@ export const API_APP_OPTIONS = {
   forceCloseConnections: true,
 } as const;
 
-/** Options for `NestFactory.createApplicationContext(WorkerModule, ...)`. */
 export const WORKER_APP_OPTIONS = { bufferLogs: true, abortOnError: false } as const;
 
 /**
@@ -29,7 +27,8 @@ export const WORKER_APP_OPTIONS = { bufferLogs: true, abortOnError: false } as c
 export function configureApi(app: NestExpressApplication): void {
   const config = app.get(ApiConfig);
   app.useLogger(app.get(PinoAppLogger));
-  // Behind a load balancer `req.ip` is the balancer unless its hops are trusted (rate limiting keys on it).
+  // Behind a load balancer `req.ip` is the balancer unless its hops are trusted (rate limiting keys
+  // on it).
   app.set('trust proxy', config.trustProxy);
   app.setGlobalPrefix('api');
   app.use(helmet());
@@ -49,7 +48,7 @@ export function configureWorker(app: INestApplicationContext): void {
   app.useLogger(app.get(PinoAppLogger));
 }
 
-/** Runs the startup of an app. A failure (for example an invalid env) prints its message and exits with code 1. */
+/** A failure (for example an invalid env) prints its message and exits with code 1. */
 export function runMain(start: () => Promise<void>): void {
   start().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);

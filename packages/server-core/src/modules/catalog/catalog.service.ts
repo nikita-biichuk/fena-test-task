@@ -18,12 +18,10 @@ import { CatalogRepository } from './catalog.repository';
 import { toRow, type ProductInput } from './catalog.mapper';
 import type { ProductRow } from './catalog.schema';
 
-/** A product with the time the admin page shows. */
 export interface ProductRecord extends Product {
   updatedAt: Date;
 }
 
-/** Products as other modules see them. Other modules call this, never the table. */
 @Injectable()
 export class CatalogService {
   constructor(
@@ -33,25 +31,21 @@ export class CatalogService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Every product, by name. */
   async list(): Promise<Product[]> {
     return (await this.repository.listAll()).map(toProduct);
   }
 
-  /** Finds a product by ID. */
   async findById(id: string): Promise<Product | null> {
     const row = await this.repository.findById(id);
     return row ? toProduct(row) : null;
   }
 
-  /** The products with these IDs. Unknown IDs are simply missing. */
   async findByIds(ids: string[]): Promise<Product[]> {
     return (await this.repository.findByIds(ids)).map(toProduct);
   }
 
   /**
-   * Locks the products (`FOR UPDATE`) in ascending ID order and returns them in that order. Only
-   * call it inside `TransactionRunner.run`: the locks last until the transaction ends, and every
+   * Only call it inside `TransactionRunner.run`: the locks last until the transaction ends. Every
    * caller that locks several products must use this method so two carts cannot deadlock.
    */
   async lockForOrder(ids: string[]): Promise<Product[]> {
@@ -62,17 +56,16 @@ export class CatalogService {
   }
 
   /**
-   * Takes units out of stock for a pending order. Call it for products locked by `lockForOrder`,
-   * in ascending ID order. Returns false when the stock guard refused (not enough left).
+   * Call it for products locked by `lockForOrder`, in ascending ID order. Returns false when the
+   * stock guard refused.
    */
   reserveStock(productId: string, quantity: number): Promise<boolean> {
     return this.repository.reserveStock(productId, quantity);
   }
 
   /**
-   * Puts the units of an expired or refunded order back into stock. Locks the products in
-   * ascending ID order first (like `lockForOrder`), so it cannot deadlock with an order being
-   * placed. Only call it inside `TransactionRunner.run`.
+   * Locks the products in ascending ID order first (like `lockForOrder`), so it cannot deadlock
+   * with an order being placed. Only call it inside `TransactionRunner.run`.
    */
   async releaseStock(items: readonly { productId: string; quantity: number }[]): Promise<void> {
     const sorted = [...items].sort((a, b) => (a.productId < b.productId ? -1 : 1));
@@ -80,25 +73,20 @@ export class CatalogService {
     for (const item of sorted) await this.repository.releaseStock(item.productId, item.quantity);
   }
 
-  /** One page of products for the admin page. */
   async listForAdmin(query: AdminProductListQuery): Promise<ListPage<ProductRecord>> {
     const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
     return { items: items.map(toRecord), nextCursor, prevCursor };
   }
 
-  /** One product with the time the admin page shows, or null. */
   async findRecord(id: string): Promise<ProductRecord | null> {
     const row = await this.repository.findById(id);
     return row ? toRecord(row) : null;
   }
 
   /**
-   * An admin edits a product: name, description, category, prices (`null` removes a price), the
-   * stock as an absolute number, and whether it may be sold out of stock. The row is locked the way
-   * an order locks it (`lockForOrder`), so the new stock is not mixed with an order reserving units
-   * at the same moment: whichever comes second sees the other's result. The edit is audited with its
-   * before and after values in the same transaction. A product keeps a price in at least one
-   * currency (400), and a name another product has is a 409.
+   * The row is locked the way an order locks it (`lockForOrder`), so the new stock is not mixed
+   * with an order reserving units at the same moment. Audited with before and after values in the
+   * same transaction.
    */
   async updateByAdmin(
     id: string,
@@ -109,22 +97,7 @@ export class CatalogService {
       const [current] = await this.repository.lockByIds([id]);
       if (!current) throw new NotFoundError('Product not found.');
 
-      const next = {
-        name: patch.name ?? current.name,
-        shortDescription: patch.shortDescription ?? current.shortDescription,
-        category: patch.category !== undefined ? patch.category : current.category,
-        priceGbpMinor:
-          patch.priceList?.gbpMinor !== undefined
-            ? patch.priceList.gbpMinor
-            : current.priceGbpMinor,
-        priceEurMinor:
-          patch.priceList?.eurMinor !== undefined
-            ? patch.priceList.eurMinor
-            : current.priceEurMinor,
-        inStock: patch.inStock ?? current.inStock,
-        allowSellingWhenOutOfStock:
-          patch.allowSellingWhenOutOfStock ?? current.allowSellingWhenOutOfStock,
-      };
+      const next = applyPatch(current, patch);
       if (next.priceGbpMinor === null && next.priceEurMinor === null) {
         throw new ValidationError([
           { path: 'priceList', message: 'A product needs a price in at least one currency.' },
@@ -133,17 +106,7 @@ export class CatalogService {
       const changes = changesBetween(current, next, Object.keys(next) as (keyof typeof next)[]);
       if (Object.keys(changes).length === 0) return toRecord(current);
 
-      let updated;
-      try {
-        updated = await this.repository.updateFields(id, next);
-      } catch (error) {
-        if (isUniqueViolation(error)) {
-          throw new ConflictError('Another product already has this name.', {
-            code: 'PRODUCT_NAME_TAKEN' satisfies AdminProductErrorCode,
-          });
-        }
-        throw error;
-      }
+      const updated = await this.writeFields(id, next);
       if (!updated) throw new NotFoundError('Product not found.');
       await this.audit.record({
         action: 'product.updated',
@@ -155,7 +118,20 @@ export class CatalogService {
     });
   }
 
-  /** Creates the product, or updates the descriptive fields of the one with this name. */
+  /** A product name that another product already has is a 409. */
+  private async writeFields(id: string, next: ProductFields) {
+    try {
+      return await this.repository.updateFields(id, next);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictError('Another product already has this name.', {
+          code: 'PRODUCT_NAME_TAKEN' satisfies AdminProductErrorCode,
+        });
+      }
+      throw error;
+    }
+  }
+
   async upsertByName(input: ProductInput): Promise<Product> {
     return toProduct(await this.repository.upsertByName(toRow(input)));
   }
@@ -177,5 +153,23 @@ function toProduct(row: ProductRow): Product {
       ...(row.priceGbpMinor !== null ? { gbpMinor: row.priceGbpMinor } : {}),
       ...(row.priceEurMinor !== null ? { eurMinor: row.priceEurMinor } : {}),
     },
+  };
+}
+
+type ProductFields = Required<Parameters<CatalogRepository['updateFields']>[1]>;
+
+/** The product as it will be stored: the fields the patch names, the rest as they are. */
+function applyPatch(current: ProductRow, patch: UpdateProductRequest): ProductFields {
+  return {
+    name: patch.name ?? current.name,
+    shortDescription: patch.shortDescription ?? current.shortDescription,
+    category: patch.category !== undefined ? patch.category : current.category,
+    priceGbpMinor:
+      patch.priceList?.gbpMinor !== undefined ? patch.priceList.gbpMinor : current.priceGbpMinor,
+    priceEurMinor:
+      patch.priceList?.eurMinor !== undefined ? patch.priceList.eurMinor : current.priceEurMinor,
+    inStock: patch.inStock ?? current.inStock,
+    allowSellingWhenOutOfStock:
+      patch.allowSellingWhenOutOfStock ?? current.allowSellingWhenOutOfStock,
   };
 }

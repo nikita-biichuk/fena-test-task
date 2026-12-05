@@ -2,15 +2,12 @@ import { All, Controller, Next, Req, Res, UseGuards } from '@nestjs/common';
 import { AdminGuard } from '../../auth';
 import { QUEUES_BOARD_PATH, QueuesBoard } from './queues-board';
 
-/** The part of a request this controller rewrites. */
 interface BoardRequest {
   url: string;
 }
 
 /**
- * `/api/admin/queues`: Bull Board inside the API. The admin guard runs first, so a visitor gets
- * 401 and a customer 403 and never reaches the board. Everything under the path is handed to
- * Bull Board's own router with the URL made relative to its base path.
+ * The admin guard runs first, so a visitor gets 401 and a customer 403 and never reaches the board.
  */
 @Controller('admin/queues')
 @UseGuards(AdminGuard)

@@ -29,26 +29,20 @@ import { PaymentsRepository } from './payments.repository';
 import type { PaymentAttemptRow } from './payments.schema';
 import { PaymentProvider, type ChargeResult } from './provider/payment-provider';
 
-/** The endpoint name pay idempotency keys are scoped to (together with the order). */
-export const PAY_ENDPOINT = 'orders.pay';
+const PAY_ENDPOINT = 'orders.pay';
 
-/** The stored answer of a pay request that found the order past its deadline and expired it. */
 interface ExpiredOnPay {
   expired: true;
 }
 
-/** What `PaymentsService.pay` needs to know about the request. */
-export interface PayRequestContext {
+interface PayRequestContext {
   viewer: OrderViewer;
   idempotencyKey: string;
   origin: RequestOrigin;
 }
 
 /**
- * Simulated payments. Checks who may pay and the rate limit, then runs the payment behind an
- * idempotency key: one transaction that locks the order row, asks the provider and records the
- * result through `handleResult`. Email is never part of it: success writes an outbox row and the
- * worker sends it later.
+ * Email is never part of the payment: success writes an outbox row and the worker sends it later.
  */
 @Injectable()
 export class PaymentsService {
@@ -65,12 +59,10 @@ export class PaymentsService {
   ) {}
 
   /**
-   * Pays an order (or records a failed attempt). Order of events: the viewer must own the order or
-   * hold its token (else 404); then the idempotency key is claimed before any work, and the work
-   * runs under it: at most 10 new requests per order per minute (a repeat of a key costs none),
-   * then the pay transaction. A repeat of the same key returns the stored response and creates no
-   * attempt. An order past its deadline is expired
-   * inside the pay transaction (database clock) and answers 409 `ORDER_EXPIRED`, never a payment.
+   * Order of events: the viewer must own the order or hold its token (else 404); the idempotency
+   * key is claimed before any work; under it, at most 10 new requests per order per minute (a
+   * repeat of a key costs none), then the pay transaction. An order past its deadline is expired
+   * inside it (database clock) and answers 409 `ORDER_EXPIRED`, never a payment.
    */
   async pay(
     orderId: string,
@@ -79,7 +71,6 @@ export class PaymentsService {
   ): Promise<IdempotentResult<PayOrderResponse>> {
     const order = await this.lifecycle.findPayTarget(orderId, context.viewer);
 
-    // A customer paying their own order is that customer. Whoever pays with the private link is a guest.
     const principal = context.viewer.principal;
     const payer: AuditActor =
       principal?.kind === 'customer' && principal.id === order.customerId
@@ -109,10 +100,9 @@ export class PaymentsService {
   }
 
   /**
-   * The pay transaction. The order row is locked first and stays locked through the provider call
-   * until commit, so the expiry (a guarded update on the same row) cannot win while money is being
-   * taken. Joins the idempotency transaction when there is one. An order that turned out to be
-   * past its deadline is expired by `lockForPayment` and answers `{ expired: true }`.
+   * The order row stays locked through the provider call until commit, so the expiry (a guarded
+   * update on the same row) cannot win while money is being taken. An order found past its deadline
+   * is expired by `lockForPayment` and answers `{ expired: true }`.
    */
   private async payInTransaction(
     orderId: string,
@@ -137,11 +127,10 @@ export class PaymentsService {
   }
 
   /**
-   * The one path every payment result takes, whether it came from the mock provider now or from a
-   * provider webhook later. Call it inside the transaction that holds the order lock. A failure
-   * records the attempt and leaves the order pending. A success records the attempt, marks the
-   * order paid, consumes the coupon redemption, counts the completed order and writes the
-   * confirmation outbox row, all in this one transaction.
+   * The one path every payment result takes, from the mock provider now or a provider webhook
+   * later. Call it inside the transaction that holds the order lock: a success records the attempt,
+   * marks the order paid, consumes the coupon redemption, counts the order and writes the
+   * confirmation outbox row together.
    */
   async handleResult(
     order: PayableOrder,
@@ -193,7 +182,6 @@ export class PaymentsService {
     return { outcome: 'succeeded', reason: null, order: paid.order };
   }
 
-  /** One page of the logged in customer's payment attempts, newest first. */
   async listMine(principal: Principal, query: CustomerListQuery): Promise<PaymentListResponse> {
     if (principal.kind !== 'customer') throw new NotFoundError('Not found.');
     const { items, nextCursor, prevCursor } = await this.repository.listForCustomer(

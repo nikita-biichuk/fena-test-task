@@ -3,7 +3,6 @@ import { SEED_CUSTOMER_EMAILS } from '../customers';
 import type { Database } from '../../infrastructure/database';
 import { coupons, customerCoupons } from './coupons.schema';
 
-/** A seed coupon and the customer emails that may use it. */
 interface SeedCoupon {
   code: string;
   discountPercentage: number;
@@ -15,10 +14,8 @@ interface SeedCoupon {
 
 const { GB, IE } = SEED_CUSTOMER_EMAILS;
 
-/** The seed emails the coupon seed needs customer IDs for. */
 export const COUPON_SEED_CUSTOMER_EMAILS = [GB, IE] as const;
 
-// The brief's per customer coupons, converted into the coupon tables.
 const SEED_COUPONS: SeedCoupon[] = [
   {
     code: 'WELCOME10',
@@ -63,9 +60,8 @@ const SEED_COUPONS: SeedCoupon[] = [
 ];
 
 /**
- * Upserts the seed coupons by code and assigns them to the seed customers. `customerIds` maps a
- * seed customer email to its ID (the customers module owns that table). Re-running changes
- * nothing that already exists.
+ * `customerIds` maps a seed customer email to its ID (the customers module owns that table).
+ * Re-running changes nothing that already exists.
  */
 export async function seedCoupons(
   db: Database,

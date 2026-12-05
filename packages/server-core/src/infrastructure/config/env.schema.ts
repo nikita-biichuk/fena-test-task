@@ -6,7 +6,6 @@ const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'
 const databaseUrl = z.url({ protocol: /^postgres(?:ql)?$/, error: 'must be a postgres:// URL' });
 const redisUrl = z.url({ protocol: /^rediss?$/, error: 'must be a redis:// or rediss:// URL' });
 
-/** WORKER_QUEUES: `all`, or a comma separated list of consumer queue names. */
 const workerQueues = z
   .string()
   .default('all')
@@ -34,7 +33,6 @@ const workerQueues = z
     return [...new Set(names)] as ConsumerQueue[];
   });
 
-/** WEB_ORIGIN: one or more comma separated browser origins. */
 const webOrigins = z
   .string()
   .default('http://localhost:3000')
@@ -58,8 +56,8 @@ const webOrigins = z
   });
 
 /**
- * TRUST_PROXY: how many proxy hops sit in front of the api (a number), `true`/`false`, or an
- * Express list of trusted addresses (`loopback`, CIDRs). Unset means no proxy is trusted.
+ * Unset means no proxy is trusted. A number is the count of proxy hops, or an Express list
+ * (`loopback`, CIDRs).
  */
 const trustProxy = z
   .string()
@@ -77,32 +75,27 @@ const trustProxy = z
     return z.NEVER;
   });
 
-/** AUTH_LOG_MAGIC_LINKS: `true` also prints each login link to the API log. For local development. */
 const logMagicLinks = z
   .enum(['true', 'false'], { error: 'must be true or false' })
   .default('false')
   .transform((value) => value === 'true');
 
-/** Shared piece: the runtime mode and the log level. */
 const loggingEnv = {
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
 };
 
-/** Shared piece: Postgres. */
 const databaseEnv = { DATABASE_URL: databaseUrl };
 
-/** Shared piece: Redis (BullMQ and rate limits). */
 const redisEnv = { REDIS_URL: redisUrl };
 
-/** Shared piece: the SMTP server the worker sends email through. */
 const smtpEnv = {
   SMTP_HOST: z.string().min(1).default('localhost'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(1025),
   SMTP_FROM: z.string().min(3).default('Fena Test Task <no-reply@fena-test-task.local>'),
 };
 
-/** What the HTTP process reads: no SMTP and no queue list, it never sends email or runs a consumer. */
+/** The HTTP process reads no SMTP and no queue list: it never sends email or runs a consumer. */
 export const apiEnvSchema = z.object({
   ...loggingEnv,
   ...databaseEnv,
@@ -113,7 +106,7 @@ export const apiEnvSchema = z.object({
   AUTH_LOG_MAGIC_LINKS: logMagicLinks,
 });
 
-/** What the worker reads: no HTTP port and no browser origin. */
+/** The worker has no HTTP port and no browser origin. */
 export const workerEnvSchema = z.object({
   ...loggingEnv,
   ...databaseEnv,
@@ -122,7 +115,7 @@ export const workerEnvSchema = z.object({
   WORKER_QUEUES: workerQueues,
 });
 
-/** What the database and email scripts read: the database and the mode (`db:reset` refuses production). */
+/** `db:reset` refuses production, so the mode is read too. */
 export const cliEnvSchema = z.object({
   NODE_ENV: loggingEnv.NODE_ENV,
   ...databaseEnv,

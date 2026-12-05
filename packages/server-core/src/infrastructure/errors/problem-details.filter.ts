@@ -18,12 +18,10 @@ const HTTP_CODES: Record<number, string> = {
   503: 'DEPENDENCY_UNAVAILABLE',
 };
 
-/** The few members of the Express request this filter reads. */
 interface HttpRequest {
   originalUrl?: string;
 }
 
-/** The few members of the Express response this filter uses. */
 interface HttpResponse {
   headersSent: boolean;
   setHeader(name: string, value: string | number): unknown;
@@ -34,7 +32,6 @@ interface HttpResponse {
 
 const INTERNAL_DETAIL = 'An unexpected error occurred.';
 
-/** Turns every thrown error into one RFC 9457 `application/problem+json` response. */
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   private readonly logger = new Logger(ProblemDetailsFilter.name);
@@ -102,8 +99,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       const detail = status >= 500 ? INTERNAL_DETAIL : httpExceptionMessage(exception);
       return this.build(status, code, detail, base);
     }
-    // Body parser errors (an oversized or malformed body) are plain errors with a status, and
-    // set `expose` for client errors. Any other thrown object with a 4xx status is a server bug.
+    // Body parser errors (an oversized or malformed body) are plain errors with a status. Any other
+    // thrown object with a 4xx status is a server bug.
     const status = statusOf(exception);
     if (status !== undefined && status >= 400 && status < 500 && isExposed(exception)) {
       const code = HTTP_CODES[status] ?? 'BAD_REQUEST';

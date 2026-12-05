@@ -12,8 +12,7 @@ import { toOrder } from './orders.mapper';
 import { OrderListingRepository } from './order-listing.repository';
 import { OrdersRepository, type OrderDashboardRows } from './orders.repository';
 
-/** One row of the admin orders list. */
-export interface AdminOrderSummary {
+interface AdminOrderSummary {
   id: string;
   customerId: string;
   customerEmail: string;
@@ -25,18 +24,13 @@ export interface AdminOrderSummary {
   paidAt: Date | null;
 }
 
-/** An order as an admin sees it: the order, who owns it, and when it was paid. */
-export interface AdminOrderView {
+interface AdminOrderView {
   order: Order;
   customerId: string;
   paidAt: Date | null;
 }
 
-/**
- * What an admin reads from orders: the list, one order, the dashboard numbers, and the two facts
- * other admin screens need (does a customer have a pending order, how many units pending orders
- * hold of a product). Reads only: orders change through `OrderLifecycleService` and `OrdersService`.
- */
+/** Reads only: orders change through `OrderLifecycleService` and `OrdersService`. */
 @Injectable()
 export class OrdersAdminService {
   constructor(
@@ -44,7 +38,6 @@ export class OrdersAdminService {
     private readonly listing: OrderListingRepository,
   ) {}
 
-  /** One page of orders, filtered by status, currency, created date and a search, sorted on the server. */
   async list(query: AdminOrderListQuery): Promise<ListPage<AdminOrderSummary>> {
     const { items, nextCursor, prevCursor } = await this.listing.listForAdmin(query);
     return {
@@ -64,7 +57,7 @@ export class OrdersAdminService {
     };
   }
 
-  /** One order with its lines and snapshots, whoever owns it. 404 when there is none. */
+  /** Whoever owns it. */
   async find(orderId: string): Promise<AdminOrderView> {
     const found = isUuid(orderId) ? await this.repository.findById(orderId) : undefined;
     if (!found) throw new NotFoundError('Order not found.');
@@ -76,22 +69,18 @@ export class OrdersAdminService {
     };
   }
 
-  /** The order numbers of the dashboard for the last `days` days (null is all time). */
   dashboard(days: number | null): Promise<OrderDashboardRows> {
     return this.repository.dashboard(days);
   }
 
-  /** The customers, among these, who have a pending order. */
   async customersWithPendingOrder(customerIds: string[]): Promise<Set<string>> {
     return new Set(await this.repository.customerIdsWithPending(customerIds));
   }
 
-  /** Whether the customer has a pending order. */
   async hasPendingOrder(customerId: string): Promise<boolean> {
     return (await this.repository.customerIdsWithPending([customerId])).length > 0;
   }
 
-  /** How many units of each product pending orders hold right now (information for the stock screen). */
   pendingUnitsByProduct(productIds: string[]): Promise<Map<string, number>> {
     return this.repository.pendingUnitsByProduct(productIds);
   }

@@ -1,7 +1,7 @@
 import type { ProductCategory } from '@fena-test-task/shared';
 import type { products } from './catalog.schema';
 
-/** Input to create or update a product by name. Prices are minor units excluding VAT. */
+/** Prices are minor units excluding VAT. */
 export interface ProductInput {
   name: string;
   shortDescription: string;
@@ -12,8 +12,8 @@ export interface ProductInput {
 }
 
 /**
- * The columns an upsert by name refreshes: everything but the name and the stock, which is runtime
- * state (orders reserve it), so an existing product keeps its own. The seed and the repository use it.
+ * Everything but the name and the stock, which is runtime state (orders reserve it), so an existing
+ * product keeps its own stock.
  */
 export function productUpsertSet(values: typeof products.$inferInsert) {
   return {
@@ -25,7 +25,6 @@ export function productUpsertSet(values: typeof products.$inferInsert) {
   };
 }
 
-/** Maps the brief's product shape to table columns. */
 export function toRow(input: ProductInput): typeof products.$inferInsert {
   return {
     name: input.name,

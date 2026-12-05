@@ -19,7 +19,6 @@ import { generateSecret, hashSecret, refusalReason } from './domain/secrets';
 import { atLeast } from './min-duration';
 import { SessionService, type OpenedSession, type Principal } from './session/session.service';
 
-/** A person who can log in: what the login needs to address and greet them. */
 interface LoginSubject {
   id: string;
   name: string;
@@ -32,7 +31,6 @@ const REFUSAL_MESSAGES: Record<LoginLinkErrorCode, string> = {
   LOGIN_LINK_EXPIRED: 'This login link has expired. Request a new one.',
 };
 
-/** Magic link login for customers and admins: issuing links, trading them for sessions, logging out. */
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -49,10 +47,9 @@ export class AuthService {
   ) {}
 
   /**
-   * Sends a login link when the email belongs to an account of this kind, and does nothing visible
-   * when it does not: the caller answers the same either way, and not before a fixed minimum
-   * time has passed, so the response time does not reveal whether the account exists. Both
-   * outcomes are audited.
+   * Does nothing visible for an unknown email: the caller answers the same either way, and not
+   * before a fixed minimum time has passed, so the response time does not reveal whether the
+   * account exists.
    */
   requestLoginLink(
     kind: AuthKind,
@@ -102,16 +99,13 @@ export class AuthService {
       return link;
     });
 
-    // Development aid only: never reached unless AUTH_LOG_MAGIC_LINKS=true.
     if (link && this.config.authLogMagicLinks) {
       this.logger.log(`Login link for ${kind} (AUTH_LOG_MAGIC_LINKS): ${link}`);
     }
   }
 
   /**
-   * Trades a login token for a session. The token is consumed in the same transaction that opens
-   * the session. A token that is used, expired, altered or for the other kind of login is refused
-   * with its own error code and creates no session.
+   * The token is consumed in the same transaction that opens the session, so it can never open two.
    */
   async createSession(
     kind: AuthKind,
@@ -147,7 +141,6 @@ export class AuthService {
     throw new UnauthorizedError(REFUSAL_MESSAGES[reason], { code: reason });
   }
 
-  /** Ends a session at once. Idempotent: an unknown or already ended session is a no-op. */
   async logout(rawSessionId: string | undefined, origin: RequestOrigin): Promise<void> {
     await this.transactions.run(async () => {
       const principal = await this.sessions.revoke(rawSessionId);
@@ -161,7 +154,6 @@ export class AuthService {
     });
   }
 
-  /** The person a session belongs to, as the web app shows them. Null if they no longer exist. */
   async userFor(principal: Principal): Promise<SessionUser | null> {
     if (principal.kind === 'admin') {
       const admin = await this.admins.findById(principal.id);
@@ -184,7 +176,6 @@ export class AuthService {
     return kind === 'admin' ? this.admins.findByEmail(email) : this.customers.findByEmail(email);
   }
 
-  /** The origin the links point to: the first allowed web origin. */
   private webOrigin(): string {
     return this.config.webOrigins[0] as string;
   }

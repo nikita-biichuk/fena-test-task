@@ -31,20 +31,16 @@ import { toAdminRefund, toCustomerRefund } from './refunds.mapper';
 import { RefundsRepository } from './refunds.repository';
 import type { RefundRow } from './refunds.schema';
 
-/** The endpoint name refund request idempotency keys are scoped to (together with the order). */
-export const REFUND_REQUEST_ENDPOINT = 'orders.refund';
+const REFUND_REQUEST_ENDPOINT = 'orders.refund';
 
-/** What `RefundsService.request` needs to know about the request. */
-export interface RefundRequestContext {
+interface RefundRequestContext {
   idempotencyKey: string;
   origin: RequestOrigin;
 }
 
 /**
- * Everything a person does to a refund: the customer asks, an admin approves or rejects it and
- * picks the simulated outcome. The worker finishes it (`RefundProcessingService`). Every change
- * is a guarded update and writes its audit row (and for a rejection its email) in the same
- * transaction.
+ * Every change is a guarded update and writes its audit row (and for a rejection its email) in the
+ * same transaction.
  */
 @Injectable()
 export class RefundsService {
@@ -61,13 +57,11 @@ export class RefundsService {
   ) {}
 
   /**
-   * A customer asks for a full refund of their own paid order. Order of events: the order must be
-   * the customer's (else 404); `refundWindowDays` is read now (the current setting); the
-   * idempotency key is claimed before any work (scoped per endpoint and order, 24 hours, 409
-   * while the first request runs); then one transaction locks the order row, checks that the
-   * order is paid, has no open or completed refund and is inside the window (409 with the
-   * reason), inserts the refund as `requested` with the order's stored total and audits it. The
-   * database refuses a second non rejected refund for the order even if this check were skipped.
+   * The idempotency key is claimed before any work (409 while the first request runs); then one
+   * transaction locks the order row, checks that the order is paid, has no open or completed refund
+   * and is inside the window (409 with the reason), inserts the refund as `requested` and audits
+   * it. The database refuses a second non rejected refund for the order even if this check were
+   * skipped.
    */
   async request(
     orderId: string,
@@ -84,7 +78,6 @@ export class RefundsService {
         key: context.idempotencyKey,
         body: {},
       },
-      // The idempotency service runs this inside one transaction with the stored response.
       async () => {
         const order = await this.lifecycle.lockForRefund(target.id);
         const refusal = refundRequestRefusal({
@@ -118,7 +111,6 @@ export class RefundsService {
     );
   }
 
-  /** One page of the logged in customer's refund requests, newest first. */
   async listMine(principal: Principal, query: CustomerListQuery): Promise<RefundListResponse> {
     const customerId = this.customerIdOf(principal);
     const { items, nextCursor, prevCursor } = await this.repository.listForCustomer(
@@ -128,25 +120,21 @@ export class RefundsService {
     return { items: items.map(toCustomerRefund), nextCursor, prevCursor };
   }
 
-  /** The refund to show on the order page of the customer's own order: its open or completed one, else the latest rejected, else none. */
   async findForOrder(orderId: string, principal: Principal): Promise<OrderRefundResponse> {
     const target = await this.lifecycle.findRefundTarget(orderId, principal);
     const row = await this.repository.findLatestByOrder(target.id);
     return { refund: row ? toCustomerRefund(row) : null };
   }
 
-  /** The refund of one order for the admin order page: its open or completed one, else the latest rejected, else none. */
   async findForOrderAdmin(orderId: string): Promise<AdminRefund | null> {
     const row = await this.repository.findLatestByOrder(orderId);
     return row ? this.toAdmin(row) : null;
   }
 
-  /** What was refunded per currency in the last `days` days (null is all time), for the dashboard. */
   refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
     return this.repository.refundedTotals(days);
   }
 
-  /** One page of the admin queue with each refund's customer. */
   async listForAdmin(query: AdminRefundListQuery): Promise<AdminRefundListResponse> {
     const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
     const customers = await this.customers.findManyByIds(items.map((row) => row.customerId));
@@ -158,7 +146,6 @@ export class RefundsService {
     };
   }
 
-  /** An admin approves a requested refund. Nothing is sent to the provider yet. */
   async approve(id: string, actor: AuditActor, origin: RequestOrigin): Promise<AdminRefund> {
     const adminId = this.adminIdOf(actor);
     requireUuid(id, () => new RefundNotFoundError());
@@ -181,8 +168,8 @@ export class RefundsService {
   }
 
   /**
-   * An admin rejects a requested refund with a reason. The order stays `paid`, the customer may
-   * ask again, and the customer gets the reason by email (an outbox row in this transaction).
+   * The order stays `paid`, the customer may ask again, and gets the reason by email (an outbox row
+   * in this transaction).
    */
   async reject(
     id: string,
@@ -226,10 +213,9 @@ export class RefundsService {
   }
 
   /**
-   * An admin clicks Simulate refund success or failure on an approved refund, or on one whose
-   * attempt failed (a retry). One guarded update moves it to `processing` and stores the picked
-   * outcome on the row; after it commits the job is queued. The worker (or, if the job is lost,
-   * the sweeper) reads the outcome from the row and finishes the refund.
+   * One guarded update moves it to `processing` and stores the picked outcome on the row; after it
+   * commits the job is queued. If the job is lost, the sweeper reads the outcome from the row and
+   * finishes the refund.
    */
   async simulate(
     id: string,
@@ -250,7 +236,6 @@ export class RefundsService {
           refundId: processing.id,
           simulate: outcome,
           attempt: processing.attempts,
-          // A refund enters `processing` from `approved` (first attempt) or `refund_failed` (a retry).
           changes: {
             status: {
               from: processing.attempts > 1 ? 'refund_failed' : 'approved',
@@ -266,7 +251,6 @@ export class RefundsService {
     return this.toAdmin(row);
   }
 
-  /** 404 when the refund does not exist, else 409 because its status does not allow the action. */
   private async refusalFor(id: string, action: string): Promise<Error> {
     const current = await this.repository.findById(id);
     if (!current) return new RefundNotFoundError();
@@ -278,13 +262,11 @@ export class RefundsService {
   }
 
   private adminIdOf(actor: AuditActor): string {
-    // The controllers use `AdminGuard`, so this only fails for a wiring mistake.
     if (actor.type !== 'admin' || !actor.id) throw new ForbiddenError('Admins only.');
     return actor.id;
   }
 
   private customerIdOf(principal: Principal): string {
-    // The controllers use `CustomerGuard`, so this only fails for a wiring mistake.
     if (principal.kind !== 'customer') throw new RefundNotFoundError();
     return principal.id;
   }

@@ -1,4 +1,3 @@
-// Public surface of the redis module.
 /** Global module that provides the shared Redis client under `REDIS_CLIENT`. */
 export { RedisModule } from './redis.module';
 /** Injection token of the shared ioredis client. */

@@ -16,10 +16,8 @@ import { buildQuote } from './domain/quote';
 import { OutOfStockError, PriceUnavailableError, ProductNotFoundError } from './orders.errors';
 import type { QuoteShopper } from './shopper.service';
 
-/** A priced cart together with the locked products it was priced from. */
-export interface PreparedOrder {
+interface PreparedOrder {
   quote: Quote;
-  /** In ascending product ID order, as locked. */
   products: Product[];
   coupon: UsableCoupon | null;
 }
@@ -30,7 +28,6 @@ interface PricedItem {
   unitPriceMinor: number;
 }
 
-/** Looks a cart up in the catalog and prices it for one shopper. */
 @Injectable()
 export class OrderPricingService {
   constructor(
@@ -39,8 +36,8 @@ export class OrderPricingService {
   ) {}
 
   /**
-   * Prices the cart. With `lock` the products are locked in ascending ID order and the coupon
-   * row after them, for placing an order; without it nothing is held.
+   * With `lock` the products are locked in ascending ID order and the coupon row after them, for
+   * placing an order.
    */
   async prepare(
     shopper: QuoteShopper,

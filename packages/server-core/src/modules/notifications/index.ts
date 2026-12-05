@@ -1,4 +1,3 @@
-// Public surface of the notifications module.
 /** Outbox and templates module, loaded by the api and the worker. */
 export { NotificationsModule } from './notifications.module';
 /** Worker only submodule: the email queue consumer and the outbox relay. */

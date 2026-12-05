@@ -23,8 +23,7 @@ return { hits, windowMs, 0, 0 }
 `;
 
 /**
- * Rate limit counters in Redis, so a limit holds across every API instance. Counters are
- * disposable: losing them only resets limits. If Redis fails the request is allowed
+ * Counters are disposable: losing them only resets limits. If Redis fails the request is allowed
  * (fail open), because a Redis outage must not take the whole API down.
  */
 export class RedisThrottlerStorage implements ThrottlerStorage {

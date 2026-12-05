@@ -33,7 +33,6 @@ import { RefundsService } from './refunds.service';
 class RequestRefundDto extends createZodDto(requestRefundBodySchema) {}
 class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
 
-/** A customer's refund routes under `/api/orders/:id/refund`, next to the order routes. */
 @Controller('orders')
 @UseGuards(CustomerGuard)
 export class OrderRefundController {
@@ -43,10 +42,10 @@ export class OrderRefundController {
   ) {}
 
   /**
-   * Requests a full refund of the customer's own paid order. Needs an `Idempotency-Key` header,
-   * scoped per order and kept 24 hours; a repeat of the same key returns the stored answer with
-   * `Idempotent-Replayed: true`. 409 with a refund code when the order is not paid, already has an
-   * open or completed refund, or is past `refundWindowDays`. Another customer's order is 404.
+   * Needs an `Idempotency-Key` header, scoped per order and kept 24 hours; a repeat of the same key
+   * returns the stored answer with `Idempotent-Replayed: true`. 409 with a refund code when the
+   * order is not paid, already has an open or completed refund, or is past `refundWindowDays`.
+   * Another customer's order is 404.
    */
   @Post(':id/refund')
   @HttpCode(201)
@@ -68,7 +67,6 @@ export class OrderRefundController {
     return result.body;
   }
 
-  /** The refund of one of the customer's orders (for the order page), or `null` when there is none. */
   @Get(':id/refund')
   @Header('Cache-Control', 'no-store')
   find(
@@ -79,12 +77,10 @@ export class OrderRefundController {
   }
 }
 
-/** "My refund requests" under `/api/refunds`. */
 @Controller('refunds')
 export class CustomerRefundsController {
   constructor(private readonly refunds: RefundsService) {}
 
-  /** One page (`?cursor=&limit=`) of the logged in customer's refund requests, newest first. */
   @Get()
   @UseGuards(CustomerGuard)
   @Header('Cache-Control', 'no-store')

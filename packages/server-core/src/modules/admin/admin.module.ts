@@ -38,10 +38,8 @@ import { QueuesBoardController } from './queues/queues-board.controller';
 import { QueuesBoard } from './queues/queues-board';
 
 /**
- * The admin area under `/api/admin`: dashboard, orders, transactions, failed emails, settings,
- * templates, customers, products, coupons, refunds, the audit log and Bull Board. Every controller is behind
- * `AdminGuard`. It owns no tables: it reads and writes through each module's exported service, and
- * those services audit every write in the transaction that makes it.
+ * Every controller is behind `AdminGuard`. It owns no tables: it reads and writes through each
+ * module's exported service, and those services audit every write in the transaction that makes it.
  */
 @Module({
   imports: [

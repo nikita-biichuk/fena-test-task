@@ -5,20 +5,20 @@ import { RateLimitedError } from '../../errors';
 import { REDIS_CLIENT } from '../../redis';
 import { RedisThrottlerStorage } from './redis-throttler.storage';
 
-/** One limit to enforce: at most `limit` hits per `windowMs` for one `subject`. */
 export interface RateLimit {
-  /** Name of the rule, part of the Redis key, such as `login-link-email`. */
   name: string;
-  /** Who is limited (an IP, an email). Hashed before it reaches Redis, so keys do not show it in plain text (a guessable value can still be matched by hashing guesses; keys live one window). */
+  /**
+   * Hashed before it reaches Redis, so keys do not show it in plain text (a guessable value can
+   * still be matched by hashing guesses).
+   */
   subject: string;
   limit: number;
   windowMs: number;
 }
 
 /**
- * Rate limits that code applies itself, for rules the route decorators cannot express (the
- * subject is a value from the validated body, or two limits share one route). Counters live in
- * Redis like the route limits, so a limit holds across every API instance. Fixed window.
+ * For rules the route decorators cannot express (the subject is a value from the validated body, or
+ * two limits share one route). Counters live in Redis, so a limit holds across every API instance.
  */
 @Injectable()
 export class RateLimiter {
@@ -28,10 +28,7 @@ export class RateLimiter {
     this.storage = new RedisThrottlerStorage(redis);
   }
 
-  /**
-   * Counts one hit against every rule and throws `RateLimitedError` (429 with `Retry-After`) at
-   * the first one that is over its limit. A hit that is refused is not counted again.
-   */
+  /** A hit that is refused is not counted again. */
   async consume(rules: readonly RateLimit[], message: string): Promise<void> {
     for (const rule of rules) {
       const key = createHash('sha256').update(rule.subject).digest('hex');

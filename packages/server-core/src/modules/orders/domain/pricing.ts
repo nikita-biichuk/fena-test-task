@@ -6,47 +6,38 @@ import {
   type ProductCategory,
 } from '@fena-test-task/shared';
 
-/** One cart line with the unit price the server found for the customer's currency. */
 export interface PricingLine {
   productId: string;
   name: string;
   category: ProductCategory | null;
-  /** Unit price excluding VAT, in minor units. */
   unitPriceMinor: number;
   quantity: number;
 }
 
-/** The coupon facts pricing needs. */
-export interface PricingCoupon {
+interface PricingCoupon {
   discountPercentage: number;
-  /** `null` applies to every line, otherwise only to lines of this category. */
   category: ProductCategory | null;
 }
 
-/** Everything the price of an order is worked out from. */
-export interface PricingInput {
+interface PricingInput {
   lines: readonly PricingLine[];
   vatRatePercent: number;
   coupon: PricingCoupon | null;
 }
 
-/** The priced lines and the totals that are the sum of them. */
-export interface PricedOrder {
+interface PricedOrder {
   lines: PricedLine[];
   totals: OrderTotals;
 }
 
-/** True when the coupon applies to this line. */
-export function couponAppliesTo(coupon: PricingCoupon, category: ProductCategory | null): boolean {
+function couponAppliesTo(coupon: PricingCoupon, category: ProductCategory | null): boolean {
   return coupon.category === null || coupon.category === category;
 }
 
 /**
- * Prices an order in integer minor units. For each line: the subtotal is unit price times
- * quantity, the discount (only on lines the coupon applies to) is taken off the subtotal, and VAT
- * is charged on what is left (so the discount comes before VAT). Every amount is rounded half up
- * on its own line and the order totals are plain sums of the lines. The line total is
- * authoritative: it can differ by a penny from the displayed unit price times quantity.
+ * The discount comes before VAT. Every amount is rounded half up on its own line and the order
+ * totals are plain sums of the lines, so a line total can differ by a penny from the displayed unit
+ * price times quantity.
  */
 export function priceOrder(input: PricingInput): PricedOrder {
   const lines = input.lines.map((line): PricedLine => {

@@ -5,18 +5,14 @@ import { hashSecret } from '../domain/secrets';
 import { readCookie } from './session-cookie';
 import { SessionService } from './session.service';
 
-/** How long, in milliseconds, the answer for one cookie is remembered in this process. */
-export const SESSION_CLIENT_CACHE_MS = 30_000;
+const SESSION_CLIENT_CACHE_MS = 30_000;
 
-/** How many cookies one process remembers at most; the oldest is dropped first. */
 const SESSION_CLIENT_CACHE_SIZE = 5_000;
 
 /**
- * Gives the general rate limit the live session of a request, so a session is one client wherever it
- * connects from. The answer for a cookie (a session, or none) is remembered for a short time, so a
- * client that repeats one cookie costs one Postgres read per interval, not one per request. The
- * cache only decides which budget a request counts against: a session that ended can still count
- * as itself for up to `SESSION_CLIENT_CACHE_MS`.
+ * The answer for a cookie is remembered for a short time, so a client that repeats one cookie costs
+ * one Postgres read per interval. The cache only decides which budget a request counts against: a
+ * session that ended can still count as itself until the entry expires.
  */
 @Injectable()
 export class SessionClientResolver extends RateLimitClientResolver {

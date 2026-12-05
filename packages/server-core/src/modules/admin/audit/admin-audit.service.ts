@@ -10,9 +10,8 @@ import { AuditService, type AuditRecord } from '../../audit';
 import { CustomersService } from '../../customers';
 
 /**
- * Reads the audit log for admins. Rows come from `AuditService`; this adds a readable label to
- * each actor (an admin's or customer's name and email, "System" or "Visitor"), looked up in two
- * batched queries per page.
+ * Adds a readable label to each actor (an admin's or customer's name and email, "System" or
+ * "Visitor"), looked up in two batched queries per page.
  */
 @Injectable()
 export class AdminAuditService {
@@ -22,13 +21,11 @@ export class AdminAuditService {
     private readonly customers: CustomersService,
   ) {}
 
-  /** One page of the audit log, filtered by category, action, outcome, actor, target and day. */
   async list(query: AdminAuditListQuery): Promise<AdminAuditListResponse> {
     const { items, nextCursor, prevCursor } = await this.audit.list(query);
     return { items: await this.toEntries(items), nextCursor, prevCursor };
   }
 
-  /** Every audit row about one order, oldest first: the full timeline an admin sees. */
   async forOrder(orderId: string): Promise<AdminAuditEntry[]> {
     return this.toEntries(await this.audit.listForTarget({ type: 'order', id: orderId }));
   }

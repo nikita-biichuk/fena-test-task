@@ -4,10 +4,8 @@ import { AUTH_KINDS, type AuthKind } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
 /**
- * One time login links. Only the SHA-256 hash of the token is stored, never the token. A row is
- * consumed once (`consumed_at`) and expires 15 minutes after it was made. `subject_id` is a
- * customer or an admin ID depending on `kind`; it has no foreign key because the two live in
- * other modules' tables.
+ * Only the SHA-256 hash of the token is stored. `subject_id` is a customer or an admin ID depending
+ * on `kind`; it has no foreign key because the two live in other modules' tables.
  */
 export const loginTokens = pgTable(
   'login_tokens',
@@ -28,9 +26,8 @@ export const loginTokens = pgTable(
 );
 
 /**
- * Server side sessions, the only source of truth for who is logged in. Only the SHA-256 hash of
- * the session ID (the cookie value) is stored. Logging out sets `revoked_at`, which ends the
- * session at once. `expires_at` slides forward on use.
+ * Only the SHA-256 hash of the session ID (the cookie value) is stored. Logging out sets
+ * `revoked_at`, which ends the session at once.
  */
 export const sessions = pgTable(
   'sessions',
@@ -53,8 +50,6 @@ export const sessions = pgTable(
   (t) => [check('sessions_kind_check', inList(t.kind, AUTH_KINDS))],
 );
 
-/** A stored login token row. */
 export type LoginTokenRow = typeof loginTokens.$inferSelect;
 
-/** A stored session row. */
 export type SessionRow = typeof sessions.$inferSelect;

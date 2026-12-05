@@ -5,7 +5,6 @@ import { OutboxService } from './outbox/outbox.service';
 import { TemplatesRepository } from './templates/templates.repository';
 import { EmailTemplatesService } from './templates/templates.service';
 
-/** Email outbox and admin editable templates. Business code sends email through `OutboxService`. */
 @Module({
   imports: [AuditModule],
   providers: [OutboxRepository, OutboxService, TemplatesRepository, EmailTemplatesService],

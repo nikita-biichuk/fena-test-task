@@ -15,7 +15,7 @@ import type { OutboxRow } from '../notifications.schema';
 import { outboxTargetOf } from './outbox-target';
 import { OutboxRepository } from './outbox.repository';
 
-/** An outbox row as services and the admin see it. Never includes the rendered body. */
+/** Never includes the rendered body. */
 export interface OutboxEntry {
   id: string;
   type: EmailType;
@@ -30,8 +30,8 @@ export interface OutboxEntry {
 }
 
 /**
- * The only way business code sends an email: write an outbox row inside the same transaction
- * as the change that caused it. Business code never talks to SMTP.
+ * Business code never talks to SMTP: it writes an outbox row inside the same transaction as the
+ * change that caused it.
  */
 @Injectable()
 export class OutboxService {
@@ -43,8 +43,7 @@ export class OutboxService {
   ) {}
 
   /**
-   * Adds a `pending` email. Call it inside `TransactionRunner.run` so it commits or rolls back
-   * with the business change. Throws a validation error if the variables do not match the type.
+   * Call it inside `TransactionRunner.run` so it commits or rolls back with the business change.
    */
   async enqueue(input: EnqueueEmailInput): Promise<OutboxEntry> {
     const row = await enqueueEmail(this.database.db, {
@@ -54,21 +53,16 @@ export class OutboxService {
     return toEntry(row);
   }
 
-  /** One page of failed emails for the admin page (sorted and filtered here). */
   async pageFailed(query: AdminEmailListQuery): Promise<ListPage<OutboxEntry>> {
     const { items, nextCursor, prevCursor } = await this.repository.pageFailed(query);
     return { items: items.map(toEntry), nextCursor, prevCursor };
   }
 
-  /** How many emails are `failed` right now, whatever their type. */
   countFailed(): Promise<number> {
     return this.repository.countByStatus('failed');
   }
 
-  /**
-   * Moves a `failed` email back to `pending` so the relay queues it again. The rendered content
-   * is kept, so the retry resends exactly the same email. Audited in the same transaction.
-   */
+  /** The rendered content is kept, so the retry resends exactly the same email. */
   async retry(id: string, actor: AuditActor): Promise<OutboxEntry> {
     return this.transactions.run(async () => {
       const before = await this.repository.lockById(id);

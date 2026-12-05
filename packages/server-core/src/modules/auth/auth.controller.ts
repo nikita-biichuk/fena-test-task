@@ -27,13 +27,11 @@ import { SessionService } from './session/session.service';
 class LoginLinkRequestDto extends createZodDto(loginLinkRequestSchema) {}
 class CreateSessionRequestDto extends createZodDto(createSessionRequestSchema) {}
 
-/** The members of the Express request this controller reads. */
 interface HttpRequest {
   ip?: string;
   headers: { cookie?: string; 'user-agent'?: string };
 }
 
-/** Magic link login, session and logout under `/api/auth`. */
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -43,7 +41,7 @@ export class AuthController {
     private readonly config: AppConfig,
   ) {}
 
-  /** Customer login page: asks for a link. Answers the same for known and unknown emails. */
+  /** Answers the same for known and unknown emails. */
   @Post('customer/login-link')
   @HttpCode(202)
   customerLoginLink(
@@ -53,7 +51,6 @@ export class AuthController {
     return this.requestLink('customer', body, request);
   }
 
-  /** Admin login page: asks for a link against the admins table. */
   @Post('admin/login-link')
   @HttpCode(202)
   adminLoginLink(
@@ -63,7 +60,6 @@ export class AuthController {
     return this.requestLink('admin', body, request);
   }
 
-  /** Trades a customer login token for a session cookie. */
   @Post('customer/session')
   @Header('Cache-Control', 'no-store')
   @HttpCode(200)
@@ -76,7 +72,6 @@ export class AuthController {
     return this.openSession('customer', body.token, request, response);
   }
 
-  /** Trades an admin login token for a session cookie. */
   @Post('admin/session')
   @Header('Cache-Control', 'no-store')
   @HttpCode(200)
@@ -89,7 +84,7 @@ export class AuthController {
     return this.openSession('admin', body.token, request, response);
   }
 
-  /** Who is logged in, or `{ user: null }` for a visitor. A visitor is not an error, so no 401 shows in the browser. */
+  /** A visitor is not an error, so no 401 shows in the browser. */
   @Get('me')
   @Header('Cache-Control', 'no-store')
   async me(
@@ -105,7 +100,7 @@ export class AuthController {
     return { user };
   }
 
-  /** Ends the session at once and clears the cookie. Safe to call when already logged out. */
+  /** Safe to call when already logged out. */
   @Delete('session')
   @Header('Cache-Control', 'no-store')
   @HttpCode(204)
@@ -125,7 +120,8 @@ export class AuthController {
     body: LoginLinkRequestDto,
     request: HttpRequest,
   ): Promise<LoginLinkResponse> {
-    // Limits count every request, known email or not, so they leak nothing and cannot be used to probe.
+    // Limits count every request, known email or not, so they leak nothing and cannot be used to
+    // probe.
     await this.limiter.consume(
       [
         {

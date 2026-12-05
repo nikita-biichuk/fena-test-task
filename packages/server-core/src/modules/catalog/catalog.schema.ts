@@ -13,8 +13,8 @@ import { PRODUCT_CATEGORIES } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
 /**
- * Existing products, as in the brief. The brief's `priceList` is two nullable columns: a
- * missing price means the product is not sold in that currency. Prices exclude VAT.
+ * The brief's `priceList` is two nullable columns: a missing price means the product is not sold in
+ * that currency. Prices exclude VAT.
  */
 export const products = pgTable(
   'products',
@@ -38,7 +38,7 @@ export const products = pgTable(
       .default(sql`now()`),
   },
   (t) => [
-    // The admin products list, one index per sort column, each ended by the ID (the keyset tie break).
+    // One index per sort column of the admin list, each ended by the ID (the keyset tie break).
     index('products_name_idx').on(sql`lower(${t.name})`, t.id),
     index('products_stock_idx').on(t.inStock, t.id),
     index('products_category_idx').on(t.category, t.id),
@@ -54,5 +54,4 @@ export const products = pgTable(
   ],
 );
 
-/** A stored product row. */
 export type ProductRow = typeof products.$inferSelect;

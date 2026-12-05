@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm';
 import { DatabaseService } from '../../../infrastructure/database';
 import { emailTemplates, type EmailTemplateRow } from '../notifications.schema';
 
-/** Template queries. Uses the current transaction when there is one. */
 @Injectable()
 export class TemplatesRepository {
   constructor(private readonly database: DatabaseService) {}

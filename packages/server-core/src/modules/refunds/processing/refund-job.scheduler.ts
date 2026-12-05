@@ -4,14 +4,13 @@ import { RequestContext } from '../../../infrastructure/logging';
 import { QueuesService } from '../../../infrastructure/queue';
 import { REFUND_JOB_NAME, refundJobId } from '../domain/refund-timing';
 
-/** Data of a refund job. The outcome to simulate is not here: the job reads it from the refund row. */
+/** The outcome to simulate is not here: the job reads it from the refund row. */
 export interface RefundJobData {
   refundId: string;
   requestId?: string;
 }
 
-/** Retries of the job itself (the database was down when it ran): 5 tries, 1 s doubling. */
-export const REFUND_JOB_OPTIONS = {
+const REFUND_JOB_OPTIONS = {
   attempts: 5,
   backoff: { type: 'exponential', delay: 1000 },
   removeOnComplete: true,
@@ -20,9 +19,9 @@ export const REFUND_JOB_OPTIONS = {
 } as const;
 
 /**
- * Puts the job that processes a refund on the `refunds` queue. The job ID names the refund and
- * its attempt, so adding it twice (the admin's click and the sweeper) is harmless. Postgres is
- * the source of truth: if Redis loses the job or this call fails, the sweeper adds it again.
+ * The job ID names the refund and its attempt, so adding it twice (the admin's click and the
+ * sweeper) is harmless. Postgres is the source of truth: if Redis loses the job or this call fails,
+ * the sweeper adds it again.
  */
 @Injectable()
 export class RefundJobScheduler {
@@ -32,8 +31,8 @@ export class RefundJobScheduler {
 
   /**
    * Call after the transaction that moved the refund to `processing` committed, so the job never
-   * runs before the refund is `processing`. Never throws: a failure is logged and the sweeper
-   * picks the refund up within about a minute and a half.
+   * runs before then. Never throws: a failure is logged and the sweeper picks the refund up within
+   * about a minute and a half.
    */
   async enqueue(refund: { id: string; attempts: number }): Promise<boolean> {
     const requestId = RequestContext.requestId();

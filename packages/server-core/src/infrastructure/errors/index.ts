@@ -1,4 +1,3 @@
-// Public surface of the errors module: typed domain errors and the module that formats them.
 /** Module that registers the problem details filter and the zod validation pipe. */
 export { ErrorsModule } from './errors.module';
 /** Base class of every error a service throws on purpose. */
@@ -7,7 +6,10 @@ export { DomainError } from './domain-errors';
 export { BadRequestError } from './domain-errors';
 /** 400 with a list of invalid fields. */
 export { ValidationError } from './domain-errors';
-/** 400 `INVALID_CURSOR`, a list cursor that is malformed, tampered with or from another sort or filter. */
+/**
+ * 400 `INVALID_CURSOR`, a list cursor that is malformed, tampered with or from another sort or
+ * filter.
+ */
 export { InvalidCursorError } from './domain-errors';
 /** 401, the caller is not logged in. */
 export { UnauthorizedError } from './domain-errors';

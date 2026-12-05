@@ -2,9 +2,8 @@ import type { Database } from '../../infrastructure/database';
 import { products } from './catalog.schema';
 import { productUpsertSet, toRow, type ProductInput } from './catalog.mapper';
 
-// Written by hand to match the brief's product structure and to cover every business rule:
-// GBP only, EUR only, out of stock with and without selling allowed, stock of 1, no category,
-// furniture and electronics.
+// Covers every business rule: GBP only, EUR only, out of stock with and without selling allowed,
+// stock of 1, no category, furniture and electronics.
 const SEED_PRODUCTS: ProductInput[] = [
   {
     name: 'Oak Coffee Table',
@@ -73,8 +72,8 @@ const SEED_PRODUCTS: ProductInput[] = [
 ];
 
 /**
- * Upserts the seed products by name. An existing product keeps its current stock, so
- * re-seeding never undoes stock that orders have reserved.
+ * An existing product keeps its current stock, so re-seeding never undoes stock that orders have
+ * reserved.
  */
 export async function seedProducts(db: Database): Promise<void> {
   for (const product of SEED_PRODUCTS) {

@@ -5,24 +5,21 @@ import { ValidationError } from '../../../infrastructure/errors';
 import { checkEmailVariables } from '../domain/email-variables';
 import { emailOutbox, type OutboxRow } from '../notifications.schema';
 
-/** What the business code gives to send one email. */
 export interface EnqueueEmailInput {
   type: EmailType;
   to: string;
-  /** Values for the template variables. Numbers are stored as text. */
+  /** Numbers are stored as text. */
   variables: Record<string, string | number>;
-  /** What the email is about, e.g. the order, so the outbox and the audit log line up. */
   target?: { type: AuditTargetType; id: string };
-  /** Request ID to carry through to the job. Defaults to none. */
   requestId?: string;
 }
 
 const emailAddress = z.email();
 
 /**
- * Writes one `pending` outbox row with the given database handle. Pass the open transaction
- * (or call it inside `TransactionRunner.run` through `OutboxService`) so the row exists only
- * if the change that caused it commits. Plain function, so scripts can use it without Nest.
+ * Pass the open transaction (or call it inside `TransactionRunner.run` through `OutboxService`) so
+ * the row exists only if the change that caused it commits. A plain function, so scripts can use it
+ * without Nest.
  */
 export async function enqueueEmail(db: Database, input: EnqueueEmailInput): Promise<OutboxRow> {
   const to = normalizeEmail(input.to);

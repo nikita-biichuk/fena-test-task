@@ -2,7 +2,6 @@ import type { Quote } from '@fena-test-task/shared';
 import type { UsableCoupon } from '../coupons';
 import type { orderLines, orders } from './orders.schema';
 
-/** The values of the order row to insert, from the fresh quote. Every amount is a snapshot. */
 export function newOrderValues(input: {
   customerId: string;
   customerEmail: string;
@@ -29,7 +28,6 @@ export function newOrderValues(input: {
   };
 }
 
-/** The line rows to insert, in cart order, from the fresh quote. */
 export function newLineValues(orderId: string, quote: Quote): (typeof orderLines.$inferInsert)[] {
   return quote.lines.map((line, position) => ({
     orderId,

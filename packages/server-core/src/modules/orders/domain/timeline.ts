@@ -5,7 +5,6 @@ import type {
 } from '@fena-test-task/shared';
 import { PAYMENT_FAILURE_REASONS } from '@fena-test-task/shared';
 
-/** The parts of an audit row the timeline reads. Anything else on the row is never looked at. */
 export interface TimelineSource {
   occurredAt: Date;
   action: string;
@@ -34,9 +33,8 @@ function attemptEntry(row: TimelineSource, outcome: PaymentOutcome): OrderTimeli
 }
 
 /**
- * Builds the order timeline from the order's audit rows, oldest first. An entry is built field by
- * field from a whitelist (time, label, and for payment attempts the outcome and failure reason),
- * so nothing else on the audit row (IP, user agent, request ID, error text, amounts) can leak.
+ * Built field by field from a whitelist, so nothing else on the audit row (IP, user agent, request
+ * ID, error text, amounts) can leak.
  */
 export function buildTimeline(rows: readonly TimelineSource[]): OrderTimelineEntry[] {
   const entries: OrderTimelineEntry[] = [];

@@ -14,20 +14,17 @@ import { renderEmail, type RenderedEmail } from '../domain/render-email';
 import type { EmailTemplateRow } from '../notifications.schema';
 import { TemplatesRepository } from './templates.repository';
 
-/** A template as admins and the renderer see it. */
 export interface EmailTemplate {
   type: EmailType;
   subject: string;
   bodyMarkdown: string;
-  /** The fixed list of variables and the default wording of this email type. */
   definition: EmailTemplateDefinition;
-  /** True when the stored text differs from the seeded default. */
   isCustomized: boolean;
   updatedAt: Date | null;
   updatedBy: string | null;
 }
 
-/** Reads and edits email templates. The variable list of each type is fixed in `@fena-test-task/shared`. */
+/** The variable list of each type is fixed in `@fena-test-task/shared`. */
 @Injectable()
 export class EmailTemplatesService {
   constructor(
@@ -36,13 +33,12 @@ export class EmailTemplatesService {
     private readonly transactions: TransactionRunner,
   ) {}
 
-  /** Every email type with its current template. */
   async list(): Promise<EmailTemplate[]> {
     const rows = new Map((await this.repository.findAll()).map((row) => [row.type, row]));
     return EMAIL_TYPES.map((type) => toTemplate(type, rows.get(type)));
   }
 
-  /** The current template of one type. Falls back to the default if the seed has not run. */
+  /** Falls back to the default if the seed has not run. */
   async get(type: EmailType): Promise<EmailTemplate> {
     const rows = await this.repository.findAll();
     return toTemplate(
@@ -51,10 +47,7 @@ export class EmailTemplatesService {
     );
   }
 
-  /**
-   * Saves an edited template. Rejected when it uses a variable the type does not declare or
-   * drops a required one. The change is audited with its before and after text.
-   */
+  /** Rejected when it uses a variable the type does not declare or drops a required one. */
   async update(type: EmailType, input: unknown, actor: AuditActor): Promise<EmailTemplate> {
     const parsed = emailTemplateSchemaFor(type).safeParse(input);
     if (!parsed.success) {
@@ -63,7 +56,6 @@ export class EmailTemplatesService {
     return this.save(type, parsed.data, actor, 'notification.template_updated');
   }
 
-  /** Puts the seeded default text back. */
   reset(type: EmailType, actor: AuditActor): Promise<EmailTemplate> {
     const { defaultSubject, defaultBodyMarkdown } = EMAIL_TEMPLATE_DEFINITIONS[type];
     return this.save(
@@ -74,7 +66,7 @@ export class EmailTemplatesService {
     );
   }
 
-  /** Renders template text with values, exactly as a real email would be. Used by previews. */
+  /** Used by previews. */
   render(template: EmailTemplateInput, variables: Record<string, string>): RenderedEmail {
     return renderEmail(template, variables);
   }

@@ -8,14 +8,11 @@ import {
 } from './app-config';
 
 /**
- * Provides the validated config to every module, and fails the boot when the env is invalid.
- * Each process loads its own: `forApi()` validates the api variables, `forWorker()` the worker's.
- * Both provide `AppConfig` (what the two share); only `forApi()` provides `ApiConfig`, only
- * `forWorker()` `WorkerConfig`.
+ * Each process loads its own config: `forApi()` provides `ApiConfig` and `AppConfig`, `forWorker()`
+ * provides `WorkerConfig` and `AppConfig`.
  */
 @Module({})
 export class ConfigModule {
-  /** The config of the HTTP process: `ApiConfig`, also injectable as `AppConfig`. */
   static forApi(): DynamicModule {
     return {
       module: ConfigModule,
@@ -28,7 +25,6 @@ export class ConfigModule {
     };
   }
 
-  /** The config of the worker: `WorkerConfig`, also injectable as `AppConfig`. */
   static forWorker(): DynamicModule {
     return {
       module: ConfigModule,

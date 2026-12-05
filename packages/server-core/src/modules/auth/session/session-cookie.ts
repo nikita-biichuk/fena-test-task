@@ -4,13 +4,11 @@ import { SESSION_MAX_AGE_SECONDS } from '../domain/secrets';
 
 export { SESSION_COOKIE_NAME };
 
-/** The few members of the Express response used to set and clear the cookie. */
 export interface CookieResponse {
   cookie(name: string, value: string, options: Record<string, unknown>): unknown;
   clearCookie(name: string, options: Record<string, unknown>): unknown;
 }
 
-/** Reads one cookie from a `Cookie` request header. Returns undefined when it is missing or empty. */
 export function readCookie(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(';')) {
@@ -41,7 +39,7 @@ function cookieOptions(config: AppConfig): Record<string, unknown> {
   };
 }
 
-/** Sets the session cookie for 7 days. Call again on use to keep the cookie as long as the session. */
+/** Call again on use to keep the cookie as long as the session. */
 export function setSessionCookie(
   response: CookieResponse,
   config: AppConfig,
@@ -53,7 +51,6 @@ export function setSessionCookie(
   });
 }
 
-/** Removes the session cookie from the browser. */
 export function clearSessionCookie(response: CookieResponse, config: AppConfig): void {
   response.clearCookie(SESSION_COOKIE_NAME, cookieOptions(config));
 }

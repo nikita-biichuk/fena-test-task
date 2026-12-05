@@ -1,4 +1,3 @@
-// Public surface of the queue module.
 /** Global module with the BullMQ producers. */
 export { QueueModule } from './queue.module';
 /** Worker only module with the runner that starts workers for the enabled queues. */
