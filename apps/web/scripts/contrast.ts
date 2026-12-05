@@ -38,6 +38,7 @@ export const PAIRS: readonly Pair[] = [
   ),
   ...text('primary', 'background', 'card', 'popover'),
   ...text('primary-foreground', 'primary'),
+  ...text('primary-foreground', 'primary-hover'),
   ...text('secondary-foreground', 'secondary'),
   ...text('accent-foreground', 'accent'),
   ...text('destructive', 'background', 'card', 'popover', 'muted'),

@@ -10,8 +10,6 @@ export interface LoginCopy {
   lead: string;
   points: { icon: LucideIcon; text: string }[];
   backLink: { to: string; label: string } | null;
-  /** Said under the form of a screen whose use is recorded. */
-  loggedNote: string | null;
   verifyTarget: string;
 }
 
@@ -30,7 +28,6 @@ export const LOGIN_COPY: Record<AuthKind, LoginCopy> = {
       },
     ],
     backLink: { to: routePaths.storefront, label: 'Back to the shop' },
-    loggedNote: null,
     verifyTarget: 'your account',
   },
   admin: {
@@ -48,8 +45,6 @@ export const LOGIN_COPY: Record<AuthKind, LoginCopy> = {
       },
     ],
     backLink: null,
-    loggedNote:
-      'Every sign in to this console is logged, with the time and the address it came from.',
     verifyTarget: 'the admin console',
   },
 };

@@ -105,7 +105,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 - Entities do not import each other. When a view needs two entities, compose them in a widget or feature. The one exception is an `@x` public API (`entities/product/@x/order`, for the product icon on an order line).
 - Colors come only from theme tokens, so the palette changes in `src/app/styles/index.css` alone. No literal colors and no Tailwind palette classes (lint enforced).
 - Every enabled button and clickable control shows a pointer cursor on hover.
-- Controls are shadcn components; no native select or date input (lint enforced). The palette is deep navy and violet blue, and its contrast is checked by a script in both themes.
+- Controls are shadcn components; no native select or date input (lint enforced). The palette is deep navy, and its contrast is checked by a script in both themes.
 - The app supports light and dark themes (default follows the system, a toggle in the header switches and remembers the choice); every color works in both.
 
 ## Infrastructure (local)

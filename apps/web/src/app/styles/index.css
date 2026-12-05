@@ -29,6 +29,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -62,19 +63,20 @@
 }
 
 :root {
-  --background: #f2f5fc;
+  --background: #f1f4f9;
   --foreground: #14273f;
   --card: #ffffff;
   --card-foreground: #14273f;
   --popover: #ffffff;
   --popover-foreground: #14273f;
-  --primary: #5b4ee6;
+  --primary: #14273f;
   --primary-foreground: #ffffff;
-  --secondary: #e4e9f8;
+  --primary-hover: #2a4466;
+  --secondary: #e3e9f2;
   --secondary-foreground: #14273f;
-  --muted: #e8edf7;
-  --muted-foreground: #4a5d79;
-  --accent: #dde4fa;
+  --muted: #e7ecf4;
+  --muted-foreground: #46586f;
+  --accent: #d8e1ef;
   --accent-foreground: #14273f;
   --destructive: #c1272d;
   --destructive-foreground: #ffffff;
@@ -82,14 +84,14 @@
   --success-foreground: #ffffff;
   --warning: #985000;
   --warning-foreground: #ffffff;
-  --border: #d3dcee;
-  --input: #71869f;
-  --ring: #5b4ee6;
+  --border: #d1dae7;
+  --input: #6c7f98;
+  --ring: #14273f;
   --sidebar: #ffffff;
   --sidebar-foreground: #14273f;
-  --sidebar-border: #d3dcee;
-  --gradient-from: #7c3aed;
-  --gradient-to: #2563eb;
+  --sidebar-border: #d1dae7;
+  --gradient-from: #14273f;
+  --gradient-to: #1d4ed8;
   --gradient-foreground: #ffffff;
   --gradient-shade: #0b1a2e;
   --gradient-shade-weight: 20%;
@@ -104,8 +106,9 @@
   --card-foreground: #e9eff8;
   --popover: #1c3555;
   --popover-foreground: #e9eff8;
-  --primary: #9a90ff;
-  --primary-foreground: #101d33;
+  --primary: #a5c4ff;
+  --primary-foreground: #0f2038;
+  --primary-hover: #c2d7ff;
   --secondary: #26436b;
   --secondary-foreground: #e9eff8;
   --muted: #223f64;
@@ -120,7 +123,7 @@
   --warning-foreground: #2b1a02;
   --border: #2c4668;
   --input: #7389ab;
-  --ring: #b0a8ff;
+  --ring: #a5c4ff;
   --sidebar: #0f1f33;
   --sidebar-foreground: #e9eff8;
   --sidebar-border: #26405f;

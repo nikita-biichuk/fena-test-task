@@ -11,7 +11,7 @@ import { RegionPicker } from './region-picker';
 export function StorefrontLayout() {
   return (
     <div data-layout="storefront" className="flex min-h-svh flex-col">
-      <header className="bg-accent-gradient shadow-md">
+      <header className="border-b border-border bg-accent-gradient shadow-md">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-2 px-4">
           <NavLink
             to={routePaths.storefront}

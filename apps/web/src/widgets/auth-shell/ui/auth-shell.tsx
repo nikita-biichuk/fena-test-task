@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ScrollTextIcon } from 'lucide-react';
 import type { AuthKind } from '@/entities/session';
 import { BackLink } from '@/shared/ui/back-link';
 import { LOGIN_COPY } from '../config/copy';
@@ -25,12 +24,6 @@ export function AuthShell({ kind, children }: AuthShellProps) {
           {children}
           {content.backLink ? (
             <BackLink to={content.backLink.to}>{content.backLink.label}</BackLink>
-          ) : null}
-          {content.loggedNote ? (
-            <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-              <ScrollTextIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {content.loggedNote}
-            </p>
           ) : null}
         </div>
       </main>

@@ -45,11 +45,12 @@ describe('theme contrast', () => {
 
   it('fails a veil that lightens the gradient, as a white overlay did', () => {
     const { light } = readThemes();
-    const whiteVeil = { ...light, 'gradient-shade': '#ffffff', 'gradient-shade-weight': '15%' };
-    const failing = checkContrast({ light: whiteVeil, dark: whiteVeil }).filter(
-      (result) => !result.ok && result.back.endsWith('under the veil'),
-    );
-    expect(failing).toHaveLength(6);
+    const whiteVeil = { ...light, 'gradient-shade': '#ffffff', 'gradient-shade-weight': '40%' };
+    const failing = checkContrast({ light: whiteVeil, dark: whiteVeil })
+      .filter((result) => !result.ok && result.back.endsWith('under the veil'))
+      .map((result) => `${result.theme}: ${result.back}`);
+    expect(failing).toContain('light: gradient end under the veil');
+    expect(failing).toContain('dark: gradient end under the veil');
   });
 
   it('checks both themes', () => {
