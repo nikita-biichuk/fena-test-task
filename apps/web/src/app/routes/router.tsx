@@ -14,6 +14,7 @@ import { ProductsPage } from '@/pages/shop/products';
 import { routePaths } from '@/shared/config';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
 import { requireSession } from './require-session';
+import { AreaErrorBoundary, RootErrorBoundary } from './route-error';
 import { RouteFallback } from './route-fallback';
 
 // The admin is staff only: loading it on demand keeps it out of the shop's first download.
@@ -44,53 +45,71 @@ const admin = {
 
 function createRoutes(queryClient: QueryClient): RouteObject[] {
   return [
-    { path: routePaths.login, element: <LoginPage kind="customer" /> },
-    { path: routePaths.loginVerify, element: <LoginVerifyPage kind="customer" /> },
-    { path: routePaths.adminLogin, element: <LoginPage kind="admin" /> },
-    { path: routePaths.adminLoginVerify, element: <LoginVerifyPage kind="admin" /> },
     {
-      element: <StorefrontLayout />,
-      HydrateFallback: RouteFallback,
+      // Whatever the areas below do not catch lands here, so the app never shows the router's own page.
+      ErrorBoundary: RootErrorBoundary,
       children: [
-        { index: true, element: <ProductsPage /> },
-        { path: routePaths.cart, element: <CartPage /> },
-        { path: routePaths.checkout, element: <CheckoutPage /> },
-        { path: routePaths.order, element: <OrderDetailPage /> },
+        { path: routePaths.login, element: <LoginPage kind="customer" /> },
+        { path: routePaths.loginVerify, element: <LoginVerifyPage kind="customer" /> },
+        { path: routePaths.adminLogin, element: <LoginPage kind="admin" /> },
+        { path: routePaths.adminLoginVerify, element: <LoginVerifyPage kind="admin" /> },
         {
-          path: routePaths.account,
-          loader: requireSession(queryClient, 'customer'),
+          element: <StorefrontLayout />,
+          HydrateFallback: RouteFallback,
           children: [
-            { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
-            { path: 'info', element: <AccountInfoPage /> },
-            { path: 'orders', element: <MyOrdersPage /> },
-            { path: 'payments', element: <MyPaymentsPage /> },
-            { path: 'refunds', element: <MyRefundsPage /> },
-            { path: '*', element: <NotFoundPage /> },
+            {
+              // Below the layout, so the header stays when a page breaks.
+              ErrorBoundary: AreaErrorBoundary,
+              children: [
+                { index: true, element: <ProductsPage /> },
+                { path: routePaths.cart, element: <CartPage /> },
+                { path: routePaths.checkout, element: <CheckoutPage /> },
+                { path: routePaths.order, element: <OrderDetailPage /> },
+                {
+                  path: routePaths.account,
+                  loader: requireSession(queryClient, 'customer'),
+                  ErrorBoundary: AreaErrorBoundary,
+                  children: [
+                    { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
+                    { path: 'info', element: <AccountInfoPage /> },
+                    { path: 'orders', element: <MyOrdersPage /> },
+                    { path: 'payments', element: <MyPaymentsPage /> },
+                    { path: 'refunds', element: <MyRefundsPage /> },
+                    { path: '*', element: <NotFoundPage /> },
+                  ],
+                },
+                { path: '*', element: <NotFoundPage /> },
+              ],
+            },
           ],
         },
-        { path: '*', element: <NotFoundPage /> },
-      ],
-    },
-    {
-      path: routePaths.admin,
-      loader: requireSession(queryClient, 'admin'),
-      lazy: admin.layout,
-      HydrateFallback: RouteFallback,
-      children: [
-        { index: true, lazy: admin.dashboard },
-        { path: 'orders', lazy: admin.orders },
-        { path: 'orders/:orderId', lazy: admin.orderDetail },
-        { path: 'transactions', lazy: admin.transactions },
-        { path: 'refunds', lazy: admin.refunds },
-        { path: 'customers', lazy: admin.customers },
-        { path: 'products', lazy: admin.products },
-        { path: 'coupons', lazy: admin.coupons },
-        { path: 'coupons/:couponId', lazy: admin.couponDetail },
-        { path: 'emails', lazy: admin.emails },
-        { path: 'audit', lazy: admin.audit },
-        { path: 'settings', lazy: admin.settings },
-        { path: 'templates', lazy: admin.templates },
-        { path: '*', element: <NotFoundPage /> },
+        {
+          path: routePaths.admin,
+          loader: requireSession(queryClient, 'admin'),
+          lazy: admin.layout,
+          HydrateFallback: RouteFallback,
+          children: [
+            {
+              ErrorBoundary: AreaErrorBoundary,
+              children: [
+                { index: true, lazy: admin.dashboard },
+                { path: 'orders', lazy: admin.orders },
+                { path: 'orders/:orderId', lazy: admin.orderDetail },
+                { path: 'transactions', lazy: admin.transactions },
+                { path: 'refunds', lazy: admin.refunds },
+                { path: 'customers', lazy: admin.customers },
+                { path: 'products', lazy: admin.products },
+                { path: 'coupons', lazy: admin.coupons },
+                { path: 'coupons/:couponId', lazy: admin.couponDetail },
+                { path: 'emails', lazy: admin.emails },
+                { path: 'audit', lazy: admin.audit },
+                { path: 'settings', lazy: admin.settings },
+                { path: 'templates', lazy: admin.templates },
+                { path: '*', element: <NotFoundPage /> },
+              ],
+            },
+          ],
+        },
       ],
     },
   ];
