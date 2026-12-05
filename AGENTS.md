@@ -27,8 +27,10 @@ pnpm db:reset                # drop, migrate, seed (refuses NODE_ENV=production)
 pnpm dev                     # api :3000 (/api), worker, web :5173 (proxies /api)
 pnpm build
 pnpm test                    # every Vitest project; integration tests start containers, Docker must be running
-pnpm e2e                     # the Playwright journey, headless; starts compose, its own database, api, worker and web
-pnpm e2e:headed              # the same in a visible browser with slowMo 400 ms (browser: playwright install chromium, once)
+pnpm e2e                     # the Playwright journeys, headless, without the `@slow` expiry one; starts compose, its own database, api, worker and web
+pnpm e2e:full                # every journey headless, including the expiry one (waits about a minute)
+pnpm e2e:headed              # every journey in a visible browser, one worker, slowMo 400 ms, to watch the app (browser: playwright install chromium, once)
+pnpm e2e:ui                  # Playwright UI mode (headless project)
 pnpm lint                    # ESLint + Steiger
 pnpm typecheck
 pnpm format                  # pnpm format:check in CI
@@ -93,6 +95,6 @@ Area skills are listed in each workspace's `AGENTS.md`. MCP servers: GitHub (rec
 - [packages/server-core/AGENTS.md](packages/server-core/AGENTS.md): every backend module, module layout
 - [packages/shared/AGENTS.md](packages/shared/AGENTS.md): contracts and helpers for both sides
 - [tools/lint-tests/AGENTS.md](tools/lint-tests/AGENTS.md): proofs that the import and FSD rules fire
-- [tools/e2e/AGENTS.md](tools/e2e/AGENTS.md): the Playwright journey and the stack it starts
+- [tools/e2e/AGENTS.md](tools/e2e/AGENTS.md): the Playwright journeys and the stack they start
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

@@ -1,0 +1,146 @@
+import { expect, test } from '../support/fixtures';
+import {
+  buyAndPay,
+  logInAdmin,
+  logInCustomerFromOrder,
+  requestRefund,
+  SEED,
+} from '../support/shop';
+
+test('Admin journey: dashboard, refund approval, orders, audit log and theme', async ({
+  page,
+  mailpit,
+  beat,
+}) => {
+  const adminNav = page.getByRole('navigation', { name: 'Admin' });
+  const { reference, total } = await buyAndPay(page, 'Reusable Shopping Bag');
+
+  await test.step('Set up: the customer logs in and asks for a refund, then logs out', async () => {
+    await logInCustomerFromOrder(page, mailpit);
+    await page.getByRole('link', { name: new RegExp(`Order ${reference}`) }).click();
+    await requestRefund(page);
+    await page.getByRole('button', { name: /^Account menu for/ }).click();
+    await page.getByRole('menuitem', { name: 'Log out' }).click();
+    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
+  });
+
+  await logInAdmin(page, mailpit);
+
+  await test.step('The dashboard shows the numbers', async () => {
+    await page.getByRole('button', { name: 'All time' }).click();
+    await expect(page.getByRole('button', { name: 'All time' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByText('Orders by status')).toBeVisible();
+    for (const status of ['Awaiting payment', 'Paid', 'Expired', 'Refunded']) {
+      await expect(
+        page
+          .getByRole('region', { name: 'Orders and rates' })
+          .getByRole('term')
+          .filter({ hasText: new RegExp(`^${status}$`) }),
+      ).toBeVisible();
+    }
+    await expect(page.getByText('Conversion', { exact: true })).toBeVisible();
+    await expect(page.getByText('Refund rate', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Revenue by currency' })).toBeVisible();
+    await expect(page.getByText('GBP net revenue')).toBeVisible();
+    await expect(page.getByText('EUR net revenue')).toBeVisible();
+    await beat(page, 2500);
+  });
+
+  const row = page.getByRole('table', { name: 'Refund requests' }).getByRole('row').filter({
+    hasText: reference,
+  });
+
+  await test.step('Open the refunds queue and approve the request', async () => {
+    await page.getByRole('link', { name: 'Open the refunds queue' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Refunds' })).toBeVisible();
+    await expect(row).toContainText(SEED.customerGb);
+    await expect(row).toContainText(total);
+    await expect(row).toContainText('Requested');
+    await beat(page);
+    await row.getByRole('button', { name: `Approve the refund for order ${reference}` }).click();
+    await expect(row).toContainText('Approved');
+  });
+
+  await test.step('Simulate the provider answering "success": the refund ends refunded', async () => {
+    await row.getByRole('button', { name: 'Simulate refund success' }).click();
+    // It leaves the open queue once the worker has finished it.
+    await expect(row).toHaveCount(0, { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Refunded', exact: true }).click();
+    await expect(row).toContainText('Refunded');
+    await expect(row).toContainText('No further action');
+    await beat(page);
+  });
+
+  await test.step('The refund email reached the customer in Mailpit', async () => {
+    const mail = await mailpit.waitFor({
+      to: SEED.customerGb,
+      subject: new RegExp(`refund for order ${reference}`),
+    });
+    expect(mail.Text).toContain('has been completed');
+    expect(mail.Text).toContain(total.slice(1));
+  });
+
+  await test.step('The orders list pages with Next and Previous', async () => {
+    await adminNav.getByRole('link', { name: 'Orders' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Orders' })).toBeVisible();
+    const orders = page.getByRole('table', { name: 'Orders' });
+    await expect(orders).toBeVisible();
+    await expect(page.getByText('20 orders on this page')).toBeVisible();
+    const firstOrderOf = async () => await orders.getByRole('link').first().innerText();
+    const firstPage = await firstOrderOf();
+    const previous = page.getByRole('button', { name: 'Previous' });
+    const next = page.getByRole('button', { name: 'Next' });
+    await expect(previous).toBeDisabled();
+    await next.click();
+    await expect(page).toHaveURL(/cursor=/);
+    await expect(previous).toBeEnabled();
+    await expect(orders.getByRole('link').first()).not.toHaveText(firstPage);
+    await beat(page);
+    await previous.click();
+    await expect(orders.getByRole('link').first()).toHaveText(firstPage);
+    await expect(previous).toBeDisabled();
+  });
+
+  await test.step('Find the order: it shows Refunded', async () => {
+    await page
+      .getByRole('searchbox', { name: 'Search by order ID or customer email' })
+      .fill(reference);
+    await page
+      .getByRole('searchbox', { name: 'Search by order ID or customer email' })
+      .press('Enter');
+    await page.getByRole('link', { name: `Open order ${reference}` }).click();
+    await expect(page.getByRole('heading', { level: 1, name: `Order ${reference}` })).toBeVisible();
+    await expect(page.getByText('Refunded', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Refund' })).toBeVisible();
+    await beat(page);
+  });
+
+  await test.step('The audit log shows the refund entries', async () => {
+    await adminNav.getByRole('link', { name: 'Audit log' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Audit log' })).toBeVisible();
+    await page.getByLabel('Category').selectOption({ label: 'Refunds' });
+    const audit = page.getByRole('table', { name: 'Audit log' });
+    for (const action of [
+      'Refund requested',
+      'Refund approved',
+      'Refund simulated',
+      'Refund completed',
+    ]) {
+      await expect(audit.getByRole('row').filter({ hasText: action }).first()).toBeVisible();
+    }
+    await beat(page);
+  });
+
+  await test.step('Switch the theme to dark and back to light', async () => {
+    await page.getByRole('button', { name: /^Theme:/ }).click();
+    await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await beat(page, 2000);
+    await page.getByRole('button', { name: 'Theme: Dark' }).click();
+    await page.getByRole('menuitemradio', { name: 'Light' }).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+  });
+});
