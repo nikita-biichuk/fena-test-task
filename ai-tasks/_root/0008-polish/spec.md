@@ -22,6 +22,16 @@ Each part is built, reviewed, fixed and tidied before the next starts, so a revi
 
 Code comes before products and look, so new code is written once in the clean shape and no file is restyled twice.
 
+### Added after the first merge
+
+Built in this order on one new branch, with the same build, review, fix and tidy loop per part:
+
+7. [palette.md](palette.md): the engineer's theme with navy as the action color (AC-27 to AC-29).
+8. [paging.md](paging.md): one pagination component with page size and First, Previous, Next, Last (AC-30 to AC-32).
+9. [accounts.md](accounts.md): suspension, self service, deletion as anonymisation, the account area (AC-33 to AC-40).
+
+The palette comes first and the account area last, so the new account screens are built once on the final theme and the final pager.
+
 ## Already shipped on this branch
 
 - **AC-16**: `pnpm dev` runs `setup:env` and `infra:up` first; `infra:up` starts Docker Desktop when it is not running (macOS and Windows) and then the compose services. The web app runs on port 3000 and the api on 8888. The browser calls the api directly at `VITE_API_URL` (default `http://localhost:8888/api`) with `credentials: 'include'`; there is no dev proxy; the api allows the web origin with credentials and exposes `Retry-After`. Committed as the first commit of `feat/polish`. (`test` + `verify`)
@@ -37,7 +47,7 @@ Code comes before products and look, so new code is written once in the clean sh
 ## Non goals
 
 - Product images or uploads, deleting products, bulk product import.
-- A new navigation structure beyond the admin login and the primary button rule.
+- A new navigation structure beyond the admin login, the primary button rule and the account area (part 9).
 - Embedding Bull Board in the admin layout (it stays its own page behind the admin guard).
 - Further dev workflow changes beyond AC-16.
 
