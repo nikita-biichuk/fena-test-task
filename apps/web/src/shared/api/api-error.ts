@@ -24,6 +24,9 @@ export const SERVER_ERROR_MESSAGE = 'Something went wrong on our side. Try again
 
 export const ADMIN_SESSION_ENDED_MESSAGE = 'Your admin session ended. Log in again.';
 
+/** For a customer or guest whose session is gone; the admin screens use the admin text. */
+export const SESSION_ENDED_MESSAGE = 'Your session ended. Log in again.';
+
 export const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests, try again in a moment.';
 
 /** Whichever limit it came from. */
@@ -40,15 +43,24 @@ export function rateLimitedMessage(error: ApiError): string {
   return TOO_MANY_REQUESTS_MESSAGE;
 }
 
-/** The message for failures every admin action shares. */
-export function commonApiErrorMessage(error: unknown, options: { notFound?: string } = {}): string {
+interface CommonMessageOptions {
+  /** Said for a 404; without it a 404 falls through to `fallback`. */
+  notFound?: string;
+  /** Said when nothing more specific matches, instead of the generic server error. */
+  fallback?: string;
+  /** Said for a 401 or 403, instead of the admin text (for a screen a customer or guest uses). */
+  sessionEnded?: string;
+}
+
+/** The message for failures every action shares: 429, ended session, 404, network, else a fallback. */
+export function commonApiErrorMessage(error: unknown, options: CommonMessageOptions = {}): string {
   if (isRateLimited(error)) return rateLimitedMessage(error);
   if (isApiError(error) && (error.status === 401 || error.status === 403)) {
-    return ADMIN_SESSION_ENDED_MESSAGE;
+    return options.sessionEnded ?? ADMIN_SESSION_ENDED_MESSAGE;
   }
   if (options.notFound && isApiError(error) && error.status === 404) return options.notFound;
   if (isApiError(error, 'NETWORK_ERROR')) {
     return NETWORK_ERROR_MESSAGE;
   }
-  return SERVER_ERROR_MESSAGE;
+  return options.fallback ?? SERVER_ERROR_MESSAGE;
 }

@@ -1,5 +1,6 @@
 import { RotateCcwIcon } from 'lucide-react';
 import type { AdminTemplate } from '@fena-test-task/shared';
+import { commonApiErrorMessage } from '@/shared/api';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
@@ -34,7 +35,11 @@ export function ResetTemplateDialog({ template, dirty }: ResetTemplateDialogProp
       onConfirm={() => reset.mutate(undefined, { onSuccess: dialog.close })}
     >
       {reset.isError ? (
-        <ErrorAlert>The template could not be reset. Try again in a moment.</ErrorAlert>
+        <ErrorAlert>
+          {commonApiErrorMessage(reset.error, {
+            fallback: 'The template could not be reset. Try again in a moment.',
+          })}
+        </ErrorAlert>
       ) : null}
     </ConfirmDialog>
   );

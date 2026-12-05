@@ -17,3 +17,9 @@ export function serverFieldErrors(error: unknown): Record<string, string> {
   }
   return found;
 }
+
+/** Whether the server named a field (one of `fields` when given), so the form shows it there. */
+export function hasFieldErrors(error: unknown, fields?: readonly string[]): boolean {
+  const paths = Object.keys(serverFieldErrors(error));
+  return fields ? paths.some((path) => fields.includes(path)) : paths.length > 0;
+}

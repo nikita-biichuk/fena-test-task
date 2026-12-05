@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { ORDER_TOKEN_HEADER } from '@fena-test-task/shared';
 import { reorderResponseSchema } from '@/entities/order';
-import { apiRequest, isRateLimited, rateLimitedMessage } from '@/shared/api';
+import { SESSION_ENDED_MESSAGE, apiRequest, commonApiErrorMessage } from '@/shared/api';
 import { toast } from '@/shared/ui/sonner';
 
 /** Nothing is ordered: checkout quotes the cart fresh. */
@@ -23,9 +23,10 @@ export function useReorder(orderId: string, token: string | undefined) {
     },
     onError: (error) =>
       toast.error(
-        isRateLimited(error)
-          ? rateLimitedMessage(error)
-          : 'We could not prepare your reorder. Try again in a moment.',
+        commonApiErrorMessage(error, {
+          sessionEnded: SESSION_ENDED_MESSAGE,
+          fallback: 'We could not prepare your reorder. Try again in a moment.',
+        }),
       ),
   });
 }

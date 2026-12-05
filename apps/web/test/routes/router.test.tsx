@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { NETWORK_ERROR_MESSAGE } from '@/shared/api';
 import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, problem, renderAt } from '../helpers/api';
 
 const heading = (level: number, name: RegExp | string) =>
@@ -165,7 +166,7 @@ describe('protected areas', () => {
     renderAt('/admin');
     fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
 
-    expect(await screen.findByText(/We could not log you out/)).toBeInTheDocument();
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
     expect(await heading(1, 'Dashboard')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled();
   });

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { apiRequest } from '@/shared/api';
+import { SESSION_ENDED_MESSAGE, apiRequest, commonApiErrorMessage } from '@/shared/api';
 import { loginPathFor, sessionKeys, type AuthKind } from '@/entities/session';
 import { routePaths } from '@/shared/config';
 import { toast } from '@/shared/ui/sonner';
@@ -18,6 +18,12 @@ export function useLogOut(kind: AuthKind) {
         replace: true,
       });
     },
-    onError: () => toast.error('We could not log you out. Try again.'),
+    onError: (error) =>
+      toast.error(
+        commonApiErrorMessage(error, {
+          sessionEnded: SESSION_ENDED_MESSAGE,
+          fallback: 'We could not log you out. Try again.',
+        }),
+      ),
   });
 }
