@@ -34,7 +34,7 @@ export function ActivityCard({ orderId, token, enabled }: ActivityCardProps) {
             <Button
               type="button"
               variant="link"
-              className="h-auto p-0 text-sm text-primary"
+              className="h-auto p-0"
               onClick={() => void timeline.refetch()}
             >
               Try again

@@ -23,8 +23,8 @@ export function RegionPicker() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="inverse"
-          className="min-w-11 gap-1.5 border-gradient-foreground/50 px-2.5"
+          variant="inverse-outline"
+          className="min-w-11 gap-1.5 px-2.5"
           aria-label={`Region: ${COUNTRY_LABELS[shopper.country]}, ${shopper.currency}. Change region`}
         >
           <GlobeIcon aria-hidden="true" />

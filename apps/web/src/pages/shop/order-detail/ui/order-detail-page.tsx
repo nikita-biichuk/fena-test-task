@@ -1,4 +1,3 @@
-import { ArrowLeftIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation, useParams } from 'react-router';
 import { OrderStatusBadge, orderQueries, PriceBreakdown, PriceLines } from '@/entities/order';
@@ -8,6 +7,7 @@ import { isApiError } from '@/shared/api';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
+import { BackLink } from '@/shared/ui/back-link';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -31,13 +31,9 @@ export function OrderDetailPage() {
       <title>
         {data ? `Order ${orderReference(data.id)} · Fena Test Task` : 'Order · Fena Test Task'}
       </title>
-      <NavLink
-        to={user?.kind === 'customer' ? routePaths.accountOrders : routePaths.storefront}
-        className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring"
-      >
-        <ArrowLeftIcon className="size-4" aria-hidden="true" />
+      <BackLink to={user?.kind === 'customer' ? routePaths.accountOrders : routePaths.storefront}>
         {user?.kind === 'customer' ? 'My orders' : 'Back to the shop'}
-      </NavLink>
+      </BackLink>
 
       {order.isPending ? (
         <div aria-busy="true" aria-label="Loading your order" className="flex flex-col gap-4">

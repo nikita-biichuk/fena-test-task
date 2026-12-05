@@ -67,6 +67,12 @@ const couponDetail = {
   customers: [],
 };
 
+const couponPageRoutes = {
+  'GET /admin/coupons/cp1/redemptions*': emptyList,
+  'GET /admin/coupons/cp1': { body: couponDetail },
+  'GET /admin/customers?*': emptyList,
+};
+
 describe('one primary action on a screen (AC-9)', () => {
   it('the login has one: the link request', async () => {
     mockApi();
@@ -104,14 +110,7 @@ describe('one primary action on a screen (AC-9)', () => {
   });
 
   it('the coupon page has Assign coupon, and Expire coupon is outlined, not a second solid button', async () => {
-    mockApi({
-      user: ADMIN,
-      routes: {
-        'GET /admin/coupons/cp1/redemptions*': emptyList,
-        'GET /admin/coupons/cp1': { body: couponDetail },
-        'GET /admin/customers?*': emptyList,
-      },
-    });
+    mockApi({ user: ADMIN, routes: couponPageRoutes });
     renderAt('/admin/coupons/cp1');
     const expire = await screen.findByRole('button', { name: 'Expire coupon' });
     expect(expire).toHaveAttribute('data-variant', 'outline');
@@ -119,14 +118,7 @@ describe('one primary action on a screen (AC-9)', () => {
   });
 
   it('the destructive button of a dialog is not counted against the screen', async () => {
-    mockApi({
-      user: ADMIN,
-      routes: {
-        'GET /admin/coupons/cp1/redemptions*': emptyList,
-        'GET /admin/coupons/cp1': { body: couponDetail },
-        'GET /admin/customers?*': emptyList,
-      },
-    });
+    mockApi({ user: ADMIN, routes: couponPageRoutes });
     renderAt('/admin/coupons/cp1');
     fireEvent.click(await screen.findByRole('button', { name: 'Expire coupon' }));
     const confirm = await screen.findByRole('button', { name: 'Expire now' });

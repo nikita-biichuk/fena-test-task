@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { Badge } from '@/shared/ui/badge';
+import { BrandMark } from '@/shared/ui/brand-mark';
 import { queuesBoardUrl, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
@@ -72,13 +73,7 @@ export function AdminLayout() {
       <aside className="flex flex-col border-b bg-sidebar text-sidebar-foreground md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:flex-col md:items-start md:gap-3">
           <span className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
-            <span
-              aria-hidden="true"
-              className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-            >
-              <ShieldCheckIcon className="size-4" />
-            </span>
-            Fena Test Task
+            <BrandMark icon={ShieldCheckIcon} tone="primary" size="small" />
           </span>
           <div className="flex items-center gap-2">
             <Badge variant="secondary">Admin console</Badge>

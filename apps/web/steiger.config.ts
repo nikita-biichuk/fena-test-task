@@ -5,6 +5,6 @@ export default defineConfig([
   ...fsd.configs.recommended,
   {
     // Test files are not part of a slice's public API.
-    ignores: ['**/*.test.ts', '**/*.test.tsx', '**/test-setup.ts'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', '**/test-setup.ts', '**/test-controls.ts'],
   },
 ]);

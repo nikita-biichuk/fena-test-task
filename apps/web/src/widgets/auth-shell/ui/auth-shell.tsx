@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftIcon, ScrollTextIcon } from 'lucide-react';
-import { NavLink } from 'react-router';
+import { ScrollTextIcon } from 'lucide-react';
 import type { AuthKind } from '@/entities/session';
+import { BackLink } from '@/shared/ui/back-link';
 import { LOGIN_COPY } from '../config/copy';
 import { CustomerPanel } from './customer-panel';
 import { StaffPanel } from './staff-panel';
@@ -24,13 +24,7 @@ export function AuthShell({ kind, children }: AuthShellProps) {
         <div className="mx-auto flex w-full max-w-md flex-col gap-8">
           {children}
           {content.backLink ? (
-            <NavLink
-              to={content.backLink.to}
-              className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring"
-            >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
-              {content.backLink.label}
-            </NavLink>
+            <BackLink to={content.backLink.to}>{content.backLink.label}</BackLink>
           ) : null}
           {content.loggedNote ? (
             <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">

@@ -1,6 +1,7 @@
 import { PackageIcon } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router';
 import { routePaths } from '@/shared/config';
+import { BrandMark } from '@/shared/ui/brand-mark';
 import { Button } from '@/shared/ui/button';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { AccountMenu } from './account-menu';
@@ -16,13 +17,7 @@ export function StorefrontLayout() {
             to={routePaths.storefront}
             className="flex items-center gap-2.5 rounded-lg font-heading text-sm font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-gradient-foreground sm:text-xl"
           >
-            <span
-              aria-hidden="true"
-              className="flex size-8 items-center justify-center rounded-lg bg-gradient-foreground/15 sm:size-9"
-            >
-              <PackageIcon className="size-4 sm:size-5" />
-            </span>
-            Fena Test Task
+            <BrandMark icon={PackageIcon} tone="gradient" size="responsive" />
           </NavLink>
           <div className="flex items-center gap-1 sm:gap-2">
             <nav aria-label="Main" className="flex items-center gap-1">

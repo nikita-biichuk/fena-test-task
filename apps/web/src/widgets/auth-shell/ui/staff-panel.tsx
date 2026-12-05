@@ -1,6 +1,8 @@
 import { LockKeyholeIcon } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
+import { BrandMark } from '@/shared/ui/brand-mark';
 import type { LoginCopy } from '../config/copy';
+import { PanelPoints } from './panel-points';
 
 /** The staff side of the admin login: the gradient, a lock and no way into the shop. */
 export function StaffPanel({ content }: { content: LoginCopy }) {
@@ -13,13 +15,7 @@ export function StaffPanel({ content }: { content: LoginCopy }) {
       />
       <div className="relative flex items-center justify-between gap-3">
         <span className="flex items-center gap-2.5 font-heading text-xl font-semibold tracking-tight">
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-lg bg-gradient-foreground/15"
-          >
-            <LockKeyholeIcon className="size-5" />
-          </span>
-          Fena Test Task
+          <BrandMark icon={LockKeyholeIcon} tone="gradient" size="default" />
         </span>
         <Badge variant="outline" className="border-gradient-foreground text-gradient-foreground">
           Staff only
@@ -32,16 +28,11 @@ export function StaffPanel({ content }: { content: LoginCopy }) {
           </p>
           <p className="hidden text-base lg:block">{content.lead}</p>
         </div>
-        <ul className="hidden flex-col gap-4 lg:flex">
-          {content.points.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-start gap-3 text-sm">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-foreground/15">
-                <Icon className="size-4" aria-hidden="true" />
-              </span>
-              <span className="pt-1.5">{text}</span>
-            </li>
-          ))}
-        </ul>
+        <PanelPoints
+          points={content.points}
+          tileClassName="bg-gradient-foreground/15"
+          className="hidden lg:flex"
+        />
       </div>
     </aside>
   );

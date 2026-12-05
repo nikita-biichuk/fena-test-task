@@ -7,11 +7,12 @@ import {
   TriangleAlertIcon,
   type LucideIcon,
 } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { Badge } from '@/shared/ui/badge';
 import { ADMIN_REFUND_LABELS, CUSTOMER_REFUND_LABELS } from '../config/labels';
 import type { CustomerRefundStatus, RefundStatus } from '../model/types';
 
-type Variant = 'success' | 'warning' | 'secondary' | 'destructive';
+type Variant = NonNullable<ComponentProps<typeof Badge>['variant']>;
 
 const CUSTOMER_LOOK: Record<CustomerRefundStatus, { icon: LucideIcon; variant: Variant }> = {
   requested: { icon: ClockIcon, variant: 'warning' },

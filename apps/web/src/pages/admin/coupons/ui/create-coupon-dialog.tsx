@@ -151,6 +151,7 @@ function CreateCouponForm({
             id="coupon-expires"
             value={expires}
             timeLabel="Expiry time"
+            placeholder="No expiry"
             invalid={Boolean(errors.expiresAt)}
             errorId="coupon-expires-error"
             onChange={setExpires}

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
+import { chooseOption, pickDate, todayIso } from '@/shared/config/test-controls';
 import type {
   AdminAuditEntry,
   AdminAuditListResponse,
@@ -17,14 +18,11 @@ import type {
 } from '@fena-test-task/shared';
 import {
   ADMIN,
-  chooseOption,
   mockApi,
-  pickDate,
   problem,
   type FakeResponse,
   type RecordedRequest,
   renderAt,
-  todayIso,
 } from './test-api';
 
 const at = '2026-12-04T10:00:00.000Z';

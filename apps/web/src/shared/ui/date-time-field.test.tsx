@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { dayButton } from '@/shared/config/test-controls';
 import { DateTimeField } from './date-time-field';
 
 function Harness({
@@ -31,8 +32,7 @@ function Harness({
 
 function pickDay(iso: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Expires' }));
-  const cell = document.querySelector(`[data-day="${iso}"]:not([data-outside])`);
-  fireEvent.click(within(cell as HTMLElement).getByRole('button'));
+  fireEvent.click(dayButton(iso));
 }
 
 describe('DateTimeField', () => {

@@ -10,6 +10,8 @@ interface DateTimeFieldProps {
   value: string;
   onChange: (value: string) => void;
   timeLabel: string;
+  /** Shown on the date button while no day is chosen. */
+  placeholder?: string;
   invalid?: boolean;
   /** ID of the error text, read after the label of both controls. */
   errorId?: string;
@@ -21,6 +23,7 @@ export function DateTimeField({
   value,
   onChange,
   timeLabel,
+  placeholder,
   invalid,
   errorId,
 }: DateTimeFieldProps) {
@@ -31,7 +34,7 @@ export function DateTimeField({
       <DatePicker
         id={id}
         value={day || undefined}
-        placeholder="No expiry"
+        placeholder={placeholder}
         invalid={Boolean(invalid)}
         describedBy={errorId}
         onChange={(next) => onChange(next ? `${next}T${time || DEFAULT_TIME}` : '')}

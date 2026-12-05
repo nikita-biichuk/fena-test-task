@@ -82,7 +82,7 @@ export function RefundPanel({ order }: RefundPanelProps) {
           <Button
             type="button"
             variant="link"
-            className="h-auto p-0 text-sm text-primary"
+            className="h-auto p-0"
             onClick={() => void refund.refetch()}
           >
             Try again

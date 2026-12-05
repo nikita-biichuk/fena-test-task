@@ -32,12 +32,7 @@ export function AdminTemplatesPage() {
             const template = templates.data?.templates.find((item) => item.type === value);
             return (
               <li key={value}>
-                <Button
-                  asChild
-                  variant={value === type ? 'secondary' : 'outline'}
-                  size="sm"
-                  className={value === type ? 'border-primary' : undefined}
-                >
+                <Button asChild variant={value === type ? 'selected' : 'outline'} size="sm">
                   <Link
                     to={{ search: value === EMAIL_TYPES[0] ? '' : `?type=${value}` }}
                     aria-current={value === type ? 'page' : undefined}

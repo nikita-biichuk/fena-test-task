@@ -1,9 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkContrast, contrastRatio, readThemes } from './contrast';
-
-const STYLESHEET = join(import.meta.dirname, '../src/app/styles/index.css');
 
 describe('theme contrast', () => {
   it('computes the WCAG ratio', () => {
@@ -48,7 +44,7 @@ describe('theme contrast', () => {
   });
 
   it('fails a veil that lightens the gradient, as a white overlay did', () => {
-    const { light } = readThemes(readFileSync(STYLESHEET, 'utf8'));
+    const { light } = readThemes();
     const whiteVeil = { ...light, 'gradient-shade': '#ffffff', 'gradient-shade-weight': '15%' };
     const failing = checkContrast({ light: whiteVeil, dark: whiteVeil }).filter(
       (result) => !result.ok && result.back.endsWith('under the veil'),

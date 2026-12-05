@@ -12,7 +12,8 @@ import {
   type EmailType,
   type TemplatePreviewResponse,
 } from '@fena-test-task/shared';
-import { ADMIN, chooseOption, mockApi, problem, type FakeResponse, renderAt } from './test-api';
+import { chooseOption } from '@/shared/config/test-controls';
+import { ADMIN, mockApi, problem, type FakeResponse, renderAt } from './test-api';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ok = (body: unknown): FakeResponse => ({ body });

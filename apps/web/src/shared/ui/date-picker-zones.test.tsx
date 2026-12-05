@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dayButton, dayCell } from '@/shared/config/test-controls';
 import { DatePicker } from './date-picker';
 
 function Harness({ initial }: { initial: string }) {
@@ -14,30 +15,25 @@ function Harness({ initial }: { initial: string }) {
   );
 }
 
-const dayCell = (iso: string) => document.querySelector(`[data-day="${iso}"]:not([data-outside])`);
-
 // A day built from `new Date('YYYY-MM-DD')` is UTC midnight, so west of UTC it lands on the day
 // before: these zones are where that would show.
 const ZONES = [
-  ['America/Los_Angeles', 'UTC-8, and a daylight saving change on 8 March'],
-  ['Pacific/Kiritimati', 'UTC+14, the furthest ahead'],
-  ['Pacific/Pago_Pago', 'UTC-11, the furthest behind'],
+  ['America/Los_Angeles', 'UTC-8, and a daylight saving change on 8 March', 480],
+  ['Pacific/Kiritimati', 'UTC+14, the furthest ahead', -840],
+  ['Pacific/Pago_Pago', 'UTC-11, the furthest behind', 660],
 ] as const;
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe.each(ZONES)('the day of a date picker in %s (%s)', (name) => {
+describe.each(ZONES)('the day of a date picker in %s (%s)', (name, _label, offset) => {
   beforeEach(() => {
     vi.stubEnv('TZ', name);
   });
 
   it('runs in that zone', () => {
-    const offset = new Date(2026, 11, 1).getTimezoneOffset();
-    expect(offset).toBe(
-      name === 'Pacific/Kiritimati' ? -840 : name === 'Pacific/Pago_Pago' ? 660 : 480,
-    );
+    expect(new Date(2026, 11, 1).getTimezoneOffset()).toBe(offset);
   });
 
   it.each(['2026-12-01', '2026-12-31', '2026-03-08', '2026-11-01'])(
@@ -60,11 +56,11 @@ describe.each(ZONES)('the day of a date picker in %s (%s)', (name) => {
   it('picks the first and the last day of a month as their own text', () => {
     render(<Harness initial="2026-12-15" />);
     fireEvent.click(screen.getByRole('button', { name: 'Created from' }));
-    fireEvent.click(within(dayCell('2026-12-31') as HTMLElement).getByRole('button'));
+    fireEvent.click(dayButton('2026-12-31'));
     expect(screen.getByText('value:2026-12-31')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Created from' }));
-    fireEvent.click(within(dayCell('2026-12-01') as HTMLElement).getByRole('button'));
+    fireEvent.click(dayButton('2026-12-01'));
     expect(screen.getByText('value:2026-12-01')).toBeInTheDocument();
   });
 });

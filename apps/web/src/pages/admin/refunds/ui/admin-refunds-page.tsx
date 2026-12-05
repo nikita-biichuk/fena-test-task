@@ -31,8 +31,7 @@ export function AdminRefundsPage() {
             key={value}
             type="button"
             size="sm"
-            variant={value === filter ? 'secondary' : 'outline'}
-            className={value === filter ? 'border-primary' : undefined}
+            variant={value === filter ? 'selected' : 'outline'}
             aria-pressed={value === filter}
             onClick={() => list.setFilter('status', value === 'open' ? undefined : value)}
           >

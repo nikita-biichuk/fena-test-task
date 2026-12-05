@@ -42,15 +42,15 @@ interface DatePickerProps {
 
 interface DayPanelProps {
   selected: Date | undefined;
-  startMonth: Date | undefined;
+  initialMonth: Date | undefined;
   disabled: Matcher[];
   onPick: (day: Date) => void;
   onClear: () => void;
 }
 
 /** The calendar with a step of a year each way, so a day years back is not one click per month. */
-function DayPanel({ selected, startMonth, disabled, onPick, onClear }: DayPanelProps) {
-  const [month, setMonth] = useState(startMonth ?? new Date());
+function DayPanel({ selected, initialMonth, disabled, onPick, onClear }: DayPanelProps) {
+  const [month, setMonth] = useState(initialMonth ?? new Date());
   const stepYear = (years: number) =>
     setMonth(new Date(month.getFullYear() + years, month.getMonth(), 1));
 
@@ -140,7 +140,7 @@ export function DatePicker({
       <PopoverContent align="start" className="w-auto p-0">
         <DayPanel
           selected={selected}
-          startMonth={selected ?? after ?? before}
+          initialMonth={selected ?? after ?? before}
           disabled={disabled}
           onPick={(day) => {
             onChange(textOf(day));

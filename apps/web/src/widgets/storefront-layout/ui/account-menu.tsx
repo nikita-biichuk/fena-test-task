@@ -40,7 +40,7 @@ export function AccountMenu() {
 
   if (!user) {
     return (
-      <Button asChild variant="inverse" size="sm" className="border-gradient-foreground/50">
+      <Button asChild variant="inverse-outline" size="sm">
         <NavLink to={routePaths.login}>Log in</NavLink>
       </Button>
     );

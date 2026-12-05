@@ -50,6 +50,8 @@ const webColorRules = [
 ];
 
 // Every control is a shadcn component: no native dropdown and no native date picker.
+const nativeDateMessage =
+  'Use the shadcn DatePicker (Popover and Calendar), not a native date input.';
 const nativeControlRules = [
   {
     selector: "JSXOpeningElement[name.name='select']",
@@ -57,12 +59,12 @@ const nativeControlRules = [
   },
   {
     selector: "JSXAttribute[name.name='type'][value.value=/^(date|datetime-local|month|week)$/]",
-    message: 'Use the shadcn DatePicker (Popover and Calendar), not a native date input.',
+    message: nativeDateMessage,
   },
   {
     selector:
       "JSXAttribute[name.name='type'] > JSXExpressionContainer > Literal[value=/^(date|datetime-local|month|week)$/]",
-    message: 'Use the shadcn DatePicker (Popover and Calendar), not a native date input.',
+    message: nativeDateMessage,
   },
 ];
 

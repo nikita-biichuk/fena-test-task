@@ -83,13 +83,18 @@ export function readThemes(css = readFileSync(STYLESHEET, 'utf8')): Record<Theme
   return { light, dark };
 }
 
-function channel(hex: string, index: number): number {
-  const value = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
+function channels(hex: string): number[] {
+  return [0, 1, 2].map((index) => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16));
+}
+
+function linear(channel: number): number {
+  const value = channel / 255;
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 }
 
 function luminance(hex: string): number {
-  return 0.2126 * channel(hex, 0) + 0.7152 * channel(hex, 1) + 0.0722 * channel(hex, 2);
+  const [r = 0, g = 0, b = 0] = channels(hex).map(linear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 /** The WCAG contrast ratio of two 6 digit hex colors. */
@@ -120,10 +125,6 @@ function colorOf(tokens: Tokens, name: string, theme: Theme): string {
   return value;
 }
 
-function channels(hex: string): number[] {
-  return [0, 1, 2].map((index) => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16));
-}
-
 /** `front` laid over `back` at `alpha`, as the browser composites a translucent layer. */
 function blend(front: string, back: string, alpha: number): string {
   const back3 = channels(back);
@@ -133,10 +134,11 @@ function blend(front: string, back: string, alpha: number): string {
   return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** Each point is how far along from `gradient-from` to `gradient-to` it sits. */
 const GRADIENT_POINTS = [
-  ['start', 'gradient-from', 0],
-  ['middle', 'gradient-from', 0.5],
-  ['end', 'gradient-to', 0],
+  ['start', 0],
+  ['middle', 0.5],
+  ['end', 1],
 ] as const;
 
 /** White text under the hover and open veil of an `inverse` button, along the gradient. */
@@ -146,10 +148,10 @@ function veilResults(tokens: Tokens, theme: Theme): Result[] {
   const alpha = Number(weight[1]) / 100;
   const shade = colorOf(tokens, 'gradient-shade', theme);
   const front = colorOf(tokens, 'gradient-foreground', theme);
+  const from = colorOf(tokens, 'gradient-from', theme);
   const to = colorOf(tokens, 'gradient-to', theme);
-  return GRADIENT_POINTS.map(([point, name, towardEnd]) => {
-    const start = colorOf(tokens, name, theme);
-    const under = towardEnd ? blend(to, start, towardEnd) : start;
+  return GRADIENT_POINTS.map(([point, share]) => {
+    const under = blend(to, from, share);
     const ratio = contrastRatio(front, blend(shade, under, alpha));
     return {
       theme,

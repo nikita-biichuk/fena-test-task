@@ -22,7 +22,7 @@ export function ExpireCouponDialog({ couponId, code }: { couponId: string; code:
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.change}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="text-destructive hover:text-destructive">
+        <Button type="button" variant="outline" className="text-destructive">
           <TimerOffIcon aria-hidden="true" />
           Expire coupon
         </Button>
