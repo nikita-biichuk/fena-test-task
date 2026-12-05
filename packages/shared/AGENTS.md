@@ -14,11 +14,11 @@ pnpm --filter @fena-test-task/shared typecheck
 ## Conventions
 
 - Define each contract once as a zod schema and export its type with `z.infer`. Neither side redefines it.
-- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (one export per symbol in `src/index.ts`, each with a one line JSDoc). A more specific code set per error with `DomainErrorOptions.code` is not listed here, except the code sets a module's errors file is typed against (`ORDER_ERROR_CODES` and `COUPON_ERROR_CODES` in `orders/order.ts`, `PAYMENT_ERROR_CODES`, `REFUND_ERROR_CODES`, `LOGIN_LINK_ERROR_CODES`).
-- What `src/index.ts` exports: every zod schema and its inferred type (the contract, even before a consumer needs it), every constant, enum list and label set a contract defines, and the helpers that more than one consumer calls. A helper only its own file uses stays unexported (`extractTemplateVariables` in `email/email.ts`), and there is no placeholder export.
+- Adding an audit action, a queue, an email type, a setting or a standard error code (`ERROR_CODES`) happens here first (the area file's one line JSDoc on the symbol; `src/index.ts` re-exports the whole file). A more specific code set per error with `DomainErrorOptions.code` is not listed here, except the code sets a module's errors file is typed against (`ORDER_ERROR_CODES` and `COUPON_ERROR_CODES` in `orders/order.ts`, `PAYMENT_ERROR_CODES`, `REFUND_ERROR_CODES`, `LOGIN_LINK_ERROR_CODES`).
+- What `src/index.ts` exports: `export * from` each area file, so every export of an area file is public. Export from an area file every zod schema and its inferred type (the contract, even before a consumer needs it), every constant, enum list and label set a contract defines, and the helpers that more than one consumer calls; a helper only its own file uses stays unexported, and there is no placeholder export. Every export has a one line JSDoc where it is defined.
 - Pure TypeScript only: no Node APIs (its tsconfig has no Node types, so typecheck fails), no NestJS, no React.
 - Imports nothing from `apps/` or `packages/server-core` (lint enforced).
-- Consumers import only `@fena-test-task/shared`, never a subpath. The domain folders are internal: `src/index.ts` stays the single public entry with one export per symbol, so moving a file between folders never changes a consumer.
+- Consumers import only `@fena-test-task/shared`, never a subpath. The domain folders are internal: `src/index.ts` stays the single public entry, so moving a file between folders never changes a consumer.
 
 ## Related specs
 

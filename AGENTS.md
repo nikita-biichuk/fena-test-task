@@ -55,7 +55,8 @@ Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spe
 - Contracts (zod schemas and their types) are defined once in `packages/shared` and never redefined in api or web. `packages/shared` imports no Node, Nest or React.
 - Services throw typed domain errors; one exception filter maps them to the single HTTP error shape. No ad hoc error responses in controllers.
 - Named exports only. Default exports only where a tool requires one (config files).
-- Every export of a module `index.ts`, `server-core/src/index.ts` and `shared/src/index.ts` has a one line JSDoc.
+- Every export of a module `index.ts` and `server-core/src/index.ts` has a one line JSDoc. `shared/src/index.ts` re-exports each area file (`export * from './orders/order'`), and the one line JSDoc sits on the definition there.
+- Comments explain why (a reason, a trade off, a gotcha, a security note) and nothing else: no comment that restates a name or the next lines, no history, no spec or decision number in code (those stay in `AGENTS.md` and `ai-tasks/`). No file over 250 lines of code (ESLint `max-lines`, blank lines and comments not counted, tests and the shadcn files excepted), and no function over 40 lines unless splitting it hurts reading.
 - UI meets WCAG AA: labelled controls, visible focus, full keyboard use, AA contrast.
 - No `any`. `verbatimModuleSyntax` stays off: type only imports of injected classes break Nest DI.
 - Tests: Vitest unit tests for `domain/` and helpers, integration tests through Supertest against real Postgres, Redis and Mailpit (Testcontainers, Docker is the only requirement, same in CI).
