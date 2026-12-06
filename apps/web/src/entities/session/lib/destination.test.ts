@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { destinationAfterLogin, loginUrl, safeNext } from './destination';
 
 describe('destinationAfterLogin', () => {
-  it('sends a customer to their own page, and to account info otherwise', () => {
-    expect(destinationAfterLogin('customer', '/account/info')).toBe('/account/info');
+  it('sends a customer to their own page, and to the account overview otherwise', () => {
+    expect(destinationAfterLogin('customer', '/account/settings')).toBe('/account/settings');
     expect(destinationAfterLogin('customer', '/products')).toBe('/products');
-    expect(destinationAfterLogin('customer', undefined)).toBe('/account/info');
+    expect(destinationAfterLogin('customer', undefined)).toBe('/account');
   });
 
   it('never lands a customer in the admin area, even when next points there', () => {
-    expect(destinationAfterLogin('customer', '/admin/x')).toBe('/account/info');
-    expect(destinationAfterLogin('customer', '/admin')).toBe('/account/info');
+    expect(destinationAfterLogin('customer', '/admin/x')).toBe('/account');
+    expect(destinationAfterLogin('customer', '/admin')).toBe('/account');
   });
 
   it('lands an admin on next only inside /admin, else on /admin', () => {
@@ -27,7 +27,7 @@ describe('destinationAfterLogin', () => {
 
   it('falls back to each kind home for an unsafe next', () => {
     for (const unsafe of ['//evil.test', 'https://evil.test/x', '', null]) {
-      expect(destinationAfterLogin('customer', unsafe)).toBe('/account/info');
+      expect(destinationAfterLogin('customer', unsafe)).toBe('/account');
       expect(destinationAfterLogin('admin', unsafe)).toBe('/admin');
     }
   });

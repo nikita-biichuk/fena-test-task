@@ -11,5 +11,5 @@ export const CUSTOMER_LIST = {
   defaultSort: 'createdAt',
   defaultDir: 'desc',
   ascendingFirst: ['name', 'email'],
-  filters: ['search', 'country', 'currency'] as const,
+  filters: ['search', 'status', 'country', 'currency'] as const,
 } as const;

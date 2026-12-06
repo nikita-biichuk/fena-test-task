@@ -4,11 +4,12 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
 import { isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { listFrameState } from '@/shared/lib/list-frame-state';
+import type { PagingParams } from '@/shared/lib/use-list-params';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
-import { CursorPager } from '@/shared/ui/cursor-pager';
-import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
+import { PagedRows } from '@/shared/ui/paged-rows';
+import { StaleCursorNotice } from '@/shared/ui/stale-cursor-notice';
 import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 
 interface AdminListViewProps<Item> {
@@ -18,11 +19,11 @@ interface AdminListViewProps<Item> {
   emptyTitle: string;
   emptyHint: string;
   filtered: boolean;
-  onCursor: (cursor: string | null) => void;
+  paging: PagingParams;
   children: (items: Item[]) => ReactNode;
 }
 
-/** Admin list table with cursor paging; a hand edited cursor shows a way back to the first page. */
+/** Admin list table with cursor paging and a page size; a hand edited cursor shows a way back to the first page. */
 export function AdminListView<Item>({
   query,
   noun,
@@ -30,14 +31,11 @@ export function AdminListView<Item>({
   emptyTitle,
   emptyHint,
   filtered,
-  onCursor,
+  paging,
   children,
 }: AdminListViewProps<Item>) {
   const data = query.data;
-  const { hasRows, hasWayOn, invalidCursor } = listFrameState(
-    data,
-    query.isError ? query.error : null,
-  );
+  const { hasRows, hasWayOn, invalidCursor } = listFrameState(query);
 
   if (query.isPending) {
     return (
@@ -48,14 +46,7 @@ export function AdminListView<Item>({
   }
 
   if (invalidCursor) {
-    return (
-      <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
-        This page of the {noun} is no longer available.
-        <Button type="button" variant="outline" size="sm" onClick={() => onCursor(null)}>
-          Back to the first page
-        </Button>
-      </ErrorAlert>
-    );
+    return <StaleCursorNotice noun={`the ${noun}`} onFirstPage={() => paging.setCursor(null)} />;
   }
 
   if (query.isError && !data) {
@@ -97,14 +88,9 @@ export function AdminListView<Item>({
           </Button>
         </ErrorAlert>
       ) : null}
-      {hasRows ? children(data.items) : <EmptyPageNotice onFirstPage={() => onCursor(null)} />}
-      <CursorPager
-        nextCursor={data.nextCursor}
-        prevCursor={data.prevCursor}
-        onCursor={onCursor}
-        noun={noun}
-        status={`${data.items.length} ${data.items.length === 1 ? noun.replace(/s$/, '') : noun} on this page`}
-      />
+      <PagedRows page={data} paging={paging} noun={noun} hasRows={hasRows}>
+        {children(data.items)}
+      </PagedRows>
     </div>
   );
 }

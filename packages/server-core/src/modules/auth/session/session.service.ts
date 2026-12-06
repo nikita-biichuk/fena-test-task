@@ -61,4 +61,9 @@ export class SessionService {
     const session = await this.repository.revokeSession(hashSecret(rawId));
     return session ? { kind: session.kind, id: session.subjectId } : null;
   }
+
+  /** Call inside the transaction of the change that ends access (suspension, deletion). */
+  revokeAll(principal: Principal): Promise<number> {
+    return this.repository.revokeAllSessions(principal.kind, principal.id);
+  }
 }

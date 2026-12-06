@@ -20,7 +20,7 @@ function isThemePreference(value: string): value is ThemePreference {
   return OPTIONS.some((option) => option.value === value);
 }
 
-export function ThemeToggle({ variant = 'ghost' }: { variant?: 'ghost' | 'inverse' }) {
+export function ThemeToggle() {
   const { preference, setPreference } = useTheme();
   const current = OPTIONS.find((option) => option.value === preference) ?? OPTIONS[2];
   const CurrentIcon = current?.icon ?? MonitorIcon;
@@ -28,7 +28,7 @@ export function ThemeToggle({ variant = 'ghost' }: { variant?: 'ghost' | 'invers
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant={variant} size="icon" aria-label={`Theme: ${current?.label ?? 'System'}`}>
+        <Button variant="ghost" size="icon" aria-label={`Theme: ${current?.label ?? 'System'}`}>
           <CurrentIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

@@ -7,3 +7,4 @@ export {
   EMAIL_TYPE_LABELS,
   PRODUCT_CATEGORY_LABELS,
 } from './labels';
+export { PAGE_SIZES } from './page-sizes';

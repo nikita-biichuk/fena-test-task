@@ -1,11 +1,9 @@
 import {
   ChevronDownIcon,
-  CreditCardIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   PackageIcon,
-  Undo2Icon,
-  UserRoundIcon,
+  SettingsIcon,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useSessionUser } from '@/entities/session';
@@ -33,14 +31,14 @@ export function AccountMenu() {
   if (status === 'loading') {
     return (
       <div aria-hidden="true" className="flex h-8 items-center">
-        <Skeleton className="h-7 w-24 rounded-lg bg-gradient-foreground/20" />
+        <Skeleton className="h-7 w-24 rounded-lg" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <Button asChild variant="inverse-outline" size="sm">
+      <Button asChild variant="outline" size="sm">
         <NavLink to={routePaths.login}>Log in</NavLink>
       </Button>
     );
@@ -50,7 +48,7 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="inverse"
+          variant="ghost"
           size="sm"
           className="gap-2 pr-1.5 pl-1"
           aria-label={`Account menu for ${user.name}`}
@@ -75,28 +73,22 @@ export function AccountMenu() {
         <DropdownMenuSeparator />
         {user.kind === 'customer' ? (
           <>
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem asChild className="sm:hidden">
+              <NavLink to={routePaths.account} end>
+                <LayoutDashboardIcon aria-hidden="true" />
+                Account
+              </NavLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="sm:hidden">
               <NavLink to={routePaths.accountOrders}>
                 <PackageIcon aria-hidden="true" />
-                My orders
+                Orders
               </NavLink>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <NavLink to={routePaths.accountPayments}>
-                <CreditCardIcon aria-hidden="true" />
-                My payments
-              </NavLink>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <NavLink to={routePaths.accountRefunds}>
-                <Undo2Icon aria-hidden="true" />
-                My refunds
-              </NavLink>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <NavLink to={routePaths.accountInfo}>
-                <UserRoundIcon aria-hidden="true" />
-                Account info
+              <NavLink to={routePaths.accountSettings}>
+                <SettingsIcon aria-hidden="true" />
+                Settings
               </NavLink>
             </DropdownMenuItem>
           </>

@@ -1,18 +1,19 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ADMIN, mockApi, renderAt } from '../helpers/api';
+import { latestOrder, overviewOf, profileRoute } from '../helpers/account-fixtures';
+import { ADMIN, CUSTOMER, mockApi, ok, renderAt } from '../helpers/api';
 import { TABLE, quoteOf } from '../helpers/shop-fixtures';
 
 const emptyList = { body: { items: [], nextCursor: null, prevCursor: null } };
 
 /**
- * Buttons styled as the one main action: the solid primary, the gradient call to action, and a
- * solid destructive outside a dialog (inside its own dialog it is that dialog's main button).
+ * Buttons styled as the one main action: the solid primary and a solid destructive outside a
+ * dialog (inside its own dialog it is that dialog's main button).
  */
 const primaryButtons = () =>
   [
     ...document.querySelectorAll(
-      ':is(button, a)[data-variant="default"], :is(button, a)[data-variant="cta"], :is(button, a)[data-variant="destructive"]',
+      ':is(button, a)[data-variant="default"], :is(button, a)[data-variant="destructive"]',
     ),
   ]
     .filter(
@@ -116,5 +117,46 @@ describe('one primary action on a screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByText('Ordering for', { exact: false });
     expect(primaryButtons()).toEqual(['Place order']);
+  });
+
+  it('Settings has Save changes, and Delete account is outlined', async () => {
+    mockApi({ user: CUSTOMER, routes: { 'GET /account': profileRoute() } });
+    renderAt('/account/settings');
+    await screen.findByLabelText('Name');
+    expect(primaryButtons()).toEqual(['Save changes']);
+  });
+
+  it('Overview has the Pay link of the order that expires first', async () => {
+    const pending = (id: string, seconds: number) => ({
+      id,
+      number: id.slice(0, 8).toUpperCase(),
+      currency: 'GBP' as const,
+      totalMinor: 500,
+      expiresAt: new Date(Date.now() + seconds * 1000).toISOString(),
+    });
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /account/overview': ok(
+          overviewOf({
+            pendingOrders: [
+              pending('aaaaaaaa-0000-4000-8000-000000000001', 300),
+              pending('bbbbbbbb-0000-4000-8000-000000000002', 600),
+            ],
+            latestOrders: [latestOrder('aaaaaaaa-0000-4000-8000-000000000001', 'pending', 500)],
+          }),
+        ),
+      },
+    });
+    renderAt('/account');
+    await screen.findByRole('link', { name: 'Pay for order BBBBBBBB' });
+    expect(primaryButtons()).toEqual(['Pay']);
+  });
+
+  it('Overview of a customer with no orders has Browse products', async () => {
+    mockApi({ user: CUSTOMER, routes: { 'GET /account/overview': ok(overviewOf()) } });
+    renderAt('/account');
+    await screen.findByText('No orders yet');
+    expect(primaryButtons()).toEqual(['Browse products']);
   });
 });

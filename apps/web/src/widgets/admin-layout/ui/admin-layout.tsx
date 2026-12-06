@@ -95,7 +95,7 @@ export function AdminLayout() {
                   asChild
                   variant="ghost"
                   size="sm"
-                  className="justify-start aria-[current=page]:border-l-primary aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground"
+                  className="justify-start aria-[current=page]:border-l-primary-indicator aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground"
                 >
                   <NavLink to={link.to} end={link.end ?? false}>
                     <link.icon aria-hidden="true" />

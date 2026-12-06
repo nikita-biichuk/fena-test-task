@@ -9,6 +9,9 @@ export const LIST_DEFAULT_LIMIT = 20;
 /** Longest cursor a request may carry. Real cursors are far shorter; this only bounds abuse. */
 export const CURSOR_MAX_LENGTH = 1024;
 
+/** The `cursor` value that asks for the last page of a list, in the sort, direction and filters of the same request. */
+export const LAST_PAGE_CURSOR = 'last';
+
 /** Which way a list is sorted. */
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 

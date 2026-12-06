@@ -4,7 +4,8 @@ import { type AdminCustomer } from '@fena-test-task/shared';
 import { COUNTRY_LABELS } from '@/shared/config';
 import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
-import { EditCustomerDialog } from './edit-customer-dialog';
+import { CustomerActions } from './customer-actions';
+import { CustomerStatusBadge } from './customer-status-badge';
 
 const column = createColumnHelper<AdminCustomer>();
 
@@ -18,6 +19,10 @@ export const CUSTOMER_COLUMNS = [
     header: 'Email',
     enableSorting: true,
     cell: (info) => <span className="break-all">{info.getValue()}</span>,
+  }),
+  column.accessor('status', {
+    header: 'Status',
+    cell: (info) => <CustomerStatusBadge customer={info.row.original} />,
   }),
   column.display({
     id: 'region',
@@ -59,6 +64,6 @@ export const CUSTOMER_COLUMNS = [
   column.display({
     id: 'actions',
     header: 'Action',
-    cell: (info) => <EditCustomerDialog customer={info.row.original} />,
+    cell: (info) => <CustomerActions customer={info.row.original} />,
   }),
 ];

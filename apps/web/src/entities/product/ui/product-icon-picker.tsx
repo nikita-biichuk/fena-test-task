@@ -101,7 +101,7 @@ export function ProductIconPicker({ id, value, onChange, disabled }: ProductIcon
                   value={key}
                   aria-label={label}
                   title={label}
-                  className="h-10 w-full data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
+                  className="h-10 w-full data-[state=on]:bg-primary-indicator data-[state=on]:text-primary-indicator-foreground data-[state=on]:hover:bg-primary-indicator data-[state=on]:hover:text-primary-indicator-foreground"
                 >
                   <Icon aria-hidden="true" />
                 </ToggleGroupItem>

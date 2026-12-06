@@ -6,7 +6,7 @@ type Tokens = Record<string, string>;
 
 const STYLESHEET = join(import.meta.dirname, '../src/app/styles/index.css');
 
-/** WCAG 2.2 AA: text needs 4.5:1, a control border, the focus ring and a filled control need 3:1. */
+/** WCAG 2.2 AA: text needs 4.5:1, a control border and the focus ring need 3:1. */
 const MINIMUM = { text: 4.5, control: 3 } as const;
 type Kind = keyof typeof MINIMUM;
 
@@ -44,10 +44,22 @@ export const PAIRS: readonly Pair[] = [
     'secondary',
     'accent',
     'sidebar',
+    'sidebar-accent',
   ),
-  ...text('primary', 'background', 'card', 'popover'),
-  ...text('primary-foreground', 'primary'),
-  ...text('primary-foreground', 'primary-hover'),
+  ...text(
+    'primary-indicator',
+    'background',
+    'card',
+    'popover',
+    'muted',
+    'secondary',
+    'sidebar',
+    'sidebar-accent',
+  ),
+  ...text('primary-indicator-foreground', 'primary-indicator'),
+  ...text('primary-foreground', 'primary', 'primary-hover'),
+  ...text('sidebar-primary-foreground', 'sidebar-primary'),
+  ...text('sidebar-accent-foreground', 'sidebar-accent'),
   ...text('secondary-foreground', 'secondary'),
   ...text('accent-foreground', 'accent'),
   ...text('destructive', 'background', 'card', 'popover', 'muted'),
@@ -56,13 +68,25 @@ export const PAIRS: readonly Pair[] = [
   ...text('success-foreground', 'success'),
   ...text('warning', 'background', 'card', 'popover', 'muted'),
   ...text('warning-foreground', 'warning'),
-  ...text('sidebar-foreground', 'sidebar'),
+  ...text('sidebar-foreground', 'sidebar', 'sidebar-accent'),
   ...Object.values(TOAST_TOKENS).flatMap(({ bg, text: front }) => text(front, bg)),
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
-  ...text('gradient-from', 'gradient-foreground'),
-  ...control('input', 'background', 'card', 'popover', 'sidebar'),
-  ...control('ring', 'background', 'card', 'popover', 'sidebar', 'secondary', 'muted'),
-  ...control('primary', 'background', 'card', 'sidebar', 'muted'),
+  ...control('input', 'background', 'card', 'popover'),
+  ...control(
+    'ring',
+    'background',
+    'card',
+    'popover',
+    'sidebar',
+    'sidebar-accent',
+    'secondary',
+    'muted',
+  ),
+  // A button's navy fill is not checked against the surface on purpose: a text labelled button is
+  // identified by its label, which WCAG 1.4.11 does not ask the fill to contrast with the page; the
+  // label on the fill is a text pair above. Navy that carries a state alone (a checked box edge, the
+  // active tab and nav marks, the unsaved dot, a link) is `primary-indicator`, which is the light ink
+  // in dark since the navy is as dark as the page; its text pair above holds it to 4.5:1.
 ];
 
 function blockOf(css: string, selector: RegExp): string {
@@ -108,6 +132,51 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+function toHex(values: number[]): string {
+  return `#${values.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** A color token's value: an opaque 6 digit hex plus how opaque it is (below 1 for `/ 10%`). */
+export interface Parsed {
+  hex: string;
+  alpha: number;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const OKLCH =
+  /^oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)\s+(\d*\.?\d+)(?:\s*\/\s*(\d*\.?\d+)(%?))?\s*\)$/i;
+
+/** `oklch` to sRGB (Ottosson's matrices), clipped to the gamut, as 8 bit channels. */
+function oklchToChannels(lightness: number, chroma: number, hue: number): number[] {
+  const radians = (hue * Math.PI) / 180;
+  const a = chroma * Math.cos(radians);
+  const b = chroma * Math.sin(radians);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const rgb = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  return rgb.map((value) => {
+    const clipped = Math.min(1, Math.max(0, value));
+    const encoded = clipped <= 0.0031308 ? 12.92 * clipped : 1.055 * clipped ** (1 / 2.4) - 0.055;
+    return Math.round(encoded * 255);
+  });
+}
+
+/** Reads a 6 digit hex or an `oklch(L C H)` / `oklch(L C H / A)` value; anything else is undefined. */
+export function parseColor(value: string): Parsed | undefined {
+  if (HEX.test(value)) return { hex: value.toLowerCase(), alpha: 1 };
+  const match = OKLCH.exec(value.trim());
+  if (!match) return undefined;
+  const [, l, lPercent, c, h, a, aPercent] = match;
+  const lightness = Number(l) / (lPercent ? 100 : 1);
+  const alpha = a === undefined ? 1 : Number(a) / (aPercent ? 100 : 1);
+  return { hex: toHex(oklchToChannels(lightness, Number(c), Number(h))), alpha };
+}
+
 /** The WCAG contrast ratio of two 6 digit hex colors. */
 export function contrastRatio(a: string, b: string): number {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
@@ -124,69 +193,48 @@ export interface Result {
   ok: boolean;
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
-
-function colorOf(tokens: Tokens, name: string, theme: Theme): string {
+function parsedOf(tokens: Tokens, name: string, theme: Theme): Parsed {
   const value = tokens[name];
-  if (!value || !HEX.test(value)) {
+  const parsed = value === undefined ? undefined : parseColor(value);
+  if (!parsed) {
     throw new Error(
-      `--${name} (${theme}) must be a 6 digit hex color, found "${value ?? 'nothing'}"`,
+      `--${name} (${theme}) must be a 6 digit hex or an oklch color, found "${value ?? 'nothing'}"`,
     );
   }
-  return value;
+  return parsed;
 }
 
 /** `front` laid over `back` at `alpha`, as the browser composites a translucent layer. */
 function blend(front: string, back: string, alpha: number): string {
   const back3 = channels(back);
-  const mixed = channels(front).map((value, index) =>
-    Math.round(value * alpha + (back3[index] ?? 0) * (1 - alpha)),
+  return toHex(
+    channels(front).map((value, index) => value * alpha + (back3[index] ?? 0) * (1 - alpha)),
   );
-  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Each point is how far along from `gradient-from` to `gradient-to` it sits. */
-const GRADIENT_POINTS = [
-  ['start', 0],
-  ['middle', 0.5],
-  ['end', 1],
-] as const;
-
-/** White text under the hover and open veil of an `inverse` button, along the gradient. */
-function veilResults(tokens: Tokens, theme: Theme): Result[] {
-  const weight = /^(\d+(?:\.\d+)?)%$/.exec(tokens['gradient-shade-weight'] ?? '');
-  if (!weight) throw new Error(`--gradient-shade-weight (${theme}) must be a percentage`);
-  const alpha = Number(weight[1]) / 100;
-  const shade = colorOf(tokens, 'gradient-shade', theme);
-  const front = colorOf(tokens, 'gradient-foreground', theme);
-  const from = colorOf(tokens, 'gradient-from', theme);
-  const to = colorOf(tokens, 'gradient-to', theme);
-  return GRADIENT_POINTS.map(([point, share]) => {
-    const under = blend(to, from, share);
-    const ratio = contrastRatio(front, blend(shade, under, alpha));
-    return {
-      theme,
-      kind: 'text',
-      front: 'gradient-foreground',
-      back: `gradient ${point} under the veil`,
-      ratio,
-      minimum: MINIMUM.text,
-      ok: ratio >= MINIMUM.text,
-    };
-  });
+/** A translucent front token (a border of white at 10%) is composited over the surface it sits on. */
+function colorOver(tokens: Tokens, name: string, theme: Theme, surface: string): string {
+  const { hex, alpha } = parsedOf(tokens, name, theme);
+  return alpha < 1 ? blend(hex, surface, alpha) : hex;
 }
 
-/** Checks every pair in both themes, and the translucent states that no single token pair shows. */
+function surfaceOf(tokens: Tokens, name: string, theme: Theme): string {
+  const { hex, alpha } = parsedOf(tokens, name, theme);
+  if (alpha < 1) throw new Error(`--${name} (${theme}) is a surface and cannot be translucent`);
+  return hex;
+}
+
+/** Checks every pair in both themes. */
 export function checkContrast(themes = readThemes()): Result[] {
   const results: Result[] = [];
   for (const theme of ['light', 'dark'] as const) {
     const tokens = themes[theme];
     for (const { kind, front, back } of PAIRS) {
-      const ratio = contrastRatio(colorOf(tokens, front, theme), colorOf(tokens, back, theme));
+      const surface = surfaceOf(tokens, back, theme);
+      const ratio = contrastRatio(colorOver(tokens, front, theme, surface), surface);
       const minimum = MINIMUM[kind];
       results.push({ theme, kind, front, back, ratio, minimum, ok: ratio >= minimum });
     }
-    results.push(...veilResults(tokens, theme));
   }
   return results;
 }

@@ -115,14 +115,23 @@ export class OutboxRepository {
     return row;
   }
 
+  // Guarded on the recipient it was rendered for: a deletion that committed meanwhile changed the
+  // recipient and the variables, so this stale text must not be stored.
   async storeRendering(
     id: string,
+    renderedFor: string,
     rendered: { subject: string; bodyHtml: string; bodyText: string },
   ): Promise<OutboxRow | undefined> {
     const [row] = await this.database.db
       .update(emailOutbox)
       .set({ ...rendered, renderedAt: sql`now()`, updatedAt: sql`now()` })
-      .where(and(eq(emailOutbox.id, id), sql`${emailOutbox.renderedAt} is null`))
+      .where(
+        and(
+          eq(emailOutbox.id, id),
+          eq(emailOutbox.toEmail, renderedFor),
+          sql`${emailOutbox.renderedAt} is null`,
+        ),
+      )
       .returning();
     return row;
   }

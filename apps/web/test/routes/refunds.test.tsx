@@ -10,6 +10,7 @@ import type {
   RefundListResponse,
 } from '@fena-test-task/shared';
 import { refundKeys } from '@/entities/refund';
+import { overviewOf } from '../helpers/account-fixtures';
 import { createQueryClient } from '@/shared/api';
 import { cancelConfirm, openConfirm } from '../helpers/controls';
 import { ADMIN, CUSTOMER, mockApi, ok, problem, renderAt, type FakeResponse } from '../helpers/api';
@@ -325,16 +326,11 @@ describe('My refund requests', () => {
     expect(await screen.findByText('No refund requests yet')).toBeInTheDocument();
   });
 
-  it('is reachable from the account menu', async () => {
-    mockApi({ user: CUSTOMER });
-    renderAt('/');
-    fireEvent.keyDown(await screen.findByRole('button', { name: /Account menu/ }), {
-      key: 'Enter',
-    });
-    expect(await screen.findByRole('menuitem', { name: 'My refunds' })).toHaveAttribute(
-      'href',
-      '/account/refunds',
-    );
+  it('is reachable from the account area nav', async () => {
+    mockApi({ user: CUSTOMER, routes: { 'GET /account/overview': ok(overviewOf()) } });
+    renderAt('/account');
+    const nav = within(await screen.findByRole('navigation', { name: 'Account' }));
+    expect(nav.getByRole('link', { name: 'Refunds' })).toHaveAttribute('href', '/account/refunds');
   });
 
   it('shows "Refund requested" next to the order in My orders', async () => {
@@ -546,11 +542,11 @@ describe('the admin refunds queue', () => {
       },
     });
     const router = renderAt('/admin/refunds');
-    expect(await screen.findByText('1 refund on this page')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+    expect(await screen.findByText('Showing 1 refund, first page')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Previous page/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /^Next page/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Next page/ })).toBeDisabled());
+    expect(screen.getByRole('button', { name: /^Previous page/ })).toBeEnabled();
     expect(router.state.location.search).toBe('?cursor=c2');
   });
 
@@ -573,7 +569,7 @@ describe('the admin refunds queue', () => {
     const router = renderAt('/admin/refunds?cursor=c9');
     expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
     expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Previous page/ }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?cursor=c8');
   });
@@ -602,8 +598,8 @@ describe('the admin refunds queue', () => {
     const router = renderAt('/admin/refunds?cursor=c8');
     expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
     expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('button', { name: /^Previous page/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /^Next page/ }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?cursor=c9');
 

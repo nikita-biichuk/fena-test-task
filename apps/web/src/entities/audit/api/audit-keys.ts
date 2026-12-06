@@ -1,4 +1,4 @@
-import type { ListSearch } from '@/shared/lib/use-list-params';
+import type { ListSearch } from '@/shared/lib/list-search';
 
 export const auditKeys = {
   all: ['admin', 'audit'] as const,

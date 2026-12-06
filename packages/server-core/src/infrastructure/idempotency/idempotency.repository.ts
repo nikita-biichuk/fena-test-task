@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, lte, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database';
 import { idempotencyKeys, type IdempotencyKeyRow } from './idempotency.schema';
 
@@ -96,6 +96,21 @@ export class IdempotencyRepository {
           eq(idempotencyKeys.status, 'in_progress'),
         ),
       );
+  }
+
+  /** Only finished answers: a claim in progress still belongs to a running request. */
+  async deleteCompletedFor(resourceIds: readonly string[]): Promise<number> {
+    if (resourceIds.length === 0) return 0;
+    const rows = await this.database.db
+      .delete(idempotencyKeys)
+      .where(
+        and(
+          eq(idempotencyKeys.status, 'completed'),
+          inArray(idempotencyKeys.resourceId, [...resourceIds]),
+        ),
+      )
+      .returning({ id: idempotencyKeys.id });
+    return rows.length;
   }
 
   async purgeExpired(): Promise<number> {

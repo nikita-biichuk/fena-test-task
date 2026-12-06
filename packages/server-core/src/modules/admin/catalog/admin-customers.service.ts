@@ -2,29 +2,33 @@ import { Injectable } from '@nestjs/common';
 import {
   isUuid,
   type AdminCustomer,
-  type AdminCustomerErrorCode,
   type AdminCustomerListQuery,
   type AdminCustomerListResponse,
   type UpdateCustomerRequest,
 } from '@fena-test-task/shared';
+import { AccountDeletionService, AccountEditService } from '../../account';
 import type { AuditActor } from '../../audit';
+import { SessionService } from '../../auth';
 import { CustomersService, type CustomerRecord } from '../../customers';
 import { TransactionRunner } from '../../../infrastructure/database';
-import { ConflictError, NotFoundError, requireUuid } from '../../../infrastructure/errors';
-import { OrdersAdminService } from '../../orders';
+import { NotFoundError, requireUuid } from '../../../infrastructure/errors';
+import { CustomerOrdersService } from '../../orders';
 
-/** Adds the pending order rule, which needs another module, to the audited customer write. */
+/** The admin customer pages: reads the pending order flag and delegates edits, suspension and deletion. */
 @Injectable()
 export class AdminCustomersService {
   constructor(
     private readonly customers: CustomersService,
-    private readonly orders: OrdersAdminService,
+    private readonly customerOrders: CustomerOrdersService,
+    private readonly edits: AccountEditService,
+    private readonly deletion: AccountDeletionService,
+    private readonly sessions: SessionService,
     private readonly transactions: TransactionRunner,
   ) {}
 
   async list(query: AdminCustomerListQuery): Promise<AdminCustomerListResponse> {
     const { items, nextCursor, prevCursor } = await this.customers.listForAdmin(query);
-    const pending = await this.orders.customersWithPendingOrder(items.map((c) => c.id));
+    const pending = await this.customerOrders.customersWithPending(items.map((c) => c.id));
     return {
       items: items.map((customer) => toAdminCustomer(customer, pending.has(customer.id))),
       nextCursor,
@@ -35,33 +39,45 @@ export class AdminCustomersService {
   async get(id: string): Promise<AdminCustomer> {
     const customer = isUuid(id) ? await this.customers.findRecord(id) : null;
     if (!customer) throw new NotFoundError('Customer not found.');
-    return toAdminCustomer(customer, await this.orders.hasPendingOrder(id));
+    return toAdminCustomer(customer, await this.hasPendingOrder(id));
   }
 
-  // The customer row lock makes an order being placed wait for this edit (and see the new country),
-  // and this edit wait for an order being placed (it then sees it pending: 409, nothing changes).
+  /** Country and currency are locked by a pending order; a deleted account is read only. */
   async update(
     id: string,
     patch: UpdateCustomerRequest,
     actor: AuditActor,
   ): Promise<AdminCustomer> {
     requireUuid(id, 'Customer not found.');
-    return this.transactions.run(async () => {
-      const current = await this.customers.lockForEdit(id);
-      const regionChanges =
-        (patch.deliveryCountry !== undefined &&
-          patch.deliveryCountry !== current.deliveryCountry) ||
-        (patch.orderCurrency !== undefined && patch.orderCurrency !== current.orderCurrency);
-      const hasPending = await this.orders.hasPendingOrder(id);
-      if (regionChanges && hasPending) {
-        throw new ConflictError(
-          'The delivery country and currency cannot change while the customer has a pending order. Wait until it is paid or expires.',
-          { code: 'CUSTOMER_HAS_PENDING_ORDER' satisfies AdminCustomerErrorCode },
-        );
-      }
-      const updated = await this.customers.updateByAdmin(id, patch, actor);
-      return toAdminCustomer(updated, hasPending);
+    const { customer, hasPendingOrder } = await this.edits.edit(id, patch, actor);
+    return toAdminCustomer(customer, hasPendingOrder);
+  }
+
+  /** Ends every session of the customer in the same transaction. */
+  async suspend(id: string, reason: string, actor: AuditActor): Promise<AdminCustomer> {
+    requireUuid(id, 'Customer not found.');
+    const customer = await this.transactions.run(async () => {
+      const suspended = await this.customers.suspend(id, reason, actor);
+      await this.sessions.revokeAll({ kind: 'customer', id });
+      return suspended;
     });
+    return toAdminCustomer(customer, await this.hasPendingOrder(id));
+  }
+
+  async unsuspend(id: string, actor: AuditActor): Promise<AdminCustomer> {
+    requireUuid(id, 'Customer not found.');
+    const customer = await this.transactions.run(() => this.customers.unsuspend(id, actor));
+    return toAdminCustomer(customer, await this.hasPendingOrder(id));
+  }
+
+  private async hasPendingOrder(id: string): Promise<boolean> {
+    return (await this.customerOrders.findPendingId(id)) !== null;
+  }
+
+  /** Anonymises the account; refused while an order waits for payment or a refund is open. */
+  async delete(id: string, actor: AuditActor): Promise<AdminCustomer> {
+    requireUuid(id, 'Customer not found.');
+    return toAdminCustomer(await this.deletion.delete(id, actor), false);
   }
 }
 
@@ -70,6 +86,9 @@ function toAdminCustomer(customer: CustomerRecord, hasPendingOrder: boolean): Ad
     id: customer.id,
     name: customer.name,
     email: customer.email,
+    status: customer.status,
+    suspensionReason: customer.suspensionReason,
+    suspendedAt: customer.suspendedAt?.toISOString() ?? null,
     deliveryCountry: customer.deliveryCountry,
     orderCurrency: customer.orderCurrency,
     completedOrdersCount: customer.completedOrdersCount,

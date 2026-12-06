@@ -1,7 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Order, OrderListResponse } from '@fena-test-task/shared';
-import { cancelConfirm, openConfirm } from '../helpers/controls';
+import {
+  ACCOUNT_SUSPENDED_MESSAGE,
+  type Order,
+  type OrderListResponse,
+} from '@fena-test-task/shared';
+import { cancelConfirm, chooseOption, openConfirm } from '../helpers/controls';
 import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
 import { LAMP, MONITOR, TABLE, productListOf, putInCart, quoteOf } from '../helpers/shop-fixtures';
 
@@ -669,6 +673,18 @@ describe('checkout', () => {
     expect(router.state.location.pathname).toBe('/checkout');
   });
 
+  it('says the neutral text when the quote is refused for a suspended account', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'POST /orders/quote': problem(403, 'ACCOUNT_SUSPENDED', 'Suspended.'),
+      },
+    });
+    renderAt('/checkout');
+    expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
+  });
+
   it('shows an empty cart as nothing to check out', async () => {
     mockApi();
     renderAt('/checkout');
@@ -841,17 +857,42 @@ describe('My orders', () => {
     expect(requests.some((r) => r.path === '/orders?cursor=newer')).toBe(true);
   });
 
-  it('shows an empty state and offers My orders in the account menu', async () => {
+  it('asks for the page size and the last page of my orders through the URL', async () => {
+    const requests = mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /orders': ok(
+          list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], { nextCursor: 'older' }),
+        ),
+        'GET /orders?limit=10': ok(
+          list([row('aaaaaaaa-0000-4000-8000-000000000001', 'paid', 500)], { nextCursor: 'older' }),
+        ),
+        'GET /orders?cursor=last&limit=10': ok(
+          list([row('bbbbbbbb-0000-4000-8000-000000000002', 'expired', 1999)], {
+            prevCursor: 'newer',
+          }),
+        ),
+      },
+    });
+    const router = renderAt('/account/orders');
+    await screen.findByText('Order AAAAAAAA');
+
+    await chooseOption('Rows per page', '10');
+    await waitFor(() => expect(requests.some((r) => r.path === '/orders?limit=10')).toBe(true));
+    expect(router.state.location.search).toBe('?limit=10');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Last page of orders' }));
+    expect(await screen.findByText('Order BBBBBBBB')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?limit=10&cursor=last');
+    expect(screen.getByRole('button', { name: 'Last page of orders' })).toBeDisabled();
+  });
+
+  it('shows an empty state and keeps Orders in the header', async () => {
     mockApi({ user: CUSTOMER, routes: { 'GET /orders': ok(list([])) } });
     renderAt('/account/orders');
     expect(await screen.findByText('No orders yet')).toBeInTheDocument();
-    fireEvent.keyDown(await screen.findByRole('button', { name: /Account menu/ }), {
-      key: 'Enter',
-    });
-    expect(await screen.findByRole('menuitem', { name: 'My orders' })).toHaveAttribute(
-      'href',
-      '/account/orders',
-    );
+    const header = within(screen.getByRole('navigation', { name: 'Main' }));
+    expect(header.getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('sends a logged out visitor to log in first', async () => {

@@ -9,6 +9,8 @@
 @theme inline {
   --font-heading: 'Sora Variable', var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
@@ -30,6 +32,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-indicator: var(--primary-indicator);
+  --color-primary-indicator-foreground: var(--primary-indicator-foreground);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -37,7 +41,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-gradient-foreground: var(--gradient-foreground);
-  --color-gradient-from: var(--gradient-from);
+  /* No `--color-*` for `sidebar-primary`, `sidebar-ring` and `chart-*`: no class uses them, so add each with its first use. */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -47,86 +51,93 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* The one gradient: shop header, staff sign in panel and the main call to action. */
+/* The one gradient: the staff sign in panel. */
 @utility bg-accent-gradient {
   background-image: var(--accent-gradient);
   color: var(--gradient-foreground);
 }
 
-/* A darkening veil for hover and open states over the gradient; white text stays above 4.5:1. */
-@utility bg-gradient-veil {
-  background-color: color-mix(
-    in srgb,
-    var(--gradient-shade) var(--gradient-shade-weight),
-    transparent
-  );
-}
-
 :root {
-  --background: #f1f4f9;
-  --foreground: #14273f;
-  --card: #ffffff;
-  --card-foreground: #14273f;
-  --popover: #ffffff;
-  --popover-foreground: #14273f;
-  --primary: #14273f;
-  --primary-foreground: #ffffff;
-  --primary-hover: #2a4466;
-  --secondary: #e3e9f2;
-  --secondary-foreground: #14273f;
-  --muted: #e7ecf4;
-  --muted-foreground: #46586f;
-  --accent: #d8e1ef;
-  --accent-foreground: #14273f;
-  --destructive: #c1272d;
-  --destructive-foreground: #ffffff;
-  --success: #137536;
-  --success-foreground: #ffffff;
-  --warning: #985000;
-  --warning-foreground: #ffffff;
-  --border: #d1dae7;
-  --input: #6c7f98;
-  --ring: #14273f;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #14273f;
-  --sidebar-border: #d1dae7;
-  --gradient-from: #14273f;
-  --gradient-to: #1d4ed8;
-  --gradient-foreground: #ffffff;
-  --gradient-shade: #0b1a2e;
-  --gradient-shade-weight: 20%;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.2697 0.0515 255.021);
+  --primary-foreground: oklch(0.97 0.014 254.604);
+  --primary-hover: oklch(0.34 0.055 255.021);
+  /* The navy as a mark that carries a state alone (a link, a checked edge, the active nav, a selected
+     day): navy on the light page, the light ink on the dark one, where the navy is as dark as the
+     page. One token pair so a marker needs no `dark:` partner. A filled button keeps `primary`. */
+  --primary-indicator: oklch(0.2697 0.0515 255.021);
+  --primary-indicator-foreground: oklch(0.97 0.014 254.604);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.546 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.567 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.527 0.154 150.069);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.5 0.12 65);
+  --warning-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.665 0 0);
+  --ring: oklch(0.645 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.2697 0.0515 255.021);
+  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --gradient-from: oklch(0.2697 0.0515 255.021);
+  --gradient-to: oklch(0.4 0.075 257);
+  --gradient-foreground: oklch(1 0 0);
   --accent-gradient: linear-gradient(135deg, var(--gradient-from), var(--gradient-to));
-  --radius: 0.75rem;
 }
 
 .dark {
-  --background: #14273f;
-  --foreground: #e9eff8;
-  --card: #1b3352;
-  --card-foreground: #e9eff8;
-  --popover: #1c3555;
-  --popover-foreground: #e9eff8;
-  --primary: #a5c4ff;
-  --primary-foreground: #0f2038;
-  --primary-hover: #c2d7ff;
-  --secondary: #26436b;
-  --secondary-foreground: #e9eff8;
-  --muted: #223f64;
-  --muted-foreground: #b6c5db;
-  --accent: #2b4a75;
-  --accent-foreground: #e9eff8;
-  --destructive: #ff8d8d;
-  --destructive-foreground: #2b0b12;
-  --success: #4fd6a0;
-  --success-foreground: #06261c;
-  --warning: #f5b84a;
-  --warning-foreground: #2b1a02;
-  --border: #2c4668;
-  --input: #7389ab;
-  --ring: #a5c4ff;
-  --sidebar: #0f1f33;
-  --sidebar-foreground: #e9eff8;
-  --sidebar-border: #26405f;
+  /* The navy and its foreground are the same in both themes, so `primary` and `sidebar-primary` live in `:root` only. */
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary-indicator: oklch(0.985 0 0);
+  --primary-indicator-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.145 0 0);
+  --success: oklch(0.76 0.17 155);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.8 0.15 80);
+  --warning-foreground: oklch(0.145 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 34%);
+  --ring: oklch(0.556 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {

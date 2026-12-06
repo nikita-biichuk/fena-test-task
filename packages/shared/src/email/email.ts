@@ -7,10 +7,17 @@ export const EMAIL_TYPES = [
   'order_confirmation',
   'refund_completed',
   'refund_rejected',
+  'account_suspended',
 ] as const;
 
 /** One email type. */
 export type EmailType = (typeof EMAIL_TYPES)[number];
+
+/** Error codes of the outbox's own refusals, which the failed emails screen tells apart. */
+export const EMAIL_ERROR_CODES = ['EMAIL_RECIPIENT_DELETED'] as const;
+
+/** One outbox error code. */
+export type EmailErrorCode = (typeof EMAIL_ERROR_CODES)[number];
 
 /** A `{{variable}}` a template of one email type may use. */
 export interface EmailVariable {
@@ -94,6 +101,13 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
     defaultSubject: 'Your refund request for order {{orderId}}',
     defaultBodyMarkdown:
       'Hello {{name}},\n\nWe could not approve your refund request for order {{orderId}}.\n\nReason: {{reason}}\n',
+  },
+  account_suspended: {
+    description: 'Sent instead of a login link when someone asks for one for a suspended account.',
+    variables: [{ name: 'name', required: true, description: 'Customer name' }],
+    defaultSubject: 'Your Fena Test Task account is suspended',
+    defaultBodyMarkdown:
+      'Hello {{name}},\n\nSomeone asked for a login link for your Fena Test Task account, but the account is suspended, so we did not send one.\n\nPlease contact support if you think this is a mistake.\n',
   },
 };
 
@@ -199,6 +213,7 @@ export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> =
     orderId: '3F2A9C1B',
     reason: 'The item was used and returned too late.',
   },
+  account_suspended: { name: 'Ada Example' },
 };
 
 /** One template as the admin page shows it: the text, the default, and the fixed variables. */

@@ -1,5 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, getTableColumns, inArray, lte, ne, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  lte,
+  ne,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type {
   AdminRefundListQuery,
   Currency,
@@ -15,6 +27,7 @@ import {
   withinLastDays,
   type KeysetColumn,
 } from '../../infrastructure/database';
+import type { CurrencyTotal } from './domain/net-by-currency';
 import { allowedSources, OPEN_REFUND_STATUSES } from './domain/refund-state';
 import { refunds, type RefundRow } from './refunds.schema';
 
@@ -192,14 +205,41 @@ export class RefundsRepository {
   }
 
   /** Counts the refund amount, which is the order's total with VAT. */
-  async refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+  refundedTotals(days: number | null): Promise<CurrencyTotal[]> {
+    return this.sumRefundedBy(withinLastDays(refunds.completedAt, days));
+  }
+
+  /** Refunds that are not yet `refunded` or `rejected`. */
+  async countOpenFor(customerId: string): Promise<number> {
+    const [row] = await this.database.db
+      .select({ n: count() })
+      .from(refunds)
+      .where(
+        and(eq(refunds.customerId, customerId), inArray(refunds.status, [...OPEN_REFUND_STATUSES])),
+      );
+    return row?.n ?? 0;
+  }
+
+  /** Replaces the free text of the customer's rejected refunds (the column check keeps a reason on them). */
+  async replaceReasonsOf(customerId: string, text: string): Promise<void> {
+    await this.database.db
+      .update(refunds)
+      .set({ rejectionReason: text })
+      .where(and(eq(refunds.customerId, customerId), eq(refunds.status, 'rejected')));
+  }
+
+  refundedTotalsFor(customerId: string): Promise<CurrencyTotal[]> {
+    return this.sumRefundedBy(eq(refunds.customerId, customerId));
+  }
+
+  private async sumRefundedBy(where: SQL | undefined): Promise<CurrencyTotal[]> {
     const rows = await this.database.db
       .select({
         currency: refunds.currency,
         totalMinor: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text`,
       })
       .from(refunds)
-      .where(and(eq(refunds.status, 'refunded'), withinLastDays(refunds.completedAt, days)))
+      .where(and(eq(refunds.status, 'refunded'), where))
       .groupBy(refunds.currency);
     return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
   }

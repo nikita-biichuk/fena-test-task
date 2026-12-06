@@ -29,6 +29,8 @@ const SCREENS = [
     waits: { 'GET /orders/*': {} },
     noun: 'an order',
   },
+  { path: '/account', user: CUSTOMER, waits: { 'GET /account/overview': {} }, noun: 'Overview' },
+  { path: '/account/settings', user: CUSTOMER, waits: { 'GET /account': {} }, noun: 'Settings' },
   {
     path: '/account/orders',
     user: CUSTOMER,

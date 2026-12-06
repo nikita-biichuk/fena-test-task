@@ -1,6 +1,6 @@
 import { UsersIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { COUNTRIES } from '@fena-test-task/shared';
+import { COUNTRIES, CUSTOMER_STATUSES } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
@@ -14,6 +14,7 @@ import { useListParams } from '@/shared/lib/use-list-params';
 import { DataTable } from '@/shared/ui/data-table';
 import { adminCustomerQueries } from '../api/admin-customers-queries';
 import { CUSTOMER_LIST } from '../model/list-config';
+import { CUSTOMER_STATUS_LABELS } from '../config/status-labels';
 import { CUSTOMER_COLUMNS } from './customers-columns';
 
 /** `/admin/customers` */
@@ -26,7 +27,7 @@ export function AdminCustomersPage() {
     <div className="flex flex-col gap-6">
       <AdminPageHeader
         title="Customers"
-        description="Fix a customer's details. Country and currency cannot change while an order is waiting for payment."
+        description="Fix a customer's details, suspend an account or delete it. Country and currency cannot change while an order is waiting for payment."
       />
       <ListFilters
         label="Filter customers"
@@ -39,6 +40,16 @@ export function AdminCustomersPage() {
           placeholder="Grace or grace@example.com"
           value={values.search}
           onSearch={(value) => setFilter('search', value)}
+        />
+        <SelectFilter
+          label="Status"
+          anyLabel="Any status"
+          value={values.status}
+          onChange={(value) => setFilter('status', value)}
+          options={CUSTOMER_STATUSES.map((status) => ({
+            value: status,
+            label: CUSTOMER_STATUS_LABELS[status],
+          }))}
         />
         <SelectFilter
           label="Delivery country"
@@ -60,7 +71,7 @@ export function AdminCustomersPage() {
         emptyTitle="No customers yet"
         emptyHint="Customers come from the seed data. Run the seed to add some."
         filtered={list.hasFilters}
-        onCursor={list.setCursor}
+        paging={list}
       >
         {(items) => (
           <DataTable

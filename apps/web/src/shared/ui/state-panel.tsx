@@ -2,15 +2,18 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 
+/** The icon tile that is not the brand mark; the login points use the same one. */
+export const NEUTRAL_TILE = 'bg-card text-foreground ring-1 ring-border';
+
 const TONES = {
-  primary: 'bg-primary text-primary-foreground',
+  neutral: NEUTRAL_TILE,
   destructive: 'bg-destructive text-destructive-foreground',
 } as const;
 
 const SIZES = {
   page: { root: 'gap-6 py-12 sm:py-20', halo: 'size-32', tile: 'size-20', icon: 'size-9' },
   section: {
-    root: 'gap-4 rounded-xl border border-dashed border-input bg-card p-8',
+    root: 'gap-4 rounded-xl border border-dashed border-border bg-card p-8',
     halo: 'size-20',
     tile: 'size-12',
     icon: 'size-6',
@@ -35,7 +38,7 @@ interface StatePanelProps {
 /** A centred message with an icon: the one shape of the 404, error and failed load states. */
 export function StatePanel({
   icon: Icon,
-  tone = 'primary',
+  tone = 'neutral',
   size,
   title,
   eyebrow,
@@ -89,7 +92,10 @@ export function StatePanel({
       </span>
       <div className="flex max-w-md flex-col items-center gap-2">
         {eyebrow ? (
-          <p aria-hidden="true" className="font-heading text-6xl font-semibold text-primary">
+          <p
+            aria-hidden="true"
+            className="font-heading text-6xl font-semibold text-primary-indicator"
+          >
             {eyebrow}
           </p>
         ) : null}

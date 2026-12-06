@@ -91,7 +91,7 @@ describe('database scripts', () => {
       customer_coupons: 6,
       products: 8,
       settings: 5,
-      email_templates: 5,
+      email_templates: 6,
     });
 
     await script('seed');
@@ -259,7 +259,7 @@ describe('database scripts', () => {
       customer_coupons: 6,
       products: 8,
       settings: 5,
-      email_templates: 5,
+      email_templates: 6,
       audit_logs: 0,
       email_outbox: 0,
     });

@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { problemDetailsSchema } from '@fena-test-task/shared';
+import { LAST_PAGE_CURSOR, problemDetailsSchema } from '@fena-test-task/shared';
 import { createApiTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
@@ -110,6 +110,60 @@ describe('cursor paging on every list', () => {
       forward.map((page) => page.items.map((item) => item.id)),
     );
     expect(backward[0]?.prevCursor).toBeNull();
+    await expectWalkFromLast(path, cookie, query, expected);
+  };
+
+  /**
+   * Last is the final `limit` rows in normal order with no way on; walking back with `prevCursor`
+   * from it reaches the real First page (the bare first request, `limit` rows), every page is
+   * `limit` rows and no row is skipped. The page before Last may overlap the page after it, and the
+   * page that reaches the start does too, since a short page there is widened to the first page.
+   */
+  const expectWalkFromLast = async (
+    path: string,
+    cookie: string,
+    query: Query,
+    expected: (string | number)[],
+  ) => {
+    const lastPage = await fetchPage(path, cookie, {
+      ...query,
+      limit: LIMIT,
+      cursor: LAST_PAGE_CURSOR,
+    });
+    expect(lastPage.nextCursor).toBeNull();
+    expect(lastPage.prevCursor).not.toBeNull();
+    expect(lastPage.items.map((item) => item.id)).toEqual(expected.slice(-LIMIT));
+
+    const pages = [lastPage];
+    let page = lastPage;
+    for (let step = 0; step < 100 && page.prevCursor !== null; step += 1) {
+      page = await fetchPage(path, cookie, { ...query, limit: LIMIT, cursor: page.prevCursor });
+      pages.unshift(page);
+    }
+    const first = await fetchPage(path, cookie, { ...query, limit: LIMIT });
+    expect(pages[0]?.items.map((item) => item.id)).toEqual(first.items.map((item) => item.id));
+    expect(pages[0]?.items.map((item) => item.id)).toEqual(expected.slice(0, LIMIT));
+    expect(pages[0]?.prevCursor).toBeNull();
+    expect(pages[0]?.nextCursor).toEqual(first.nextCursor);
+    let reached = 0;
+    pages.forEach((entry, index) => {
+      expect(entry.nextCursor === null).toBe(index === pages.length - 1);
+      expect(entry.items).toHaveLength(LIMIT);
+      const start = expected.indexOf(entry.items[0]?.id as string | number);
+      expect(entry.items.map((item) => item.id)).toEqual(expected.slice(start, start + LIMIT));
+      expect(start).toBeLessThanOrEqual(reached);
+      reached = start + LIMIT;
+    });
+    expect(reached).toBe(expected.length);
+    // Forward again from First reaches the same Last.
+    const everyPage = await fetchPage(path, cookie, {
+      ...query,
+      limit: 100,
+      cursor: LAST_PAGE_CURSOR,
+    });
+    expect(everyPage.items.map((item) => item.id)).toEqual(expected);
+    expect(everyPage.prevCursor).toBeNull();
+    expect(everyPage.nextCursor).toBeNull();
   };
 
   beforeAll(async () => {
@@ -133,8 +187,11 @@ describe('cursor paging on every list', () => {
     const series = `generate_series(1, ${ROWS}) n`;
 
     await shop.query(
-      `insert into customers (name, email, delivery_country, order_currency, completed_orders_count, abandoned_orders_count, created_at)
-       select 'Walk ' || (n % 5), 'walk-' || n || '@cp.test', 'GB', 'GBP', n % 3, n % 2, ${micros('n')} from ${series}`,
+      `insert into customers (name, email, delivery_country, order_currency, status, suspended_at, suspension_reason, completed_orders_count, abandoned_orders_count, created_at)
+       select 'Walk ' || (n % 5), 'walk-' || n || '@cp.test', 'GB', 'GBP',
+              case when n % 3 = 0 then 'suspended' else 'active' end,
+              case when n % 3 = 0 then now() end, case when n % 3 = 0 then 'walk' end,
+              n % 3, n % 2, ${micros('n')} from ${series}`,
     );
     await shop.query(
       `insert into products (name, short_description, in_stock, category, updated_at)
@@ -237,9 +294,20 @@ describe('cursor paging on every list', () => {
       who: 'admin',
       variants: (
         ['name', 'email', 'createdAt', 'completedOrdersCount', 'abandonedOrdersCount'] as const
-      ).flatMap((sort) =>
-        (['asc', 'desc'] as const).map((dir) => ({ sort, dir, search: 'cp.test' })),
-      ),
+      )
+        .flatMap((sort) =>
+          (['asc', 'desc'] as const).map((dir) => ({ sort, dir, search: 'cp.test' })),
+        )
+        .concat(
+          (['asc', 'desc'] as const).flatMap((dir) =>
+            (['active', 'suspended'] as const).map((status) => ({
+              sort: 'createdAt' as const,
+              dir,
+              search: 'cp.test',
+              status,
+            })),
+          ),
+        ),
       otherSort: { sort: 'email', dir: 'asc', search: 'cp.test' },
       otherFilter: { sort: 'name', dir: 'asc', search: 'walk-1' },
     },
@@ -371,6 +439,22 @@ describe('cursor paging on every list', () => {
       }
     });
 
+    it('reads Last in the sort, direction and filter of its own request, never the first page', async () => {
+      const cookie = cookieFor(list.who);
+      const base = list.variants[0] as Query;
+      const other = list.otherSort ?? list.variants[1];
+      const ids = async (query: Query) =>
+        (await fetchPage(list.path, cookie, { ...query, limit: 100 })).items.map((i) => i.id);
+      for (const query of other ? [base, other] : [base]) {
+        const last = await fetchPage(list.path, cookie, {
+          ...query,
+          limit: 2,
+          cursor: LAST_PAGE_CURSOR,
+        });
+        expect(last.items.map((item) => item.id)).toEqual((await ids(query)).slice(-2));
+      }
+    });
+
     it('takes a limit of 1 to 100 (20 by default) and refuses the rest with 400', async () => {
       const cookie = cookieFor(list.who);
       const base = list.variants[0] as Query;
@@ -398,6 +482,19 @@ describe('cursor paging on every list', () => {
       });
       expect(Object.keys(page).sort()).toEqual(['items', 'nextCursor', 'prevCursor']);
     });
+  });
+
+  it('refuses a damaged copy of the reserved last cursor', async () => {
+    for (const bad of ['LAST', 'last.', ' last', 'last.x']) {
+      const response = await shop
+        .http()
+        .get('/api/admin/orders')
+        .query({ limit: 2, cursor: bad })
+        .set('Cookie', adminCookie)
+        .set('X-Forwarded-For', shop.freshIp())
+        .expect(400);
+      expect(problemDetailsSchema.parse(response.body).code).toBe('INVALID_CURSOR');
+    }
   });
 
   it('refuses a cursor of one list on another', async () => {
@@ -483,12 +580,12 @@ describe('cursor paging on every list', () => {
         });
         back.unshift(page);
       }
-      const walkedBack = idsOf(back) as string[];
-      expect(new Set(walkedBack).size).toBe(walkedBack.length);
+      // The page that reaches the start is the real first page, so it may repeat rows of the next.
+      const walkedBack = new Set(idsOf(back) as string[]);
       for (const id of [...original, ahead, behind, tiedAfter, tiedBefore]) {
         expect(walkedBack).toContain(id);
       }
-      expect(walkedBack).toHaveLength(original.length + 4);
+      expect(walkedBack.size).toBe(original.length + 4);
     });
 
     it('keep an audit walk exact while newer rows arrive at its head', async () => {

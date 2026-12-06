@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  AdminEmailListQuery,
-  AuditTargetType,
-  EmailType,
-  ListPage,
+import {
+  isDeletedCustomerEmail,
+  type AdminEmailListQuery,
+  type AuditTargetType,
+  type EmailType,
+  type ListPage,
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../../audit';
 import { DatabaseService, TransactionRunner } from '../../../infrastructure/database';
@@ -12,7 +13,9 @@ import { RequestContext } from '../../../infrastructure/logging';
 import type { OutboxStatus } from '../domain/outbox-status';
 import { enqueueEmail, type EnqueueEmailInput } from './enqueue-email';
 import type { OutboxRow } from '../notifications.schema';
+import { EmailRecipientDeletedError } from './outbox.errors';
 import { outboxTargetOf } from './outbox-target';
+import { OutboxAnonymisationRepository, type OutboxOwner } from './outbox-anonymisation.repository';
 import { OutboxRepository } from './outbox.repository';
 
 /** Never includes the rendered body. */
@@ -35,6 +38,7 @@ export class OutboxService {
   constructor(
     private readonly database: DatabaseService,
     private readonly repository: OutboxRepository,
+    private readonly anonymisation: OutboxAnonymisationRepository,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
   ) {}
@@ -53,6 +57,11 @@ export class OutboxService {
     return { items: items.map(toEntry), nextCursor, prevCursor };
   }
 
+  /** Call it in the transaction of the deletion: recipient, variables and stored bodies of the person's rows. */
+  anonymiseFor(owner: OutboxOwner, anonymous: { email: string; name: string }): Promise<number> {
+    return this.anonymisation.anonymise(owner, anonymous);
+  }
+
   countFailed(): Promise<number> {
     return this.repository.countByStatus('failed');
   }
@@ -65,6 +74,8 @@ export class OutboxService {
       if (before.status !== 'failed') {
         throw new ConflictError(`Only failed emails can be retried. This one is ${before.status}.`);
       }
+      // The placeholder cannot receive mail, so a retry would only fail into the dead letter queue again.
+      if (isDeletedCustomerEmail(before.toEmail)) throw new EmailRecipientDeletedError();
       const row = await this.repository.resetFailed(id);
       if (!row) throw new ConflictError('Only failed emails can be retried.');
       await this.audit.record({

@@ -35,6 +35,8 @@ export const problemDetailsSchema = z.object({
   detail: z.string(),
   code: z.string().min(1),
   instance: z.string().optional(),
+  /** The order that blocks an account change (409 `CUSTOMER_HAS_PENDING_ORDER`), so the page can link it. */
+  pendingOrderId: z.string().optional(),
   requestId: z.string().optional(),
   errors: z.array(problemFieldErrorSchema).optional(),
 });

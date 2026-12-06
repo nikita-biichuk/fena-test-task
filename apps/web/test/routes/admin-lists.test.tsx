@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
 import { chooseOption, pickDate, todayIso } from '../helpers/controls';
@@ -80,7 +80,7 @@ describe('admin orders list', () => {
     expect(within(table).getByText('£309.60')).toBeInTheDocument();
     expect(within(table).getByText('€50.00')).toBeInTheDocument();
     expect(within(table).getByText('Expired')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('2 orders on this page');
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 2 orders');
     // One page only: both buttons are disabled.
     expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
@@ -159,7 +159,8 @@ describe('admin orders list', () => {
     await act(async () => {
       await router.navigate(-1);
     });
-    await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled());
+    expect(router.state.location.search).toContain('cursor=page-2');
 
     // A new filter goes back to the first page: the cursor is dropped.
     await chooseOption('Status', 'Expired');
@@ -173,7 +174,8 @@ describe('admin orders list', () => {
     // So does a new sort. The old page's Next stays disabled until the new answer renders.
     await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled());
+    expect(router.state.location.search).toContain('cursor=page-2');
     fireEvent.click(
       within(screen.getByRole('columnheader', { name: /Total/ })).getByRole('button'),
     );
@@ -183,8 +185,10 @@ describe('admin orders list', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     // The unfiltered page is already cached, so the proof is the URL and the controls.
-    await waitFor(() => expect(router.state.location.search).not.toContain('status='));
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Any status');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Any status'),
+    );
+    expect(router.state.location.search).not.toContain('status=');
     expect(
       screen.getByRole('searchbox', { name: 'Search by order ID or customer email' }),
     ).toHaveValue('');
@@ -205,6 +209,85 @@ describe('admin orders list', () => {
     });
     expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
+  });
+
+  it('keeps the page size in the URL, goes back to the first page when it changes, and jumps to Last and First', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/orders?*': (request) => {
+          const cursor = new URLSearchParams(request.path.split('?')[1]).get('cursor');
+          return orderPage([orderRow()], {
+            nextCursor: cursor === 'last' ? null : 'page-2',
+            prevCursor: cursor ? 'page-1' : null,
+          });
+        },
+      },
+    });
+    const router = renderAt('/admin/orders?limit=50&cursor=page-2');
+    await screen.findByRole('table', { name: 'Orders' });
+    expect(lastQuery(requests, '/admin/orders').limit).toBe('50');
+    expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('50');
+
+    await chooseOption('Rows per page', '10');
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('10'));
+    expect(lastQuery(requests, '/admin/orders').cursor).toBeUndefined();
+    expect(router.state.location.search).toBe('?limit=10');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Last page of orders' }));
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').cursor).toBe('last'));
+    expect(router.state.location.search).toBe('?limit=10&cursor=last');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Last page of orders' })).toBeDisabled(),
+    );
+    expect(screen.getByRole('button', { name: 'First page of orders' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'First page of orders' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Last page of orders' })).toBeEnabled(),
+    );
+    expect(router.state.location.search).toBe('?limit=10');
+
+    await chooseOption('Rows per page', '20');
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('20'));
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('brings the page size and the page back with the browser Back button', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: { 'GET /admin/orders?*': orderPage([orderRow()], { prevCursor: 'page-1' }) },
+    });
+    const router = renderAt('/admin/orders?limit=50&cursor=page-2');
+    await screen.findByRole('table', { name: 'Orders' });
+
+    await chooseOption('Rows per page', '10');
+    await waitFor(() => expect(router.state.location.search).toBe('?limit=10'));
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('10'));
+
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => expect(router.state.location.search).toBe('?limit=50&cursor=page-2'));
+    // The page of that address is still cached, so the proof is the address and the control.
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('50'),
+    );
+  });
+
+  it('reads a page size the select does not offer as 20', async () => {
+    for (const raw of ['30', 'abc']) {
+      const requests = mockApi({
+        user: ADMIN,
+        routes: { 'GET /admin/orders?*': orderPage([orderRow()]) },
+      });
+      const view = renderAt(`/admin/orders?limit=${raw}`);
+      await screen.findByRole('table', { name: 'Orders' });
+      expect(lastQuery(requests, '/admin/orders').limit).toBe('20');
+      expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('20');
+      expect(view.state.location.search).toBe(`?limit=${raw}`);
+      cleanup();
+    }
   });
 
   it('offers the first page again when the cursor in the URL is refused', async () => {
@@ -407,6 +490,9 @@ const customerRow = (overrides: Partial<AdminCustomer> = {}): AdminCustomer => (
   id: 'c1',
   name: 'Grace Thompson',
   email: 'grace@example.com',
+  status: 'active',
+  suspensionReason: null,
+  suspendedAt: null,
   deliveryCountry: 'GB',
   orderCurrency: 'GBP',
   completedOrdersCount: 3,

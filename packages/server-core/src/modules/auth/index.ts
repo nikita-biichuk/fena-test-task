@@ -33,3 +33,12 @@ export { assertOwnedBy } from './ownership';
 
 /** Name of the session cookie. */
 export { SESSION_COOKIE_NAME } from './session/session-cookie';
+
+/** Opens, finds and ends sessions; the admin and account services end every session of a customer with it. */
+export { SessionService } from './session/session.service';
+
+/** Expires the session cookie in a response, for a route that ends the session (account deletion). */
+export { clearSessionCookie } from './session/session-cookie';
+
+/** The members of the Express response the session cookie helpers write to. */
+export type { CookieResponse } from './session/session-cookie';

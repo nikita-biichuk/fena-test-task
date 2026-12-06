@@ -16,3 +16,5 @@ export type { OrderViewer } from './access/order-access';
 export { OrderExpiredError } from './orders.errors';
 /** What an admin reads from orders: list, one order, dashboard numbers and a few facts. */
 export { OrdersAdminService } from './listing/orders-admin.service';
+/** The orders of customers as a whole: lock them, find the pending one, anonymise their email, the Overview numbers. */
+export { CustomerOrdersService } from './account/customer-orders.service';

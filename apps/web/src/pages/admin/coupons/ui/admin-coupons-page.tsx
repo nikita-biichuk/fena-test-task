@@ -53,7 +53,7 @@ export function AdminCouponsPage() {
         emptyTitle="No coupons yet"
         emptyHint="Create the first coupon with New coupon."
         filtered={list.hasFilters}
-        onCursor={list.setCursor}
+        paging={list}
       >
         {(items) => (
           <DataTable

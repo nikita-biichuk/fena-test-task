@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import {
   type CustomerListQuery,
   orderReference,
-  type Currency,
   type AdminRefund,
   type AdminRefundListQuery,
   type AdminRefundListResponse,
@@ -15,11 +14,12 @@ import { AuditService, originMetadata, type AuditActor, type RequestOrigin } fro
 import type { Principal } from '../auth';
 import { CustomersService, greetingNameOf } from '../customers';
 import { TransactionRunner } from '../../infrastructure/database';
-import { ForbiddenError, requireUuid } from '../../infrastructure/errors';
+import { ForbiddenError, NotFoundError, requireUuid } from '../../infrastructure/errors';
 import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
 import { OutboxService } from '../notifications';
 import { OrderLifecycleService } from '../orders';
 import { SettingsService } from '../settings';
+import type { CurrencyTotal } from './domain/net-by-currency';
 import { refundRequestRefusal } from './domain/refund-request';
 import { RefundJobScheduler } from './processing/refund-job.scheduler';
 import {
@@ -71,6 +71,11 @@ export class RefundsService {
       },
       async () => {
         const order = await this.lifecycle.lockForRefund(target.id);
+        // A deletion holds this order row until it commits, so after the wait the status read here
+        // is final; no lock is taken on the customer, so the order of locks is unchanged.
+        if ((await this.customers.findById(order.customerId))?.status === 'deleted') {
+          throw new NotFoundError('Order not found.');
+        }
         const refusal = refundRequestRefusal({
           orderStatus: order.status,
           hasActiveRefund: (await this.repository.findActiveByOrder(order.id)) !== undefined,
@@ -122,7 +127,7 @@ export class RefundsService {
     return row ? this.toAdmin(row) : null;
   }
 
-  refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+  refundedTotals(days: number | null): Promise<CurrencyTotal[]> {
     return this.repository.refundedTotals(days);
   }
 

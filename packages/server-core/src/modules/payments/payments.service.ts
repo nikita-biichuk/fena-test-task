@@ -11,7 +11,12 @@ import {
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
-import { CustomersService, greetingNameOf } from '../customers';
+import {
+  AccountSuspendedError,
+  CustomersService,
+  greetingNameOf,
+  orderingRefusal,
+} from '../customers';
 import { TransactionRunner } from '../../infrastructure/database';
 import { NotFoundError } from '../../infrastructure/errors';
 import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
@@ -63,6 +68,8 @@ export class PaymentsService {
     context: PayRequestContext,
   ): Promise<IdempotentResult<PayOrderResponse>> {
     const order = await this.lifecycle.findPayTarget(orderId, context.viewer);
+    // Before the idempotency claim, so a suspended account cannot pay by replaying a stored answer.
+    await this.assertOwnerMayPay(order.customerId);
 
     const principal = context.viewer.principal;
     const payer: AuditActor =
@@ -90,6 +97,14 @@ export class PaymentsService {
     );
     if ('expired' in result.body) throw new OrderExpiredError();
     return { ...result, body: result.body };
+  }
+
+  private async assertOwnerMayPay(customerId: string): Promise<void> {
+    const customer = await this.customers.findById(customerId);
+    // A deleted owner is not refused here: an order that is no longer payable fails on its own.
+    if (customer && orderingRefusal(customer.status) === 'suspended') {
+      throw new AccountSuspendedError();
+    }
   }
 
   // The order row stays locked through the provider call until

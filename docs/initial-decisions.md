@@ -105,7 +105,7 @@ Every slice uses the same segment names. Steiger rejects names like `components`
 - Entities do not import each other. When a view needs two entities, compose them in a widget or feature. The one exception is an `@x` public API (`entities/product/@x/order`, for the product icon on an order line).
 - Colors come only from theme tokens, so the palette changes in `src/app/styles/index.css` alone. No literal colors and no Tailwind palette classes (lint enforced).
 - Every enabled button and clickable control shows a pointer cursor on hover.
-- Controls are shadcn components; no native select or date input (lint enforced). The palette is deep navy, and its contrast is checked by a script in both themes.
+- Controls are shadcn components; no native select or date input (lint enforced). The palette is shadcn's neutral theme with deep navy as the action color, and its contrast is checked by a script in both themes.
 - The app supports light and dark themes (default follows the system, a toggle in the header switches and remembers the choice); every color works in both.
 
 ## Infrastructure (local)
@@ -136,7 +136,7 @@ Delivery is at least once, so every handler is idempotent.
 4. Place order: order created as pending payment.
 5. Order page: countdown to the order's `expires_at` (10 minutes by default), **Pay (success)** and **Pay (fail)** buttons. A failed attempt keeps the order payable until expiry.
 6. After payment a guest is offered "Log in to track your orders", which sends a magic link.
-7. Account area (logged in): my orders, my payments, account info (read-only), refund requests.
+7. Account area (logged in): overview, my orders, my payments, my refunds and settings (name, delivery country and currency, with the email read only).
 8. Expired orders stay visible with an Expired badge. No expiry email. **Reorder** creates a new order with the same items, re-priced and re-validated.
 
 ## Business rules and assumptions

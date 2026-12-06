@@ -1,7 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NETWORK_ERROR_MESSAGE } from '@/shared/api';
-import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, problem, renderAt } from '../helpers/api';
+import { overviewOf, profileRoute } from '../helpers/account-fixtures';
+import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, ok, problem, renderAt } from '../helpers/api';
 
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });
@@ -38,7 +39,7 @@ describe('public pages', () => {
 });
 
 describe('the header', () => {
-  it("shows the customer's name and a menu with account info and log out", async () => {
+  it("shows the customer's name, the Account and Orders links and a menu with settings and log out", async () => {
     mockApi({ user: CUSTOMER });
     renderAt('/');
     const menu = await screen.findByRole('button', { name: 'Account menu for Grace Thompson' });
@@ -47,10 +48,14 @@ describe('the header', () => {
       screen.getByText('Grace Thompson', { selector: '[data-testid="account-name"]' }),
     ).toBeInTheDocument();
 
+    const main = within(screen.getByRole('navigation', { name: 'Main' }));
+    expect(main.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
+    expect(main.getByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/account/orders');
+
     fireEvent.keyDown(menu, { key: 'Enter' });
-    expect(await screen.findByRole('menuitem', { name: 'Account info' })).toHaveAttribute(
+    expect(await screen.findByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
       'href',
-      '/account/info',
+      '/account/settings',
     );
     expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
   });
@@ -84,7 +89,7 @@ describe('the header', () => {
     expect(screen.getByRole('button', { name: /Account menu/, hidden: true })).toBeInTheDocument();
   });
 
-  it('shows an admin the admin console link instead of account info', async () => {
+  it('shows an admin the admin console link instead of the account links', async () => {
     mockApi({ user: ADMIN });
     renderAt('/');
     fireEvent.keyDown(await screen.findByRole('button', { name: /Account menu/ }), {
@@ -94,7 +99,7 @@ describe('the header', () => {
       'href',
       '/admin',
     );
-    expect(screen.queryByRole('menuitem', { name: 'Account info' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
   it('falls back to the login link when the API cannot be reached', async () => {
@@ -136,14 +141,11 @@ describe('protected areas', () => {
     expect(router.state.location.pathname).toBe('/admin/login');
   });
 
-  it('shows the customer their account info, read only', async () => {
-    mockApi({ user: CUSTOMER });
-    renderAt('/account');
-    expect(await heading(1, 'Account info')).toBeInTheDocument();
-    expect(screen.getByText('United Kingdom')).toBeInTheDocument();
-    expect(screen.getByText('Pound sterling (GBP, £)')).toBeInTheDocument();
-    expect(screen.getAllByText('seed-customer-gb@example.com').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  it('sends the old account info address to Settings', async () => {
+    mockApi({ user: CUSTOMER, routes: { 'GET /account': profileRoute() } });
+    const router = renderAt('/account/info');
+    expect(await heading(1, 'Settings')).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/account/settings'));
   });
 
   it('shows an admin the admin console with who is logged in', async () => {
@@ -185,22 +187,20 @@ describe('protected areas', () => {
       'href',
       '/admin',
     );
-    expect(screen.getByRole('link', { name: 'Back to the shop' })).toHaveAttribute('href', '/');
   });
 
   it('offers only the shop on a shop path', async () => {
     mockApi();
     renderAt('/does-not-exist');
     expect(await heading(1, 'Page not found')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the shop' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('link', { name: 'Back to the admin' })).not.toBeInTheDocument();
   });
 
   it('sends someone who is already logged in away from the login page', async () => {
-    mockApi({ user: CUSTOMER });
-    const router = renderAt('/login?next=%2Faccount%2Finfo');
-    expect(await heading(1, 'Account info')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/account/info');
+    mockApi({ user: CUSTOMER, routes: { 'GET /account': profileRoute() } });
+    const router = renderAt('/login?next=%2Faccount%2Fsettings');
+    expect(await heading(1, 'Settings')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/account/settings');
   });
 });
 
@@ -291,19 +291,19 @@ describe('opening the link', () => {
 
   it('sends nothing until the button is pressed, then POSTs the token and lands in the account', async () => {
     const requests = mockApi({
-      routes: { 'POST /auth/customer/session': { body: CUSTOMER } },
+      routes: { 'POST /auth/customer/session': { body: CUSTOMER }, 'GET /account': profileRoute() },
     });
-    const router = renderAt(`/login/verify?next=%2Faccount%2Finfo#token=${TOKEN}`);
+    const router = renderAt(`/login/verify?next=%2Faccount%2Fsettings#token=${TOKEN}`);
     const button = await screen.findByRole('button', { name: 'Continue to your account' });
     expect(requests.some((r) => r.method === 'POST')).toBe(false);
 
     fireEvent.click(button);
-    expect(await heading(1, 'Account info')).toBeInTheDocument();
+    expect(await heading(1, 'Settings')).toBeInTheDocument();
     expect(requests.find((r) => r.method === 'POST')).toMatchObject({
       path: '/auth/customer/session',
       body: { token: TOKEN },
     });
-    expect(router.state.location.pathname).toBe('/account/info');
+    expect(router.state.location.pathname).toBe('/account/settings');
     // The token is gone from the address bar.
     expect(router.state.location.hash).toBe('');
   });
@@ -318,6 +318,24 @@ describe('opening the link', () => {
     renderAt(`/admin/login/verify#token=${TOKEN}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue to the admin console' }));
     expect(await heading(1, 'Dashboard')).toBeInTheDocument();
+  });
+
+  it('says the account is suspended when the link belongs to one, with no way to retry', async () => {
+    mockApi({
+      routes: {
+        'POST /auth/customer/session': problem(
+          401,
+          'LOGIN_ACCOUNT_SUSPENDED',
+          'This account is suspended. Contact support.',
+        ),
+      },
+    });
+    renderAt(`/login/verify#token=${TOKEN}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
+    expect(await heading(2, 'This account is suspended')).toBeInTheDocument();
+    expect(screen.getByText('This account is suspended. Contact support.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Request a new link' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it.each([
@@ -353,13 +371,14 @@ describe('opening the link', () => {
           calls += 1;
           return calls === 1 ? { networkError: true } : { body: CUSTOMER };
         },
+        'GET /account/overview': ok(overviewOf()),
       },
     });
     renderAt(`/login/verify#token=${TOKEN}`);
     fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
     expect(await heading(2, 'We could not reach the server')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await heading(1, 'Account info')).toBeInTheDocument();
+    expect(await heading(1, 'Hello, Grace Thompson')).toBeInTheDocument();
     expect(calls).toBe(2);
   });
 });

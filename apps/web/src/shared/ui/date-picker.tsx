@@ -126,7 +126,7 @@ export function DatePicker({
           aria-invalid={invalid ? true : undefined}
           aria-describedby={describedBy ? `${valueId} ${describedBy}` : valueId}
           className={cn(
-            'w-full justify-between font-normal',
+            'w-full justify-between border-input font-normal',
             !selected && 'text-muted-foreground',
             className,
           )}

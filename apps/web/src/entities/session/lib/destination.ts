@@ -12,7 +12,7 @@ export function destinationAfterLogin(kind: AuthKind, next: string | null | unde
   const path = safeNext(next);
   const inAdminArea = path !== undefined && isAdminPath(path);
   if (kind === 'admin') return path && inAdminArea ? path : routePaths.admin;
-  return path && !inAdminArea ? path : routePaths.accountInfo;
+  return path && !inAdminArea ? path : routePaths.account;
 }
 
 export function loginPathFor(kind: AuthKind): string {

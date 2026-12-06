@@ -27,6 +27,7 @@ export const LOGIN_LINK_ERROR_CODES = [
   'LOGIN_LINK_INVALID',
   'LOGIN_LINK_USED',
   'LOGIN_LINK_EXPIRED',
+  'LOGIN_ACCOUNT_SUSPENDED',
 ] as const;
 
 /** One reason a login link was refused. */

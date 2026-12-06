@@ -27,7 +27,7 @@ export function LoginPage({ kind }: LoginPageProps) {
           {kind === 'admin' ? (
             <span
               aria-hidden="true"
-              className="mb-2 flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+              className="mb-2 flex size-12 items-center justify-center rounded-xl bg-secondary text-secondary-foreground"
             >
               <LockKeyholeIcon className="size-6" />
             </span>

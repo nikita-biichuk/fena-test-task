@@ -6,14 +6,20 @@ import {
 } from '@fena-test-task/shared';
 import { auditKeys } from '@/entities/audit';
 import { apiRequest } from '@/shared/api';
-import { listPath, listSearchString, type ListSearch } from '@/shared/lib/use-list-params';
+import {
+  listPath,
+  pageKey,
+  pageSearch,
+  type ListSearch,
+  type PageRequest,
+} from '@/shared/lib/list-search';
 
 const couponKeys = {
   all: ['admin', 'coupons'] as const,
   list: (query: ListSearch) => [...couponKeys.all, 'list', query] as const,
   detail: (couponId: string) => [...couponKeys.all, 'detail', couponId] as const,
-  redemptions: (couponId: string, cursor: string | undefined) =>
-    [...couponKeys.all, 'redemptions', couponId, cursor ?? 'first'] as const,
+  redemptions: (couponId: string, page: PageRequest) =>
+    [...couponKeys.all, 'redemptions', couponId, ...pageKey(page)] as const,
 };
 
 export function refreshCoupons(queryClient: QueryClient): void {
@@ -26,18 +32,18 @@ export const adminCouponQueries = {
     queryOptions({
       queryKey: couponKeys.list(query),
       queryFn: ({ signal }) =>
-        apiRequest(`/admin/coupons?${listSearchString(query)}`, {
+        apiRequest(listPath('/admin/coupons', query), {
           signal,
           parse: (data) => adminCouponListResponseSchema.parse(data),
         }),
       placeholderData: keepPreviousData,
     }),
 
-  redemptions: (couponId: string, cursor: string | undefined) =>
+  redemptions: (couponId: string, page: PageRequest) =>
     queryOptions({
-      queryKey: couponKeys.redemptions(couponId, cursor),
+      queryKey: couponKeys.redemptions(couponId, page),
       queryFn: ({ signal }) =>
-        apiRequest(listPath(`/admin/coupons/${couponId}/redemptions`, { cursor }), {
+        apiRequest(listPath(`/admin/coupons/${couponId}/redemptions`, pageSearch(page)), {
           signal,
           parse: (data) => adminCouponRedemptionListResponseSchema.parse(data),
         }),

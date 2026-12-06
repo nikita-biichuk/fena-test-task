@@ -104,4 +104,16 @@ export class AuthRepository {
       .returning();
     return row;
   }
+
+  /** Ends every live session of one person, by the same guarded update a logout uses. */
+  async revokeAllSessions(kind: AuthKind, subjectId: string): Promise<number> {
+    const rows = await this.database.db
+      .update(sessions)
+      .set({ revokedAt: sql`now()` })
+      .where(
+        and(eq(sessions.kind, kind), eq(sessions.subjectId, subjectId), isNull(sessions.revokedAt)),
+      )
+      .returning({ id: sessions.id });
+    return rows.length;
+  }
 }

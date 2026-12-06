@@ -10,6 +10,7 @@ export {
   reorderResponseSchema,
   type CouponErrorCode,
   type Order,
+  type OrderSummary,
   type PayOrderResponse,
   type Quote,
   type QuoteRequest,
@@ -18,6 +19,7 @@ export {
 } from './model/types';
 export { OrderTimeline } from './ui/order-timeline';
 export { OrderLink } from './ui/order-link';
+export { OrderRow } from './ui/order-row';
 export { OrderStatusBadge } from './ui/order-status-badge';
 export { PriceBreakdown } from './ui/price-breakdown';
 export { PriceBreakdownSkeleton } from './ui/price-breakdown-skeleton';

@@ -1,3 +1,4 @@
+import { ACCOUNT_SUSPENDED_MESSAGE } from '@fena-test-task/shared';
 import {
   NETWORK_ERROR_MESSAGE,
   SERVER_ERROR_MESSAGE,
@@ -7,6 +8,7 @@ import {
 } from '@/shared/api';
 
 export function payErrorMessage(error: unknown): string {
+  if (isApiError(error, 'ACCOUNT_SUSPENDED')) return ACCOUNT_SUSPENDED_MESSAGE;
   if (isApiError(error, 'ORDER_EXPIRED')) {
     return 'This order expired before the payment went through. You can reorder the items.';
   }

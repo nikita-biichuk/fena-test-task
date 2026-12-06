@@ -1,4 +1,4 @@
-import { EMAIL_TEMPLATE_DEFINITIONS, type EmailType } from '@fena-test-task/shared';
+import { EMAIL_TEMPLATE_DEFINITIONS, EMAIL_TYPES, type EmailType } from '@fena-test-task/shared';
 
 export function checkEmailVariables(
   type: EmailType,
@@ -25,4 +25,8 @@ export function secretVariableNames(type: EmailType): string[] {
   return EMAIL_TEMPLATE_DEFINITIONS[type].variables
     .filter((variable) => variable.secret === true)
     .map((variable) => variable.name);
+}
+
+export function allSecretVariableNames(): string[] {
+  return [...new Set(EMAIL_TYPES.flatMap(secretVariableNames))];
 }

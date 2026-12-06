@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button';
 export function CartLink() {
   const { count } = useCart();
   return (
-    <Button asChild variant="inverse" className="relative min-w-11 px-2.5">
+    <Button asChild variant="ghost" className="relative min-w-11 px-2.5">
       <NavLink
         to={routePaths.cart}
         aria-label={
@@ -19,7 +19,7 @@ export function CartLink() {
           <span
             data-testid="cart-count"
             aria-hidden="true"
-            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-foreground px-1 text-xs font-semibold text-gradient-from tabular-nums"
+            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground tabular-nums"
           >
             {count}
           </span>

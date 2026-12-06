@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { AUTH_KINDS, type AuthKind } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
@@ -43,7 +43,13 @@ export const sessions = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
   },
-  (t) => [check('sessions_kind_check', inList(t.kind, AUTH_KINDS))],
+  (t) => [
+    check('sessions_kind_check', inList(t.kind, AUTH_KINDS)),
+    // Ending every live session of one person (a suspension, a deletion) reads only these rows.
+    index('sessions_subject_live_idx')
+      .on(t.subjectId, t.kind)
+      .where(sql`${t.revokedAt} is null`),
+  ],
 );
 
 export type LoginTokenRow = typeof loginTokens.$inferSelect;

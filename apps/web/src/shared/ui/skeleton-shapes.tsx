@@ -31,7 +31,7 @@ export function TableSkeleton({ columns = 5, rows = 6 }: { columns?: number; row
         {Array.from({ length: columns }, (_, column) => (
           <Skeleton
             key={column}
-            className={cn('h-3.5 flex-1 bg-input/30', column === 0 && 'flex-[2]')}
+            className={cn('h-3.5 flex-1 bg-border', column === 0 && 'flex-[2]')}
           />
         ))}
       </div>

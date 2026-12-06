@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, getTableColumns, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, ne, or, sql } from 'drizzle-orm';
 import type { AdminCustomerListQuery, ListPage } from '@fena-test-task/shared';
 import {
   containsPattern,
@@ -21,8 +21,12 @@ const CUSTOMER_SORT_COLUMNS: Record<AdminCustomerListQuery['sort'], KeysetColumn
 export class CustomersRepository {
   constructor(private readonly database: DatabaseService) {}
 
+  // A deleted account is found by its ID only: its placeholder email must not look like a live one.
   async findByEmail(email: string): Promise<CustomerRow | undefined> {
-    const [row] = await this.database.db.select().from(customers).where(eq(customers.email, email));
+    const [row] = await this.database.db
+      .select()
+      .from(customers)
+      .where(and(eq(customers.email, email), ne(customers.status, 'deleted')));
     return row;
   }
 
@@ -31,7 +35,7 @@ export class CustomersRepository {
     return this.database.db
       .select()
       .from(customers)
-      .where(inArray(customers.email, [...emails]));
+      .where(and(inArray(customers.email, [...emails]), ne(customers.status, 'deleted')));
   }
 
   async findById(id: string): Promise<CustomerRow | undefined> {
@@ -78,6 +82,7 @@ export class CustomersRepository {
       pattern
         ? or(sql`${customers.name} ilike ${pattern}`, sql`${customers.email} ilike ${pattern}`)
         : undefined,
+      query.status ? eq(customers.status, query.status) : undefined,
       query.country ? eq(customers.deliveryCountry, query.country) : undefined,
       query.currency ? eq(customers.orderCurrency, query.currency) : undefined,
     );
@@ -124,6 +129,50 @@ export class CustomersRepository {
       .update(customers)
       .set({ ...patch, updatedAt: sql`now()` })
       .where(eq(customers.id, id))
+      .returning();
+    return row;
+  }
+
+  /** Guarded on `active`: a suspended or deleted account is left as it is. */
+  async markSuspended(id: string, reason: string): Promise<CustomerRow | undefined> {
+    const [row] = await this.database.db
+      .update(customers)
+      .set({
+        status: 'suspended',
+        suspendedAt: sql`now()`,
+        suspensionReason: reason,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(customers.id, id), eq(customers.status, 'active')))
+      .returning();
+    return row;
+  }
+
+  /** Guarded on `suspended`. */
+  async markActive(id: string): Promise<CustomerRow | undefined> {
+    const [row] = await this.database.db
+      .update(customers)
+      .set({ status: 'active', suspendedAt: null, suspensionReason: null, updatedAt: sql`now()` })
+      .where(and(eq(customers.id, id), eq(customers.status, 'suspended')))
+      .returning();
+    return row;
+  }
+
+  /** Guarded on not yet `deleted`; the suspension reason (free text) goes with the name and email. */
+  async markDeleted(
+    id: string,
+    anonymous: { name: string; email: string },
+  ): Promise<CustomerRow | undefined> {
+    const [row] = await this.database.db
+      .update(customers)
+      .set({
+        ...anonymous,
+        status: 'deleted',
+        suspendedAt: null,
+        suspensionReason: null,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(customers.id, id), ne(customers.status, 'deleted')))
       .returning();
     return row;
   }

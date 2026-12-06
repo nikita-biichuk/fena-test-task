@@ -94,6 +94,15 @@ export class IdempotencyService {
     }
   }
 
+  /**
+   * Forgets the stored answers about these resources (a customer or their orders), so a replay
+   * after an anonymisation runs again instead of returning a body that holds the old email. IDs
+   * are UUIDs, so no endpoint needs naming; the table holds one day of keys at most.
+   */
+  discardCompleted(resourceIds: readonly string[]): Promise<number> {
+    return this.repository.deleteCompletedFor(resourceIds);
+  }
+
   purgeExpired(): Promise<number> {
     return this.repository.purgeExpired();
   }

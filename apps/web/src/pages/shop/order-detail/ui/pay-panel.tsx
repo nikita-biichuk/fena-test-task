@@ -30,7 +30,6 @@ export function PayPanel({ orderId, token }: PayPanelProps) {
       <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
         <Button
           type="button"
-          variant="cta"
           size="lg"
           className="flex-1"
           disabled={disabled}
