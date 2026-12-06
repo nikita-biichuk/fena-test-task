@@ -10,6 +10,7 @@ import type {
   RefundListResponse,
 } from '@fena-test-task/shared';
 import { refundKeys } from '@/entities/refund';
+import { overviewOf } from '../helpers/account-fixtures';
 import { createQueryClient } from '@/shared/api';
 import { cancelConfirm, openConfirm } from '../helpers/controls';
 import { ADMIN, CUSTOMER, mockApi, ok, problem, renderAt, type FakeResponse } from '../helpers/api';
@@ -325,16 +326,11 @@ describe('My refund requests', () => {
     expect(await screen.findByText('No refund requests yet')).toBeInTheDocument();
   });
 
-  it('is reachable from the account menu', async () => {
-    mockApi({ user: CUSTOMER });
-    renderAt('/');
-    fireEvent.keyDown(await screen.findByRole('button', { name: /Account menu/ }), {
-      key: 'Enter',
-    });
-    expect(await screen.findByRole('menuitem', { name: 'My refunds' })).toHaveAttribute(
-      'href',
-      '/account/refunds',
-    );
+  it('is reachable from the account area nav', async () => {
+    mockApi({ user: CUSTOMER, routes: { 'GET /account/overview': ok(overviewOf()) } });
+    renderAt('/account');
+    const nav = within(await screen.findByRole('navigation', { name: 'Account' }));
+    expect(nav.getByRole('link', { name: 'Refunds' })).toHaveAttribute('href', '/account/refunds');
   });
 
   it('shows "Refund requested" next to the order in My orders', async () => {

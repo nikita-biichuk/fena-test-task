@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from 'react-router';
-import { AccountInfoPage } from '@/pages/account/info';
 import { MyOrdersPage } from '@/pages/account/orders';
+import { OverviewPage } from '@/pages/account/overview';
 import { MyPaymentsPage } from '@/pages/account/payments';
 import { MyRefundsPage } from '@/pages/account/refunds';
+import { SettingsPage } from '@/pages/account/settings';
 import { LoginPage } from '@/pages/auth/login';
 import { LoginVerifyPage } from '@/pages/auth/login-verify';
 import { NotFoundPage } from '@/pages/not-found';
@@ -12,6 +13,7 @@ import { CheckoutPage } from '@/pages/shop/checkout';
 import { OrderDetailPage } from '@/pages/shop/order-detail';
 import { ProductsPage } from '@/pages/shop/products';
 import { routePaths } from '@/shared/config';
+import { AccountLayout } from '@/widgets/account-layout';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
 import { requireSession } from './require-session';
 import { AreaErrorBoundary, RootErrorBoundary } from './route-error';
@@ -68,14 +70,26 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
                 {
                   path: routePaths.account,
                   loader: requireSession(queryClient, 'customer'),
+                  element: <AccountLayout />,
                   ErrorBoundary: AreaErrorBoundary,
                   children: [
-                    { index: true, element: <Navigate to={routePaths.accountInfo} replace /> },
-                    { path: 'info', element: <AccountInfoPage /> },
-                    { path: 'orders', element: <MyOrdersPage /> },
-                    { path: 'payments', element: <MyPaymentsPage /> },
-                    { path: 'refunds', element: <MyRefundsPage /> },
-                    { path: '*', element: <NotFoundPage /> },
+                    {
+                      // Below the layout, so the account nav stays when a page breaks.
+                      ErrorBoundary: AreaErrorBoundary,
+                      children: [
+                        { index: true, element: <OverviewPage /> },
+                        // The read only info page became Settings; its old address still works.
+                        {
+                          path: 'info',
+                          element: <Navigate to={routePaths.accountSettings} replace />,
+                        },
+                        { path: 'settings', element: <SettingsPage /> },
+                        { path: 'orders', element: <MyOrdersPage /> },
+                        { path: 'payments', element: <MyPaymentsPage /> },
+                        { path: 'refunds', element: <MyRefundsPage /> },
+                        { path: '*', element: <NotFoundPage /> },
+                      ],
+                    },
                   ],
                 },
                 { path: '*', element: <NotFoundPage /> },

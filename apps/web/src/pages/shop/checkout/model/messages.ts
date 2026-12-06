@@ -1,3 +1,4 @@
+import { ACCOUNT_SUSPENDED_MESSAGE } from '@fena-test-task/shared';
 import {
   NETWORK_ERROR_MESSAGE,
   SERVER_ERROR_MESSAGE,
@@ -12,6 +13,7 @@ export function checkoutErrorMessage(error: unknown): string {
   if (isApiError(error, 'NETWORK_ERROR')) {
     return NETWORK_ERROR_MESSAGE;
   }
+  if (isApiError(error, 'ACCOUNT_SUSPENDED')) return ACCOUNT_SUSPENDED_MESSAGE;
   if (isApiError(error, 'REQUEST_IN_PROGRESS')) {
     return 'Your order is still being placed. Try again in a moment.';
   }

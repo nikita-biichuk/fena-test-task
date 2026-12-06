@@ -4,8 +4,10 @@ import { routePaths } from '@/shared/config';
 import { BrandMark } from '@/shared/ui/brand-mark';
 import { Button } from '@/shared/ui/button';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
+import { AccountLinks } from './account-links';
 import { AccountMenu } from './account-menu';
 import { CartLink } from './cart-link';
+import { CurrencySwitch } from './currency-switch';
 import { RegionPicker } from './region-picker';
 
 export function StorefrontLayout() {
@@ -31,9 +33,11 @@ export function StorefrontLayout() {
                   Products
                 </NavLink>
               </Button>
+              <AccountLinks />
               <CartLink />
             </nav>
             <RegionPicker />
+            <CurrencySwitch />
             <ThemeToggle />
             <AccountMenu />
           </div>

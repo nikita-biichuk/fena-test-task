@@ -46,7 +46,16 @@ export const PAIRS: readonly Pair[] = [
     'sidebar',
     'sidebar-accent',
   ),
-  ...text('primary-indicator', 'background', 'card', 'popover', 'muted', 'secondary'),
+  ...text(
+    'primary-indicator',
+    'background',
+    'card',
+    'popover',
+    'muted',
+    'secondary',
+    'sidebar',
+    'sidebar-accent',
+  ),
   ...text('primary-indicator-foreground', 'primary-indicator'),
   ...text('primary-foreground', 'primary', 'primary-hover'),
   ...text('sidebar-primary-foreground', 'sidebar-primary'),
@@ -63,7 +72,16 @@ export const PAIRS: readonly Pair[] = [
   ...Object.values(TOAST_TOKENS).flatMap(({ bg, text: front }) => text(front, bg)),
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
   ...control('input', 'background', 'card', 'popover'),
-  ...control('ring', 'background', 'card', 'popover', 'sidebar', 'secondary', 'muted'),
+  ...control(
+    'ring',
+    'background',
+    'card',
+    'popover',
+    'sidebar',
+    'sidebar-accent',
+    'secondary',
+    'muted',
+  ),
   // A button's navy fill is not checked against the surface on purpose: a text labelled button is
   // identified by its label, which WCAG 1.4.11 does not ask the fill to contrast with the page; the
   // label on the fill is a text pair above. Navy that carries a state alone (a checked box edge, the

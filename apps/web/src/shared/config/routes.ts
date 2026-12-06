@@ -8,7 +8,7 @@ export const routePaths = {
   login: '/login',
   loginVerify: LOGIN_VERIFY_PATHS.customer,
   account: '/account',
-  accountInfo: '/account/info',
+  accountSettings: '/account/settings',
   accountOrders: '/account/orders',
   accountPayments: '/account/payments',
   accountRefunds: '/account/refunds',

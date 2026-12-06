@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { ACCOUNT_SUSPENDED_MESSAGE } from '@fena-test-task/shared';
 import type {
   Order,
   OrderTimelineResponse,
@@ -175,6 +176,23 @@ describe('paying on the order page', () => {
     renderAt(`/orders/${ORDER_ID}#token=t`);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay (success)' }));
     expect(await screen.findByText(/expired before the payment went through/)).toBeInTheDocument();
+  });
+
+  it('says the neutral text when the account is suspended', async () => {
+    mockApi({
+      routes: {
+        [`GET /orders/${ORDER_ID}`]: ok(orderOf()),
+        [`GET /orders/${ORDER_ID}/timeline`]: timeline({
+          at,
+          kind: 'created',
+          label: 'Order placed',
+        }),
+        [`POST /orders/${ORDER_ID}/pay`]: problem(403, 'ACCOUNT_SUSPENDED', 'Suspended.'),
+      },
+    });
+    renderAt(`/orders/${ORDER_ID}#token=t`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay (success)' }));
+    expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
   });
 
   it('disables paying when the countdown is at zero and shows the order as expired once the server says so', async () => {

@@ -1,11 +1,9 @@
 import {
   ChevronDownIcon,
-  CreditCardIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   PackageIcon,
-  Undo2Icon,
-  UserRoundIcon,
+  SettingsIcon,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useSessionUser } from '@/entities/session';
@@ -75,28 +73,22 @@ export function AccountMenu() {
         <DropdownMenuSeparator />
         {user.kind === 'customer' ? (
           <>
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem asChild className="sm:hidden">
+              <NavLink to={routePaths.account} end>
+                <LayoutDashboardIcon aria-hidden="true" />
+                Account
+              </NavLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="sm:hidden">
               <NavLink to={routePaths.accountOrders}>
                 <PackageIcon aria-hidden="true" />
-                My orders
+                Orders
               </NavLink>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <NavLink to={routePaths.accountPayments}>
-                <CreditCardIcon aria-hidden="true" />
-                My payments
-              </NavLink>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <NavLink to={routePaths.accountRefunds}>
-                <Undo2Icon aria-hidden="true" />
-                My refunds
-              </NavLink>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <NavLink to={routePaths.accountInfo}>
-                <UserRoundIcon aria-hidden="true" />
-                Account info
+              <NavLink to={routePaths.accountSettings}>
+                <SettingsIcon aria-hidden="true" />
+                Settings
               </NavLink>
             </DropdownMenuItem>
           </>

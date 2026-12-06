@@ -31,7 +31,7 @@ export function usePlaceOrder() {
       if (!isApiError(error, 'CUSTOMER_CHANGED')) return;
       // The customer's region changed meanwhile, so the page must show the new region's prices.
       void queryClient.invalidateQueries({ queryKey: sessionKeys.all });
-      void queryClient.invalidateQueries({ queryKey: [...orderKeys.all, 'quote'] });
+      void queryClient.invalidateQueries({ queryKey: orderKeys.quotes() });
     },
   });
 }

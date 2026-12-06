@@ -1,7 +1,7 @@
 import { ArrowRightIcon, ShoppingCartIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import type { QuoteRequest } from '@fena-test-task/shared';
+import { ACCOUNT_SUSPENDED_MESSAGE, type QuoteRequest } from '@fena-test-task/shared';
 import { useCart } from '@/entities/cart';
 import { orderQueries, PriceBreakdown, PriceBreakdownSkeleton } from '@/entities/order';
 import { maxAddable, productQueries } from '@/entities/product';
@@ -17,6 +17,7 @@ import { CartLineSkeleton } from './cart-line-skeleton';
 
 /** A refusal from the server says what is wrong; any other failure is worth trying again. */
 function quoteErrorText(error: unknown): string {
+  if (isApiError(error, 'ACCOUNT_SUSPENDED')) return ACCOUNT_SUSPENDED_MESSAGE;
   if (isApiError(error, 'NETWORK_ERROR')) return NETWORK_ERROR_MESSAGE;
   if (isApiError(error) && error.status < 500) return error.message;
   return 'We could not work out your prices.';

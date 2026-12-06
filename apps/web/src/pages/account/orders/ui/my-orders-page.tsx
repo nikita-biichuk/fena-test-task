@@ -1,15 +1,12 @@
 import { PackageIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
-import { formatMoney, orderReference } from '@fena-test-task/shared';
-import { OrderStatusBadge, orderQueries } from '@/entities/order';
+import { OrderRow, orderQueries } from '@/entities/order';
 import { isOpenRefund, RefundStatusBadge, refundQueries } from '@/entities/refund';
-import { orderPath, routePaths } from '@/shared/config';
+import { routePaths } from '@/shared/config';
 import { usePagingParams } from '@/shared/lib/use-list-params';
-import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import { AccountListFrame } from '@/widgets/account-list';
-import { ListRowLink } from '@/shared/ui/list-row-link';
 
 /** `/account/orders` */
 export function MyOrdersPage() {
@@ -50,20 +47,10 @@ export function MyOrdersPage() {
           const openRefund = openRefunds.get(order.id);
           return (
             <li key={order.id}>
-              <ListRowLink
-                to={orderPath(order.id)}
-                trailing={formatMoney(order.totalMinor, order.currency)}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">Order {orderReference(order.id)}</span>
-                  <OrderStatusBadge status={order.status} />
-                  {openRefund ? <RefundStatusBadge status={openRefund.status} /> : null}
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  {formatDateTime(order.createdAt)} · {order.itemCount}{' '}
-                  {order.itemCount === 1 ? 'item' : 'items'}
-                </span>
-              </ListRowLink>
+              <OrderRow
+                order={order}
+                extraBadges={openRefund ? <RefundStatusBadge status={openRefund.status} /> : null}
+              />
             </li>
           );
         })

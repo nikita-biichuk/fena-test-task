@@ -7,5 +7,6 @@ export const orderKeys = {
   listPage: (page: PageRequest) => [...orderKeys.list(), ...pageKey(page)] as const,
   detail: (orderId: string) => [...orderKeys.all, 'detail', orderId] as const,
   timeline: (orderId: string) => [...orderKeys.all, 'timeline', orderId] as const,
-  quote: (request: QuoteRequest) => [...orderKeys.all, 'quote', request] as const,
+  quotes: () => [...orderKeys.all, 'quote'] as const,
+  quote: (request: QuoteRequest) => [...orderKeys.quotes(), request] as const,
 };
