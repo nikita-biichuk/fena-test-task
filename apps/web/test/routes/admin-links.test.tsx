@@ -3,16 +3,13 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { describe, expect, it } from 'vitest';
 import type {
   AdminAuditEntry,
-  AdminCoupon,
-  AdminCustomer,
-  AdminOrderListItem,
   AdminPaymentAttempt,
-  AdminProduct,
   AdminRefund,
   DashboardResponse,
 } from '@fena-test-task/shared';
 import { TOO_MANY_REQUESTS_MESSAGE } from '@/shared/api';
 import { ADMIN, EMPTY_DASHBOARD, mockApi, ok, problem, renderAt } from '../helpers/api';
+import { auditRow, couponRow, customerRow, orderRow, productRow } from '../helpers/admin-rows';
 import { emailPage, failedEmail } from '../helpers/fixtures';
 
 const at = '2026-12-04T10:00:00.000Z';
@@ -22,35 +19,6 @@ const MISSING_ID = '9d8c7b6a-0000-4000-8000-000000000000';
 const noRetryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const page = <T,>(items: T[]) => ok({ items, nextCursor: null, prevCursor: null });
-
-const customerRow = (overrides: Partial<AdminCustomer> = {}): AdminCustomer => ({
-  id: 'c1',
-  name: 'Grace Thompson',
-  email: 'grace@example.com',
-  status: 'active',
-  suspensionReason: null,
-  suspendedAt: null,
-  deliveryCountry: 'GB',
-  orderCurrency: 'GBP',
-  completedOrdersCount: 12,
-  abandonedOrdersCount: 0,
-  hasPendingOrder: false,
-  createdAt: at,
-  updatedAt: at,
-  ...overrides,
-});
-
-const orderRow = (): AdminOrderListItem => ({
-  id: ORDER_ID,
-  customerId: 'c1',
-  customerEmail: 'grace@example.com',
-  status: 'paid',
-  currency: 'GBP',
-  totalMinor: 30960,
-  itemCount: 2,
-  createdAt: at,
-  paidAt: at,
-});
 
 const attemptRow = (): AdminPaymentAttempt => ({
   id: 'p1',
@@ -79,46 +47,6 @@ const refundRow = (): AdminRefund => ({
   requestedAt: at,
   decidedAt: null,
   updatedAt: at,
-});
-
-const couponRow = (overrides: Partial<AdminCoupon> = {}): AdminCoupon => ({
-  id: 'cp1',
-  code: 'WELCOME10',
-  discountPercentage: 10,
-  category: null,
-  expiresAt: null,
-  expired: false,
-  maxRedemptions: 5,
-  assignedCount: 2,
-  redemptions: { reserved: 1, consumed: 2, released: 0 },
-  createdAt: at,
-  ...overrides,
-});
-
-const productRow = (): AdminProduct => ({
-  id: 'pr1',
-  name: 'Oak Coffee Table',
-  shortDescription: 'Solid oak.',
-  category: 'furniture',
-  icon: null,
-  priceList: { gbpMinor: 21000, eurMinor: 24000 },
-  inStock: 25,
-  allowSellingWhenOutOfStock: false,
-  heldByPendingOrders: 0,
-  updatedAt: at,
-});
-
-const auditRow = (overrides: Partial<AdminAuditEntry> = {}): AdminAuditEntry => ({
-  id: 1,
-  occurredAt: at,
-  category: 'system',
-  action: 'system.setting_updated',
-  outcome: 'success',
-  actor: { type: 'admin', id: 'a1', label: 'Seed Admin' },
-  target: { type: 'setting', id: 'refundWindowDays' },
-  requestId: null,
-  metadata: {},
-  ...overrides,
 });
 
 const queryOf = (requests: { path: string }[], prefix: string) => {
@@ -331,9 +259,63 @@ describe('active ID filters as chips', () => {
   });
 });
 
+describe('chip names after an edit', () => {
+  it('shows the renamed customer in the chip once the edit is saved', async () => {
+    let customer = customerRow();
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/customers/c1': () => ok({ customer }),
+        'GET /admin/customers?*': () => page([customer]),
+        'PATCH /admin/customers/c1': () => {
+          customer = customerRow({ name: 'Grace Hopper' });
+          return ok({ customer });
+        },
+      },
+    });
+    renderAt('/admin/customers?id=c1');
+    expect(await screen.findByText('Customer: Grace Thompson (grace@example.com)')).toBeVisible();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Grace Thompson' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Grace Thompson' });
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Grace Hopper' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save customer' }));
+
+    expect(await screen.findByText('Customer: Grace Hopper (grace@example.com)')).toBeVisible();
+    expect(screen.queryByText(/Customer: Grace Thompson/)).toBeNull();
+  });
+
+  it('shows the renamed product in the chip once the edit is saved', async () => {
+    let product = productRow();
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/products/pr1': () => ok({ product }),
+        'GET /admin/products?*': () => page([product]),
+        'PATCH /admin/products/pr1': () => {
+          product = productRow({ name: 'Oak Table' });
+          return ok({ product });
+        },
+      },
+    });
+    renderAt('/admin/products?id=pr1');
+    expect(await screen.findByText('Product: Oak Coffee Table')).toBeVisible();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Oak Coffee Table' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Oak Coffee Table' });
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Oak Table' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save product' }));
+
+    expect(await screen.findByText('Product: Oak Table')).toBeVisible();
+  });
+});
+
 describe('links in the customers table', () => {
   it('links the counts to the orders list, with names that say where they go, and a zero is text', async () => {
-    mockApi({ user: ADMIN, routes: { 'GET /admin/customers?*': page([customerRow()]) } });
+    mockApi({
+      user: ADMIN,
+      routes: { 'GET /admin/customers?*': page([customerRow({ completedOrdersCount: 12 })]) },
+    });
     renderAt('/admin/customers');
     const table = await screen.findByRole('table', { name: 'Customers' });
     expect(
@@ -518,7 +500,7 @@ describe('links in the audit log and the failed emails', () => {
       user: ADMIN,
       routes: {
         'GET /admin/audit?*': page([
-          auditRow(),
+          auditRow({ actor: { type: 'admin', id: 'a1', label: 'Seed Admin' } }),
           auditRow({
             id: 2,
             actor: { type: 'customer', id: 'c1', label: 'Grace Thompson' },

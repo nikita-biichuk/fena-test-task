@@ -6,4 +6,5 @@ export { AdminListView } from './ui/admin-list-view';
 export { AdminPageHeader } from './ui/admin-page-header';
 export { FilterField, ListFilters, SearchField } from './ui/list-filters';
 export { SelectFilter } from './ui/select-filter';
-export { FilterChips, type FilterChipSpec } from './ui/filter-chips';
+export { FilterChips, idChip, type FilterChipSpec } from './ui/filter-chips';
+export { filterNameKeys } from './api/filter-name-queries';

@@ -2,26 +2,11 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AdminCustomer, AdminCustomerListResponse } from '@fena-test-task/shared';
 import { chooseOption, openConfirm } from '../helpers/controls';
+import { customerRow } from '../helpers/admin-rows';
 import { ADMIN, mockApi, ok, problem, renderAt, type FakeResponse } from '../helpers/api';
 
 const at = '2026-12-04T10:00:00.000Z';
 
-const customerRow = (overrides: Partial<AdminCustomer> = {}): AdminCustomer => ({
-  id: 'c1',
-  name: 'Grace Thompson',
-  email: 'grace@example.com',
-  status: 'active',
-  suspensionReason: null,
-  suspendedAt: null,
-  deliveryCountry: 'GB',
-  orderCurrency: 'GBP',
-  completedOrdersCount: 3,
-  abandonedOrdersCount: 1,
-  hasPendingOrder: false,
-  createdAt: at,
-  updatedAt: at,
-  ...overrides,
-});
 const page = (items: AdminCustomer[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminCustomerListResponse);
 

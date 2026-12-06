@@ -5,6 +5,7 @@ import {
   AdminListView,
   AdminPageHeader,
   FilterChips,
+  idChip,
   ListFilters,
   SearchField,
   SelectFilter,
@@ -64,9 +65,7 @@ export function AdminCustomersPage() {
           onChange={(value) => setFilter('currency', value)}
         />
       </ListFilters>
-      <FilterChips
-        chips={[{ kind: 'customer', id: values.id, onRemove: () => setFilter('id', undefined) }]}
-      />
+      <FilterChips chips={[idChip('customer', 'id', list)]} />
 
       <AdminListView
         query={customers}
@@ -76,6 +75,7 @@ export function AdminCustomersPage() {
         emptyHint="Customers come from the seed data. Run the seed to add some."
         filtered={list.hasFilters}
         paging={list}
+        idFilters={['id']}
       >
         {(items) => (
           <DataTable

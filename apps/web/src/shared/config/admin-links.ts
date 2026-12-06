@@ -1,20 +1,11 @@
 import type {
   AdminOrderStatusFilter,
+  AdminRefundFilter,
   AuditActorType,
   AuditTargetType,
 } from '@fena-test-task/shared';
+import { listPath } from '@/shared/lib/list-search';
 import { routePaths } from './routes';
-
-type Params = Record<string, string | undefined>;
-
-function withParams(path: string, params: Params): string {
-  const search = new URLSearchParams();
-  for (const [name, value] of Object.entries(params)) {
-    if (value) search.set(name, value);
-  }
-  const text = search.toString();
-  return text ? `${path}?${text}` : path;
-}
 
 interface OrdersFilters {
   customerId?: string | undefined;
@@ -31,7 +22,7 @@ interface PaymentFilters {
 }
 
 interface RefundFilters extends PaymentFilters {
-  status?: string | undefined;
+  status?: AdminRefundFilter | 'all' | undefined;
 }
 
 interface AuditFilters {
@@ -41,13 +32,15 @@ interface AuditFilters {
   actorId?: string | undefined;
 }
 
-/** Where a reference in the admin panel leads: a list that opens already filtered by it. */
+/**
+ * Where a reference in the admin panel leads: a list that opens already filtered by it.
+ * An order or a coupon has a detail page instead: `adminOrderPath` and `adminCouponPath` in `routes.ts`.
+ */
 export const adminLinks = {
-  orders: (filters: OrdersFilters) => withParams(routePaths.adminOrders, { ...filters }),
-  transactions: (filters: PaymentFilters) =>
-    withParams(routePaths.adminTransactions, { ...filters }),
-  refunds: (filters: RefundFilters) => withParams(routePaths.adminRefunds, { ...filters }),
-  customer: (id: string) => withParams(routePaths.adminCustomers, { id }),
-  product: (id: string) => withParams(routePaths.adminProducts, { id }),
-  audit: (filters: AuditFilters) => withParams(routePaths.adminAudit, { ...filters }),
+  orders: (filters: OrdersFilters) => listPath(routePaths.adminOrders, { ...filters }),
+  transactions: (filters: PaymentFilters) => listPath(routePaths.adminTransactions, { ...filters }),
+  refunds: (filters: RefundFilters) => listPath(routePaths.adminRefunds, { ...filters }),
+  customer: (id: string) => listPath(routePaths.adminCustomers, { id }),
+  product: (id: string) => listPath(routePaths.adminProducts, { id }),
+  audit: (filters: AuditFilters) => listPath(routePaths.adminAudit, { ...filters }),
 };

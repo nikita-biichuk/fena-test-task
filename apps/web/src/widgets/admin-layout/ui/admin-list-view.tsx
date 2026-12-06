@@ -12,9 +12,6 @@ import { PagedRows } from '@/shared/ui/paged-rows';
 import { StaleCursorNotice } from '@/shared/ui/stale-cursor-notice';
 import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 
-// The ID filters of the admin lists; a link edited by hand can leave one that is not a UUID.
-const ID_FILTER_FIELDS = ['id', 'customerId', 'couponId', 'productId', 'orderId'] as const;
-
 interface AdminListViewProps<Item> {
   query: UseQueryResult<ListPage<Item>>;
   noun: string;
@@ -23,6 +20,8 @@ interface AdminListViewProps<Item> {
   emptyHint: string;
   filtered: boolean;
   paging: PagingParams;
+  /** The list's ID filters; a link edited by hand can leave one that is not a UUID. */
+  idFilters?: readonly string[];
   children: (items: Item[]) => ReactNode;
 }
 
@@ -59,6 +58,7 @@ export function AdminListView<Item>({
   emptyHint,
   filtered,
   paging,
+  idFilters = [],
   children,
 }: AdminListViewProps<Item>) {
   const data = query.data;
@@ -77,7 +77,7 @@ export function AdminListView<Item>({
   }
 
   // The server refuses a malformed ID, and no record has one: the list is empty, and a retry cannot help.
-  if (query.isError && hasFieldErrors(query.error, ID_FILTER_FIELDS)) {
+  if (query.isError && hasFieldErrors(query.error, idFilters)) {
     return <EmptyList icon={Icon} title={emptyTitle} hint={emptyHint} noun={noun} filtered />;
   }
 

@@ -16,6 +16,9 @@ import { AuditDetailsDialog } from './audit-details-dialog';
 
 const column = createColumnHelper<AdminAuditEntry>();
 
+const ACTOR_ID_CHARS = 8;
+const TARGET_ID_CHARS = 18;
+
 export const AUDIT_COLUMNS = [
   column.accessor('occurredAt', {
     header: 'Time',
@@ -60,7 +63,7 @@ export const AUDIT_COLUMNS = [
           )}
           {actor.id ? (
             <span className="font-mono text-xs break-all text-muted-foreground">
-              {actor.id.slice(0, 8)}
+              {actor.id.slice(0, ACTOR_ID_CHARS)}
             </span>
           ) : null}
         </div>
@@ -76,7 +79,7 @@ export const AUDIT_COLUMNS = [
       const path = auditTargetPath(target);
       const kind = AUDIT_TARGET_LABELS[target.type];
       const reference =
-        target.type === 'order' ? orderReference(target.id) : target.id.slice(0, 18);
+        target.type === 'order' ? orderReference(target.id) : target.id.slice(0, TARGET_ID_CHARS);
       return (
         <div className="flex flex-col">
           <span>{kind}</span>
@@ -89,9 +92,7 @@ export const AUDIT_COLUMNS = [
               {reference}
             </TextLink>
           ) : (
-            <span className="font-mono text-xs break-all text-muted-foreground">
-              {target.id.slice(0, 18)}
-            </span>
+            <span className="font-mono text-xs break-all text-muted-foreground">{reference}</span>
           )}
         </div>
       );

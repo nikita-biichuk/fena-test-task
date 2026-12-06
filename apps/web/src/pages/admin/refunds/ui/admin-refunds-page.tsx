@@ -1,7 +1,13 @@
 import { Undo2Icon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { refundQueries } from '@/entities/refund';
-import { AdminListView, AdminPageHeader, FilterChips, ListFilters } from '@/widgets/admin-layout';
+import {
+  AdminListView,
+  AdminPageHeader,
+  FilterChips,
+  idChip,
+  ListFilters,
+} from '@/widgets/admin-layout';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { Button } from '@/shared/ui/button';
 import { REFUND_LIST } from '../model/list-config';
@@ -52,14 +58,7 @@ export function AdminRefundsPage() {
         ))}
       </ListFilters>
       <FilterChips
-        chips={[
-          {
-            kind: 'customer',
-            id: customerId,
-            onRemove: () => list.setFilter('customerId', undefined),
-          },
-          { kind: 'order', id: orderId, onRemove: () => list.setFilter('orderId', undefined) },
-        ]}
+        chips={[idChip('customer', 'customerId', list), idChip('order', 'orderId', list)]}
       />
 
       <AdminListView
@@ -70,6 +69,7 @@ export function AdminRefundsPage() {
         emptyHint="There are no open refund requests. New ones appear here."
         filtered={view !== 'open' || list.hasFilters}
         paging={list}
+        idFilters={['customerId', 'orderId']}
       >
         {(items) => <RefundsTable refunds={items} />}
       </AdminListView>

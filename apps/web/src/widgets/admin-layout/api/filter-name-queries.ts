@@ -7,13 +7,20 @@ import {
   orderReference,
 } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
+import { listPath } from '@/shared/lib/list-search';
 
 /** The things an ID filter can point at, each read from the admin endpoint that already serves it. */
 export type FilterKind = 'customer' | 'order' | 'coupon' | 'product';
 
+/** Query keys of the chip names, so an edit of a record can refresh the chips that show it. */
+export const filterNameKeys = {
+  kind: (kind: FilterKind) => ['admin', 'filter-name', kind] as const,
+  record: (kind: FilterKind, id: string) => ['admin', 'filter-name', kind, id] as const,
+};
+
 function named(kind: FilterKind, id: string, path: string, read: (data: unknown) => string | null) {
   return queryOptions({
-    queryKey: ['admin', 'filter-name', kind, id] as const,
+    queryKey: filterNameKeys.record(kind, id),
     queryFn: ({ signal }) => apiRequest(path, { signal, parse: read }),
   });
 }
@@ -27,7 +34,7 @@ export const filterNameQueries = {
     }),
   // The list answers an order's full ID through its primary key, and is far lighter than the detail.
   order: (id: string) =>
-    named('order', id, `/admin/orders?search=${encodeURIComponent(id)}&limit=1`, (data) => {
+    named('order', id, listPath('/admin/orders', { search: id, limit: 1 }), (data) => {
       // The server lower cases an ID filter, so an upper case ID in the URL still finds its order.
       const found = adminOrderListResponseSchema
         .parse(data)

@@ -1,8 +1,9 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import type { AdminCoupon, ProductCategory } from '@fena-test-task/shared';
-import { PRODUCT_CATEGORY_LABELS, adminCouponPath, adminLinks } from '@/shared/config';
+import { CouponLink } from '@/entities/coupon';
+import { PRODUCT_CATEGORY_LABELS, adminLinks } from '@/shared/config';
 import { pluralize } from '@/shared/lib/format';
-import { CountLink, TextLink } from '@/shared/ui/text-link';
+import { CountLink } from '@/shared/ui/text-link';
 import { DateTime } from '@/shared/ui/date-time';
 import { CouponStatusBadge } from './coupon-status-badge';
 
@@ -12,15 +13,7 @@ export const COUPON_COLUMNS = [
   column.accessor('code', {
     header: 'Code',
     enableSorting: true,
-    cell: (info) => (
-      <TextLink
-        to={adminCouponPath(info.row.original.id)}
-        label={`Open coupon ${info.getValue()}`}
-        className="font-mono"
-      >
-        {info.getValue()}
-      </TextLink>
-    ),
+    cell: (info) => <CouponLink couponId={info.row.original.id} code={info.getValue()} />,
   }),
   column.accessor('discountPercentage', {
     header: 'Discount',

@@ -1,9 +1,24 @@
 import { CustomerLink } from '@/entities/customer';
-import { COUNTRY_LABELS, adminCouponPath } from '@/shared/config';
+import { CouponLink } from '@/entities/coupon';
+import { COUNTRY_LABELS } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { TextLink } from '@/shared/ui/text-link';
 import type { AdminOrderDetail } from '@fena-test-task/shared';
+
+function CouponFact({ detail }: { detail: AdminOrderDetail }) {
+  const { coupon } = detail.order;
+  if (!coupon) return 'None';
+  const code = detail.couponId ? (
+    <CouponLink couponId={detail.couponId} code={coupon.code} />
+  ) : (
+    coupon.code
+  );
+  return (
+    <>
+      {code} ({coupon.discountPercentage}%)
+    </>
+  );
+}
 
 export function OrderFactsCard({ detail }: { detail: AdminOrderDetail }) {
   const { order, customer } = detail;
@@ -35,24 +50,7 @@ export function OrderFactsCard({ detail }: { detail: AdminOrderDetail }) {
           <dd>{order.vatRatePercent}%</dd>
           <dt className="text-muted-foreground">Coupon</dt>
           <dd>
-            {order.coupon ? (
-              <>
-                {detail.couponId ? (
-                  <TextLink
-                    to={adminCouponPath(detail.couponId)}
-                    label={`Open coupon ${order.coupon.code}`}
-                    className="font-mono"
-                  >
-                    {order.coupon.code}
-                  </TextLink>
-                ) : (
-                  order.coupon.code
-                )}{' '}
-                ({order.coupon.discountPercentage}%)
-              </>
-            ) : (
-              'None'
-            )}
+            <CouponFact detail={detail} />
           </dd>
           <dt className="text-muted-foreground">Expires</dt>
           <dd>{formatDateTime(order.expiresAt)}</dd>

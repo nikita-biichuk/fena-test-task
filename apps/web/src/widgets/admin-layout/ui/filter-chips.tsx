@@ -21,6 +21,18 @@ export interface FilterChipSpec {
   removeLabel?: string;
 }
 
+/** The chip of one ID filter field of a list, removed by clearing that field. */
+export function idChip<Field extends string>(
+  kind: FilterKind,
+  field: Field,
+  list: {
+    values: Partial<Record<Field, string>>;
+    setFilter: (name: Field, value: undefined) => void;
+  },
+): FilterChipSpec {
+  return { kind, id: list.values[field], onRemove: () => list.setFilter(field, undefined) };
+}
+
 function useChipText(kind: FilterKind, id: string): { text: string; title?: string } {
   const name = useQuery(filterNameQueries[kind](id));
   if (name.isPending) return { text: 'loading…' };

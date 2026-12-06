@@ -21,7 +21,7 @@ export function auditChips(
   setFilter: (name: 'actorId' | 'targetId', value: string | undefined) => void,
 ): FilterChipSpec[] {
   const targetKind = TARGET_KINDS.find((kind) => kind === values.targetType);
-  return [
+  const chips: FilterChipSpec[] = [
     {
       kind: 'customer',
       id: values.actorType === 'customer' ? values.actorId : undefined,
@@ -29,12 +29,15 @@ export function auditChips(
       removeLabel: 'Remove actor filter',
       onRemove: () => setFilter('actorId', undefined),
     },
-    {
-      kind: targetKind ?? 'customer',
-      id: targetKind ? values.targetId : undefined,
-      title: `Target ${targetKind ?? ''}`.trim(),
+  ];
+  if (targetKind) {
+    chips.push({
+      kind: targetKind,
+      id: values.targetId,
+      title: `Target ${targetKind}`,
       removeLabel: 'Remove target filter',
       onRemove: () => setFilter('targetId', undefined),
-    },
-  ];
+    });
+  }
+  return chips;
 }

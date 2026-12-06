@@ -6,6 +6,7 @@ import {
   AdminPageHeader,
   DateRangeFilter,
   FilterChips,
+  idChip,
   ListFilters,
   SearchField,
   SelectFilter,
@@ -64,14 +65,7 @@ export function AdminTransactionsPage() {
         />
       </ListFilters>
       <FilterChips
-        chips={[
-          {
-            kind: 'customer',
-            id: values.customerId,
-            onRemove: () => setFilter('customerId', undefined),
-          },
-          { kind: 'order', id: values.orderId, onRemove: () => setFilter('orderId', undefined) },
-        ]}
+        chips={[idChip('customer', 'customerId', list), idChip('order', 'orderId', list)]}
       />
 
       <AdminListView
@@ -82,6 +76,7 @@ export function AdminTransactionsPage() {
         emptyHint="Attempts appear here when a customer pays an order."
         filtered={list.hasFilters}
         paging={list}
+        idFilters={['customerId', 'orderId']}
       >
         {(items) => (
           <DataTable

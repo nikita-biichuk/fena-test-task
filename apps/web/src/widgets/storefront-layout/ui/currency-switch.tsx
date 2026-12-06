@@ -21,18 +21,15 @@ const CURRENCY_WORDS: Record<Currency, { name: string; plural: string }> = {
   EUR: { name: 'Euros', plural: 'euros' },
 };
 
-/** A logged in customer's currency, saved to the account after a confirm; guests pick a region instead. */
-export function CurrencySwitch() {
-  const shopper = useShopper();
+function useCurrencySwitch(current: Currency | null) {
   const navigate = useNavigate();
   const update = useUpdateAccount();
   const [target, setTarget] = useState<Currency | null>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const dialog = useMutationDialog(update, () => setTarget(null));
-  if (shopper.kind !== 'customer') return null;
 
   function choose(currency: Currency) {
-    if (currency === shopper.currency) return;
+    if (currency === current) return;
     setTarget(currency);
     dialog.change(true);
   }
@@ -48,17 +45,29 @@ export function CurrencySwitch() {
         onError: (error) => {
           dialog.close();
           const orderId = pendingOrderIdOf(error);
-          toast.error(updateAccountErrorMessage(error), {
-            ...(orderId
+          toast.error(
+            updateAccountErrorMessage(error),
+            orderId
               ? {
                   action: { label: 'View order', onClick: () => void navigate(orderPath(orderId)) },
                 }
-              : {}),
-          });
+              : undefined,
+          );
         },
       },
     );
   }
+
+  return { target, dialog, menuTrigger, choose, switchTo, pending: update.isPending };
+}
+
+/** A logged in customer's currency, saved to the account after a confirm; guests pick a region instead. */
+export function CurrencySwitch() {
+  const shopper = useShopper();
+  const { target, dialog, menuTrigger, choose, switchTo, pending } = useCurrencySwitch(
+    shopper.kind === 'customer' ? shopper.currency : null,
+  );
+  if (shopper.kind !== 'customer') return null;
 
   const words = target ? CURRENCY_WORDS[target] : null;
   return (
@@ -92,7 +101,7 @@ export function CurrencySwitch() {
           title={`Shop in ${words.plural}?`}
           description={`Your next orders will be in ${words.plural}. Orders you already placed keep the currency they were placed in.`}
           confirmLabel={`Switch to ${words.plural}`}
-          pending={update.isPending}
+          pending={pending}
           onConfirm={() => switchTo(target)}
         />
       ) : null}
