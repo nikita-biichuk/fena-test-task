@@ -219,6 +219,14 @@ export class RefundsRepository {
     return row?.n ?? 0;
   }
 
+  /** Replaces the free text of the customer's rejected refunds (the column check keeps a reason on them). */
+  async replaceReasonsOf(customerId: string, text: string): Promise<void> {
+    await this.database.db
+      .update(refunds)
+      .set({ rejectionReason: text })
+      .where(and(eq(refunds.customerId, customerId), eq(refunds.status, 'rejected')));
+  }
+
   refundedTotalsFor(customerId: string): Promise<{ currency: Currency; totalMinor: number }[]> {
     return this.sumRefundedBy(eq(refunds.customerId, customerId));
   }

@@ -4,7 +4,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   adminCustomerResponseSchema,
+  DELETED_ACCOUNT_TEXT_REMOVED,
   DELETED_CUSTOMER_NAME,
+  IDEMPOTENCY_KEY_HEADER,
   normalizeEmail,
   problemDetailsSchema,
 } from '@fena-test-task/shared';
@@ -184,7 +186,10 @@ describe('account deletion is anonymisation', () => {
         expect(JSON.stringify(row)).not.toContain('Ada Buyer');
         expect(JSON.stringify(row)).not.toContain(customer.email);
         expect(row.variables.name).toBe(DELETED_CUSTOMER_NAME);
-        if (row.type === 'magic_link') expect(row.variables.link).not.toContain('token=');
+        if (row.type === 'magic_link') {
+          expect(row.variables.link).toBe(DELETED_ACCOUNT_TEXT_REMOVED);
+          expect(JSON.stringify(row)).not.toContain('removed after sending');
+        }
       }
       const strangerRows = await shop.query(`select * from email_outbox where to_email = $1`, [
         stranger.email,
@@ -497,6 +502,40 @@ describe('account deletion is anonymisation', () => {
       }
       expect((await rowOfEmail(pending.id)).variables.reason).not.toContain('Ada Buyer');
       expect((await rowOfEmail(sent.id)).status).toBe('sent');
+
+      const retry = await admin('post', `/api/admin/emails/${pending.id}/retry`)
+        .send({})
+        .expect(409);
+      expect(problem(retry).code).toBe('EMAIL_RECIPIENT_DELETED');
+      expect((await rowOfEmail(pending.id)).status).toBe('failed');
+    });
+
+    it("replaces the typed reason of a rejected refund, and only that customer's", async () => {
+      const customer = await shop.newCustomer();
+      const stranger = await shop.newCustomer();
+      const placed = await paidOrder(customer);
+      const strangerOrder = await paidOrder(stranger);
+      await openRefund(placed.order.id, customer.id, placed.order.totalMinor, 'rejected');
+      await openRefund(
+        strangerOrder.order.id,
+        stranger.id,
+        strangerOrder.order.totalMinor,
+        'rejected',
+      );
+
+      await admin('delete', `/api/admin/customers/${customer.id}`).expect(200);
+
+      const reasonOf = async (customerId: string) =>
+        (
+          await shop.query('select status, rejection_reason from refunds where customer_id = $1', [
+            customerId,
+          ])
+        )[0];
+      expect(await reasonOf(customer.id)).toEqual({
+        status: 'rejected',
+        rejection_reason: DELETED_ACCOUNT_TEXT_REMOVED,
+      });
+      expect(await reasonOf(stranger.id)).toEqual({ status: 'rejected', rejection_reason: 'No' });
     });
   });
 
@@ -555,6 +594,57 @@ describe('account deletion is anonymisation', () => {
         pendingOrderId: placed.body.order.id,
       });
       expect(await rowOf(customer.id)).toMatchObject({ status: 'active', email: customer.email });
+    });
+  });
+
+  describe('a refund requested while the account is deleted', () => {
+    it('is refused as not found when the deletion commits while it waits for the order, and leaves no refund', async () => {
+      const customer = await shop.newCustomer();
+      const placed = await paidOrder(customer);
+      const cookie = await shop.sessionCookie('customer', customer.id);
+
+      // What a deletion holds: the order row first, then the customer, until it commits.
+      let release: () => void = () => undefined;
+      const hold = new Promise<void>((resolve) => (release = resolve));
+      let locked: () => void = () => undefined;
+      const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+      const deleting = transactions.run(async () => {
+        await lifecycle.lockForRefund(placed.order.id);
+        await shop.customers.lockForEdit(customer.id);
+        locked();
+        await hold;
+        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+      });
+      await lockTaken;
+
+      let settled = false;
+      const requesting = shop
+        .http()
+        .post(`/api/orders/${placed.order.id}/refund`)
+        .set('Cookie', cookie)
+        .set('X-Forwarded-For', shop.freshIp())
+        .set(IDEMPOTENCY_KEY_HEADER, randomUUID())
+        .send({})
+        .then((response) => {
+          settled = true;
+          return response;
+        });
+      await pause();
+      expect(settled).toBe(false);
+      release();
+      await deleting;
+
+      const refused = await requesting;
+      expect(refused.status).toBe(404);
+      expect(
+        await shop.count('select count(*) n from refunds where order_id = $1', [placed.order.id]),
+      ).toBe(0);
+      expect(
+        await shop.count(
+          `select count(*) n from audit_logs where action = 'refund.requested' and target_id = $1`,
+          [placed.order.id],
+        ),
+      ).toBe(0);
     });
   });
 

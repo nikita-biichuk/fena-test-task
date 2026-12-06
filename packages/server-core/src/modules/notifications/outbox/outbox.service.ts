@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  AdminEmailListQuery,
-  AuditTargetType,
-  EmailType,
-  ListPage,
+import {
+  DELETED_EMAIL_DOMAIN,
+  type AdminEmailListQuery,
+  type AuditTargetType,
+  type EmailType,
+  type ListPage,
 } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../../audit';
 import { DatabaseService, TransactionRunner } from '../../../infrastructure/database';
@@ -71,6 +72,15 @@ export class OutboxService {
       if (!before) throw new NotFoundError('Email not found.');
       if (before.status !== 'failed') {
         throw new ConflictError(`Only failed emails can be retried. This one is ${before.status}.`);
+      }
+      // The placeholder cannot receive mail, so a retry would only fail into the dead letter queue again.
+      if (before.toEmail.endsWith(`@${DELETED_EMAIL_DOMAIN}`)) {
+        throw new ConflictError(
+          'The recipient deleted their account, so this email cannot be sent.',
+          {
+            code: 'EMAIL_RECIPIENT_DELETED',
+          },
+        );
       }
       const row = await this.repository.resetFailed(id);
       if (!row) throw new ConflictError('Only failed emails can be retried.');

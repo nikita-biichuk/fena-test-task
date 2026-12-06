@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { DELETED_ACCOUNT_TEXT_REMOVED } from '@fena-test-task/shared';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../../infrastructure/database';
 import { allSecretVariableNames } from '../domain/email-variables';
 import { emailOutbox } from '../notifications.schema';
-import { SECRET_REMOVED } from './outbox.repository';
 
-const ANONYMISED_CONTENT = '[removed after the account was deleted]';
+const ANONYMISED_CONTENT = DELETED_ACCOUNT_TEXT_REMOVED;
 
 const RECIPIENT_DELETED = 'The recipient deleted their account, nothing was sent.';
 
@@ -73,7 +73,7 @@ export class OutboxAnonymisationRepository {
     return [
       ['name', name],
       ...FREE_TEXT_VARIABLES.map((variable) => [variable, ANONYMISED_CONTENT]),
-      ...SECRET_VARIABLES.map((variable) => [variable, SECRET_REMOVED]),
+      ...SECRET_VARIABLES.map((variable) => [variable, ANONYMISED_CONTENT]),
     ].reduce(
       (variables, [variable, value]) =>
         sql`(${variables} || ${replace(variable as string, value as string)})`,

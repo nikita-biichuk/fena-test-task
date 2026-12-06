@@ -51,7 +51,7 @@ pnpm --filter @fena-test-task/e2e exec playwright show-report        # the HTML 
 - The first run builds the api and the worker and pulls the compose images, so allow a few minutes.
 - The web app calls the api at `VITE_API_URL` (`stack-env.mjs` sets it to the stack's api port).
 - Short feedback (saved, retried, a failed payment) is a Sonner toast: find it inside `getByRole('region', { name: /Notifications/ })`, not by `alert`. Payment received is not a toast (the page shows it), so `getByText` on page text never meets two matches. The settings form starts again from the stored values after a save; the expiry journey checks "Nothing to save." and a reload.
-- The header and the account nav both have Orders (and Account and Overview-like) links: scope with `page.getByRole('navigation', { name: 'Account' })` to use the nav. The profile menu only has Settings and Log out on a wide screen. The seed customer is shared by every journey, so a journey that changes its name or currency puts it back.
+- The header has Account and Orders links and the account nav has Overview and Orders links, so a name can match twice: scope with `page.getByRole('navigation', { name: 'Account' })` to use the nav. The profile menu only has Settings and Log out on a wide screen. The seed customer is shared by every journey, so a journey that changes its name or currency puts it back.
 - The admin orders list shows 20 rows a page by default (the journey also sets 10), which is why `filler-orders.sql` exists.
 - Headed runs open a second window for the Mailpit page and for the expiry journey's admin; they close by themselves.
 

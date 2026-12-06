@@ -2,6 +2,7 @@ import {
   ACCOUNT_SUSPENDED_MESSAGE,
   type AdminCustomerErrorCode,
   type Customer,
+  type OrderErrorCode,
 } from '@fena-test-task/shared';
 import { ConflictError, ForbiddenError, UnauthorizedError } from '../../infrastructure/errors';
 import { orderingRefusal } from './domain/ordering';
@@ -10,7 +11,7 @@ import { orderingRefusal } from './domain/ordering';
 export class AccountSuspendedError extends ForbiddenError {
   constructor() {
     super(ACCOUNT_SUSPENDED_MESSAGE, {
-      code: 'ACCOUNT_SUSPENDED' satisfies AdminCustomerErrorCode,
+      code: 'ACCOUNT_SUSPENDED' satisfies OrderErrorCode,
     });
   }
 }

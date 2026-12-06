@@ -17,6 +17,7 @@ import { createShopHarness, type ShopHarness } from '../helpers/shop';
 import { seedAdminAccounts } from '../../src/modules/admin-accounts';
 import { createDatabase, TransactionRunner } from '../../src/infrastructure/database';
 import { SessionService } from '../../src/modules/auth';
+import { OutboxService } from '../../src/modules/notifications';
 import { OrderLifecycleService } from '../../src/modules/orders';
 import { seedSettings } from '../../src/modules/settings';
 
@@ -31,6 +32,7 @@ describe('account suspension', () => {
   let lifecycle: OrderLifecycleService;
   let transactions: TransactionRunner;
   let sessions: SessionService;
+  let outbox: OutboxService;
 
   const problem = (response: { body: unknown }) => problemDetailsSchema.parse(response.body);
   const admin = (verb: 'get' | 'post' | 'patch' | 'delete', path: string) =>
@@ -111,6 +113,7 @@ describe('account suspension', () => {
     lifecycle = api.get(OrderLifecycleService, { strict: false });
     transactions = api.get(TransactionRunner);
     sessions = api.get(SessionService, { strict: false });
+    outbox = api.get(OutboxService, { strict: false });
     const db = createDatabase(shop.database.pool);
     await seedSettings(db);
     await seedAdminAccounts(db);
@@ -339,6 +342,43 @@ describe('account suspension', () => {
       expect(refused.status).toBe(401);
       expect(problem(refused).code).toBe('LOGIN_LINK_INVALID');
       expect(await liveSessions(customer.id)).toBe(0);
+    });
+  });
+
+  describe('a login link requested while the account is deleted', () => {
+    it('queues no email and no token when the deletion commits after the account was read', async () => {
+      const customer = await shop.newCustomer();
+      const held = await holdCustomer(customer.id, async () => {
+        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await outbox.anonymiseFor(
+          { customerId: customer.id, orderIds: [], emails: [customer.email] },
+          { email: `deleted-${customer.id}@deleted.invalid`, name: 'Deleted customer' },
+        );
+      });
+
+      let settled = false;
+      const asking = askForLink(customer.email).then((response) => {
+        settled = true;
+        return response;
+      });
+      await pause();
+      expect(settled).toBe(false);
+      held.release();
+      await held.done;
+
+      expect((await asking).status).toBe(202);
+      expect(
+        await shop.count('select count(*) n from login_tokens where subject_id = $1', [
+          customer.id,
+        ]),
+      ).toBe(0);
+      expect(
+        await shop.count(
+          `select count(*) n from email_outbox
+           where to_email = $1 or (target_type = 'customer' and target_id = $2)`,
+          [customer.email, customer.id],
+        ),
+      ).toBe(0);
     });
   });
 

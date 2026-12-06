@@ -10,6 +10,12 @@ export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 /** The name every anonymised account shows, in admin lists, emails and orders. */
 export const DELETED_CUSTOMER_NAME = 'Deleted customer';
 
+/** The domain of the placeholder email of a deleted account; `.invalid` is reserved, so it never receives mail. */
+export const DELETED_EMAIL_DOMAIN = 'deleted.invalid';
+
+/** What replaces free text that may name a person once their account is deleted. */
+export const DELETED_ACCOUNT_TEXT_REMOVED = '[removed after the account was deleted]';
+
 /** The neutral text of 403 `ACCOUNT_SUSPENDED` (quote, order and pay), with no reason in it. */
 export const ACCOUNT_SUSPENDED_MESSAGE = "This account can't place orders. Contact support.";
 
@@ -23,7 +29,6 @@ export const CUSTOMER_STATE_ERROR_CODES = [
   'CUSTOMER_DELETED',
   'CUSTOMER_ALREADY_SUSPENDED',
   'CUSTOMER_NOT_SUSPENDED',
-  'ACCOUNT_SUSPENDED',
 ] as const;
 
 /** An email typed by a person, trimmed and length checked; the edit fields add the format check. */

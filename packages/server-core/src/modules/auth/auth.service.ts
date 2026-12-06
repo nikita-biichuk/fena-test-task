@@ -67,10 +67,13 @@ export class AuthService {
     input: { email: string; next?: string },
     origin: RequestOrigin,
   ): Promise<void> {
-    const subject = await this.findSubjectByEmail(kind, input.email);
+    const found = await this.findSubjectByEmail(kind, input.email);
     const metadata = this.originMetadata(kind, origin);
 
     const link = await this.transactions.run(async () => {
+      // The read above ran outside the transaction, so a suspension or deletion may have committed
+      // since: the row is read again under the customer lock and its email and name are the ones used.
+      const subject = found && (await this.lockSubject(kind, found));
       if (!subject) {
         await this.audit.record({
           action: 'auth.login_link_requested',
@@ -203,6 +206,14 @@ export class AuthService {
           orderCurrency: customer.orderCurrency,
         }
       : null;
+  }
+
+  // `FOR KEY SHARE` on the customer is the only lock held here (the token row inserted next is new,
+  // so nothing can wait on it), so no lock order is involved and it cannot deadlock.
+  private async lockSubject(kind: AuthKind, found: LoginSubject): Promise<LoginSubject | null> {
+    if (kind === 'admin') return found;
+    const customer = await this.customers.lockForLogin(found.id);
+    return customer && customer.status !== 'deleted' ? customer : null;
   }
 
   private async isSuspended(kind: AuthKind, id: string): Promise<boolean> {

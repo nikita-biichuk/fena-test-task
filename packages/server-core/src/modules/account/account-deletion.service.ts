@@ -66,6 +66,7 @@ export class AccountDeletionService {
         { customerId, orderIds, emails: [current.email] },
         { email: deleted.email, name: DELETED_CUSTOMER_NAME },
       );
+      await this.refunds.removeReasonsOf(customerId);
       await this.coupons.removeAssignmentsOf(customerId);
       // The stored answers of a placed or paid order hold the old email for up to a day.
       await this.idempotency.discardCompleted([customerId, ...orderIds]);

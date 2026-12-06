@@ -136,7 +136,7 @@ Delivery is at least once, so every handler is idempotent.
 4. Place order: order created as pending payment.
 5. Order page: countdown to the order's `expires_at` (10 minutes by default), **Pay (success)** and **Pay (fail)** buttons. A failed attempt keeps the order payable until expiry.
 6. After payment a guest is offered "Log in to track your orders", which sends a magic link.
-7. Account area (logged in): my orders, my payments, account info (read-only), refund requests.
+7. Account area (logged in): overview, my orders, my payments, my refunds and settings (name, delivery country and currency, with the email read only).
 8. Expired orders stay visible with an Expired badge. No expiry email. **Reorder** creates a new order with the same items, re-priced and re-validated.
 
 ## Business rules and assumptions
