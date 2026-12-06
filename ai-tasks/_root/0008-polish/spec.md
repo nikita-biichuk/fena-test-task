@@ -29,6 +29,7 @@ Built in this order on one new branch, with the same build, review, fix and tidy
 7. [palette.md](palette.md): the engineer's theme with navy as the action color (AC-27 to AC-29).
 8. [paging.md](paging.md): one pagination component with page size and First, Previous, Next, Last (AC-30 to AC-32).
 9. [accounts.md](accounts.md): suspension, self service, deletion as anonymisation, the account area (AC-33 to AC-40).
+10. [admin-links.md](admin-links.md): every admin reference links to the filtered list or page it points at, with removable filter chips (AC-42 to AC-45). Built on its own branch after part 9 merged, together with the header, toast, dialog, sidebar and pager nits (AC-26a to AC-26c, AC-30a, AC-37a).
 
 The palette comes first and the account area last, so the new account screens are built once on the final theme and the final pager.
 
