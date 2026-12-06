@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { IDEMPOTENCY_KEY_PATTERN } from '@fena-test-task/shared';
-import { DatabaseService, TransactionRunner } from '../database';
+import { DatabaseService, purgeInBatches, TransactionRunner, type PurgeLimits } from '../database';
 import { requestHash } from './domain/request-hash';
 import {
   IdempotencyKeyInvalidError,
@@ -103,8 +103,9 @@ export class IdempotencyService {
     return this.repository.deleteCompletedFor(resourceIds);
   }
 
-  purgeExpired(): Promise<number> {
-    return this.repository.purgeExpired();
+  /** Deletes keys past their 24 hours in small batches and returns how many went. */
+  purgeExpired(limits: PurgeLimits): Promise<number> {
+    return purgeInBatches((batchSize) => this.repository.purgeExpiredBatch(batchSize), limits);
   }
 
   private async claimOrDecide(

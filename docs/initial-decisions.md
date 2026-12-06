@@ -122,6 +122,7 @@ One worker app; queues can be split across deployments with `WORKER_QUEUES`.
 |---|---|---|
 | `order-expiry` | Delayed job until the order's `expires_at`, `jobId = orderId` | Expire the order if still pending; release stock and coupon; audit |
 | `expiry-sweeper` | Repeatable, every minute | Expire pending orders past `expires_at` whose job was lost |
+| `maintenance-sweeper` | Repeatable, every hour | Delete, in small batches, sessions expired or revoked over 7 days ago, login tokens used or expired over a day ago, outbox rows sent over 90 days ago and expired idempotency keys |
 | `outbox-relay` | Repeatable, every few seconds | Move pending outbox rows to the email queue; re-queue rows stuck in `queued` |
 | `email` | Queue | Send via SMTP; retry with exponential backoff; dead-letter queue after the last attempt; mark outbox row `sent` |
 | `refunds` | Queue, after admin approval and simulated outcome | Call the mock provider; complete or fail the refund; queue refund email; a sweeper re-queues refunds stuck in `processing` |

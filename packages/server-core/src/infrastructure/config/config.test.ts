@@ -118,6 +118,7 @@ const WORKER_QUEUES_ALL = [
   'expiry-sweeper',
   'refunds',
   'refund-sweeper',
+  'maintenance-sweeper',
 ];
 
 describe('loadWorkerConfig', () => {
@@ -167,6 +168,7 @@ describe('loadWorkerConfig', () => {
       'expiry-sweeper',
       'refunds',
       'refund-sweeper',
+      'maintenance-sweeper',
     ]);
     expect(problemsOf({ ...VALID, WORKER_QUEUES: 'email,nope' }, loadWorkerConfig)[0]).toMatch(
       /^WORKER_QUEUES unknown queue nope/,

@@ -38,3 +38,8 @@ export function isUniqueViolation(error: unknown): boolean {
   const code = (error as { code?: unknown; cause?: { code?: unknown } } | null) ?? {};
   return code.code === '23505' || code.cause?.code === '23505';
 }
+
+/** Condition for a timestamp more than N days before the database clock (a NULL never matches). */
+export function olderThanDays(column: AnyColumn, days: number): SQL {
+  return sql`${column} < now() - make_interval(days => ${days})`;
+}

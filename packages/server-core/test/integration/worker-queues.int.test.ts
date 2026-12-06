@@ -41,6 +41,7 @@ describe('worker queue selection (WORKER_QUEUES)', () => {
     expect(worker.get(WorkerRunner).activeQueues.sort()).toEqual([
       'email',
       'expiry-sweeper',
+      'maintenance-sweeper',
       'order-expiry',
       'outbox-relay',
       'refund-sweeper',

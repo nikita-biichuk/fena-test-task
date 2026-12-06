@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm';
 import type { AdminEmailListQuery, ListPage } from '@fena-test-task/shared';
-import { DatabaseService, keysetPage, type KeysetColumn } from '../../../infrastructure/database';
+import {
+  DatabaseService,
+  deleteBatchWhere,
+  keysetPage,
+  olderThanDays,
+  type KeysetColumn,
+} from '../../../infrastructure/database';
 import { emailOutbox, type OutboxRow } from '../notifications.schema';
 
 // A failed row always has `failed_at`, but the column
@@ -193,5 +199,15 @@ export class OutboxRepository {
       .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'failed')))
       .returning();
     return row;
+  }
+
+  /** Only `sent` rows: a `failed` one may still be retried by the admin, an unsent one is still to do. */
+  purgeSentBatch(days: number, limit: number): Promise<number> {
+    return deleteBatchWhere(
+      this.database.db,
+      emailOutbox,
+      and(eq(emailOutbox.status, 'sent'), olderThanDays(emailOutbox.sentAt, days)),
+      limit,
+    );
   }
 }

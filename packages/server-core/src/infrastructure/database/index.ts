@@ -22,6 +22,8 @@ export { withinLastDays } from './sql';
 export { containsPattern } from './sql';
 /** An ILIKE pattern that matches text starting with a prefix, with its wildcards escaped. */
 export { startsWithPattern } from './sql';
+/** Condition for a timestamp more than N days before the database clock. */
+export { olderThanDays } from './sql';
 /** True when a query error is a Postgres unique violation. */
 export { isUniqueViolation } from './sql';
 /** Keyset (cursor) paging of one list: `{ items, nextCursor, prevCursor }`, never `OFFSET`. */
@@ -30,3 +32,9 @@ export { keysetPage } from './paging/keyset';
 export type { KeysetColumn } from './paging/keyset';
 /** What one list request needs for keyset paging: list, sort, direction, filters, cursor, limit. */
 export type { KeysetRequest } from './paging/keyset';
+/** How much one purge may delete: rows per statement and statements per run. */
+export type { PurgeLimits } from './purge';
+/** Runs a batch delete until a batch comes back short or the run's cap is reached. */
+export { purgeInBatches } from './purge';
+/** Deletes up to a limit of matching rows by ID, skipping rows another run holds. */
+export { deleteBatchWhere } from './purge';

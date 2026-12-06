@@ -15,7 +15,12 @@ import { QUEUE_SCHEDULE_REFRESH_MS, QueuesService } from '../../src/infrastructu
 import { RefundJobScheduler } from '../../src/modules/refunds';
 import { seedSettings } from '../../src/modules/settings';
 
-const SWEEPERS = [QUEUE_NAMES.refundSweeper, QUEUE_NAMES.expirySweeper, QUEUE_NAMES.outboxRelay];
+const SWEEPERS = [
+  QUEUE_NAMES.refundSweeper,
+  QUEUE_NAMES.expirySweeper,
+  QUEUE_NAMES.outboxRelay,
+  QUEUE_NAMES.maintenanceSweeper,
+];
 
 describe('repeat schedules survive Redis losing its data', () => {
   let environment: TestEnvironment;
@@ -52,7 +57,7 @@ describe('repeat schedules survive Redis losing its data', () => {
   const schedulerIds = async (queue: string) =>
     (await worker.get(QueuesService).get(queue).getJobSchedulers()).map((entry) => entry.key);
 
-  it('brings back all three sweeper schedules and recovers a stuck refund without a worker restart', async () => {
+  it('brings back every sweeper schedule and recovers a stuck refund without a worker restart', async () => {
     for (const queue of SWEEPERS) {
       await waitFor(async () => ((await schedulerIds(queue)).length > 0 ? true : undefined), {
         what: `${queue} to be scheduled`,

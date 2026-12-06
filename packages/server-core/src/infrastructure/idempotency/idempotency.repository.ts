@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, inArray, lte, sql } from 'drizzle-orm';
-import { DatabaseService } from '../database';
+import { DatabaseService, deleteBatchWhere } from '../database';
 import { idempotencyKeys, type IdempotencyKeyRow } from './idempotency.schema';
 
 export interface KeyScope {
@@ -113,11 +113,13 @@ export class IdempotencyRepository {
     return rows.length;
   }
 
-  async purgeExpired(): Promise<number> {
-    const rows = await this.database.db
-      .delete(idempotencyKeys)
-      .where(lte(idempotencyKeys.expiresAt, sql`now()`))
-      .returning({ id: idempotencyKeys.id });
-    return rows.length;
+  /** Deletes one batch of expired keys; expiry is checked on the database clock like every claim. */
+  purgeExpiredBatch(limit: number): Promise<number> {
+    return deleteBatchWhere(
+      this.database.db,
+      idempotencyKeys,
+      lte(idempotencyKeys.expiresAt, sql`now()`),
+      limit,
+    );
   }
 }

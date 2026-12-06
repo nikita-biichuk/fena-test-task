@@ -9,18 +9,24 @@ import {
   RateLimitClientResolver,
   SecurityModule,
 } from '../../infrastructure/security';
+import { AuthCoreModule } from './auth-core.module';
 import { AuthController } from './auth.controller';
 import { AdminGuard, CustomerGuard, OptionalSessionGuard } from './auth.guards';
-import { AuthRepository } from './auth.repository';
 import { AuthService } from './auth.service';
 import { SessionClientResolver } from './session/session-client.resolver';
 import { SessionService } from './session/session.service';
 
 @Module({
-  imports: [AdminAccountsModule, AuditModule, CustomersModule, NotificationsModule, SecurityModule],
+  imports: [
+    AdminAccountsModule,
+    AuditModule,
+    AuthCoreModule,
+    CustomersModule,
+    NotificationsModule,
+    SecurityModule,
+  ],
   controllers: [AuthController],
   providers: [
-    AuthRepository,
     SessionService,
     AuthService,
     CustomerGuard,

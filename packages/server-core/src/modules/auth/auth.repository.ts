@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import { LOGIN_LINK_TTL_MINUTES, SESSION_TTL_DAYS, type AuthKind } from '@fena-test-task/shared';
-import { DatabaseService } from '../../infrastructure/database';
+import { DatabaseService, deleteBatchWhere, olderThanDays } from '../../infrastructure/database';
 import { loginTokens, sessions, type LoginTokenRow, type SessionRow } from './auth.schema';
 import type { RefusedLoginToken } from './domain/secrets';
 
@@ -115,5 +115,25 @@ export class AuthRepository {
       )
       .returning({ id: sessions.id });
     return rows.length;
+  }
+
+  /** Sessions that expired or were revoked more than `days` ago; a live session matches neither. */
+  purgeSessionsBatch(days: number, limit: number): Promise<number> {
+    return deleteBatchWhere(
+      this.database.db,
+      sessions,
+      or(olderThanDays(sessions.expiresAt, days), olderThanDays(sessions.revokedAt, days)),
+      limit,
+    );
+  }
+
+  /** Tokens used or expired more than `days` ago; an unused token inside its lifetime matches neither. */
+  purgeLoginTokensBatch(days: number, limit: number): Promise<number> {
+    return deleteBatchWhere(
+      this.database.db,
+      loginTokens,
+      or(olderThanDays(loginTokens.expiresAt, days), olderThanDays(loginTokens.consumedAt, days)),
+      limit,
+    );
   }
 }
