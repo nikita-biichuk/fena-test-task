@@ -30,6 +30,8 @@ Built in this order on one new branch, with the same build, review, fix and tidy
 8. [paging.md](paging.md): one pagination component with page size and First, Previous, Next, Last (AC-30 to AC-32).
 9. [accounts.md](accounts.md): suspension, self service, deletion as anonymisation, the account area (AC-33 to AC-40).
 10. [admin-links.md](admin-links.md): every admin reference links to the filtered list or page it points at, with removable filter chips (AC-42 to AC-45). Built on its own branch after part 9 merged, together with the header, toast, dialog, sidebar and pager nits (AC-26a to AC-26c, AC-30a, AC-37a).
+11. [maintenance.md](maintenance.md): an hourly maintenance sweeper that purges old sessions, login tokens, sent emails and expired idempotency keys (AC-46, AC-47). Built on the same branch after part 10's loop.
+12. [support.md](support.md): an admin editable support email, linked wherever the app says to contact support, in the shop footer and in every email (AC-48 to AC-50). Built on the same branch after part 11.
 
 The palette comes first and the account area last, so the new account screens are built once on the final theme and the final pager.
 
