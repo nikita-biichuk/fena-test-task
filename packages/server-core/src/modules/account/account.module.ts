@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { IdempotencyModule } from '../../infrastructure/idempotency';
 import { AuthModule } from '../auth';
 import { CouponsModule } from '../coupons';
 import { CustomersModule } from '../customers';
@@ -16,6 +17,7 @@ import { AccountService } from './account.service';
     AuthModule,
     CouponsModule,
     CustomersModule,
+    IdempotencyModule,
     NotificationsModule,
     OrdersModule,
     RefundsModule,

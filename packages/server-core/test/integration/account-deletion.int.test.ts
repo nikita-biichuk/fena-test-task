@@ -53,6 +53,29 @@ describe('account deletion is anonymisation', () => {
       [orderId, customerId, total, status],
     );
 
+  /**
+   * Holds the customer row `FOR UPDATE` in a transaction until `release`, then runs `whileHeld`
+   * in it, so a test can queue requests behind the lock and decide what committed first.
+   */
+  const holdCustomer = async (
+    customerId: string,
+    whileHeld: () => Promise<void> = async () => {},
+  ) => {
+    let release: () => void = () => undefined;
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    let locked: () => void = () => undefined;
+    const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+    const done = transactions.run(async () => {
+      await shop.customers.lockForEdit(customerId);
+      locked();
+      await hold;
+      await whileHeld();
+    });
+    await lockTaken;
+    return { release, done };
+  };
+  const pause = (ms = 600) => new Promise((resolve) => setTimeout(resolve, ms));
+
   beforeAll(async () => {
     environment = await createTestEnvironment({ TRUST_PROXY: 'true' });
     api = await createApiTestApp();
@@ -366,6 +389,172 @@ describe('account deletion is anonymisation', () => {
       release();
       await holder;
       expect((await deleting).status).toBe(409);
+    });
+  });
+
+  describe('what a deleted account no longer is', () => {
+    it('is unknown by its placeholder email: no login token, no mail, no checkout lookup, no coupon', async () => {
+      const customer = await shop.newCustomer();
+      const couponCode = await shop.newCoupon({ percent: 10 });
+      const [coupon] = await shop.query('select id from coupons where code = $1', [couponCode]);
+      await admin('delete', `/api/admin/customers/${customer.id}`).expect(200);
+      const placeholder = `deleted-${customer.id}@deleted.invalid`;
+      const mailBefore = await shop.count(
+        `select count(*) n from email_outbox where to_email = $1 and type = 'magic_link'`,
+        [placeholder],
+      );
+
+      await shop
+        .http()
+        .post('/api/auth/customer/login-link')
+        .set('X-Forwarded-For', shop.freshIp())
+        .send({ email: placeholder })
+        .expect(202);
+      expect(
+        await shop.count('select count(*) n from login_tokens where subject_id = $1', [
+          customer.id,
+        ]),
+      ).toBe(0);
+      expect(
+        await shop.count(
+          `select count(*) n from email_outbox where to_email = $1 and type = 'magic_link'`,
+          [placeholder],
+        ),
+      ).toBe(mailBefore);
+
+      const lookup = await shop
+        .http()
+        .post('/api/checkout/customer')
+        .set('X-Forwarded-For', shop.freshIp())
+        .send({ email: placeholder })
+        .expect(404);
+      expect(problem(lookup).code).toBe('CUSTOMER_NOT_FOUND');
+
+      const assign = await admin('post', `/api/admin/coupons/${coupon.id}/assign`)
+        .send({ emails: [placeholder] })
+        .expect(400);
+      expect(JSON.stringify(assign.body)).toContain(placeholder);
+      expect(
+        await shop.count('select count(*) n from customer_coupons where customer_id = $1', [
+          customer.id,
+        ]),
+      ).toBe(0);
+    });
+
+    it('forgets the stored answers of its placed and paid orders, so a replay holds no old email', async () => {
+      const customer = await shop.newCustomer();
+      const stranger = await shop.newCustomer();
+      const product = await shop.newProduct({ inStock: 20 });
+      const placed = await shop.placeOrder(customer, [{ productId: product.id, quantity: 1 }]);
+      const strangerOrder = await shop.placeOrder(stranger, [
+        { productId: product.id, quantity: 1 },
+      ]);
+      const key = randomUUID();
+      await shop.payWithToken(placed, 'success', key).expect(200);
+      const keysOf = (...ids: string[]) =>
+        shop.count('select count(*) n from idempotency_keys where resource_id = any($1)', [ids]);
+      expect(await keysOf(customer.id, placed.order.id)).toBe(2);
+
+      await admin('delete', `/api/admin/customers/${customer.id}`).expect(200);
+
+      expect(await keysOf(customer.id, placed.order.id)).toBe(0);
+      expect(await keysOf(stranger.id)).toBe(1);
+      const replay = await shop.payWithToken(placed, 'success', key);
+      expect(replay.headers['idempotent-replayed']).toBeUndefined();
+      expect(replay.text).not.toContain(customer.email);
+      expect(strangerOrder.order.id).toBeTruthy();
+    });
+
+    it('ends an email that was not sent yet as failed and removes the free text of a refund rejection', async () => {
+      const customer = await shop.newCustomer();
+      const placed = await paidOrder(customer);
+      const insert = (status: string, type: string, variables: object) =>
+        shop.query(
+          `insert into email_outbox (type, to_email, variables, status, target_type, target_id, queued_at)
+           values ($1, $2, $3, $4, 'order', $5, case when $4 = 'queued' then now() end) returning id`,
+          [type, customer.email, JSON.stringify(variables), status, placed.order.id],
+        );
+      const [pending] = await insert('pending', 'refund_rejected', {
+        name: 'Ada Buyer',
+        orderId: placed.order.id,
+        reason: 'Ada Buyer asked twice',
+      });
+      const [queued] = await insert('queued', 'test', { name: 'Ada Buyer' });
+      const [sent] = await insert('sent', 'test', { name: 'Ada Buyer' });
+
+      await admin('delete', `/api/admin/customers/${customer.id}`).expect(200);
+
+      const rowOfEmail = async (id: string) =>
+        (await shop.query('select * from email_outbox where id = $1', [id]))[0];
+      for (const id of [pending.id, queued.id]) {
+        const row = await rowOfEmail(id);
+        expect(row).toMatchObject({
+          status: 'failed',
+          to_email: `deleted-${customer.id}@deleted.invalid`,
+        });
+        expect(row.failed_at).not.toBeNull();
+        expect(row.last_error).toContain('deleted their account');
+      }
+      expect((await rowOfEmail(pending.id)).variables.reason).not.toContain('Ada Buyer');
+      expect((await rowOfEmail(sent.id)).status).toBe('sent');
+    });
+  });
+
+  describe('an order placed while the account is deleted', () => {
+    const place = async (customer: Customer, productId: string) => {
+      let settled = false;
+      const response = shop.postOrder(customer, [{ productId, quantity: 1 }]).then((result) => {
+        settled = true;
+        return result;
+      });
+      return { response, settled: () => settled };
+    };
+
+    it('is refused with CUSTOMER_CHANGED when the deletion committed while it was priced, and writes nothing', async () => {
+      const customer = await shop.newCustomer();
+      const product = await shop.newProduct({ inStock: 5 });
+      const held = await holdCustomer(customer.id, async () => {
+        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+      });
+
+      const placing = await place(customer, product.id);
+      await pause();
+      expect(placing.settled()).toBe(false);
+      held.release();
+      await held.done;
+
+      const response = await placing.response;
+      expect(response.status).toBe(409);
+      expect(problem(response).code).toBe('CUSTOMER_CHANGED');
+      expect(
+        await shop.count('select count(*) n from orders where customer_id = $1', [customer.id]),
+      ).toBe(0);
+      expect(await shop.stockOf(product.id)).toBe(5);
+    });
+
+    it('is seen by a deletion that waited for it, which is then refused', async () => {
+      const customer = await shop.newCustomer();
+      const product = await shop.newProduct({ inStock: 5 });
+      const cookie = await shop.sessionCookie('customer', customer.id);
+      const held = await holdCustomer(customer.id);
+
+      // The order queues for the customer lock first, so it commits before the deletion reads.
+      const placing = await place(customer, product.id);
+      await pause();
+      const deleting = selfDelete(cookie, { email: customer.email }).then((response) => response);
+      await pause();
+      held.release();
+      await held.done;
+
+      const placed = await placing.response;
+      expect(placed.status).toBe(201);
+      const refused = await deleting;
+      expect(refused.status).toBe(409);
+      expect(problem(refused)).toMatchObject({
+        code: 'CUSTOMER_HAS_PENDING_ORDER',
+        pendingOrderId: placed.body.order.id,
+      });
+      expect(await rowOf(customer.id)).toMatchObject({ status: 'active', email: customer.email });
     });
   });
 

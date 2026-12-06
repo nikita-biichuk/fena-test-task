@@ -21,8 +21,12 @@ const CUSTOMER_SORT_COLUMNS: Record<AdminCustomerListQuery['sort'], KeysetColumn
 export class CustomersRepository {
   constructor(private readonly database: DatabaseService) {}
 
+  // A deleted account is found by its ID only: its placeholder email must not look like a live one.
   async findByEmail(email: string): Promise<CustomerRow | undefined> {
-    const [row] = await this.database.db.select().from(customers).where(eq(customers.email, email));
+    const [row] = await this.database.db
+      .select()
+      .from(customers)
+      .where(and(eq(customers.email, email), ne(customers.status, 'deleted')));
     return row;
   }
 
@@ -31,7 +35,7 @@ export class CustomersRepository {
     return this.database.db
       .select()
       .from(customers)
-      .where(inArray(customers.email, [...emails]));
+      .where(and(inArray(customers.email, [...emails]), ne(customers.status, 'deleted')));
   }
 
   async findById(id: string): Promise<CustomerRow | undefined> {

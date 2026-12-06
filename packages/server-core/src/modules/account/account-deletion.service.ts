@@ -8,6 +8,7 @@ import { OutboxService } from '../notifications';
 import { CustomerOrdersService } from '../orders';
 import { RefundsService } from '../refunds';
 import { TransactionRunner } from '../../infrastructure/database';
+import { IdempotencyService } from '../../infrastructure/idempotency';
 import {
   AccountEmailMismatchError,
   CustomerHasOpenRefundError,
@@ -32,6 +33,7 @@ export class AccountDeletionService {
     private readonly coupons: CouponsService,
     private readonly outbox: OutboxService,
     private readonly sessions: SessionService,
+    private readonly idempotency: IdempotencyService,
     private readonly transactions: TransactionRunner,
   ) {}
 
@@ -66,6 +68,8 @@ export class AccountDeletionService {
         { email: deleted.email, name: DELETED_CUSTOMER_NAME },
       );
       await this.coupons.removeAssignmentsOf(customerId);
+      // The stored answers of a placed or paid order hold the old email for up to a day.
+      await this.idempotency.discardCompleted([customerId, ...orderIds]);
       await this.sessions.revokeAll({ kind: 'customer', id: customerId });
       return deleted;
     });

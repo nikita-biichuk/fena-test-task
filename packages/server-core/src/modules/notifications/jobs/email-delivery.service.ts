@@ -41,6 +41,10 @@ export class EmailDeliveryService {
       return 'skipped';
     }
     const row = started.renderedAt ? started : await this.render(started);
+    if (!row) {
+      this.logger.log(`Outbox row ${outboxId} ended while it was rendered, nothing to send`);
+      return 'skipped';
+    }
 
     // Simulated failures (the `emailFailureRate` setting) happen before SMTP, so retries and the
     // dead letter queue can be exercised.
@@ -115,14 +119,17 @@ export class EmailDeliveryService {
     );
   }
 
-  private async render(row: OutboxRow): Promise<OutboxRow> {
+  private async render(row: OutboxRow): Promise<OutboxRow | null> {
     const template = await this.templates.get(row.type as EmailType);
     const rendered = renderEmail(template, row.variables);
     // The first attempt to store wins. A concurrent attempt re-reads what was stored.
-    const stored = await this.outbox.storeRendering(row.id, rendered);
+    const stored = await this.outbox.storeRendering(row.id, row.toEmail, rendered);
     if (stored) return stored;
     const current = await this.outbox.findById(row.id);
-    if (!current?.renderedAt) throw new Error(`Outbox row ${row.id} could not be rendered`);
+    // An account deletion ends a row that was not sent yet (and changes its recipient), and nobody
+    // is left to send it to.
+    if (current?.status !== 'queued') return null;
+    if (!current.renderedAt) throw new Error(`Outbox row ${row.id} could not be rendered`);
     return current;
   }
 }

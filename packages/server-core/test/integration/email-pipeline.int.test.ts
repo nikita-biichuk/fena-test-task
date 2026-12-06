@@ -488,6 +488,37 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       await templates.reset('test', { type: 'admin', id: 'a' });
     });
 
+    it('never stores a rendering made for an address that was anonymised meanwhile, and sends nothing', async () => {
+      const to = recipient();
+      const entry = await transactions.run(() =>
+        outbox.enqueue({ type: 'test', to, variables: { name: 'Ada Buyer' } }),
+      );
+      await database.pool.query(
+        `update email_outbox set status = 'queued', queued_at = now() where id = $1`,
+        [entry.id],
+      );
+      // The deletion commits after the row was claimed and read, before the rendering is stored.
+      const workerTemplates = worker.get(EmailTemplatesService);
+      const original = workerTemplates.get.bind(workerTemplates);
+      const spy = vi.spyOn(workerTemplates, 'get').mockImplementationOnce(async (type) => {
+        await outbox.anonymiseFor(
+          { customerId: randomUUID(), orderIds: [], emails: [to] },
+          { email: `deleted-${randomUUID()}@deleted.invalid`, name: 'Deleted customer' },
+        );
+        return original(type);
+      });
+
+      expect(await worker.get(EmailDeliveryService).deliver(entry.id)).toBe('skipped');
+      spy.mockRestore();
+
+      const stored = await row(entry.id);
+      expect(stored.rendered_at).toBeNull();
+      expect(stored.subject).toBeNull();
+      expect(stored.status).toBe('failed');
+      expect(stored.variables.name).toBe('Deleted customer');
+      expect(await mailpit.messagesTo(to)).toHaveLength(0);
+    });
+
     it('rejects an email whose variables do not match its type, before anything is written', async () => {
       const before = (await database.pool.query('select count(*)::int as n from email_outbox'))
         .rows[0].n;

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { SessionUser } from '@fena-test-task/shared';
+import type { AccountProfile, SessionUser } from '@fena-test-task/shared';
 import { PROFILE } from '../helpers/account-fixtures';
 import { CUSTOMER, mockApi, ok, problem, renderAt } from '../helpers/api';
 import { TABLE, productListOf, putInCart, quoteOf } from '../helpers/shop-fixtures';
@@ -93,6 +93,76 @@ describe('the currency switch in the header', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View order' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`));
+  });
+
+  it('shows on the open Settings form, which keeps the name being typed and does not offer to undo it', async () => {
+    let user: SessionUser = CUSTOMER;
+    let saved = PROFILE;
+    const requests = mockApi({
+      routes: {
+        'GET /auth/me': () => ok({ user }),
+        'GET /account': () => ok({ account: saved }),
+        'PATCH /account': (request) => {
+          const body = request.body as Partial<AccountProfile>;
+          saved = { ...saved, ...body };
+          user = { ...CUSTOMER, ...body } as SessionUser;
+          return ok({ account: saved });
+        },
+      },
+    });
+    renderAt('/account/settings');
+    const name = await screen.findByLabelText('Name');
+    fireEvent.change(name, { target: { value: 'Grace Hopper' } });
+
+    fireEvent.click(await pressed('Euros (EUR)'));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Switch to euros' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveTextContent('Euro'),
+    );
+    expect(screen.getByLabelText('Name')).toHaveValue('Grace Hopper');
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+
+    // Saving the name must not send the old currency back.
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(requests.filter((r) => r.method === 'PATCH')).toHaveLength(2));
+    expect(requests.filter((r) => r.method === 'PATCH')[1]?.body).toEqual({ name: 'Grace Hopper' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled(),
+    );
+    expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveTextContent('Euro');
+  });
+
+  it('leaves Save off on an untouched Settings form after the switch', async () => {
+    let user: SessionUser = CUSTOMER;
+    let saved = PROFILE;
+    mockApi({
+      routes: {
+        'GET /auth/me': () => ok({ user }),
+        'GET /account': () => ok({ account: saved }),
+        'PATCH /account': (request) => {
+          const body = request.body as Partial<AccountProfile>;
+          saved = { ...saved, ...body };
+          user = { ...CUSTOMER, ...body } as SessionUser;
+          return ok({ account: saved });
+        },
+      },
+    });
+    renderAt('/account/settings');
+    await screen.findByLabelText('Name');
+    fireEvent.click(await pressed('Euros (EUR)'));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Switch to euros',
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveTextContent('Euro'),
+    );
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(screen.getByText('Nothing to save.')).toBeInTheDocument();
   });
 
   it('is not shown to a guest, who keeps the region picker', async () => {

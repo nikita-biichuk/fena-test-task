@@ -12,7 +12,7 @@ import { SessionService } from '../../auth';
 import { CustomersService, type CustomerRecord } from '../../customers';
 import { TransactionRunner } from '../../../infrastructure/database';
 import { NotFoundError, requireUuid } from '../../../infrastructure/errors';
-import { OrdersAdminService } from '../../orders';
+import { CustomerOrdersService, OrdersAdminService } from '../../orders';
 
 /** Adds the pending order rule, which needs another module, to the audited customer write. */
 @Injectable()
@@ -20,6 +20,7 @@ export class AdminCustomersService {
   constructor(
     private readonly customers: CustomersService,
     private readonly orders: OrdersAdminService,
+    private readonly customerOrders: CustomerOrdersService,
     private readonly edits: AccountEditService,
     private readonly deletion: AccountDeletionService,
     private readonly sessions: SessionService,
@@ -39,7 +40,7 @@ export class AdminCustomersService {
   async get(id: string): Promise<AdminCustomer> {
     const customer = isUuid(id) ? await this.customers.findRecord(id) : null;
     if (!customer) throw new NotFoundError('Customer not found.');
-    return toAdminCustomer(customer, await this.orders.hasPendingOrder(id));
+    return toAdminCustomer(customer, await this.hasPendingOrder(id));
   }
 
   /** Country and currency are locked by a pending order; a deleted account is read only. */
@@ -61,13 +62,17 @@ export class AdminCustomersService {
       await this.sessions.revokeAll({ kind: 'customer', id });
       return suspended;
     });
-    return toAdminCustomer(customer, await this.orders.hasPendingOrder(id));
+    return toAdminCustomer(customer, await this.hasPendingOrder(id));
   }
 
   async unsuspend(id: string, actor: AuditActor): Promise<AdminCustomer> {
     requireUuid(id, 'Customer not found.');
     const customer = await this.transactions.run(() => this.customers.unsuspend(id, actor));
-    return toAdminCustomer(customer, await this.orders.hasPendingOrder(id));
+    return toAdminCustomer(customer, await this.hasPendingOrder(id));
+  }
+
+  private async hasPendingOrder(id: string): Promise<boolean> {
+    return (await this.customerOrders.findPendingId(id)) !== null;
   }
 
   /** Anonymises the account; refused while an order waits for payment or a refund is open. */

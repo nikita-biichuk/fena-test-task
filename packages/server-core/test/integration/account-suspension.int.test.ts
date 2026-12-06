@@ -15,7 +15,8 @@ import { createApiTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
 import { seedAdminAccounts } from '../../src/modules/admin-accounts';
-import { createDatabase } from '../../src/infrastructure/database';
+import { createDatabase, TransactionRunner } from '../../src/infrastructure/database';
+import { SessionService } from '../../src/modules/auth';
 import { OrderLifecycleService } from '../../src/modules/orders';
 import { seedSettings } from '../../src/modules/settings';
 
@@ -28,6 +29,8 @@ describe('account suspension', () => {
   let adminCookie: string;
   let adminId: string;
   let lifecycle: OrderLifecycleService;
+  let transactions: TransactionRunner;
+  let sessions: SessionService;
 
   const problem = (response: { body: unknown }) => problemDetailsSchema.parse(response.body);
   const admin = (verb: 'get' | 'post' | 'patch' | 'delete', path: string) =>
@@ -67,11 +70,47 @@ describe('account suspension', () => {
     return cookie ? request.set('Cookie', cookie) : request;
   };
 
+  /**
+   * Holds the customer row `FOR UPDATE` in a transaction, so a test can queue a request behind
+   * it, then runs `whileHeld` in that transaction once released: what an admin action does.
+   */
+  const holdCustomer = async (customerId: string, whileHeld: () => Promise<void>) => {
+    let release: () => void = () => undefined;
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    let locked: () => void = () => undefined;
+    const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+    const done = transactions.run(async () => {
+      await shop.customers.lockForEdit(customerId);
+      locked();
+      await hold;
+      await whileHeld();
+    });
+    await lockTaken;
+    return { release, done };
+  };
+  const pause = (ms = 600) => new Promise((resolve) => setTimeout(resolve, ms));
+  const linkTokenFor = async (customer: Customer) => {
+    await askForLink(customer.email).expect(202);
+    const [row] = await shop.query(
+      `select variables->>'link' as link from email_outbox where target_type = 'customer' and target_id = $1 and type = 'magic_link'`,
+      [customer.id],
+    );
+    return new URLSearchParams(new URL(row.link).hash.slice(1)).get('token') as string;
+  };
+  const openSession = (token: string) =>
+    shop
+      .http()
+      .post('/api/auth/customer/session')
+      .set('X-Forwarded-For', shop.freshIp())
+      .send({ token });
+
   beforeAll(async () => {
     environment = await createTestEnvironment({ TRUST_PROXY: 'true' });
     api = await createApiTestApp();
     shop = createShopHarness(api);
     lifecycle = api.get(OrderLifecycleService, { strict: false });
+    transactions = api.get(TransactionRunner);
+    sessions = api.get(SessionService, { strict: false });
     const db = createDatabase(shop.database.pool);
     await seedSettings(db);
     await seedAdminAccounts(db);
@@ -259,6 +298,48 @@ describe('account suspension', () => {
         ),
       ).toBeGreaterThanOrEqual(1);
     });
+
+    it('opens no session when the suspension commits while the link is being opened', async () => {
+      const customer = await shop.newCustomer();
+      const token = await linkTokenFor(customer);
+      const held = await holdCustomer(customer.id, async () => {
+        await shop.customers.suspend(customer.id, 'Chargeback pending', {
+          type: 'admin',
+          id: adminId,
+        });
+        await sessions.revokeAll({ kind: 'customer', id: customer.id });
+      });
+
+      const opening = openSession(token).then((response) => response);
+      await pause();
+      held.release();
+      await held.done;
+
+      const refused = await opening;
+      expect(refused.status).toBe(401);
+      expect(problem(refused).code).toBe('LOGIN_ACCOUNT_SUSPENDED');
+      expect(refused.headers['set-cookie']).toBeUndefined();
+      expect(await liveSessions(customer.id)).toBe(0);
+    });
+
+    it('opens no session when a deletion commits while the link is being opened', async () => {
+      const customer = await shop.newCustomer();
+      const token = await linkTokenFor(customer);
+      const held = await holdCustomer(customer.id, async () => {
+        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await sessions.revokeAll({ kind: 'customer', id: customer.id });
+      });
+
+      const opening = openSession(token).then((response) => response);
+      await pause();
+      held.release();
+      await held.done;
+
+      const refused = await opening;
+      expect(refused.status).toBe(401);
+      expect(problem(refused).code).toBe('LOGIN_LINK_INVALID');
+      expect(await liveSessions(customer.id)).toBe(0);
+    });
   });
 
   describe('ordering', () => {
@@ -316,6 +397,35 @@ describe('account suspension', () => {
           placed.order.id,
         ]),
       ).toBe(0);
+    });
+
+    it('refuses an order when the suspension commits while it is priced, and writes nothing', async () => {
+      const customer = await shop.newCustomer();
+      const product = await shop.newProduct({ inStock: 5 });
+      const held = await holdCustomer(customer.id, async () => {
+        await shop.customers.suspend(customer.id, 'Chargeback pending', {
+          type: 'admin',
+          id: adminId,
+        });
+      });
+
+      const placing = shop
+        .postOrder(customer, [{ productId: product.id, quantity: 1 }])
+        .then((response) => response);
+      await pause();
+      held.release();
+      await held.done;
+
+      const refused = await placing;
+      expect(refused.status).toBe(403);
+      expect(problem(refused)).toMatchObject({
+        code: 'ACCOUNT_SUSPENDED',
+        detail: ACCOUNT_SUSPENDED_MESSAGE,
+      });
+      expect(
+        await shop.count('select count(*) n from orders where customer_id = $1', [customer.id]),
+      ).toBe(0);
+      expect(await shop.stockOf(product.id)).toBe(5);
     });
 
     it('orders and pays again after the suspension is lifted', async () => {

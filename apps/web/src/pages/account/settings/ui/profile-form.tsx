@@ -12,7 +12,13 @@ import { Input } from '@/shared/ui/input';
 import { OptionSelect } from '@/shared/ui/option-select';
 import { Spinner } from '@/shared/ui/spinner';
 import { toast } from '@/shared/ui/sonner';
-import { changesOf, draftOf, nameIssueOf, type SettingsDraft } from '../model/settings-form';
+import {
+  changesOf,
+  draftWith,
+  mergeEdits,
+  nameIssueOf,
+  type SettingsDraft,
+} from '../model/settings-form';
 import { PendingOrderLink } from './pending-order-link';
 
 const COUNTRY_OPTIONS = COUNTRIES.map((value) => ({ value, label: COUNTRY_LABELS[value] }));
@@ -20,9 +26,10 @@ const CURRENCY_OPTIONS = CURRENCIES.map((value) => ({ value, label: CURRENCY_LAB
 
 /** Name, delivery country and currency, with one Save; the email is shown and cannot change. */
 export function ProfileForm({ profile }: { profile: AccountProfile }) {
-  const [draft, setDraft] = useState<SettingsDraft>(() => draftOf(profile));
+  const [edits, setEdits] = useState<Partial<SettingsDraft>>({});
   const [nameError, setNameError] = useState<string | null>(null);
   const save = useUpdateAccount();
+  const draft = draftWith(profile, edits);
   const changes = changesOf(draft, profile);
   const dirty = Object.keys(changes).length > 0;
   const orderId = pendingOrderIdOf(save.error);
@@ -30,7 +37,7 @@ export function ProfileForm({ profile }: { profile: AccountProfile }) {
   const shownNameError = nameError ?? serverNameError ?? null;
 
   function edit(next: Partial<SettingsDraft>) {
-    setDraft((current) => ({ ...current, ...next }));
+    setEdits((current) => mergeEdits(current, next, profile));
     setNameError(null);
     if (save.isError) save.reset();
   }
@@ -44,7 +51,10 @@ export function ProfileForm({ profile }: { profile: AccountProfile }) {
     }
     if (!dirty) return;
     save.mutate(changes, {
-      onSuccess: () => toast.success('Settings saved'),
+      onSuccess: () => {
+        setEdits({});
+        toast.success('Settings saved');
+      },
       // A refusal or a bad field is shown in the form; anything else has no form around it.
       onError: (error) => {
         if (pendingOrderIdOf(error) || hasFieldErrors(error)) return;

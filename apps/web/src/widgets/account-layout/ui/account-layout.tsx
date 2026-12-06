@@ -27,7 +27,7 @@ const ACCOUNT_LINKS: AccountLink[] = [
 
 // The navy mark sits under the item on a phone (a tab bar) and beside it on a wide screen (a side nav).
 const ITEM_CLASS =
-  'shrink-0 w-auto justify-start rounded-lg text-sidebar-foreground aria-[current=page]:border-b-primary-indicator aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground lg:h-9 lg:w-full lg:aria-[current=page]:border-b-transparent lg:aria-[current=page]:border-l-2 lg:aria-[current=page]:border-l-primary-indicator';
+  'shrink-0 w-auto justify-start rounded-lg text-sidebar-foreground aria-[current=page]:border-b-2 aria-[current=page]:border-b-primary-indicator aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground lg:h-9 lg:w-full lg:aria-[current=page]:border-b lg:aria-[current=page]:border-b-transparent lg:aria-[current=page]:border-l-2 lg:aria-[current=page]:border-l-primary-indicator';
 
 /** The customer's account area: a side nav on a wide screen, a scrollable tab bar on a phone. */
 export function AccountLayout() {

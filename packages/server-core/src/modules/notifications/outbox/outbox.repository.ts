@@ -22,6 +22,11 @@ const SECRET_REMOVED = '[removed after sending]';
 
 const ANONYMISED_CONTENT = '[removed after the account was deleted]';
 
+const RECIPIENT_DELETED = 'The recipient deleted their account, nothing was sent.';
+
+// Free text an admin typed that may name the person (the reason of a rejected refund).
+const FREE_TEXT_VARIABLES = ['reason'];
+
 const SECRET_VARIABLES = [
   ...new Set(
     EMAIL_TYPES.flatMap((type) =>
@@ -140,14 +145,23 @@ export class OutboxRepository {
     return row;
   }
 
+  // Guarded on the recipient it was rendered for: a deletion that committed meanwhile changed the
+  // recipient and the variables, so this stale text must not be stored.
   async storeRendering(
     id: string,
+    renderedFor: string,
     rendered: { subject: string; bodyHtml: string; bodyText: string },
   ): Promise<OutboxRow | undefined> {
     const [row] = await this.database.db
       .update(emailOutbox)
       .set({ ...rendered, renderedAt: sql`now()`, updatedAt: sql`now()` })
-      .where(and(eq(emailOutbox.id, id), sql`${emailOutbox.renderedAt} is null`))
+      .where(
+        and(
+          eq(emailOutbox.id, id),
+          eq(emailOutbox.toEmail, renderedFor),
+          sql`${emailOutbox.renderedAt} is null`,
+        ),
+      )
       .returning();
     return row;
   }
@@ -212,11 +226,16 @@ export class OutboxRepository {
   }
 
   // A row already rendered keeps its stored bodies, which name the customer: they are replaced. An
-  // unrendered one renders later from the anonymised variables.
+  // unrendered one renders later from the anonymised variables. A row not yet sent can no longer
+  // reach anyone (the placeholder cannot receive mail), so it ends as failed with the reason
+  // instead of retrying into the dead letter queue.
   async anonymise(owner: OutboxOwner, anonymous: { email: string; name: string }): Promise<number> {
     const rendered = sql`${emailOutbox.renderedAt} is not null`;
+    const unsent = sql`${emailOutbox.status} in ('pending', 'queued')`;
     const hidden = (column: AnyPgColumn) =>
       sql`case when ${rendered} then ${ANONYMISED_CONTENT} else ${column} end`;
+    const ifUnsent = (column: AnyPgColumn, value: ReturnType<typeof sql>) =>
+      sql`case when ${unsent} then ${value} else ${column} end`;
     const rows = await this.database.db
       .update(emailOutbox)
       .set({
@@ -225,6 +244,9 @@ export class OutboxRepository {
         subject: hidden(emailOutbox.subject),
         bodyHtml: hidden(emailOutbox.bodyHtml),
         bodyText: hidden(emailOutbox.bodyText),
+        status: ifUnsent(emailOutbox.status, sql`'failed'`),
+        failedAt: ifUnsent(emailOutbox.failedAt, sql`now()`),
+        lastError: ifUnsent(emailOutbox.lastError, sql`${RECIPIENT_DELETED}::text`),
         updatedAt: sql`now()`,
       })
       .where(
@@ -248,6 +270,7 @@ export class OutboxRepository {
       sql`case when jsonb_exists(${emailOutbox.variables}, ${variable}) then jsonb_build_object(${variable}::text, ${value}::text) else '{}'::jsonb end`;
     return [
       ['name', name],
+      ...FREE_TEXT_VARIABLES.map((variable) => [variable, ANONYMISED_CONTENT]),
       ...SECRET_VARIABLES.map((variable) => [variable, SECRET_REMOVED]),
     ].reduce(
       (variables, [variable, value]) =>

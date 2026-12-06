@@ -143,7 +143,9 @@ export class AuthService {
     const outcome = await this.transactions.run(async () => {
       const consumed = await this.repository.consumeLoginToken(tokenHash, kind);
       if (!consumed) return null;
-      // The link is spent either way: it was made for an account that could still log in.
+      // The link is spent either way: it was made for an account that could still log in. The
+      // customer is locked first, so a suspension or deletion committing meanwhile either waits for
+      // this session (and then revokes it) or has committed before the status is read.
       if (await this.isSuspended(kind, consumed.subjectId)) {
         return { refused: 'LOGIN_ACCOUNT_SUSPENDED' as const };
       }
@@ -205,7 +207,7 @@ export class AuthService {
 
   private async isSuspended(kind: AuthKind, id: string): Promise<boolean> {
     if (kind === 'admin') return false;
-    return (await this.customers.findById(id))?.status === 'suspended';
+    return (await this.customers.lockForLogin(id))?.status === 'suspended';
   }
 
   private findSubjectByEmail(kind: AuthKind, email: string): Promise<LoginSubject | null> {

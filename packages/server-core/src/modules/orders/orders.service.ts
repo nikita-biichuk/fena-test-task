@@ -190,6 +190,9 @@ export class OrdersService {
   // changed, so a customer never holds an order for a region they no longer have.
   private async lockUnchangedCustomer(customer: Customer): Promise<Customer> {
     const current = await this.customers.lockForOrder(customer.id);
+    // Deleted while this order was being priced: the customer it was priced for is gone, which
+    // the web already answers by reading the session and the quote again.
+    if (current.status === 'deleted') throw new CustomerChangedError();
     // Suspended while this order was being priced: the order is refused, nothing is written.
     assertCanOrder(current);
     if (

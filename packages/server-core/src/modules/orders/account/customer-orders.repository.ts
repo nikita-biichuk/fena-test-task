@@ -21,14 +21,18 @@ export interface PaidTotals {
 export class CustomerOrdersRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  /** Ascending ID order, the same order every flow that locks several orders uses. */
+  /**
+   * Ascending ID order, the same order every flow that locks several orders uses. `NO KEY UPDATE`
+   * is enough (the deletion changes only the email snapshot) and still waits for the `FOR UPDATE`
+   * of a payment, an expiry or a refund, but it lets a payment attempt or refund row be inserted.
+   */
   async lockAll(customerId: string): Promise<string[]> {
     const rows = await this.database.db
       .select({ id: orders.id })
       .from(orders)
       .where(eq(orders.customerId, customerId))
       .orderBy(asc(orders.id))
-      .for('update');
+      .for('no key update');
     return rows.map((row) => row.id);
   }
 
