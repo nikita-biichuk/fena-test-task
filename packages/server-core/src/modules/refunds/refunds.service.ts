@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
-  DELETED_ACCOUNT_TEXT_REMOVED,
   type CustomerListQuery,
   orderReference,
-  type Currency,
   type AdminRefund,
   type AdminRefundListQuery,
   type AdminRefundListResponse,
@@ -21,6 +19,7 @@ import { IdempotencyService, type IdempotentResult } from '../../infrastructure/
 import { OutboxService } from '../notifications';
 import { OrderLifecycleService } from '../orders';
 import { SettingsService } from '../settings';
+import type { CurrencyTotal } from './domain/net-by-currency';
 import { refundRequestRefusal } from './domain/refund-request';
 import { RefundJobScheduler } from './processing/refund-job.scheduler';
 import {
@@ -128,22 +127,8 @@ export class RefundsService {
     return row ? this.toAdmin(row) : null;
   }
 
-  refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+  refundedTotals(days: number | null): Promise<CurrencyTotal[]> {
     return this.repository.refundedTotals(days);
-  }
-
-  /** Refunds still on their way (requested, approved, processing or failed). */
-  countOpenFor(customerId: string): Promise<number> {
-    return this.repository.countOpenFor(customerId);
-  }
-
-  /** Call it in the transaction of a deletion: the typed reason of a rejection may name the person. */
-  removeReasonsOf(customerId: string): Promise<void> {
-    return this.repository.replaceReasonsOf(customerId, DELETED_ACCOUNT_TEXT_REMOVED);
-  }
-
-  refundedTotalsFor(customerId: string): Promise<{ currency: Currency; totalMinor: number }[]> {
-    return this.repository.refundedTotalsFor(customerId);
   }
 
   async listForAdmin(query: AdminRefundListQuery): Promise<AdminRefundListResponse> {

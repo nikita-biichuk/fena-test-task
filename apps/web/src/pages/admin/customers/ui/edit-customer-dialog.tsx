@@ -3,6 +3,7 @@ import { LockIcon, PencilIcon } from 'lucide-react';
 import {
   COUNTRIES,
   CURRENCIES,
+  CUSTOMER_NAME_MAX_LENGTH,
   updateCustomerRequestSchema,
   type AdminCustomer,
   type UpdateCustomerRequest,
@@ -99,7 +100,7 @@ function EditCustomerForm({
         <Input
           id="customer-name"
           value={name}
-          maxLength={120}
+          maxLength={CUSTOMER_NAME_MAX_LENGTH}
           aria-invalid={fieldErrors.name ? true : undefined}
           onChange={(event) => setName(event.target.value)}
         />

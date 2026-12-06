@@ -87,32 +87,41 @@ export class AuthService {
         await this.queueSuspendedNotice(subject, metadata);
         return null;
       }
-      const token = generateSecret();
-      await this.repository.insertLoginToken({
-        tokenHash: hashSecret(token),
-        kind,
-        subjectId: subject.id,
-      });
-      const link = buildLoginLink(this.webOrigin(), kind, token, input.next);
-      await this.outbox.enqueue({
-        type: 'magic_link',
-        to: subject.email,
-        variables: { name: subject.name, link, expiresInMinutes: LOGIN_LINK_TTL_MINUTES },
-        target: { type: kind, id: subject.id },
-      });
-      await this.audit.record({
-        action: 'auth.login_link_requested',
-        actor: { type: 'anonymous' },
-        target: { type: kind, id: subject.id },
-        metadata,
-      });
-      return link;
+      return this.queueLoginLink(kind, subject, input.next, metadata);
     });
 
     // Development aid only: a logged login link is a credential, so never enable it in production.
     if (link && this.config.authLogMagicLinks) {
       this.logger.log(`Login link for ${kind} (AUTH_LOG_MAGIC_LINKS): ${link}`);
     }
+  }
+
+  private async queueLoginLink(
+    kind: AuthKind,
+    subject: LoginSubject,
+    next: string | undefined,
+    metadata: AuditMetadata,
+  ): Promise<string> {
+    const token = generateSecret();
+    await this.repository.insertLoginToken({
+      tokenHash: hashSecret(token),
+      kind,
+      subjectId: subject.id,
+    });
+    const link = buildLoginLink(this.webOrigin(), kind, token, next);
+    await this.outbox.enqueue({
+      type: 'magic_link',
+      to: subject.email,
+      variables: { name: subject.name, link, expiresInMinutes: LOGIN_LINK_TTL_MINUTES },
+      target: { type: kind, id: subject.id },
+    });
+    await this.audit.record({
+      action: 'auth.login_link_requested',
+      actor: { type: 'anonymous' },
+      target: { type: kind, id: subject.id },
+      metadata,
+    });
+    return link;
   }
 
   // The notice goes through the outbox like a login link would, so the work and the answer of a

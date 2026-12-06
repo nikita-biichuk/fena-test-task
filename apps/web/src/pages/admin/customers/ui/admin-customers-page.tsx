@@ -14,7 +14,7 @@ import { useListParams } from '@/shared/lib/use-list-params';
 import { DataTable } from '@/shared/ui/data-table';
 import { adminCustomerQueries } from '../api/admin-customers-queries';
 import { CUSTOMER_LIST } from '../model/list-config';
-import { CUSTOMER_STATUS_LABELS } from '../model/status';
+import { CUSTOMER_STATUS_LABELS } from '../config/status-labels';
 import { CUSTOMER_COLUMNS } from './customers-columns';
 
 /** `/admin/customers` */

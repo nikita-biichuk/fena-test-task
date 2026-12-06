@@ -8,8 +8,8 @@ import type { PagingParams } from '@/shared/lib/use-list-params';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
-import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
-import { ListPagination } from '@/shared/ui/list-pagination';
+import { PagedRows } from '@/shared/ui/paged-rows';
+import { StaleCursorNotice } from '@/shared/ui/stale-cursor-notice';
 import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 
 interface AdminListViewProps<Item> {
@@ -35,10 +35,7 @@ export function AdminListView<Item>({
   children,
 }: AdminListViewProps<Item>) {
   const data = query.data;
-  const { hasRows, hasWayOn, invalidCursor } = listFrameState(
-    data,
-    query.isError ? query.error : null,
-  );
+  const { hasRows, hasWayOn, invalidCursor } = listFrameState(query);
 
   if (query.isPending) {
     return (
@@ -49,14 +46,7 @@ export function AdminListView<Item>({
   }
 
   if (invalidCursor) {
-    return (
-      <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
-        This page of the {noun} is no longer available.
-        <Button type="button" variant="outline" size="sm" onClick={() => paging.setCursor(null)}>
-          Back to the first page
-        </Button>
-      </ErrorAlert>
-    );
+    return <StaleCursorNotice noun={`the ${noun}`} onFirstPage={() => paging.setCursor(null)} />;
   }
 
   if (query.isError && !data) {
@@ -98,12 +88,9 @@ export function AdminListView<Item>({
           </Button>
         </ErrorAlert>
       ) : null}
-      {hasRows ? (
-        children(data.items)
-      ) : (
-        <EmptyPageNotice onFirstPage={() => paging.setCursor(null)} />
-      )}
-      <ListPagination noun={noun} page={data} paging={paging} />
+      <PagedRows page={data} paging={paging} noun={noun} hasRows={hasRows}>
+        {children(data.items)}
+      </PagedRows>
     </div>
   );
 }

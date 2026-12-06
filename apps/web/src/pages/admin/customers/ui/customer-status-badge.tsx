@@ -1,6 +1,6 @@
 import { type AdminCustomer } from '@fena-test-task/shared';
 import { Badge } from '@/shared/ui/badge';
-import { CUSTOMER_STATUS_LABELS } from '../model/status';
+import { CUSTOMER_STATUS_LABELS } from '../config/status-labels';
 
 const VARIANTS = {
   active: 'success',

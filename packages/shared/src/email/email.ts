@@ -13,6 +13,12 @@ export const EMAIL_TYPES = [
 /** One email type. */
 export type EmailType = (typeof EMAIL_TYPES)[number];
 
+/** Error codes of the outbox's own refusals, which the failed emails screen tells apart. */
+export const EMAIL_ERROR_CODES = ['EMAIL_RECIPIENT_DELETED'] as const;
+
+/** One outbox error code. */
+export type EmailErrorCode = (typeof EMAIL_ERROR_CODES)[number];
+
 /** A `{{variable}}` a template of one email type may use. */
 export interface EmailVariable {
   name: string;

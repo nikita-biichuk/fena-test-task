@@ -8,6 +8,7 @@ import { AccountLinks } from './account-links';
 import { AccountMenu } from './account-menu';
 import { CartLink } from './cart-link';
 import { CurrencySwitch } from './currency-switch';
+import { HEADER_LINK_CLASS } from './header-link';
 import { RegionPicker } from './region-picker';
 
 export function StorefrontLayout() {
@@ -23,12 +24,7 @@ export function StorefrontLayout() {
           </NavLink>
           <div className="flex items-center gap-1 sm:gap-2">
             <nav aria-label="Main" className="flex items-center gap-1">
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="hidden aria-[current=page]:border-b-2 aria-[current=page]:border-b-primary-indicator aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground sm:inline-flex"
-              >
+              <Button asChild variant="ghost" size="sm" className={HEADER_LINK_CLASS}>
                 <NavLink to={routePaths.storefront} end>
                   Products
                 </NavLink>

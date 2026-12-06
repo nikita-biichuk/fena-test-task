@@ -6,6 +6,7 @@ import { IdempotencyModule } from '../../infrastructure/idempotency';
 import { NotificationsModule } from '../notifications';
 import { OrderLifecycleModule } from '../orders';
 import { SettingsModule } from '../settings';
+import { CustomerRefundsService } from './account/customer-refunds.service';
 import { RefundsCoreModule } from './processing/refunds-core.module';
 import { CustomerRefundsController, OrderRefundController } from './refunds.controller';
 import { RefundsService } from './refunds.service';
@@ -23,7 +24,7 @@ import { RefundsService } from './refunds.service';
     SettingsModule,
   ],
   controllers: [OrderRefundController, CustomerRefundsController],
-  providers: [RefundsService],
-  exports: [RefundsService],
+  providers: [RefundsService, CustomerRefundsService],
+  exports: [RefundsService, CustomerRefundsService],
 })
 export class RefundsModule {}

@@ -11,7 +11,6 @@ const inSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000).toI
 
 const pending = (id: string, totalMinor: number, expiresAt: string) => ({
   id,
-  number: id.slice(0, 8).toUpperCase(),
   currency: 'GBP' as const,
   totalMinor,
   expiresAt,

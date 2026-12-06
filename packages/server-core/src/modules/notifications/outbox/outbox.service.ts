@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  DELETED_EMAIL_DOMAIN,
+  isDeletedCustomerEmail,
   type AdminEmailListQuery,
   type AuditTargetType,
   type EmailType,
@@ -13,6 +13,7 @@ import { RequestContext } from '../../../infrastructure/logging';
 import type { OutboxStatus } from '../domain/outbox-status';
 import { enqueueEmail, type EnqueueEmailInput } from './enqueue-email';
 import type { OutboxRow } from '../notifications.schema';
+import { EmailRecipientDeletedError } from './outbox.errors';
 import { outboxTargetOf } from './outbox-target';
 import { OutboxAnonymisationRepository, type OutboxOwner } from './outbox-anonymisation.repository';
 import { OutboxRepository } from './outbox.repository';
@@ -74,14 +75,7 @@ export class OutboxService {
         throw new ConflictError(`Only failed emails can be retried. This one is ${before.status}.`);
       }
       // The placeholder cannot receive mail, so a retry would only fail into the dead letter queue again.
-      if (before.toEmail.endsWith(`@${DELETED_EMAIL_DOMAIN}`)) {
-        throw new ConflictError(
-          'The recipient deleted their account, so this email cannot be sent.',
-          {
-            code: 'EMAIL_RECIPIENT_DELETED',
-          },
-        );
-      }
+      if (isDeletedCustomerEmail(before.toEmail)) throw new EmailRecipientDeletedError();
       const row = await this.repository.resetFailed(id);
       if (!row) throw new ConflictError('Only failed emails can be retried.');
       await this.audit.record({

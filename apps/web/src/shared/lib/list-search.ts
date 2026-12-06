@@ -2,7 +2,7 @@ import { LIST_DEFAULT_LIMIT } from '@fena-test-task/shared';
 
 export type ListSearch = Record<string, string | number | undefined>;
 
-export function listSearchString(query: ListSearch): string {
+function listSearchString(query: ListSearch): string {
   const search = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined && value !== '') search.set(name, String(value));

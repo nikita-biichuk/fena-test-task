@@ -8,7 +8,6 @@ import { auditKeys } from '@/entities/audit';
 import { apiRequest } from '@/shared/api';
 import {
   listPath,
-  listSearchString,
   pageKey,
   pageSearch,
   type ListSearch,
@@ -33,7 +32,7 @@ export const adminCouponQueries = {
     queryOptions({
       queryKey: couponKeys.list(query),
       queryFn: ({ signal }) =>
-        apiRequest(`/admin/coupons?${listSearchString(query)}`, {
+        apiRequest(listPath('/admin/coupons', query), {
           signal,
           parse: (data) => adminCouponListResponseSchema.parse(data),
         }),

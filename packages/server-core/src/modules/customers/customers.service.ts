@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   DELETED_CUSTOMER_NAME,
+  deletedCustomerEmail,
   normalizeEmail,
   type AdminCustomerErrorCode,
   type AdminCustomerListQuery,
@@ -17,7 +18,6 @@ import {
   TransactionRunner,
 } from '../../infrastructure/database';
 import { ConflictError, NotFoundError } from '../../infrastructure/errors';
-import { deletedCustomerEmail } from './domain/deleted-customer';
 import { CustomerDeletedError } from './customers.errors';
 import { CustomersRepository } from './customers.repository';
 import type { CustomerRow } from './customers.schema';

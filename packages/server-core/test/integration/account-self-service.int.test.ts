@@ -6,7 +6,6 @@ import {
   accountOverviewSchema,
   accountResponseSchema,
   meResponseSchema,
-  orderReference,
   problemDetailsSchema,
   quoteSchema,
 } from '@fena-test-task/shared';
@@ -266,7 +265,6 @@ describe('the customer own account: profile, currency switch and Overview', () =
       expect(overview.pendingOrders).toEqual([
         {
           id: waiting.order.id,
-          number: orderReference(waiting.order.id),
           currency: 'EUR',
           totalMinor: waiting.order.totalMinor,
           expiresAt: waiting.order.expiresAt,

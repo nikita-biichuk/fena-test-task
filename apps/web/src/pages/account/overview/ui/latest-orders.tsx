@@ -4,23 +4,22 @@ import { OrderRow } from '@/entities/order';
 import type { AccountOverview } from '@/entities/account';
 import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
+import { EmptyState } from '@/shared/ui/empty-state';
 
 /** The newest orders, or a first step to the shop when there are none. */
 export function LatestOrders({ orders }: { orders: AccountOverview['latestOrders'] }) {
   if (orders.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-xl bg-muted p-6 sm:p-8">
-        <PackageIcon className="size-8 text-muted-foreground" aria-hidden="true" />
-        <div className="flex flex-col gap-1">
-          <p className="text-lg font-medium">No orders yet</p>
-          <p className="text-muted-foreground">
-            When you place an order it shows up here, with its status and your spending.
-          </p>
-        </div>
-        <Button asChild>
-          <Link to={routePaths.storefront}>Browse products</Link>
-        </Button>
-      </div>
+      <EmptyState
+        icon={PackageIcon}
+        title="No orders yet"
+        hint="When you place an order it shows up here, with its status and your spending."
+        action={
+          <Button asChild>
+            <Link to={routePaths.storefront}>Browse products</Link>
+          </Button>
+        }
+      />
     );
   }
 

@@ -6,7 +6,7 @@ import { CouponsService } from '../coupons';
 import { CustomersService, type CustomerRecord } from '../customers';
 import { OutboxService } from '../notifications';
 import { CustomerOrdersService } from '../orders';
-import { RefundsService } from '../refunds';
+import { CustomerRefundsService } from '../refunds';
 import { TransactionRunner } from '../../infrastructure/database';
 import { IdempotencyService } from '../../infrastructure/idempotency';
 import {
@@ -29,7 +29,7 @@ export class AccountDeletionService {
   constructor(
     private readonly customers: CustomersService,
     private readonly orders: CustomerOrdersService,
-    private readonly refunds: RefundsService,
+    private readonly refunds: CustomerRefundsService,
     private readonly coupons: CouponsService,
     private readonly outbox: OutboxService,
     private readonly sessions: SessionService,

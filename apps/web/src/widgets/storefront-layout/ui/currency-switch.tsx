@@ -3,16 +3,10 @@ import { useNavigate } from 'react-router';
 import { pendingOrderIdOf } from '@/entities/account';
 import { useShopper } from '@/entities/session';
 import { updateAccountErrorMessage, useUpdateAccount } from '@/features/update-account';
-import { CURRENCY_SYMBOLS, orderPath } from '@/shared/config';
+import { orderPath } from '@/shared/config';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
-import { Button } from '@/shared/ui/button';
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { toast } from '@/shared/ui/sonner';
-
-const CURRENCY_WORDS: Record<Currency, { name: string; plural: string }> = {
-  GBP: { name: 'Pounds', plural: 'pounds' },
-  EUR: { name: 'Euros', plural: 'euros' },
-};
+import { CURRENCY_WORDS, CurrencyOption } from './currency-option';
 
 /** A logged in customer's currency, saved to the account; guests pick a region instead. */
 export function CurrencySwitch() {
@@ -47,50 +41,16 @@ export function CurrencySwitch() {
 
   return (
     <div role="group" aria-label="Currency" className="flex gap-0.5 rounded-lg border p-0.5">
-      {CURRENCIES.map((currency) => {
-        const words = CURRENCY_WORDS[currency];
-        const label = `${words.name} (${currency})`;
-        if (currency === shopper.currency) {
-          return (
-            <Button
-              key={currency}
-              type="button"
-              variant="selected"
-              size="sm"
-              className="min-w-8 px-2"
-              aria-pressed="true"
-              aria-label={label}
-            >
-              <span aria-hidden="true">{CURRENCY_SYMBOLS[currency]}</span>
-            </Button>
-          );
-        }
-        return (
-          <ConfirmDialog
-            key={currency}
-            open={dialog.open}
-            onOpenChange={dialog.change}
-            confirmVariant="default"
-            trigger={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="min-w-8 px-2"
-                aria-pressed="false"
-                aria-label={label}
-              >
-                <span aria-hidden="true">{CURRENCY_SYMBOLS[currency]}</span>
-              </Button>
-            }
-            title={`Shop in ${words.plural}?`}
-            description={`Your next orders will be in ${words.plural}. Orders you already placed keep the currency they were placed in.`}
-            confirmLabel={`Switch to ${words.plural}`}
-            pending={update.isPending}
-            onConfirm={() => switchTo(currency)}
-          />
-        );
-      })}
+      {CURRENCIES.map((currency) => (
+        <CurrencyOption
+          key={currency}
+          currency={currency}
+          selected={currency === shopper.currency}
+          dialog={dialog}
+          pending={update.isPending}
+          onConfirm={() => switchTo(currency)}
+        />
+      ))}
     </div>
   );
 }

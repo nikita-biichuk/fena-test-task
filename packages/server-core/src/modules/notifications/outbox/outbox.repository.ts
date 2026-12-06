@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, count, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm';
-import { type AdminEmailListQuery, type ListPage } from '@fena-test-task/shared';
+import type { AdminEmailListQuery, ListPage } from '@fena-test-task/shared';
 import { DatabaseService, keysetPage, type KeysetColumn } from '../../../infrastructure/database';
 import { emailOutbox, type OutboxRow } from '../notifications.schema';
 
@@ -12,7 +12,7 @@ const FAILED_EMAIL_SORT_COLUMNS: Record<AdminEmailListQuery['sort'], KeysetColum
   attempts: { expression: emailOutbox.attempts, type: 'integer' },
 };
 
-export const SECRET_REMOVED = '[removed after sending]';
+const SECRET_REMOVED = '[removed after sending]';
 
 /** Outbox queries; every status change is a guarded UPDATE, so racing workers cannot both win. */
 @Injectable()

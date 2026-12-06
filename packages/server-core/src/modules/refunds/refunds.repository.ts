@@ -27,6 +27,7 @@ import {
   withinLastDays,
   type KeysetColumn,
 } from '../../infrastructure/database';
+import type { CurrencyTotal } from './domain/net-by-currency';
 import { allowedSources, OPEN_REFUND_STATUSES } from './domain/refund-state';
 import { refunds, type RefundRow } from './refunds.schema';
 
@@ -204,7 +205,7 @@ export class RefundsRepository {
   }
 
   /** Counts the refund amount, which is the order's total with VAT. */
-  refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+  refundedTotals(days: number | null): Promise<CurrencyTotal[]> {
     return this.sumRefundedBy(withinLastDays(refunds.completedAt, days));
   }
 
@@ -227,13 +228,11 @@ export class RefundsRepository {
       .where(and(eq(refunds.customerId, customerId), eq(refunds.status, 'rejected')));
   }
 
-  refundedTotalsFor(customerId: string): Promise<{ currency: Currency; totalMinor: number }[]> {
+  refundedTotalsFor(customerId: string): Promise<CurrencyTotal[]> {
     return this.sumRefundedBy(eq(refunds.customerId, customerId));
   }
 
-  private async sumRefundedBy(
-    where: SQL | undefined,
-  ): Promise<{ currency: Currency; totalMinor: number }[]> {
+  private async sumRefundedBy(where: SQL | undefined): Promise<CurrencyTotal[]> {
     const rows = await this.database.db
       .select({
         currency: refunds.currency,

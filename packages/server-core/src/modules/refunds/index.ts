@@ -12,3 +12,5 @@ export { refundJobId } from './domain/refund-timing';
 export { netByCurrency } from './domain/net-by-currency';
 /** Everything a person does to a refund; the admin screens read it and ask for refunded totals. */
 export { RefundsService } from './refunds.service';
+/** What the account area and a deletion need from the refunds of one customer. */
+export { CustomerRefundsService } from './account/customer-refunds.service';

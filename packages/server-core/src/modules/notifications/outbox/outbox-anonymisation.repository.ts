@@ -6,8 +6,6 @@ import { DatabaseService } from '../../../infrastructure/database';
 import { allSecretVariableNames } from '../domain/email-variables';
 import { emailOutbox } from '../notifications.schema';
 
-const ANONYMISED_CONTENT = DELETED_ACCOUNT_TEXT_REMOVED;
-
 const RECIPIENT_DELETED = 'The recipient deleted their account, nothing was sent.';
 
 // Free text an admin typed that may name the person (the reason of a rejected refund).
@@ -35,7 +33,7 @@ export class OutboxAnonymisationRepository {
     const rendered = sql`${emailOutbox.renderedAt} is not null`;
     const unsent = sql`${emailOutbox.status} in ('pending', 'queued')`;
     const hidden = (column: AnyPgColumn) =>
-      sql`case when ${rendered} then ${ANONYMISED_CONTENT} else ${column} end`;
+      sql`case when ${rendered} then ${DELETED_ACCOUNT_TEXT_REMOVED} else ${column} end`;
     const ifUnsent = (column: AnyPgColumn, value: ReturnType<typeof sql>) =>
       sql`case when ${unsent} then ${value} else ${column} end`;
     const rows = await this.database.db
@@ -72,8 +70,8 @@ export class OutboxAnonymisationRepository {
       sql`case when jsonb_exists(${emailOutbox.variables}, ${variable}) then jsonb_build_object(${variable}::text, ${value}::text) else '{}'::jsonb end`;
     return [
       ['name', name],
-      ...FREE_TEXT_VARIABLES.map((variable) => [variable, ANONYMISED_CONTENT]),
-      ...SECRET_VARIABLES.map((variable) => [variable, ANONYMISED_CONTENT]),
+      ...FREE_TEXT_VARIABLES.map((variable) => [variable, DELETED_ACCOUNT_TEXT_REMOVED]),
+      ...SECRET_VARIABLES.map((variable) => [variable, DELETED_ACCOUNT_TEXT_REMOVED]),
     ].reduce(
       (variables, [variable, value]) =>
         sql`(${variables} || ${replace(variable as string, value as string)})`,

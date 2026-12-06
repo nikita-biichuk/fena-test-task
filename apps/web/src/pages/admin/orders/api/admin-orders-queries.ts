@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { adminOrderListResponseSchema } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
-import { listSearchString, type ListSearch } from '@/shared/lib/list-search';
+import { listPath, type ListSearch } from '@/shared/lib/list-search';
 
 const adminOrderKeys = {
   orders: ['admin', 'orders'] as const,
@@ -13,7 +13,7 @@ export const adminOrderQueries = {
     queryOptions({
       queryKey: adminOrderKeys.list(query),
       queryFn: ({ signal }) =>
-        apiRequest(`/admin/orders?${listSearchString(query)}`, {
+        apiRequest(listPath('/admin/orders', query), {
           signal,
           parse: (data) => adminOrderListResponseSchema.parse(data),
         }),

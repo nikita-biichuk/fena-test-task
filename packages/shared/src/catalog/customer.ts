@@ -13,6 +13,16 @@ export const DELETED_CUSTOMER_NAME = 'Deleted customer';
 /** The domain of the placeholder email of a deleted account; `.invalid` is reserved, so it never receives mail. */
 export const DELETED_EMAIL_DOMAIN = 'deleted.invalid';
 
+/** The address is unique per customer (the ID) and lower case, and its domain can never receive mail. */
+export function deletedCustomerEmail(customerId: string): string {
+  return `deleted-${customerId.toLowerCase()}@${DELETED_EMAIL_DOMAIN}`;
+}
+
+/** Whether an address is the placeholder of a deleted account, so nothing is sent to it. */
+export function isDeletedCustomerEmail(email: string): boolean {
+  return email.endsWith(`@${DELETED_EMAIL_DOMAIN}`);
+}
+
 /** What replaces free text that may name a person once their account is deleted. */
 export const DELETED_ACCOUNT_TEXT_REMOVED = '[removed after the account was deleted]';
 
@@ -34,9 +44,12 @@ export const CUSTOMER_STATE_ERROR_CODES = [
 /** An email typed by a person, trimmed and length checked; the edit fields add the format check. */
 export const customerEmailText = z.string().trim().min(3).max(254);
 
+/** The longest customer name an edit accepts. */
+export const CUSTOMER_NAME_MAX_LENGTH = 120;
+
 /** The fields of a customer an edit may change, one rule for the admin edit and the owner's own. */
 export const customerEditFields = {
-  name: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1).max(CUSTOMER_NAME_MAX_LENGTH),
   email: customerEmailText.pipe(z.email()),
   deliveryCountry: z.enum(COUNTRIES),
   orderCurrency: z.enum(CURRENCIES),

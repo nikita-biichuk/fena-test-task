@@ -4,10 +4,10 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
 import { listFrameState } from '@/shared/lib/list-frame-state';
 import type { PagingParams } from '@/shared/lib/use-list-params';
-import { Button } from '@/shared/ui/button';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
-import { ListPagination } from '@/shared/ui/list-pagination';
+import { PagedRows } from '@/shared/ui/paged-rows';
+import { StaleCursorNotice } from '@/shared/ui/stale-cursor-notice';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { ListRowSkeleton } from './list-row-skeleton';
 
@@ -37,15 +37,12 @@ export function AccountListFrame<Item>({
   loadingLabel,
   skeletonCount,
   errorText,
-  empty: { icon: EmptyIcon, title, hint, action },
+  empty: { icon: emptyIcon, title, hint, action },
   listLabel,
   children,
 }: AccountListFrameProps<Item>) {
   const data = query.data;
-  const { hasRows, hasWayOn, invalidCursor } = listFrameState(
-    data,
-    query.isError ? query.error : null,
-  );
+  const { hasRows, hasWayOn, invalidCursor } = listFrameState(query);
 
   return (
     <div className="flex flex-col gap-6">
@@ -64,38 +61,21 @@ export function AccountListFrame<Item>({
       ) : null}
 
       {invalidCursor ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-4">
-          <p>This page of your {noun} is no longer available.</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => paging.setCursor(null)}>
-            Back to the first page
-          </Button>
-        </div>
+        <StaleCursorNotice noun={`your ${noun}`} onFirstPage={() => paging.setCursor(null)} />
       ) : query.isError ? (
         <LoadErrorAlert text={errorText} error={query.error} onRetry={query.refetch} />
       ) : null}
 
       {data && !hasRows && !hasWayOn ? (
-        <div className="flex flex-col items-start gap-4 rounded-xl bg-muted p-6 sm:p-8">
-          <EmptyIcon className="size-8 text-muted-foreground" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <p className="text-lg font-medium">{title}</p>
-            <p className="text-muted-foreground">{hint}</p>
-          </div>
-          {action}
-        </div>
+        <EmptyState icon={emptyIcon} title={title} hint={hint} action={action} />
       ) : null}
 
       {data && (hasRows || hasWayOn) ? (
-        <>
-          {hasRows ? (
-            <ul aria-label={listLabel} className="flex flex-col gap-3">
-              {children(data.items)}
-            </ul>
-          ) : (
-            <EmptyPageNotice onFirstPage={() => paging.setCursor(null)} />
-          )}
-          <ListPagination noun={noun} page={data} paging={paging} />
-        </>
+        <PagedRows page={data} paging={paging} noun={noun} hasRows={hasRows}>
+          <ul aria-label={listLabel} className="flex flex-col gap-3">
+            {children(data.items)}
+          </ul>
+        </PagedRows>
       ) : null}
     </div>
   );

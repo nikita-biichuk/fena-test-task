@@ -60,7 +60,6 @@ export const OVERVIEW_LATEST_ORDERS = 5;
 /** An order waiting for payment, with what a banner and its countdown need. */
 export const overviewPendingOrderSchema = z.object({
   id: z.string(),
-  number: z.string(),
   currency: z.enum(CURRENCIES),
   totalMinor: z.number().int().min(0),
   expiresAt: z.iso.datetime(),

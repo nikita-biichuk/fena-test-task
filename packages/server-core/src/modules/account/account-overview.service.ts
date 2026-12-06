@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { orderReference, type AccountOverview } from '@fena-test-task/shared';
+import type { AccountOverview } from '@fena-test-task/shared';
 import { CustomerOrdersService } from '../orders';
-import { netByCurrency, RefundsService } from '../refunds';
+import { CustomerRefundsService, netByCurrency } from '../refunds';
 import { CustomersService } from '../customers';
 import { NotFoundError } from '../../infrastructure/errors';
 
@@ -11,7 +11,7 @@ export class AccountOverviewService {
   constructor(
     private readonly customers: CustomersService,
     private readonly orders: CustomerOrdersService,
-    private readonly refunds: RefundsService,
+    private readonly refunds: CustomerRefundsService,
   ) {}
 
   async overviewOf(customerId: string): Promise<AccountOverview> {
@@ -33,7 +33,6 @@ export class AccountOverviewService {
       openRefundsCount,
       pendingOrders: overview.paying.map((order) => ({
         id: order.id,
-        number: orderReference(order.id),
         currency: order.currency,
         totalMinor: order.totalMinor,
         expiresAt: order.expiresAt.toISOString(),

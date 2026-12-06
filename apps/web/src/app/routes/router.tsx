@@ -78,7 +78,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
                       ErrorBoundary: AreaErrorBoundary,
                       children: [
                         { index: true, element: <OverviewPage /> },
-                        // The read only info page became Settings; its old address still works.
+                        // Keeps saved links to /account/info working.
                         {
                           path: 'info',
                           element: <Navigate to={routePaths.accountSettings} replace />,
