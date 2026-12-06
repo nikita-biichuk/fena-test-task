@@ -9,7 +9,6 @@ import { IdempotencyService } from '../../src/infrastructure/idempotency';
 import { AuthMaintenanceService } from '../../src/modules/auth';
 import {
   LOGIN_TOKEN_RETENTION_DAYS,
-  MAINTENANCE_SWEEPER_INTERVAL_MS,
   MaintenanceService,
   SENT_EMAIL_RETENTION_DAYS,
   SESSION_RETENTION_DAYS,
@@ -89,7 +88,6 @@ describe('maintenance sweeper', () => {
     expect([SESSION_RETENTION_DAYS, LOGIN_TOKEN_RETENTION_DAYS, SENT_EMAIL_RETENTION_DAYS]).toEqual(
       [7, 1, 90],
     );
-    expect(MAINTENANCE_SWEEPER_INTERVAL_MS).toBe(3_600_000);
   });
 
   it('deletes sessions expired or revoked over 7 days ago and keeps every other one', async () => {

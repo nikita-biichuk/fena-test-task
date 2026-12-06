@@ -34,45 +34,55 @@ export class MaintenanceService {
 
   /** A failing purge never stops the others; the first failure is thrown once they have all run. */
   async run(): Promise<MaintenanceCounts> {
-    const failures: unknown[] = [];
-    const failedNames = new Set<string>();
-    const attempt = async (name: string, purge: () => Promise<number>): Promise<number> => {
+    const counts: MaintenanceCounts = {
+      sessions: 0,
+      loginTokens: 0,
+      sentEmails: 0,
+      idempotencyKeys: 0,
+    };
+    const failures: { name: string; error: unknown }[] = [];
+    for (const { key, name, purge } of this.purges()) {
       try {
-        return await purge();
+        counts[key] = await purge();
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         this.logger.error(`Purge of ${name} failed: ${scrubEmails(message)}`);
-        failures.push(error);
-        failedNames.add(name);
-        return 0;
+        failures.push({ name, error });
       }
-    };
-
-    const counts: MaintenanceCounts = {
-      sessions: await attempt('sessions', () =>
-        this.auth.purgeSessions({ ...LIMITS, olderThanDays: SESSION_RETENTION_DAYS }),
-      ),
-      loginTokens: await attempt('login tokens', () =>
-        this.auth.purgeLoginTokens({ ...LIMITS, olderThanDays: LOGIN_TOKEN_RETENTION_DAYS }),
-      ),
-      sentEmails: await attempt('sent emails', () =>
-        this.outbox.purgeSent({ ...LIMITS, olderThanDays: SENT_EMAIL_RETENTION_DAYS }),
-      ),
-      idempotencyKeys: await attempt('idempotency keys', () =>
-        this.idempotency.purgeExpired(LIMITS),
-      ),
-    };
-    const summary = (name: string, count: number) =>
-      failedNames.has(name) ? `${name} failed` : `deleted ${count} ${name}`;
-    this.logger.log(
-      `Maintenance: ${[
-        summary('sessions', counts.sessions),
-        summary('login tokens', counts.loginTokens),
-        summary('sent emails', counts.sentEmails),
-        summary('idempotency keys', counts.idempotencyKeys),
-      ].join(', ')}`,
+    }
+    const summary = this.purges().map(({ key, name }) =>
+      failures.some((failure) => failure.name === name)
+        ? `${name} failed`
+        : `deleted ${counts[key]} ${name}`,
     );
-    if (failures.length > 0) throw failures[0];
+    this.logger.log(`Maintenance: ${summary.join(', ')}`);
+    if (failures[0]) throw failures[0].error;
     return counts;
+  }
+
+  private purges(): { key: keyof MaintenanceCounts; name: string; purge: () => Promise<number> }[] {
+    return [
+      {
+        key: 'sessions',
+        name: 'sessions',
+        purge: () => this.auth.purgeSessions({ ...LIMITS, olderThanDays: SESSION_RETENTION_DAYS }),
+      },
+      {
+        key: 'loginTokens',
+        name: 'login tokens',
+        purge: () =>
+          this.auth.purgeLoginTokens({ ...LIMITS, olderThanDays: LOGIN_TOKEN_RETENTION_DAYS }),
+      },
+      {
+        key: 'sentEmails',
+        name: 'sent emails',
+        purge: () => this.outbox.purgeSent({ ...LIMITS, olderThanDays: SENT_EMAIL_RETENTION_DAYS }),
+      },
+      {
+        key: 'idempotencyKeys',
+        name: 'idempotency keys',
+        purge: () => this.idempotency.purgeExpired(LIMITS),
+      },
+    ];
   }
 }

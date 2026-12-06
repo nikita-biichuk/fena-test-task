@@ -34,6 +34,8 @@ export type { KeysetColumn } from './paging/keyset';
 export type { KeysetRequest } from './paging/keyset';
 /** How much one purge may delete: rows per statement and statements per run. */
 export type { PurgeLimits } from './purge';
+/** What an age based purge needs: the age in days and the batch limits. */
+export type { AgedPurgeOptions } from './purge';
 /** Runs a batch delete until a batch comes back short or the run's cap is reached. */
 export { purgeInBatches } from './purge';
 /** Deletes up to a limit of matching rows by ID, skipping rows another run holds. */

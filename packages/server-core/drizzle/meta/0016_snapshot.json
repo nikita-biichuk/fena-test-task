@@ -464,21 +464,6 @@
           "method": "btree",
           "with": {}
         },
-        "sessions_expires_idx": {
-          "name": "sessions_expires_idx",
-          "columns": [
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "sessions_revoked_idx": {
           "name": "sessions_revoked_idx",
           "columns": [

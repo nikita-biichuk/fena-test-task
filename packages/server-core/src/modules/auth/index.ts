@@ -48,6 +48,3 @@ export { AuthCoreModule } from './auth-core.module';
 
 /** Deletes old sessions and login tokens in small batches. */
 export { AuthMaintenanceService } from './auth-maintenance.service';
-
-/** What an auth purge needs: the age in days and the batch limits. */
-export type { AuthPurgeOptions } from './auth-maintenance.service';

@@ -54,8 +54,8 @@ describe('repeat schedules survive Redis losing its data', () => {
     await environment.cleanup();
   });
 
-  const schedulerIds = async (queue: string) =>
-    (await worker.get(QueuesService).get(queue).getJobSchedulers()).map((entry) => entry.key);
+  const schedulers = (queue: string) => worker.get(QueuesService).get(queue).getJobSchedulers();
+  const schedulerIds = async (queue: string) => (await schedulers(queue)).map((entry) => entry.key);
 
   it('brings back every sweeper schedule and recovers a stuck refund without a worker restart', async () => {
     for (const queue of SWEEPERS) {
@@ -65,9 +65,10 @@ describe('repeat schedules survive Redis losing its data', () => {
     }
 
     expect(
-      (await worker.get(QueuesService).get(QUEUE_NAMES.maintenanceSweeper).getJobSchedulers()).map(
-        (scheduler) => [scheduler.key, scheduler.every],
-      ),
+      (await schedulers(QUEUE_NAMES.maintenanceSweeper)).map((scheduler) => [
+        scheduler.key,
+        scheduler.every,
+      ]),
     ).toEqual([['maintenance-sweeper', 3_600_000]]);
 
     // A refund stuck in `processing`: its job is lost, and it is older than the sweeper's limit.

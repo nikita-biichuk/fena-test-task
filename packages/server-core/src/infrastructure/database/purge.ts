@@ -8,6 +8,11 @@ export interface PurgeLimits {
   maxBatches: number;
 }
 
+/** A purge of rows older than a number of days, within the same limits. */
+export interface AgedPurgeOptions extends PurgeLimits {
+  olderThanDays: number;
+}
+
 /**
  * Runs `deleteBatch` until a batch comes back short or `maxBatches` is reached, and returns the
  * total. Each batch is its own statement, so locks and transactions stay small, and a backlog
