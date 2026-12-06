@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
 import { chooseOption, pickDate, todayIso } from '../helpers/controls';
@@ -244,6 +244,43 @@ describe('admin orders list', () => {
     await chooseOption('Rows per page', '20');
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('20'));
     expect(router.state.location.search).toBe('');
+  });
+
+  it('brings the page size and the page back with the browser Back button', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: { 'GET /admin/orders?*': orderPage([orderRow()], { prevCursor: 'page-1' }) },
+    });
+    const router = renderAt('/admin/orders?limit=50&cursor=page-2');
+    await screen.findByRole('table', { name: 'Orders' });
+
+    await chooseOption('Rows per page', '10');
+    await waitFor(() => expect(router.state.location.search).toBe('?limit=10'));
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('10'));
+
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => expect(router.state.location.search).toBe('?limit=50&cursor=page-2'));
+    // The page of that address is still cached, so the proof is the address and the control.
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('50'),
+    );
+  });
+
+  it('reads a page size the select does not offer as 20', async () => {
+    for (const raw of ['30', 'abc']) {
+      const requests = mockApi({
+        user: ADMIN,
+        routes: { 'GET /admin/orders?*': orderPage([orderRow()]) },
+      });
+      const view = renderAt(`/admin/orders?limit=${raw}`);
+      await screen.findByRole('table', { name: 'Orders' });
+      expect(lastQuery(requests, '/admin/orders').limit).toBe('20');
+      expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('20');
+      expect(view.state.location.search).toBe(`?limit=${raw}`);
+      cleanup();
+    }
   });
 
   it('offers the first page again when the cursor in the URL is refused', async () => {

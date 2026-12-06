@@ -546,7 +546,7 @@ describe('the admin refunds queue', () => {
       },
     });
     const router = renderAt('/admin/refunds');
-    expect(await screen.findByText('Showing 1 refund')).toBeInTheDocument();
+    expect(await screen.findByText('Showing 1 refund, first page')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Previous page/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /^Next page/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: /^Next page/ })).toBeDisabled());

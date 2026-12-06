@@ -30,7 +30,7 @@ export function usePagingParams() {
       ),
     [setParams],
   );
-  // A cursor is only valid beside the rows it was cut from, so a new size starts at the first page.
+  // A new size starts at the first page: the page the cursor pointed at no longer begins where it did.
   const setLimit = useCallback(
     (next: number) =>
       setParams(
@@ -88,6 +88,15 @@ export interface PageRequest {
 /** The query members of a page; the default size is left out, since the server's default is the same. */
 export function pageSearch(page: PageRequest): ListSearch {
   return { cursor: page.cursor, limit: page.limit === LIST_DEFAULT_LIMIT ? undefined : page.limit };
+}
+
+/** The members of a query key for one page: the default size is `'default'` however it was asked for. */
+export function pageKey(page: PageRequest): readonly [string, number | string] {
+  const { cursor, limit } = page;
+  return [
+    cursor ?? 'first',
+    limit === undefined || limit === LIST_DEFAULT_LIMIT ? 'default' : limit,
+  ];
 }
 
 /** The direction a column gets when it is clicked: the opposite of its own, or its first choice. */

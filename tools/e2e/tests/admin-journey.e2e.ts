@@ -111,6 +111,7 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
     await expect(next).toBeDisabled();
     await expect(last).toBeDisabled();
     await expect(first).toBeEnabled();
+    await expect(previous).toBeFocused();
     await beat(page);
     await first.click();
     await expect(orders.getByRole('link').first()).toHaveText(firstPage);

@@ -35,13 +35,15 @@ export interface KeysetRequest extends CursorBinding {
   limit: number;
 }
 
+// A page costs the same however deep it is, and a row inserted mid walk never makes another repeat
+// or vanish. The previous page reverses the comparison and the order, then the rows are put back in
+// order. A previous page that reaches the start with fewer rows than the limit answers the real
+// first page instead, so every page with no previous page is the bare first page and the overlap
+// sits between it and the page after it.
 // The last page reads the sort backwards from its end with no condition, so it costs the same as
 // the first: the rows come back in reverse and are put right, like a previous page. The reserved
 // cursor carries nothing, so it can only ever be read against the sort, direction and filters of
 // its own request.
-// A page costs the same however deep it is, and a row inserted mid walk never makes another repeat
-// or vanish. The previous page reverses the comparison and the order, then the rows are put back in
-// order.
 // The sort value travels as text (`value::text`) and is cast back, so timestamps keep their
 // microseconds.
 // Every condition is a plain row comparison or an `is null` test, so an index serves it as an
@@ -66,25 +68,40 @@ export async function keysetPage<Row extends KeysetKeys>(options: {
   const mode: PageMode = last ? 'last' : (boundary?.mode ?? 'after');
   const readDir: SortDirection =
     mode === 'after' ? request.dir : request.dir === 'asc' ? 'desc' : 'asc';
-  const order = readDir === 'asc' ? asc : desc;
 
   const keys = {
     cursorSortKey: sql<string | null>`${sort.expression}::text`,
     cursorIdKey: sql<string>`${id.expression}::text`,
   };
-  const orderBy = [order(sort.expression), order(id.expression)];
-  const ranges = boundary ? keysetRanges(sort, id, boundary, readDir) : [undefined];
-  let found: Row[] = [];
-  for (const keyset of ranges) {
-    const missing = request.limit + 1 - found.length;
-    if (missing <= 0) break;
-    found = found.concat(await options.fetch({ keys, keyset, orderBy, limit: missing }));
-  }
+  const read = async (keysets: (SQL | undefined)[], dir: SortDirection) => {
+    const order = dir === 'asc' ? asc : desc;
+    const orderBy = [order(sort.expression), order(id.expression)];
+    let found: Row[] = [];
+    for (const keyset of keysets) {
+      const missing = request.limit + 1 - found.length;
+      if (missing <= 0) break;
+      found = found.concat(await options.fetch({ keys, keyset, orderBy, limit: missing }));
+    }
+    return found;
+  };
 
+  const found = await read(
+    boundary ? keysetRanges(sort, id, boundary, readDir) : [undefined],
+    readDir,
+  );
   const hasMore = found.length > request.limit;
   const rows = found.slice(0, request.limit);
   if (mode !== 'after') rows.reverse();
 
+  if (mode === 'before' && !hasMore && rows.length > 0 && rows.length < request.limit) {
+    const firstPage = await read([undefined], request.dir);
+    return pageResult(
+      request,
+      firstPage.slice(0, request.limit),
+      { mode: 'after', boundary: undefined },
+      firstPage.length > request.limit,
+    );
+  }
   return pageResult(request, rows, { mode, boundary }, hasMore);
 }
 
@@ -124,13 +141,16 @@ function pageResult<Row extends KeysetKeys>(
     idKey: first.cursorIdKey,
     inclusive: false,
   });
-  // Reading forward, a cursor page has rows before it; reading back, rows after it.
   const items = rows.map(withoutKeys);
-  return {
-    items,
-    nextCursor: mode === 'after' ? (hasMore ? after : null) : mode === 'before' ? after : null,
-    prevCursor: mode === 'after' ? (boundary ? before : null) : hasMore ? before : null,
-  };
+  // Reading forward, a cursor page has rows before it; reading back, rows after it.
+  switch (mode) {
+    case 'after':
+      return { items, nextCursor: hasMore ? after : null, prevCursor: boundary ? before : null };
+    case 'before':
+      return { items, nextCursor: after, prevCursor: hasMore ? before : null };
+    case 'last':
+      return { items, nextCursor: null, prevCursor: hasMore ? before : null };
+  }
 }
 
 function withoutKeys<Row extends KeysetKeys>(row: Row): Omit<Row, keyof KeysetKeys> {

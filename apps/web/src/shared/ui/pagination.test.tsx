@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LAST_PAGE_CURSOR } from '@fena-test-task/shared';
@@ -35,7 +36,9 @@ describe('Pagination', () => {
     ]) {
       expect(button(name)).toBeEnabled();
     }
-    expect(screen.getByRole('status')).toHaveTextContent('Showing 7 orders');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Showing 7 orders, more pages before and after',
+    );
     expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('20');
   });
 
@@ -74,6 +77,89 @@ describe('Pagination', () => {
 
   it('says "1 order" for one row', () => {
     setup({ nextCursor: null, prevCursor: null, count: 1 });
-    expect(screen.getByRole('status')).toHaveTextContent('Showing 1 order');
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 1 order, only page');
+  });
+
+  it('says where the page sits at either end of the list', () => {
+    const { unmount } = render(
+      <Pagination
+        noun="orders"
+        count={20}
+        limit={20}
+        nextCursor="n"
+        prevCursor={null}
+        onCursor={vi.fn()}
+        onLimit={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 20 orders, first page');
+    unmount();
+    setup({ nextCursor: null, prevCursor: 'p' });
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 20 orders, last page');
+  });
+
+  describe('focus', () => {
+    // Three pages: the position moves with the cursors the component hands back.
+    function ThreePages({ pages = 3 }: { pages?: number }) {
+      const [page, setPage] = useState(1);
+      return (
+        <Pagination
+          noun="orders"
+          count={20}
+          limit={20}
+          nextCursor={page < pages - 1 ? 'next' : null}
+          prevCursor={page > 0 ? 'prev' : null}
+          onCursor={(cursor) =>
+            setPage((current) =>
+              cursor === null
+                ? 0
+                : cursor === LAST_PAGE_CURSOR
+                  ? pages - 1
+                  : cursor === 'next'
+                    ? current + 1
+                    : current - 1,
+            )
+          }
+          onLimit={vi.fn()}
+        />
+      );
+    }
+
+    const press = (name: string) => {
+      button(name).focus();
+      fireEvent.click(button(name));
+    };
+
+    it('moves to Previous when Last or Next reaches the end, and to Next when First or Previous reaches the start', () => {
+      render(<ThreePages />);
+      press('Last page of orders');
+      expect(button('Last page of orders')).toBeDisabled();
+      expect(button('Previous page of orders')).toHaveFocus();
+
+      press('First page of orders');
+      expect(button('First page of orders')).toBeDisabled();
+      expect(button('Next page of orders')).toHaveFocus();
+
+      press('Next page of orders');
+      press('Next page of orders');
+      expect(button('Previous page of orders')).toHaveFocus();
+
+      press('Previous page of orders');
+      press('Previous page of orders');
+      expect(button('Next page of orders')).toHaveFocus();
+    });
+
+    it('keeps focus where it is when the button pressed stays on', () => {
+      render(<ThreePages pages={4} />);
+      press('Next page of orders');
+      expect(button('Next page of orders')).toHaveFocus();
+    });
+
+    it('moves to the page size when no button is left', () => {
+      render(<ThreePages pages={1} />);
+      press('First page of orders');
+      expect(button('First page of orders')).toBeDisabled();
+      expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveFocus();
+    });
   });
 });

@@ -115,8 +115,9 @@ describe('cursor paging on every list', () => {
 
   /**
    * Last is the final `limit` rows in normal order with no way on; walking back with `prevCursor`
-   * from it reaches First and covers every row once, in order, with no page shorter than the
-   * limit except First (the last page may overlap the page a forward walk would have ended on).
+   * from it reaches the real First page (the bare first request, `limit` rows), every page is
+   * `limit` rows and no row is skipped. The page before Last may overlap the page after it, and the
+   * page that reaches the start does too, since a short page there is widened to the first page.
    */
   const expectWalkFromLast = async (
     path: string,
@@ -139,12 +140,21 @@ describe('cursor paging on every list', () => {
       page = await fetchPage(path, cookie, { ...query, limit: LIMIT, cursor: page.prevCursor });
       pages.unshift(page);
     }
-    expect(idsOf(pages)).toEqual(expected);
+    const first = await fetchPage(path, cookie, { ...query, limit: LIMIT });
+    expect(pages[0]?.items.map((item) => item.id)).toEqual(first.items.map((item) => item.id));
+    expect(pages[0]?.items.map((item) => item.id)).toEqual(expected.slice(0, LIMIT));
     expect(pages[0]?.prevCursor).toBeNull();
+    expect(pages[0]?.nextCursor).toEqual(first.nextCursor);
+    let reached = 0;
     pages.forEach((entry, index) => {
       expect(entry.nextCursor === null).toBe(index === pages.length - 1);
-      if (index > 0) expect(entry.items).toHaveLength(LIMIT);
+      expect(entry.items).toHaveLength(LIMIT);
+      const start = expected.indexOf(entry.items[0]?.id as string | number);
+      expect(entry.items.map((item) => item.id)).toEqual(expected.slice(start, start + LIMIT));
+      expect(start).toBeLessThanOrEqual(reached);
+      reached = start + LIMIT;
     });
+    expect(reached).toBe(expected.length);
     // Forward again from First reaches the same Last.
     const everyPage = await fetchPage(path, cookie, {
       ...query,
@@ -419,10 +429,9 @@ describe('cursor paging on every list', () => {
       const cookie = cookieFor(list.who);
       const base = list.variants[0] as Query;
       const other = list.otherSort ?? list.variants[1];
-      if (!other) return;
       const ids = async (query: Query) =>
         (await fetchPage(list.path, cookie, { ...query, limit: 100 })).items.map((i) => i.id);
-      for (const query of [base, other]) {
+      for (const query of other ? [base, other] : [base]) {
         const last = await fetchPage(list.path, cookie, {
           ...query,
           limit: 2,
@@ -557,12 +566,12 @@ describe('cursor paging on every list', () => {
         });
         back.unshift(page);
       }
-      const walkedBack = idsOf(back) as string[];
-      expect(new Set(walkedBack).size).toBe(walkedBack.length);
+      // The page that reaches the start is the real first page, so it may repeat rows of the next.
+      const walkedBack = new Set(idsOf(back) as string[]);
       for (const id of [...original, ahead, behind, tiedAfter, tiedBefore]) {
         expect(walkedBack).toContain(id);
       }
-      expect(walkedBack).toHaveLength(original.length + 4);
+      expect(walkedBack.size).toBe(original.length + 4);
     });
 
     it('keep an audit walk exact while newer rows arrive at its head', async () => {

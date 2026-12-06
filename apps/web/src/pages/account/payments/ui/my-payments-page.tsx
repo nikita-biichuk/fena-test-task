@@ -24,7 +24,7 @@ export function MyPaymentsPage() {
       limit={limit}
       onCursor={setCursor}
       onLimit={setLimit}
-      noun="attempts"
+      noun="payment attempts"
       loadingLabel="Loading your payments"
       skeletonCount={3}
       errorText="We could not load your payments."
