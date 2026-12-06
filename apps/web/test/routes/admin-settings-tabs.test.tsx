@@ -7,6 +7,10 @@ import { settingsOf } from '../helpers/fixtures';
 
 const panelOf = (name: string) => screen.getByRole('tabpanel', { name });
 
+// React applies a router change in a transition, so the URL is ahead of the screen until it commits.
+const tabOpens = (name: string | RegExp) =>
+  waitFor(() => expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true'));
+
 describe('admin settings tabs', () => {
   it('groups the settings by topic and opens the first tab', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/settings': ok(settingsOf()) } });
@@ -43,18 +47,17 @@ describe('admin settings tabs', () => {
     const router = renderAt('/admin/settings');
     await screen.findByLabelText(/Minutes to pay/);
     openTab('Tax');
-    await waitFor(() => expect(router.state.location.search).toBe('?tab=tax'));
-    expect(screen.getByRole('tab', { name: 'Tax' })).toHaveAttribute('aria-selected', 'true');
+    await tabOpens('Tax');
+    expect(router.state.location.search).toBe('?tab=tax');
     expect(panelOf('Tax')).toHaveAttribute('data-state', 'active');
     expect(panelOf('Orders')).toHaveAttribute('data-state', 'inactive');
 
     openTab('Orders');
-    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await tabOpens('Orders');
+    expect(router.state.location.search).toBe('');
 
     await router.navigate(-1);
-    await waitFor(() =>
-      expect(screen.getByRole('tab', { name: 'Tax' })).toHaveAttribute('aria-selected', 'true'),
-    );
+    await tabOpens('Tax');
   });
 
   it('opens the tab named in the URL, and the first for a name it does not know', async () => {
@@ -105,7 +108,8 @@ describe('admin settings tabs', () => {
     const router = renderAt('/admin/settings');
     fireEvent.change(await screen.findByLabelText(/Minutes to pay/), { target: { value: '25' } });
     openTab(/^Refunds/);
-    await waitFor(() => expect(router.state.location.search).toBe('?tab=refunds'));
+    await tabOpens('Refunds');
+    expect(router.state.location.search).toBe('?tab=refunds');
     fireEvent.change(screen.getByLabelText(/Days after payment/), { target: { value: '7' } });
     expect(screen.getAllByRole('button', { name: 'Save changes' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -126,13 +130,13 @@ describe('admin settings tabs', () => {
     renderAt('/admin/settings');
     await screen.findByLabelText(/Minutes to pay/);
     openTab('Email');
+    await tabOpens('Email');
     fireEvent.change(screen.getByLabelText(/Failure rate/), { target: { value: '1.5' } });
     openTab('Orders');
+    await tabOpens('Orders');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('tab', { name: /^Email/ })).toHaveAttribute('aria-selected', 'true'),
-    );
+    await tabOpens(/^Email/);
     expect(screen.getByRole('tab', { name: 'Email (has errors)' })).toBeInTheDocument();
     expect(screen.getByLabelText(/Failure rate/)).toBeInvalid();
     expect(requests.some((request) => request.method === 'PATCH')).toBe(false);
@@ -145,7 +149,8 @@ describe('admin settings tabs', () => {
     const orders = screen.getByRole('tab', { name: 'Orders' });
     orders.focus();
     fireEvent.keyDown(orders, { key: 'ArrowRight' });
-    await waitFor(() => expect(router.state.location.search).toBe('?tab=tax'));
+    await tabOpens('Tax');
+    expect(router.state.location.search).toBe('?tab=tax');
     expect(screen.getByRole('tab', { name: 'Tax' })).toHaveFocus();
   });
 
@@ -156,11 +161,13 @@ describe('admin settings tabs', () => {
     const orders = screen.getByRole('tab', { name: 'Orders' });
     orders.focus();
     fireEvent.keyDown(orders, { key: 'ArrowRight' });
-    await waitFor(() => expect(router.state.location.search).toBe('?tab=tax'));
+    await tabOpens('Tax');
+    expect(router.state.location.search).toBe('?tab=tax');
     expect(router.state.historyAction).toBe('REPLACE');
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Tax' }), { key: 'ArrowRight' });
-    await waitFor(() => expect(router.state.historyAction).toBe('REPLACE'));
+    await tabOpens('Refunds');
     expect(router.state.location.search).toBe('?tab=refunds');
+    expect(router.state.historyAction).toBe('REPLACE');
 
     openTab('Orders');
     await waitFor(() => expect(router.state.historyAction).toBe('PUSH'));

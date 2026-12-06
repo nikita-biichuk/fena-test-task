@@ -159,7 +159,8 @@ describe('admin orders list', () => {
     await act(async () => {
       await router.navigate(-1);
     });
-    await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled());
+    expect(router.state.location.search).toContain('cursor=page-2');
 
     // A new filter goes back to the first page: the cursor is dropped.
     await chooseOption('Status', 'Expired');
@@ -173,7 +174,8 @@ describe('admin orders list', () => {
     // So does a new sort. The old page's Next stays disabled until the new answer renders.
     await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    await waitFor(() => expect(router.state.location.search).toContain('cursor=page-2'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled());
+    expect(router.state.location.search).toContain('cursor=page-2');
     fireEvent.click(
       within(screen.getByRole('columnheader', { name: /Total/ })).getByRole('button'),
     );
@@ -183,8 +185,10 @@ describe('admin orders list', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     // The unfiltered page is already cached, so the proof is the URL and the controls.
-    await waitFor(() => expect(router.state.location.search).not.toContain('status='));
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Any status');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('Any status'),
+    );
+    expect(router.state.location.search).not.toContain('status=');
     expect(
       screen.getByRole('searchbox', { name: 'Search by order ID or customer email' }),
     ).toHaveValue('');
@@ -239,7 +243,10 @@ describe('admin orders list', () => {
     expect(screen.getByRole('button', { name: 'First page of orders' })).toBeEnabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'First page of orders' }));
-    await waitFor(() => expect(router.state.location.search).toBe('?limit=10'));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Last page of orders' })).toBeEnabled(),
+    );
+    expect(router.state.location.search).toBe('?limit=10');
 
     await chooseOption('Rows per page', '20');
     await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('20'));
