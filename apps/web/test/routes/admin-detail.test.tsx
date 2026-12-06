@@ -309,7 +309,7 @@ describe('admin coupon detail', () => {
     renderAt('/admin/coupons/cp1?cursor=c8');
     expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
     expect(screen.queryByText('No order has used this coupon yet.')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Next page/ })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Back to the first page' }));
     expect(await screen.findByRole('table', { name: 'Redemptions' })).toBeInTheDocument();
   });

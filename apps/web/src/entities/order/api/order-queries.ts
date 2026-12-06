@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { ORDER_TOKEN_HEADER, type QuoteRequest } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
-import { listPath } from '@/shared/lib/use-list-params';
+import { listPath, pageSearch, type PageRequest } from '@/shared/lib/use-list-params';
 import {
   orderListResponseSchema,
   orderSchema,
@@ -82,11 +82,11 @@ export const orderQueries = {
       },
     }),
 
-  list: (cursor?: string) =>
+  list: ({ cursor, limit }: PageRequest = {}) =>
     queryOptions({
-      queryKey: orderKeys.listPage(cursor),
+      queryKey: orderKeys.listPage(cursor, limit),
       queryFn: ({ signal }) =>
-        apiRequest(listPath('/orders', { cursor }), {
+        apiRequest(listPath('/orders', pageSearch({ cursor, limit })), {
           signal,
           parse: (data) => orderListResponseSchema.parse(data),
         }),

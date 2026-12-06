@@ -84,16 +84,18 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
     expect(mail.Text).toContain(total.slice(1));
   });
 
-  await test.step('The orders list pages with Next and Previous', async () => {
+  await test.step('The orders list pages with Next, Previous, Last and First, and takes a page size', async () => {
     await adminNav.getByRole('link', { name: 'Orders' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Orders' })).toBeVisible();
     const orders = page.getByRole('table', { name: 'Orders' });
     await expect(orders).toBeVisible();
-    await expect(page.getByText('20 orders on this page')).toBeVisible();
+    await expect(page.getByText('Showing 20 orders')).toBeVisible();
     const firstOrderOf = async () => await orders.getByRole('link').first().innerText();
     const firstPage = await firstOrderOf();
-    const previous = page.getByRole('button', { name: 'Previous' });
-    const next = page.getByRole('button', { name: 'Next' });
+    const previous = page.getByRole('button', { name: 'Previous page of orders' });
+    const next = page.getByRole('button', { name: 'Next page of orders' });
+    const last = page.getByRole('button', { name: 'Last page of orders' });
+    const first = page.getByRole('button', { name: 'First page of orders' });
     await expect(previous).toBeDisabled();
     await next.click();
     await expect(page).toHaveURL(/cursor=/);
@@ -103,6 +105,22 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
     await previous.click();
     await expect(orders.getByRole('link').first()).toHaveText(firstPage);
     await expect(previous).toBeDisabled();
+    await expect(first).toBeDisabled();
+    await last.click();
+    await expect(page).toHaveURL(/cursor=last/);
+    await expect(next).toBeDisabled();
+    await expect(last).toBeDisabled();
+    await expect(first).toBeEnabled();
+    await beat(page);
+    await first.click();
+    await expect(orders.getByRole('link').first()).toHaveText(firstPage);
+    await page.getByLabel('Rows per page').click();
+    await page.getByRole('option', { name: '10', exact: true }).click();
+    await expect(page).toHaveURL(/limit=10/);
+    await expect(page.getByText('Showing 10 orders')).toBeVisible();
+    await page.getByLabel('Rows per page').click();
+    await page.getByRole('option', { name: '20', exact: true }).click();
+    await expect(page.getByText('Showing 20 orders')).toBeVisible();
   });
 
   await test.step('Find the order: it shows Refunded', async () => {

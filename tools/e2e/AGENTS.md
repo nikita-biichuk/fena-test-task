@@ -4,12 +4,12 @@
 
 Playwright journeys in a real browser against the whole stack, played one after another (one worker), so a person can also watch them with `pnpm e2e:headed`. They use only the real pages: the one thing they call is Mailpit's read API, to take a magic link or to see an email arrive. They are not a Vitest project and `pnpm test` never runs them.
 
-| Journey (`tests/`)              | Covers                                                                                                                                                                                                                                                                           |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shopper-journey.e2e.ts`        | browse, region GB to IE and back (prices change), two products and a quantity, cart, checkout with a seed email, `WELCOME10`, price breakdown, place order and countdown, Pay (fail) stays payable, Pay (success), confirmation email in Mailpit with the total                  |
-| `account-refund-journey.e2e.ts` | paid order, "Log in to track your orders", magic link from Mailpit, My orders, My payments, open the order, request a refund, "Refund requested", My refunds                                                                                                                     |
-| `admin-journey.e2e.ts`          | `/admin/login` by URL, magic link, dashboard, refunds queue approve then simulate success to refunded, order shows Refunded, refund email, orders list Next and Previous, audit log refund rows, dark theme and back, create a product with a picked icon and see it in the shop |
-| `expiry-journey.e2e.ts`         | `@slow`: admin sets `orderExpiryMinutes` to 1 (and puts it back), a shopper's order expires by itself, Reorder prefills checkout                                                                                                                                                 |
+| Journey (`tests/`)              | Covers                                                                                                                                                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shopper-journey.e2e.ts`        | browse, region GB to IE and back (prices change), two products and a quantity, cart, checkout with a seed email, `WELCOME10`, price breakdown, place order and countdown, Pay (fail) stays payable, Pay (success), confirmation email in Mailpit with the total                                              |
+| `account-refund-journey.e2e.ts` | paid order, "Log in to track your orders", magic link from Mailpit, My orders, My payments, open the order, request a refund, "Refund requested", My refunds                                                                                                                                                 |
+| `admin-journey.e2e.ts`          | `/admin/login` by URL, magic link, dashboard, refunds queue approve then simulate success to refunded, order shows Refunded, refund email, orders list Next, Previous, Last, First and the page size, audit log refund rows, dark theme and back, create a product with a picked icon and see it in the shop |
+| `expiry-journey.e2e.ts`         | `@slow`: admin sets `orderExpiryMinutes` to 1 (and puts it back), a shopper's order expires by itself, Reorder prefills checkout                                                                                                                                                                             |
 
 ## Key files
 
@@ -51,7 +51,7 @@ pnpm --filter @fena-test-task/e2e exec playwright show-report        # the HTML 
 - The first run builds the api and the worker and pulls the compose images, so allow a few minutes.
 - The web app calls the api at `VITE_API_URL` (`stack-env.mjs` sets it to the stack's api port).
 - Short feedback (saved, retried, a failed payment) is a Sonner toast: find it inside `getByRole('region', { name: /Notifications/ })`, not by `alert`. Payment received is not a toast (the page shows it), so `getByText` on page text never meets two matches. The settings form starts again from the stored values after a save; the expiry journey checks "Nothing to save." and a reload.
-- The admin orders list shows 20 rows a page and takes no page size, which is why `filler-orders.sql` exists.
+- The admin orders list shows 20 rows a page by default (the journey also sets 10), which is why `filler-orders.sql` exists.
 - Headed runs open a second window for the Mailpit page and for the expiry journey's admin; they close by themselves.
 
 _Drafted by /develop from the spec 0005 build, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

@@ -4,7 +4,7 @@ import { NavLink } from 'react-router';
 import { formatMoney, orderReference } from '@fena-test-task/shared';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge, paymentQueries } from '@/entities/payment';
 import { orderPath, routePaths } from '@/shared/config';
-import { useCursorParam } from '@/shared/lib/use-list-params';
+import { usePagingParams } from '@/shared/lib/use-list-params';
 import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import { AccountListFrame } from '@/widgets/account-list';
@@ -12,8 +12,8 @@ import { ListRowLink } from '@/shared/ui/list-row-link';
 
 /** `/account/payments`: a failed attempt says why. */
 export function MyPaymentsPage() {
-  const { cursor, setCursor } = useCursorParam();
-  const payments = useQuery(paymentQueries.list(cursor));
+  const { cursor, limit, setCursor, setLimit } = usePagingParams();
+  const payments = useQuery(paymentQueries.list({ cursor, limit }));
 
   return (
     <AccountListFrame
@@ -21,7 +21,9 @@ export function MyPaymentsPage() {
       heading="My payments"
       description="Every payment attempt on your orders, newest first. A failed attempt leaves the order open until it expires, so you can try again."
       query={payments}
+      limit={limit}
       onCursor={setCursor}
+      onLimit={setLimit}
       noun="attempts"
       loadingLabel="Loading your payments"
       skeletonCount={3}

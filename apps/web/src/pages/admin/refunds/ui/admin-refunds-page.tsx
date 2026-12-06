@@ -47,7 +47,9 @@ export function AdminRefundsPage() {
         emptyTitle="Nothing waiting"
         emptyHint="There are no open refund requests. New ones appear here."
         filtered={filter !== 'open'}
+        limit={list.limit}
         onCursor={list.setCursor}
+        onLimit={list.setLimit}
       >
         {(items) => <RefundsTable refunds={items} />}
       </AdminListView>

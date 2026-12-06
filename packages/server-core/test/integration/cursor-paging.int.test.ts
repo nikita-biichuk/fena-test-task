@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { problemDetailsSchema } from '@fena-test-task/shared';
+import { LAST_PAGE_CURSOR, problemDetailsSchema } from '@fena-test-task/shared';
 import { createApiTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
@@ -110,6 +110,50 @@ describe('cursor paging on every list', () => {
       forward.map((page) => page.items.map((item) => item.id)),
     );
     expect(backward[0]?.prevCursor).toBeNull();
+    await expectWalkFromLast(path, cookie, query, expected);
+  };
+
+  /**
+   * Last is the final `limit` rows in normal order with no way on; walking back with `prevCursor`
+   * from it reaches First and covers every row once, in order, with no page shorter than the
+   * limit except First (the last page may overlap the page a forward walk would have ended on).
+   */
+  const expectWalkFromLast = async (
+    path: string,
+    cookie: string,
+    query: Query,
+    expected: (string | number)[],
+  ) => {
+    const lastPage = await fetchPage(path, cookie, {
+      ...query,
+      limit: LIMIT,
+      cursor: LAST_PAGE_CURSOR,
+    });
+    expect(lastPage.nextCursor).toBeNull();
+    expect(lastPage.prevCursor).not.toBeNull();
+    expect(lastPage.items.map((item) => item.id)).toEqual(expected.slice(-LIMIT));
+
+    const pages = [lastPage];
+    let page = lastPage;
+    for (let step = 0; step < 100 && page.prevCursor !== null; step += 1) {
+      page = await fetchPage(path, cookie, { ...query, limit: LIMIT, cursor: page.prevCursor });
+      pages.unshift(page);
+    }
+    expect(idsOf(pages)).toEqual(expected);
+    expect(pages[0]?.prevCursor).toBeNull();
+    pages.forEach((entry, index) => {
+      expect(entry.nextCursor === null).toBe(index === pages.length - 1);
+      if (index > 0) expect(entry.items).toHaveLength(LIMIT);
+    });
+    // Forward again from First reaches the same Last.
+    const everyPage = await fetchPage(path, cookie, {
+      ...query,
+      limit: 100,
+      cursor: LAST_PAGE_CURSOR,
+    });
+    expect(everyPage.items.map((item) => item.id)).toEqual(expected);
+    expect(everyPage.prevCursor).toBeNull();
+    expect(everyPage.nextCursor).toBeNull();
   };
 
   beforeAll(async () => {
@@ -371,6 +415,23 @@ describe('cursor paging on every list', () => {
       }
     });
 
+    it('reads Last in the sort, direction and filter of its own request, never the first page', async () => {
+      const cookie = cookieFor(list.who);
+      const base = list.variants[0] as Query;
+      const other = list.otherSort ?? list.variants[1];
+      if (!other) return;
+      const ids = async (query: Query) =>
+        (await fetchPage(list.path, cookie, { ...query, limit: 100 })).items.map((i) => i.id);
+      for (const query of [base, other]) {
+        const last = await fetchPage(list.path, cookie, {
+          ...query,
+          limit: 2,
+          cursor: LAST_PAGE_CURSOR,
+        });
+        expect(last.items.map((item) => item.id)).toEqual((await ids(query)).slice(-2));
+      }
+    });
+
     it('takes a limit of 1 to 100 (20 by default) and refuses the rest with 400', async () => {
       const cookie = cookieFor(list.who);
       const base = list.variants[0] as Query;
@@ -398,6 +459,19 @@ describe('cursor paging on every list', () => {
       });
       expect(Object.keys(page).sort()).toEqual(['items', 'nextCursor', 'prevCursor']);
     });
+  });
+
+  it('refuses a damaged copy of the reserved last cursor', async () => {
+    for (const bad of ['LAST', 'last.', ' last', 'last.x']) {
+      const response = await shop
+        .http()
+        .get('/api/admin/orders')
+        .query({ limit: 2, cursor: bad })
+        .set('Cookie', adminCookie)
+        .set('X-Forwarded-For', shop.freshIp())
+        .expect(400);
+      expect(problemDetailsSchema.parse(response.body).code).toBe('INVALID_CURSOR');
+    }
   });
 
   it('refuses a cursor of one list on another', async () => {

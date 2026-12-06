@@ -546,11 +546,11 @@ describe('the admin refunds queue', () => {
       },
     });
     const router = renderAt('/admin/refunds');
-    expect(await screen.findByText('1 refund on this page')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+    expect(await screen.findByText('Showing 1 refund')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Previous page/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /^Next page/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Next page/ })).toBeDisabled());
+    expect(screen.getByRole('button', { name: /^Previous page/ })).toBeEnabled();
     expect(router.state.location.search).toBe('?cursor=c2');
   });
 
@@ -573,7 +573,7 @@ describe('the admin refunds queue', () => {
     const router = renderAt('/admin/refunds?cursor=c9');
     expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
     expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Previous page/ }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?cursor=c8');
   });
@@ -602,8 +602,8 @@ describe('the admin refunds queue', () => {
     const router = renderAt('/admin/refunds?cursor=c8');
     expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
     expect(screen.queryByText('Nothing waiting')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('button', { name: /^Previous page/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /^Next page/ }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?cursor=c9');
 

@@ -473,7 +473,7 @@ describe('My payments', () => {
     const router = renderAt('/account/payments?cursor=c2');
     expect(await screen.findByText(/Nothing is left on this page/)).toBeInTheDocument();
     expect(screen.queryByText('No payments yet')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Next page/ }));
     expect(await screen.findByText('Failed')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?cursor=c3');
   });

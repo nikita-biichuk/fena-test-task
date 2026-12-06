@@ -80,7 +80,7 @@ describe('admin orders list', () => {
     expect(within(table).getByText('£309.60')).toBeInTheDocument();
     expect(within(table).getByText('€50.00')).toBeInTheDocument();
     expect(within(table).getByText('Expired')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('2 orders on this page');
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 2 orders');
     // One page only: both buttons are disabled.
     expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
@@ -205,6 +205,45 @@ describe('admin orders list', () => {
     });
     expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
+  });
+
+  it('keeps the page size in the URL, goes back to the first page when it changes, and jumps to Last and First', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/orders?*': (request) => {
+          const cursor = new URLSearchParams(request.path.split('?')[1]).get('cursor');
+          return orderPage([orderRow()], {
+            nextCursor: cursor === 'last' ? null : 'page-2',
+            prevCursor: cursor ? 'page-1' : null,
+          });
+        },
+      },
+    });
+    const router = renderAt('/admin/orders?limit=50&cursor=page-2');
+    await screen.findByRole('table', { name: 'Orders' });
+    expect(lastQuery(requests, '/admin/orders').limit).toBe('50');
+    expect(screen.getByRole('combobox', { name: 'Rows per page' })).toHaveTextContent('50');
+
+    await chooseOption('Rows per page', '10');
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('10'));
+    expect(lastQuery(requests, '/admin/orders').cursor).toBeUndefined();
+    expect(router.state.location.search).toBe('?limit=10');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Last page of orders' }));
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').cursor).toBe('last'));
+    expect(router.state.location.search).toBe('?limit=10&cursor=last');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Last page of orders' })).toBeDisabled(),
+    );
+    expect(screen.getByRole('button', { name: 'First page of orders' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'First page of orders' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?limit=10'));
+
+    await chooseOption('Rows per page', '20');
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').limit).toBe('20'));
+    expect(router.state.location.search).toBe('');
   });
 
   it('offers the first page again when the cursor in the URL is refused', async () => {

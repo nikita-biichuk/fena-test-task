@@ -1,13 +1,22 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { LIST_DEFAULT_LIMIT, type SortDirection } from '@fena-test-task/shared';
+import { PAGE_SIZES } from '@/shared/config';
 
 const CURSOR_PARAM = 'cursor';
+const LIMIT_PARAM = 'limit';
 
-/** Cursor URL state; each change adds a history entry, so Back works as Previous. */
-export function useCursorParam() {
+// A hand written size the select does not offer reads as the default rather than as an error.
+function readLimit(params: URLSearchParams): number {
+  const raw = Number(params.get(LIMIT_PARAM));
+  return PAGE_SIZES.find((size) => size === raw) ?? LIST_DEFAULT_LIMIT;
+}
+
+/** Cursor and page size URL state; each change adds a history entry, so Back works as Previous. */
+export function usePagingParams() {
   const [params, setParams] = useSearchParams();
   const cursor = params.get(CURSOR_PARAM) || undefined;
+  const limit = readLimit(params);
   const setCursor = useCallback(
     (next: string | null) =>
       setParams(
@@ -21,7 +30,22 @@ export function useCursorParam() {
       ),
     [setParams],
   );
-  return { cursor, setCursor };
+  // A cursor is only valid beside the rows it was cut from, so a new size starts at the first page.
+  const setLimit = useCallback(
+    (next: number) =>
+      setParams(
+        (current) => {
+          const updated = new URLSearchParams(current);
+          if (next === LIST_DEFAULT_LIMIT) updated.delete(LIMIT_PARAM);
+          else updated.set(LIMIT_PARAM, String(next));
+          updated.delete(CURSOR_PARAM);
+          return updated;
+        },
+        { replace: false },
+      ),
+    [setParams],
+  );
+  return { cursor, limit, setCursor, setLimit };
 }
 
 interface ListParamsOptions<Sort extends string, Filter extends string> {
@@ -31,7 +55,6 @@ interface ListParamsOptions<Sort extends string, Filter extends string> {
   /** Text columns start ascending when first chosen; the others start descending. */
   ascendingFirst?: readonly Sort[];
   filters: readonly Filter[];
-  limit?: number;
 }
 
 type ListQuery<Sort extends string, Filter extends string> = {
@@ -54,6 +77,17 @@ export function listSearchString(query: ListSearch): string {
 export function listPath(path: string, query: ListSearch): string {
   const search = listSearchString(query);
   return search ? `${path}?${search}` : path;
+}
+
+/** Which page of a list to read. */
+export interface PageRequest {
+  cursor?: string | undefined;
+  limit?: number | undefined;
+}
+
+/** The query members of a page; the default size is left out, since the server's default is the same. */
+export function pageSearch(page: PageRequest): ListSearch {
+  return { cursor: page.cursor, limit: page.limit === LIST_DEFAULT_LIMIT ? undefined : page.limit };
 }
 
 /** The direction a column gets when it is clicked: the opposite of its own, or its first choice. */
@@ -123,16 +157,9 @@ function useChangeAndRestart() {
 export function useListParams<Sort extends string, Filter extends string>(
   options: ListParamsOptions<Sort, Filter>,
 ) {
-  const {
-    sorts,
-    defaultSort,
-    defaultDir,
-    ascendingFirst,
-    filters,
-    limit = LIST_DEFAULT_LIMIT,
-  } = options;
+  const { sorts, defaultSort, defaultDir, ascendingFirst, filters } = options;
   const [params] = useSearchParams();
-  const { cursor, setCursor } = useCursorParam();
+  const { cursor, limit, setCursor, setLimit } = usePagingParams();
   const changeAndRestart = useChangeAndRestart();
 
   const { sort, dir } = readSort(params, options);
@@ -175,11 +202,13 @@ export function useListParams<Sort extends string, Filter extends string>(
     query,
     values,
     cursor,
+    limit,
     sort,
     dir,
     hasFilters: Object.keys(values).length > 0,
     setFilter,
     setCursor,
+    setLimit,
     toggleSort,
     clearFilters,
   };

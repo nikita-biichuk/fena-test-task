@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { sql, type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LAST_PAGE_CURSOR } from '@fena-test-task/shared';
 import { createApiTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
@@ -91,7 +92,7 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
 
   /**
    * Walks a list with `keysetPage` and explains the exact statement of the first page, of a page
-   * deep into the list (30 pages in) and of the way back from it. The statement is put together
+   * deep into the list (30 pages in), of the way back from it and of the last page. The statement is put together
    * from what `keysetPage` hands over (key columns, condition, order, limit), the same pieces the
    * repositories use, with the table's own column names.
    */
@@ -102,7 +103,12 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     table: string;
     filter: SQL | undefined;
   }) => {
-    const plans: Record<'first' | 'later' | 'back', string[]> = { first: [], later: [], back: [] };
+    const plans: Record<'first' | 'later' | 'back' | 'last', string[]> = {
+      first: [],
+      later: [],
+      back: [],
+      last: [],
+    };
     const run = (cursor: string | undefined, into: keyof typeof plans) => {
       // A page of a nullable sort can take two statements (the values, then the NULLs): the plan is every node of all of them.
       plans[into] = [];
@@ -134,6 +140,9 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     }
     expect(later.prevCursor).not.toBeNull();
     await run(later.prevCursor ?? undefined, 'back');
+    const last = await run(LAST_PAGE_CURSOR, 'last');
+    expect(last.nextCursor).toBeNull();
+    expect(last.prevCursor).not.toBeNull();
     return plans;
   };
 
@@ -164,6 +173,17 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     }
   };
 
+  /** The last page of a filtered list finds its rows by the filter's index condition; an unfiltered one is a backward walk of the index with a limit, there is no condition to show. */
+  const expectLastPageCond = (plans: Record<string, string[]>, what: string) => {
+    const scans = (plans.last ?? []).filter((node) => node.startsWith('Index'));
+    expect(scans.length, `${what}, last page`).toBeGreaterThan(0);
+    for (const scan of scans) {
+      expect(scan, `${what}, last page: ${(plans.last ?? []).join(' > ')}`).toContain(
+        '[Index Cond]',
+      );
+    }
+  };
+
   it('uses an index for the first page and a later page of the admin orders list, in both directions and with a status filter', async () => {
     for (const dir of ['desc', 'asc'] as const) {
       for (const status of [undefined, 'expired'] as const) {
@@ -175,6 +195,7 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
           filter: status ? sql`payment_status = ${status}` : undefined,
         });
         expectIndexed(plans, `orders ${dir} ${status ?? 'all'}`);
+        if (status) expectLastPageCond(plans, `orders ${dir} ${status}`);
       }
     }
   });
@@ -190,6 +211,7 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
           filter: category ? sql`category = ${category}` : undefined,
         });
         expectIndexed(plans, `audit ${dir} ${category ?? 'all'}`);
+        if (category) expectLastPageCond(plans, `audit ${dir} ${category}`);
       }
     }
   });

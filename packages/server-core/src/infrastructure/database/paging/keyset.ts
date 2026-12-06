@@ -1,5 +1,5 @@
 import { asc, desc, sql, type AnyColumn, type SQL } from 'drizzle-orm';
-import type { ListPage, SortDirection } from '@fena-test-task/shared';
+import { LAST_PAGE_CURSOR, type ListPage, type SortDirection } from '@fena-test-task/shared';
 import { InvalidCursorError } from '../../errors';
 import {
   decodeCursor,
@@ -35,6 +35,10 @@ export interface KeysetRequest extends CursorBinding {
   limit: number;
 }
 
+// The last page reads the sort backwards from its end with no condition, so it costs the same as
+// the first: the rows come back in reverse and are put right, like a previous page. The reserved
+// cursor carries nothing, so it can only ever be read against the sort, direction and filters of
+// its own request.
 // A page costs the same however deep it is, and a row inserted mid walk never makes another repeat
 // or vanish. The previous page reverses the comparison and the order, then the rows are put back in
 // order.
@@ -52,12 +56,14 @@ export async function keysetPage<Row extends KeysetKeys>(options: {
 }): Promise<ListPage<Omit<Row, keyof KeysetKeys>>> {
   const { request, sort, id } = options;
   const nullable = sort.nullable === true;
-  const boundary = request.cursor
-    ? decodeCursor(request.cursor, request, { sortType: sort.type, idType: id.type })
-    : undefined;
+  const last = request.cursor === LAST_PAGE_CURSOR;
+  const boundary =
+    request.cursor && !last
+      ? decodeCursor(request.cursor, request, { sortType: sort.type, idType: id.type })
+      : undefined;
   if (boundary && boundary.sortKey === null && !nullable) throw new InvalidCursorError();
 
-  const mode = boundary?.mode ?? 'after';
+  const mode: PageMode = last ? 'last' : (boundary?.mode ?? 'after');
   const readDir: SortDirection =
     mode === 'after' ? request.dir : request.dir === 'asc' ? 'desc' : 'asc';
   const order = readDir === 'asc' ? asc : desc;
@@ -77,18 +83,19 @@ export async function keysetPage<Row extends KeysetKeys>(options: {
 
   const hasMore = found.length > request.limit;
   const rows = found.slice(0, request.limit);
-  if (mode === 'before') rows.reverse();
+  if (mode !== 'after') rows.reverse();
 
-  return pageResult(request, rows, boundary, hasMore);
+  return pageResult(request, rows, { mode, boundary }, hasMore);
 }
+
+type PageMode = CursorBoundary['mode'] | 'last';
 
 function pageResult<Row extends KeysetKeys>(
   request: CursorBinding,
   rows: Row[],
-  boundary: CursorBoundary | undefined,
+  { mode, boundary }: { mode: PageMode; boundary: CursorBoundary | undefined },
   hasMore: boolean,
 ): ListPage<Omit<Row, keyof KeysetKeys>> {
-  const mode = boundary?.mode ?? 'after';
   const cursor = (next: CursorBoundary) => encodeCursor(request, next);
   const first = rows[0];
   const last = rows.at(-1);
@@ -121,7 +128,7 @@ function pageResult<Row extends KeysetKeys>(
   const items = rows.map(withoutKeys);
   return {
     items,
-    nextCursor: mode === 'after' ? (hasMore ? after : null) : after,
+    nextCursor: mode === 'after' ? (hasMore ? after : null) : mode === 'before' ? after : null,
     prevCursor: mode === 'after' ? (boundary ? before : null) : hasMore ? before : null,
   };
 }

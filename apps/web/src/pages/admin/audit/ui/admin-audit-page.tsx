@@ -109,7 +109,9 @@ export function AdminAuditPage() {
         emptyTitle="Nothing recorded yet"
         emptyHint="Rows appear as people use the shop and the admin."
         filtered={list.hasFilters}
+        limit={list.limit}
         onCursor={list.setCursor}
+        onLimit={list.setLimit}
       >
         {(items) => (
           <DataTable

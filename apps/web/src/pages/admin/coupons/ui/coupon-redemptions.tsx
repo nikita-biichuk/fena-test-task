@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { OrderLink } from '@/entities/order';
 import { formatDateTime } from '@/shared/lib/time';
 import { isApiError } from '@/shared/api';
-import { useCursorParam } from '@/shared/lib/use-list-params';
+import { usePagingParams } from '@/shared/lib/use-list-params';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
+import { Pagination } from '@/shared/ui/pagination';
 import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
@@ -20,10 +20,10 @@ const REDEMPTION_LABELS = {
   released: 'Given back',
 } as const;
 
-/** Paged by cursor, kept in the URL like every list. */
+/** Paged by cursor, with the cursor and page size kept in the URL like every list. */
 export function CouponRedemptions({ couponId }: { couponId: string }) {
-  const { cursor, setCursor } = useCursorParam();
-  const query = useQuery(adminCouponQueries.redemptions(couponId, cursor));
+  const { cursor, limit, setCursor, setLimit } = usePagingParams();
+  const query = useQuery(adminCouponQueries.redemptions(couponId, { cursor, limit }));
   const data = query.data;
   const invalidCursor = query.isError && isApiError(query.error, 'INVALID_CURSOR');
   const hasWayOn = data !== undefined && (data.prevCursor !== null || data.nextCursor !== null);
@@ -98,11 +98,14 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
             ) : (
               <EmptyPageNotice onFirstPage={() => setCursor(null)} />
             )}
-            <CursorPager
+            <Pagination
+              noun="redemptions"
+              count={data.items.length}
+              limit={limit}
               nextCursor={data.nextCursor}
               prevCursor={data.prevCursor}
               onCursor={setCursor}
-              noun="redemptions"
+              onLimit={setLimit}
             />
           </>
         ) : null}

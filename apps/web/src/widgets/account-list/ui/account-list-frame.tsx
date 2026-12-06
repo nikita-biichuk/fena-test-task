@@ -5,8 +5,8 @@ import type { ListPage } from '@fena-test-task/shared';
 import { listFrameState } from '@/shared/lib/list-frame-state';
 import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
+import { Pagination } from '@/shared/ui/pagination';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { ListRowSkeleton } from './list-row-skeleton';
 
@@ -15,7 +15,9 @@ interface AccountListFrameProps<Item> {
   heading: string;
   description: string;
   query: UseQueryResult<ListPage<Item>>;
+  limit: number;
   onCursor: (cursor: string | null) => void;
+  onLimit: (limit: number) => void;
   noun: string;
   loadingLabel: string;
   skeletonCount: number;
@@ -25,13 +27,15 @@ interface AccountListFrameProps<Item> {
   children: (items: Item[]) => ReactNode;
 }
 
-/** The frame of the three "My ..." lists; the page keeps the cursor in the URL. */
+/** The frame of the three "My ..." lists; the page keeps the cursor and page size in the URL. */
 export function AccountListFrame<Item>({
   documentTitle,
   heading,
   description,
   query,
+  limit,
   onCursor,
+  onLimit,
   noun,
   loadingLabel,
   skeletonCount,
@@ -93,11 +97,14 @@ export function AccountListFrame<Item>({
           ) : (
             <EmptyPageNotice onFirstPage={() => onCursor(null)} />
           )}
-          <CursorPager
+          <Pagination
+            noun={noun}
+            count={data.items.length}
+            limit={limit}
             nextCursor={data.nextCursor}
             prevCursor={data.prevCursor}
             onCursor={onCursor}
-            noun={noun}
+            onLimit={onLimit}
           />
         </>
       ) : null}

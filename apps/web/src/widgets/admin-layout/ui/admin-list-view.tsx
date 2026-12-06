@@ -7,8 +7,8 @@ import { listFrameState } from '@/shared/lib/list-frame-state';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
-import { CursorPager } from '@/shared/ui/cursor-pager';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
+import { Pagination } from '@/shared/ui/pagination';
 import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 
 interface AdminListViewProps<Item> {
@@ -18,11 +18,13 @@ interface AdminListViewProps<Item> {
   emptyTitle: string;
   emptyHint: string;
   filtered: boolean;
+  limit: number;
   onCursor: (cursor: string | null) => void;
+  onLimit: (limit: number) => void;
   children: (items: Item[]) => ReactNode;
 }
 
-/** Admin list table with cursor paging; a hand edited cursor shows a way back to the first page. */
+/** Admin list table with cursor paging and a page size; a hand edited cursor shows a way back to the first page. */
 export function AdminListView<Item>({
   query,
   noun,
@@ -30,7 +32,9 @@ export function AdminListView<Item>({
   emptyTitle,
   emptyHint,
   filtered,
+  limit,
   onCursor,
+  onLimit,
   children,
 }: AdminListViewProps<Item>) {
   const data = query.data;
@@ -98,12 +102,14 @@ export function AdminListView<Item>({
         </ErrorAlert>
       ) : null}
       {hasRows ? children(data.items) : <EmptyPageNotice onFirstPage={() => onCursor(null)} />}
-      <CursorPager
+      <Pagination
+        noun={noun}
+        count={data.items.length}
+        limit={limit}
         nextCursor={data.nextCursor}
         prevCursor={data.prevCursor}
         onCursor={onCursor}
-        noun={noun}
-        status={`${data.items.length} ${data.items.length === 1 ? noun.replace(/s$/, '') : noun} on this page`}
+        onLimit={onLimit}
       />
     </div>
   );

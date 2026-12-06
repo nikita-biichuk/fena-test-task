@@ -4,7 +4,7 @@ import { NavLink } from 'react-router';
 import { formatMoney, orderReference } from '@fena-test-task/shared';
 import { RefundStatusBadge, refundQueries, type CustomerRefund } from '@/entities/refund';
 import { orderPath, routePaths } from '@/shared/config';
-import { useCursorParam } from '@/shared/lib/use-list-params';
+import { usePagingParams } from '@/shared/lib/use-list-params';
 import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import { AccountListFrame } from '@/widgets/account-list';
@@ -29,8 +29,8 @@ function refundDetail(refund: CustomerRefund): string {
 
 /** `/account/refunds`: the customer's refunds. */
 export function MyRefundsPage() {
-  const { cursor, setCursor } = useCursorParam();
-  const refunds = useQuery(refundQueries.list(cursor));
+  const { cursor, limit, setCursor, setLimit } = usePagingParams();
+  const refunds = useQuery(refundQueries.list({ cursor, limit }));
 
   return (
     <AccountListFrame
@@ -38,7 +38,9 @@ export function MyRefundsPage() {
       heading="My refund requests"
       description="Every refund you asked for, newest first. A refund is always the full amount of the order. Open an order to request one."
       query={refunds}
+      limit={limit}
       onCursor={setCursor}
+      onLimit={setLimit}
       noun="requests"
       loadingLabel="Loading your refunds"
       skeletonCount={2}
