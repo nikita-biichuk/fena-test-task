@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EMAIL_MAX_LENGTH } from '../catalog/customer';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 import { cursorQueryShape, listPageSchema } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
@@ -63,7 +64,7 @@ const orderItemsSchema = cartLinesSchema
     'Each product may appear once. Change its quantity instead.',
   );
 
-const emailInput = z.string().trim().min(3).max(254).pipe(z.email());
+const emailInput = z.string().trim().min(3).max(EMAIL_MAX_LENGTH).pipe(z.email());
 const couponCodeInput = z.string().trim().min(1).max(40);
 
 /** Body of the checkout email lookup. */

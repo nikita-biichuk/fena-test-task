@@ -8,7 +8,7 @@ import {
 import { cancelConfirm, chooseOption, openConfirm } from '../helpers/controls';
 import {
   CUSTOMER,
-  SUPPORT_EMAIL,
+  expectSupportLink,
   mockApi,
   ok,
   problem,
@@ -252,9 +252,7 @@ describe('the cart page', () => {
     renderAt('/cart');
     const alert = (await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).closest('[role="alert"]');
     expect(alert).not.toBeNull();
-    expect(
-      await within(alert as HTMLElement).findByRole('link', { name: `Email ${SUPPORT_EMAIL}` }),
-    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+    await expectSupportLink(alert as HTMLElement);
   });
 
   it('flags a product that can no longer be bought and blocks checkout until it is removed', async () => {
@@ -709,11 +707,7 @@ describe('checkout', () => {
     renderAt('/checkout');
     expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
     // The server text stays neutral; the page adds the way to reach support next to it.
-    expect(
-      await within(screen.getByRole('alert')).findByRole('link', {
-        name: `Email ${SUPPORT_EMAIL}`,
-      }),
-    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+    await expectSupportLink(screen.getByRole('alert'));
   });
 
   it('links the support address beside the neutral text when placing the order is refused for a suspended account', async () => {
@@ -732,9 +726,7 @@ describe('checkout', () => {
 
     const alert = (await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).closest('[role="alert"]');
     expect(alert).not.toBeNull();
-    expect(
-      await within(alert as HTMLElement).findByRole('link', { name: `Email ${SUPPORT_EMAIL}` }),
-    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+    await expectSupportLink(alert as HTMLElement);
   });
 
   it('shows an empty cart as nothing to check out', async () => {

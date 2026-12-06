@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EMAIL_MAX_LENGTH } from '../catalog/customer';
 
 // Two decimals at most: the order column is numeric(5,2), so a priced rate must fit it.
 const vatPercent = z
@@ -17,7 +18,7 @@ export const settingSchemas = {
   maxQuantityPerLine: z.number().int().min(1).max(999),
   emailFailureRate: z.number().min(0).max(1),
   // `z.email()` allows no whitespace, so the value is safe in a `mailto:` link and a `Reply-To` header.
-  supportEmail: z.string().trim().max(254).pipe(z.email()),
+  supportEmail: z.string().trim().max(EMAIL_MAX_LENGTH).pipe(z.email()),
 } as const;
 
 /** Name of a runtime setting. */

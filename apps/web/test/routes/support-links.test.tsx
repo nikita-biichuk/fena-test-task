@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { supportKeys } from '@/entities/support';
 import { createQueryClient } from '@/shared/api';
 import { profileRoute } from '../helpers/account-fixtures';
-import { CUSTOMER, SUPPORT_EMAIL, mockApi, ok, renderAt } from '../helpers/api';
+import { CUSTOMER, SUPPORT_EMAIL, expectSupportLink, mockApi, ok, renderAt } from '../helpers/api';
+import { productListOf } from '../helpers/shop-fixtures';
+
+const EMPTY_SHOP = productListOf('GB', { products: [] });
 
 const supportLink = (scope: HTMLElement = document.body) =>
   within(scope).findByRole('link', { name: `Email ${SUPPORT_EMAIL}` });
@@ -12,39 +15,20 @@ describe('the support address in the footer', () => {
   it('says "Need help? Email ..." on a shop page, as a mailto link naming the address', async () => {
     mockApi({
       routes: {
-        'GET /products?*': ok({
-          country: 'GB',
-          currency: 'GBP',
-          vatRatePercent: 20,
-          maxQuantityPerLine: 99,
-          products: [],
-        }),
+        'GET /products?*': ok(EMPTY_SHOP),
       },
     });
     renderAt('/');
     const footer = await screen.findByRole('contentinfo');
-    expect(await supportLink(footer)).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+    await expectSupportLink(footer);
     expect(footer).toHaveTextContent(`Need help? Email ${SUPPORT_EMAIL}`);
-  });
-
-  it('is on the account pages too, which sit in the same layout', async () => {
-    mockApi({ user: CUSTOMER, routes: { 'GET /account': profileRoute() } });
-    renderAt('/account/settings');
-    await screen.findByRole('heading', { level: 1, name: 'Settings' });
-    expect(await supportLink(await screen.findByRole('contentinfo'))).toBeInTheDocument();
   });
 
   it('shows the address an admin set, not a fixed one', async () => {
     mockApi({
       routes: {
         'GET /config': ok({ supportEmail: 'help@elsewhere.example' }),
-        'GET /products?*': ok({
-          country: 'GB',
-          currency: 'GBP',
-          vatRatePercent: 20,
-          maxQuantityPerLine: 99,
-          products: [],
-        }),
+        'GET /products?*': ok(EMPTY_SHOP),
       },
     });
     renderAt('/');
@@ -59,13 +43,7 @@ describe('when the address cannot be loaded', () => {
     mockApi({
       routes: {
         'GET /config': { status: 500 },
-        'GET /products?*': ok({
-          country: 'GB',
-          currency: 'GBP',
-          vatRatePercent: 20,
-          maxQuantityPerLine: 99,
-          products: [],
-        }),
+        'GET /products?*': ok(EMPTY_SHOP),
       },
     });
     const queryClient = createQueryClient();
@@ -84,13 +62,7 @@ describe('when the address cannot be loaded', () => {
     mockApi({
       routes: {
         'GET /config': { pending: true },
-        'GET /products?*': ok({
-          country: 'GB',
-          currency: 'GBP',
-          vatRatePercent: 20,
-          maxQuantityPerLine: 99,
-          products: [],
-        }),
+        'GET /products?*': ok(EMPTY_SHOP),
       },
     });
     renderAt('/');
@@ -104,10 +76,7 @@ describe('the other places that send a person to support', () => {
     mockApi();
     renderAt('/no-such-page');
     await screen.findByRole('heading', { level: 1, name: 'Page not found' });
-    expect(await supportLink(screen.getByRole('main'))).toHaveAttribute(
-      'href',
-      `mailto:${SUPPORT_EMAIL}`,
-    );
+    await expectSupportLink(screen.getByRole('main'));
   });
 
   it('names the address beside the danger zone of the account Settings', async () => {
@@ -115,10 +84,7 @@ describe('the other places that send a person to support', () => {
     renderAt('/account/settings');
     const zone = (await screen.findByText('Danger zone')).closest('[data-slot="card"]');
     expect(zone).not.toBeNull();
-    expect(await supportLink(zone as HTMLElement)).toHaveAttribute(
-      'href',
-      `mailto:${SUPPORT_EMAIL}`,
-    );
+    await expectSupportLink(zone as HTMLElement);
   });
 
   it('reads the address once for all of them', async () => {

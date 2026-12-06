@@ -1,9 +1,9 @@
 import { createElement } from 'react';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import { RouterProvider } from 'react-router/dom';
-import { vi } from 'vitest';
-import type { DashboardResponse, SessionUser } from '@fena-test-task/shared';
+import { expect, vi } from 'vitest';
+import { SETTING_DEFAULTS, type DashboardResponse, type SessionUser } from '@fena-test-task/shared';
 import { createQueryClient } from '@/shared/api';
 import { Toaster } from '@/shared/ui/sonner';
 import { createTestRouter } from '@/app/routes/router';
@@ -112,7 +112,14 @@ export function problem(status: number, code: string, detail: string) {
 }
 
 /** The support address the fake API answers with. */
-export const SUPPORT_EMAIL = 'support@fena-test-task.example';
+export const SUPPORT_EMAIL = SETTING_DEFAULTS.supportEmail;
+
+/** Asserts the support `mailto:` link is in `scope`, once it has loaded. */
+export async function expectSupportLink(scope: HTMLElement = document.body) {
+  expect(
+    await within(scope).findByRole('link', { name: `Email ${SUPPORT_EMAIL}` }),
+  ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+}
 
 /** A logged in customer. */
 export const CUSTOMER: SessionUser = {

@@ -41,8 +41,11 @@ export const CUSTOMER_STATE_ERROR_CODES = [
   'CUSTOMER_NOT_SUSPENDED',
 ] as const;
 
+/** The longest email address any contract or form accepts (the RFC 5321 path limit). */
+export const EMAIL_MAX_LENGTH = 254;
+
 /** An email typed by a person, trimmed and length checked; the edit fields add the format check. */
-export const customerEmailText = z.string().trim().min(3).max(254);
+export const customerEmailText = z.string().trim().min(3).max(EMAIL_MAX_LENGTH);
 
 /** The longest customer name an edit accepts. */
 export const CUSTOMER_NAME_MAX_LENGTH = 120;

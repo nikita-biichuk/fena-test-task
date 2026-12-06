@@ -70,7 +70,6 @@ export function CheckoutPage() {
           stuck={checkout.stuck}
           priceChanged={place.changedNotice}
           placeError={place.error}
-          placeErrorNeedsSupport={place.errorNeedsSupport}
           placing={place.isPending}
           onPlace={place.placeOrder}
         />

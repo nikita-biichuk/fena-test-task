@@ -295,6 +295,11 @@ describe('admin failed emails, settings and templates', () => {
         { supportEmail: 'a@x.example\r\nBcc: b@x.example' },
         'supportEmail',
       ],
+      [
+        'supportEmail with a display name',
+        { supportEmail: 'Support <support@x.example>' },
+        'supportEmail',
+      ],
       ['supportEmail too long', { supportEmail: `${'a'.repeat(250)}@x.example` }, 'supportEmail'],
       ['vatRates GB', { vatRates: { GB: 101, IE: 23 } }, 'vatRates.GB'],
       ['vatRates IE', { vatRates: { GB: 20, IE: -1 } }, 'vatRates.IE'],

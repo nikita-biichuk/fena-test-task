@@ -11,7 +11,7 @@ import type {
 } from '@fena-test-task/shared';
 import {
   CUSTOMER,
-  SUPPORT_EMAIL,
+  expectSupportLink,
   mockApi,
   ok,
   problem,
@@ -201,11 +201,7 @@ describe('paying on the order page', () => {
     renderAt(`/orders/${ORDER_ID}#token=t`);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay (success)' }));
     expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
-    expect(
-      await within(screen.getByRole('region', { name: /Notifications/ })).findByRole('link', {
-        name: `Email ${SUPPORT_EMAIL}`,
-      }),
-    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+    await expectSupportLink(screen.getByRole('region', { name: /Notifications/ }));
   });
 
   it('disables paying when the countdown is at zero and shows the order as expired once the server says so', async () => {

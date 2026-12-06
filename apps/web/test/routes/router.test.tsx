@@ -6,7 +6,7 @@ import {
   ADMIN,
   CUSTOMER,
   EMPTY_DASHBOARD,
-  SUPPORT_EMAIL,
+  expectSupportLink,
   mockApi,
   ok,
   problem,
@@ -343,10 +343,7 @@ describe('opening the link', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
     expect(await heading(2, 'This account is suspended')).toBeInTheDocument();
     expect(screen.getByText('This account is suspended.')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: `Email ${SUPPORT_EMAIL}` })).toHaveAttribute(
-      'href',
-      `mailto:${SUPPORT_EMAIL}`,
-    );
+    await expectSupportLink();
     expect(screen.queryByRole('link', { name: 'Request a new link' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });

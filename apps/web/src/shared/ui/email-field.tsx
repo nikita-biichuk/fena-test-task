@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 
@@ -7,7 +6,7 @@ interface EmailFieldProps {
   value: string;
   onChange: (value: string) => void;
   hint: string;
-  error?: ReactNode;
+  error?: string | null;
   autoFocus?: boolean;
 }
 

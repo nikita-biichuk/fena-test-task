@@ -5,6 +5,7 @@ import { COUNTRIES, CURRENCIES } from '../common/market';
 import {
   CUSTOMER_STATE_ERROR_CODES,
   CUSTOMER_STATUSES,
+  EMAIL_MAX_LENGTH,
   customerEditFields,
 } from '../catalog/customer';
 import { COUPON_REDEMPTION_STATUSES } from '../orders/order';
@@ -299,7 +300,7 @@ export const MAX_COUPON_ASSIGN_BATCH = 50;
 /** Body of a coupon assignment: the emails of the customers who may use it. */
 export const assignCouponRequestSchema = z.strictObject({
   emails: z
-    .array(z.string().trim().min(3).max(254).pipe(z.email()))
+    .array(z.string().trim().min(3).max(EMAIL_MAX_LENGTH).pipe(z.email()))
     .min(1)
     .max(MAX_COUPON_ASSIGN_BATCH),
 });

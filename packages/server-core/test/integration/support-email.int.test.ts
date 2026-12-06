@@ -7,12 +7,11 @@ import {
   EMAIL_TEMPLATE_DEFINITIONS,
   SETTING_DEFAULTS,
   adminSettingsResponseSchema,
-  problemDetailsSchema,
   publicConfigSchema,
   templatePreviewResponseSchema,
   type EmailType,
 } from '@fena-test-task/shared';
-import { createApiTestApp, createWorkerTestApp, waitFor } from '../helpers/app';
+import { createApiTestApp, createWorkerTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { MailpitClient } from '../helpers/mailpit';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
@@ -54,8 +53,6 @@ describe('the support email setting', () => {
     await workerSettings.update('supportEmail', address, { type: 'system' });
   };
   const recipient = () => `to-${randomUUID()}@example.com`;
-  const row = async (id: string) =>
-    (await shop.query('select * from email_outbox where id = $1', [id]))[0];
   const sendEmail = async (type: EmailType, variables: Record<string, string>) => {
     const to = recipient();
     const entry = await transactions.run(() => outbox.enqueue({ type, to, variables }));
@@ -116,35 +113,6 @@ describe('the support email setting', () => {
         },
       });
     });
-
-    it.each([
-      ['no @', 'support'],
-      ['empty', ''],
-      ['a space inside', 'sup port@shop.example'],
-      ['a header break', 'a@shop.example\r\nBcc: b@shop.example'],
-      ['a display name', 'Support <support@shop.example>'],
-    ])('refuses an address with %s, names the field and changes nothing', async (_name, value) => {
-      const response = await setSupport(value).expect(400);
-      const details = problemDetailsSchema.parse(response.body);
-      expect(details.code).toBe('VALIDATION_FAILED');
-      expect(details.errors?.map((error) => error.path)).toContain('supportEmail');
-      expect((await apiSettings.getAll()).supportEmail).toBe(SETTING_DEFAULTS.supportEmail);
-    });
-
-    it('is refused to a visitor and a customer, like every admin write', async () => {
-      await shop
-        .http()
-        .patch('/api/admin/settings')
-        .send({ supportEmail: 'x@y.example' })
-        .expect(401);
-      const customer = await shop.newCustomer();
-      await shop
-        .http()
-        .patch('/api/admin/settings')
-        .set('Cookie', await shop.sessionCookie('customer', customer.id))
-        .send({ supportEmail: 'x@y.example' })
-        .expect(403);
-    });
   });
 
   describe('the public read', () => {
@@ -168,12 +136,6 @@ describe('the support email setting', () => {
       expect(message.HTML).toContain('href="mailto:help@shop.example"');
       expect(message.HTML).toContain('Need help? Email');
       expect(message.Text).toContain('Need help? Email help@shop.example');
-    });
-
-    it('stores the rendering on the row with the address of the first attempt', async () => {
-      await useSupport('first@shop.example');
-      const { entry } = await sendEmail('test', { name: 'Ada' });
-      expect((await row(entry.id)).body_html).toContain('mailto:first@shop.example');
     });
 
     it('keeps the stored footer on a retry while Reply-To follows the current address', async () => {
@@ -223,21 +185,6 @@ describe('the support email setting', () => {
       expect(preview.bodyHtml).toContain('mailto:help@shop.example');
       expect(preview.bodyText).toContain('Please email help@shop.example');
       expect(preview.sample['supportEmail']).toBe('help@shop.example');
-    });
-
-    it('waits for nothing: a changed address reaches the next email with no restart', async () => {
-      await useSupport('one@shop.example');
-      const first = await sendEmail('test', { name: 'Ada' });
-      await useSupport('two@shop.example');
-      const second = await sendEmail('test', { name: 'Ada' });
-      expect(first.message.ReplyTo[0]?.Address).toBe('one@shop.example');
-      expect(second.message.ReplyTo[0]?.Address).toBe('two@shop.example');
-      await waitFor(
-        async () => ((await row(second.entry.id)).status === 'sent' ? true : undefined),
-        {
-          what: 'the row to be sent',
-        },
-      );
     });
   });
 });

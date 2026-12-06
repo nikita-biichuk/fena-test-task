@@ -1,12 +1,12 @@
 import { createElement } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from '@/shared/api';
 import { AreaErrorBoundary, RootErrorBoundary } from '@/app/routes/route-error';
-import { ADMIN, EMPTY_DASHBOARD, SUPPORT_EMAIL, mockApi, renderAt } from '../helpers/api';
+import { ADMIN, EMPTY_DASHBOARD, expectSupportLink, mockApi, renderAt } from '../helpers/api';
 
 const broken = vi.hoisted(() => ({ pages: new Set<string>() }));
 
@@ -56,11 +56,7 @@ describe('a page that crashes', () => {
     expect(document.querySelector('[data-layout="storefront"]')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/');
     expect(document.body).not.toHaveTextContent('secret detail');
-    expect(
-      await within(screen.getByRole('alert')).findByRole('link', {
-        name: `Email ${SUPPORT_EMAIL}`,
-      }),
-    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+    await expectSupportLink(screen.getByRole('alert'));
   });
 
   it('runs the page again on Try again', async () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EMAIL_MAX_LENGTH } from '../catalog/customer';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 
 /** Minutes a login link stays valid. The email and the login page both say it. */
@@ -51,7 +52,7 @@ const redirectPath = z
 
 /** Body of a request for a login link. `next` is where to go after login. */
 export const loginLinkRequestSchema = z.object({
-  email: z.string().trim().min(3).max(254).pipe(z.email()),
+  email: z.string().trim().min(3).max(EMAIL_MAX_LENGTH).pipe(z.email()),
   next: redirectPath.optional(),
 });
 
