@@ -77,9 +77,10 @@ function PageButton({
       aria-label={`${label} page of ${noun}`}
       disabled={disabled}
       onClick={onPress}
+      className="@max-xl:w-8 @max-xl:px-0"
     >
       {iconAfter ? null : <Icon aria-hidden="true" />}
-      {label}
+      <span className="hidden @xl:inline">{label}</span>
       {iconAfter ? <Icon aria-hidden="true" /> : null}
     </Button>
   );
@@ -166,43 +167,48 @@ export function Pagination({
   const { press, register } = useKeepFocus(sizeId, atFirst, atLast);
   const buttons = pageButtons(prevCursor, nextCursor);
 
+  // Sized by the list's own width, not the window's, so the controls stay on one line beside a
+  // side nav too; on a narrow list the buttons drop their words and keep their icons.
   return (
-    <nav
-      aria-label={`Pages of ${noun}`}
-      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <p role="status" className="text-sm text-muted-foreground">
-        {/* A new element on every page, so a screen reader announces a move between two pages
+    <div className="@container">
+      <nav
+        aria-label={`Pages of ${noun}`}
+        className="flex flex-col gap-3 @4xl:flex-row @4xl:items-center @4xl:justify-between"
+      >
+        <p role="status" className="text-sm text-muted-foreground">
+          {/* A new element on every page, so a screen reader announces a move between two pages
             that read the same. */}
-        <span key={`${prevCursor}|${nextCursor}`}>
-          Showing {rowsOf(count, noun)}, {placeOf(atFirst, atLast)}
-        </span>
-      </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <Label htmlFor={sizeId} className="whitespace-nowrap">
-            Rows per page
-          </Label>
-          <OptionSelect
-            id={sizeId}
-            className="w-20"
-            value={String(limit)}
-            options={SIZE_OPTIONS}
-            onChange={(value) => onLimit(Number(value))}
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {buttons.map(({ action, to, ...rest }) => (
-            <PageButton
-              key={action}
-              {...rest}
-              noun={noun}
-              buttonRef={register(action)}
-              onPress={press(action, () => onCursor(to))}
+          <span key={`${prevCursor}|${nextCursor}`}>
+            Showing {rowsOf(count, noun)}, {placeOf(atFirst, atLast)}
+          </span>
+        </p>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label htmlFor={sizeId} className="whitespace-nowrap">
+              Rows per page
+            </Label>
+            <OptionSelect
+              id={sizeId}
+              size="sm"
+              className="w-18"
+              value={String(limit)}
+              options={SIZE_OPTIONS}
+              onChange={(value) => onLimit(Number(value))}
             />
-          ))}
+          </div>
+          <div className="flex gap-1.5">
+            {buttons.map(({ action, to, ...rest }) => (
+              <PageButton
+                key={action}
+                {...rest}
+                noun={noun}
+                buttonRef={register(action)}
+                onPress={press(action, () => onCursor(to))}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </div>
   );
 }

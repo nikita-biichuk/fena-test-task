@@ -23,10 +23,10 @@ const control = (front: string, ...backs: string[]): Pair[] =>
 
 /** The token pairs each kind of toast takes; `shared/ui/sonner.tsx` maps them and a test keeps both in step. */
 export const TOAST_TOKENS = {
-  success: { bg: 'success', text: 'success-foreground' },
-  error: { bg: 'destructive', text: 'destructive-foreground' },
-  warning: { bg: 'warning', text: 'warning-foreground' },
-  info: { bg: 'primary', text: 'primary-foreground' },
+  success: { bg: 'success-soft', text: 'success-soft-foreground' },
+  error: { bg: 'destructive-soft', text: 'destructive-soft-foreground' },
+  warning: { bg: 'warning-soft', text: 'warning-soft-foreground' },
+  info: { bg: 'info-soft', text: 'info-soft-foreground' },
   normal: { bg: 'popover', text: 'popover-foreground' },
 } as const;
 
@@ -69,7 +69,8 @@ export const PAIRS: readonly Pair[] = [
   ...text('warning', 'background', 'card', 'popover', 'muted'),
   ...text('warning-foreground', 'warning'),
   ...text('sidebar-foreground', 'sidebar', 'sidebar-accent'),
-  ...Object.values(TOAST_TOKENS).flatMap(({ bg, text: front }) => text(front, bg)),
+  // A toast fades from its tint into the popover, so its ink holds on both ends.
+  ...Object.values(TOAST_TOKENS).flatMap(({ bg, text: front }) => text(front, bg, 'popover')),
   ...text('gradient-foreground', 'gradient-from', 'gradient-to'),
   ...control('input', 'background', 'card', 'popover'),
   ...control(

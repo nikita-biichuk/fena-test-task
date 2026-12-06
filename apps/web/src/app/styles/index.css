@@ -23,6 +23,7 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-overlay: var(--overlay);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -84,6 +85,18 @@
   --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.5 0.12 65);
   --warning-foreground: oklch(0.985 0 0);
+  /* A toast is a soft tint of its status with the status ink on it, fading into the popover, so
+     each ink must also hold on the popover. */
+  /* The dim behind a dialog: black in both themes, since the foreground turns white in dark. */
+  --overlay: oklch(0 0 0 / 40%);
+  --success-soft: oklch(0.965 0.035 155);
+  --success-soft-foreground: oklch(0.42 0.11 152);
+  --destructive-soft: oklch(0.965 0.025 25);
+  --destructive-soft-foreground: oklch(0.47 0.19 27);
+  --warning-soft: oklch(0.975 0.04 85);
+  --warning-soft-foreground: oklch(0.44 0.1 60);
+  --info-soft: oklch(0.965 0.012 255);
+  --info-soft-foreground: oklch(0.2697 0.0515 255.021);
   --border: oklch(0.922 0 0);
   --input: oklch(0.665 0 0);
   --ring: oklch(0.645 0 0);
@@ -129,6 +142,15 @@
   --success-foreground: oklch(0.145 0 0);
   --warning: oklch(0.8 0.15 80);
   --warning-foreground: oklch(0.145 0 0);
+  --overlay: oklch(0 0 0 / 60%);
+  --success-soft: oklch(0.255 0.045 155);
+  --success-soft-foreground: oklch(0.86 0.13 155);
+  --destructive-soft: oklch(0.255 0.055 25);
+  --destructive-soft-foreground: oklch(0.83 0.1 22);
+  --warning-soft: oklch(0.265 0.045 75);
+  --warning-soft-foreground: oklch(0.88 0.12 85);
+  --info-soft: oklch(0.255 0.03 255);
+  --info-soft-foreground: oklch(0.9 0.035 255);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 34%);
   --ring: oklch(0.556 0 0);
@@ -199,6 +221,30 @@
   ) {
     cursor: not-allowed;
   }
+}
+
+/* A rich toast is a soft tint of its status that fades into the popover, with a stripe of the
+   solid status color on its leading edge. More specific than Sonner's own rich color rule. */
+[data-sonner-toaster] [data-sonner-toast][data-rich-colors='true'] {
+  box-shadow:
+    inset 4px 0 0 var(--toast-accent, transparent),
+    0 10px 30px -12px oklch(0 0 0 / 35%);
+}
+[data-sonner-toaster] [data-sonner-toast][data-rich-colors='true'][data-type='success'] {
+  --toast-accent: var(--success);
+  background-image: linear-gradient(100deg, var(--success-soft) 40%, var(--popover));
+}
+[data-sonner-toaster] [data-sonner-toast][data-rich-colors='true'][data-type='error'] {
+  --toast-accent: var(--destructive);
+  background-image: linear-gradient(100deg, var(--destructive-soft) 40%, var(--popover));
+}
+[data-sonner-toaster] [data-sonner-toast][data-rich-colors='true'][data-type='warning'] {
+  --toast-accent: var(--warning);
+  background-image: linear-gradient(100deg, var(--warning-soft) 40%, var(--popover));
+}
+[data-sonner-toaster] [data-sonner-toast][data-rich-colors='true'][data-type='info'] {
+  --toast-accent: var(--primary-indicator);
+  background-image: linear-gradient(100deg, var(--info-soft) 40%, var(--popover));
 }
 
 /* Sonner's own focus style is a 20% black ring, which vanishes on the colored toasts. The gap in

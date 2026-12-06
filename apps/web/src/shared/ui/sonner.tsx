@@ -10,20 +10,21 @@ import { Toaster as Sonner, toast as sonnerToast, type ToasterProps } from 'sonn
 import { useTheme } from '@/shared/lib/use-theme';
 
 // Each rich color is a theme token pair, so a toast follows the palette in both themes and the
-// contrast script checks it. Inline styles win over Sonner's own stylesheet.
+// contrast script checks it. Inline styles win over Sonner's own stylesheet; the fade and the
+// stripe are in the app stylesheet.
 const RICH_COLORS = {
-  '--success-bg': 'var(--success)',
-  '--success-text': 'var(--success-foreground)',
-  '--success-border': 'var(--success)',
-  '--error-bg': 'var(--destructive)',
-  '--error-text': 'var(--destructive-foreground)',
-  '--error-border': 'var(--destructive)',
-  '--warning-bg': 'var(--warning)',
-  '--warning-text': 'var(--warning-foreground)',
-  '--warning-border': 'var(--warning)',
-  '--info-bg': 'var(--primary)',
-  '--info-text': 'var(--primary-foreground)',
-  '--info-border': 'var(--primary)',
+  '--success-bg': 'var(--success-soft)',
+  '--success-text': 'var(--success-soft-foreground)',
+  '--success-border': 'var(--border)',
+  '--error-bg': 'var(--destructive-soft)',
+  '--error-text': 'var(--destructive-soft-foreground)',
+  '--error-border': 'var(--border)',
+  '--warning-bg': 'var(--warning-soft)',
+  '--warning-text': 'var(--warning-soft-foreground)',
+  '--warning-border': 'var(--border)',
+  '--info-bg': 'var(--info-soft)',
+  '--info-text': 'var(--info-soft-foreground)',
+  '--info-border': 'var(--border)',
   '--normal-bg': 'var(--popover)',
   '--normal-text': 'var(--popover-foreground)',
   '--normal-border': 'var(--border)',

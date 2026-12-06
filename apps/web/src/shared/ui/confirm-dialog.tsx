@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +13,10 @@ import {
 import { Spinner } from '@/shared/ui/spinner';
 
 interface ConfirmDialogProps {
-  trigger: ReactNode;
+  /** Left out when the dialog is opened from elsewhere, such as a menu item, through `open`. */
+  trigger?: ReactNode;
+  /** Where focus goes on close when there is no trigger; the item that opened the dialog is gone. */
+  returnFocusRef?: RefObject<HTMLElement | null>;
   title: ReactNode;
   description: ReactNode;
   confirmLabel: ReactNode;
@@ -35,6 +38,7 @@ interface ConfirmDialogProps {
 /** Asks before a destructive action: Cancel has focus first, the confirm button is solid destructive unless `confirmVariant` says otherwise. */
 export function ConfirmDialog({
   trigger,
+  returnFocusRef,
   title,
   description,
   confirmLabel,
@@ -59,8 +63,14 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open ?? ownOpen} onOpenChange={change}>
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent>
+      {trigger ? <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger> : null}
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusRef) return;
+          event.preventDefault();
+          returnFocusRef.current?.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
