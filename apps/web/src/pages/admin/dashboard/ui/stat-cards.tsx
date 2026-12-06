@@ -1,11 +1,25 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { ORDER_PAYMENT_STATUSES, type DashboardResponse } from '@fena-test-task/shared';
+import {
+  ORDER_PAYMENT_STATUSES,
+  type DashboardRange,
+  type DashboardResponse,
+} from '@fena-test-task/shared';
 import { ORDER_STATUS_LABELS } from '@/entities/order';
-import { formatRate } from '@/shared/lib/format';
+import { adminLinks } from '@/shared/config';
+import { formatRate, pluralize } from '@/shared/lib/format';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { CountLink } from '@/shared/ui/text-link';
+import { RANGE_PHRASES, windowStartDay } from '../model/ranges';
 
-export function OrdersByStatus({ data }: { data: DashboardResponse }) {
+export function OrdersByStatus({
+  data,
+  range,
+}: {
+  data: DashboardResponse;
+  range: DashboardRange;
+}) {
+  const from = windowStartDay(range);
   return (
     <Card className="md:col-span-2 xl:col-span-1">
       <CardHeader>
@@ -19,7 +33,13 @@ export function OrdersByStatus({ data }: { data: DashboardResponse }) {
           {ORDER_PAYMENT_STATUSES.map((status) => (
             <div key={status} className="flex flex-col">
               <dt className="text-sm text-muted-foreground">{ORDER_STATUS_LABELS[status]}</dt>
-              <dd className="text-2xl font-semibold tabular-nums">{data.ordersByStatus[status]}</dd>
+              <dd className="text-2xl font-semibold tabular-nums">
+                <CountLink
+                  count={data.ordersByStatus[status]}
+                  to={adminLinks.orders({ status, from })}
+                  label={`${pluralize(data.ordersByStatus[status], 'order')} with status ${ORDER_STATUS_LABELS[status]} ${RANGE_PHRASES[range]}`}
+                />
+              </dd>
             </div>
           ))}
         </dl>
@@ -31,7 +51,7 @@ export function OrdersByStatus({ data }: { data: DashboardResponse }) {
 interface RateCardProps {
   title: string;
   rate: number | null;
-  detail: string;
+  detail: ReactNode;
   help: string;
 }
 
@@ -53,7 +73,7 @@ export function RateCard({ title, rate, detail, help }: RateCardProps) {
 interface AttentionCardProps {
   icon: LucideIcon;
   title: string;
-  value: string;
+  value: ReactNode;
   hint: string;
   action: ReactNode;
   note?: string;

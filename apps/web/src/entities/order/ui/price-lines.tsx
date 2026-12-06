@@ -1,13 +1,15 @@
 import { formatMoney, type Currency, type PricedLine } from '@fena-test-task/shared';
-import { ProductIcon } from '@/entities/product/@x/order';
+import { ProductIcon, ProductLink } from '@/entities/product/@x/order';
 
 interface PriceLinesProps {
   lines: readonly PricedLine[];
   currency: Currency;
+  /** The admin order page links each name to the products list on that product. */
+  linkProducts?: boolean;
 }
 
 /** The line total is the authoritative amount. */
-export function PriceLines({ lines, currency }: PriceLinesProps) {
+export function PriceLines({ lines, currency, linkProducts = false }: PriceLinesProps) {
   return (
     <ul className="flex flex-col divide-y divide-border">
       {lines.map((line) => (
@@ -15,7 +17,11 @@ export function PriceLines({ lines, currency }: PriceLinesProps) {
           <div className="flex min-w-0 items-start gap-3">
             <ProductIcon icon={line.icon} category={line.category} className="size-10" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-medium">{line.name}</span>
+              {linkProducts ? (
+                <ProductLink productId={line.productId} name={line.name} className="w-fit" />
+              ) : (
+                <span className="font-medium">{line.name}</span>
+              )}
               <span className="text-sm text-muted-foreground">
                 {line.quantity} × {formatMoney(line.unitPriceMinor, currency)} excl. VAT
               </span>

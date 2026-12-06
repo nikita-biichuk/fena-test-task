@@ -6,6 +6,7 @@ import {
   AUDIT_TARGET_TYPES,
   auditMetadataSchema,
 } from '../audit/audit';
+import { idFilter } from '../common/ids';
 import { CURRENCIES } from '../common/market';
 import { EMAIL_TYPES } from '../email/email';
 import { orderSchema, ORDER_PAYMENT_STATUSES } from '../orders/order';
@@ -76,13 +77,16 @@ export const ADMIN_ORDER_SORTS = ['createdAt', 'totalMinor', 'status', 'currency
 /** One sort column of the orders list. */
 export type AdminOrderSort = (typeof ADMIN_ORDER_SORTS)[number];
 
-/** Query of the admin orders list: filters, order ID or email search, sort and cursor. */
+/** Query of the admin orders list: filters (and customer, coupon or product ID), order ID or email search, sort and cursor. */
 export const adminOrderListQuerySchema = z.object({
   status: z.enum(ORDER_PAYMENT_STATUSES).optional(),
   currency: z.enum(CURRENCIES).optional(),
   from: day.optional(),
   to: day.optional(),
   search: searchText,
+  customerId: idFilter,
+  couponId: idFilter,
+  productId: idFilter,
   sort: z.enum(ADMIN_ORDER_SORTS).default('createdAt'),
   ...pagingQueryShape,
 });
@@ -154,6 +158,8 @@ export type AdminAuditEntry = z.infer<typeof adminAuditEntrySchema>;
 export const adminOrderDetailSchema = z.object({
   order: orderSchema,
   customer: adminPersonSchema.nullable(),
+  /** The coupon the order used (its code is on the order), so the page can open the coupon. */
+  couponId: z.string().nullable(),
   paidAt: z.iso.datetime().nullable(),
   payments: z.array(adminPaymentAttemptSchema),
   refund: adminRefundSchema.nullable(),
@@ -170,13 +176,15 @@ export const ADMIN_TRANSACTION_SORTS = ['createdAt', 'amountMinor', 'outcome'] a
 /** One sort column of the transactions list. */
 export type AdminTransactionSort = (typeof ADMIN_TRANSACTION_SORTS)[number];
 
-/** Query of the transactions page: outcome, currency, date and order filters, sort, cursor. */
+/** Query of the transactions page: outcome, currency, date, customer and order filters, sort, cursor. */
 export const adminTransactionListQuerySchema = z.object({
   outcome: z.enum(PAYMENT_OUTCOMES).optional(),
   currency: z.enum(CURRENCIES).optional(),
   from: day.optional(),
   to: day.optional(),
   search: searchText,
+  customerId: idFilter,
+  orderId: idFilter,
   sort: z.enum(ADMIN_TRANSACTION_SORTS).default('createdAt'),
   ...pagingQueryShape,
 });
@@ -214,6 +222,8 @@ export const adminFailedEmailSchema = z.object({
   attempts: z.number().int().min(0),
   /** The last error, with email addresses already removed. */
   lastError: z.string().nullable(),
+  /** The customer the recipient address belongs to, when it is one (a deleted account has none). */
+  customerId: z.string().nullable(),
   target: z.object({ type: z.enum(AUDIT_TARGET_TYPES), id: z.string() }).nullable(),
   createdAt: z.iso.datetime(),
   failedAt: z.iso.datetime().nullable(),

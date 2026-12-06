@@ -1,5 +1,6 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { formatMoney, type AdminOrderListItem } from '@fena-test-task/shared';
+import { CustomerLink } from '@/entities/customer';
 import { OrderLink, OrderStatusBadge } from '@/entities/order';
 import { DateTime } from '@/shared/ui/date-time';
 
@@ -12,7 +13,13 @@ export const ORDER_COLUMNS = [
   }),
   column.accessor('customerEmail', {
     header: 'Customer email',
-    cell: (info) => <span className="break-all">{info.getValue()}</span>,
+    cell: (info) => (
+      <CustomerLink
+        customerId={info.row.original.customerId}
+        text={info.getValue()}
+        className="break-all"
+      />
+    ),
   }),
   column.accessor('status', {
     header: 'Status',

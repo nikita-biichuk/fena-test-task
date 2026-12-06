@@ -82,6 +82,7 @@ export class CatalogRepository {
   listForAdmin(query: AdminProductListQuery): Promise<ListPage<ProductRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
+      query.id ? eq(products.id, query.id) : undefined,
       query.search ? sql`${products.name} ilike ${containsPattern(query.search)}` : undefined,
       query.category === 'none'
         ? isNull(products.category)

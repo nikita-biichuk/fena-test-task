@@ -118,19 +118,22 @@ export class RefundsRepository {
 
   /** Open refunds come oldest first (the oldest waits longest), the rest newest first. */
   listForAdmin(query: AdminRefundListQuery): Promise<ListPage<RefundRow>> {
-    const { status: filter, cursor, limit } = query;
-    const where =
+    const { status: filter, customerId, orderId, cursor, limit } = query;
+    const where = and(
       filter === undefined
         ? undefined
         : filter === 'open'
           ? inArray(refunds.status, [...OPEN_REFUND_STATUSES])
-          : eq(refunds.status, filter);
+          : eq(refunds.status, filter),
+      customerId ? eq(refunds.customerId, customerId) : undefined,
+      orderId ? eq(refunds.orderId, orderId) : undefined,
+    );
     return keysetPage({
       request: {
         scope: 'admin.refunds',
         sort: 'createdAt',
         dir: filter === 'open' ? 'asc' : 'desc',
-        filters: { status: filter },
+        filters: { status: filter, customerId, orderId },
         cursor,
         limit,
       },

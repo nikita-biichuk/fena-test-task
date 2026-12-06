@@ -39,7 +39,8 @@ export const paymentAttempts = pgTable(
     uniqueIndex('payment_attempts_one_success_idx')
       .on(t.orderId)
       .where(sql`${t.outcome} = 'succeeded'`),
-    index('payment_attempts_order_idx').on(t.orderId, t.createdAt),
+    // One order's attempts, by time then ID: the order page and the admin transactions filter.
+    index('payment_attempts_order_idx').on(t.orderId, t.createdAt, t.id),
     // My payments: one customer's attempts newest first, ID as the keyset tie break.
     index('payment_attempts_customer_idx').on(t.customerId, t.createdAt, t.id),
     // The admin transactions list: one index per sort column, each ended by the ID.

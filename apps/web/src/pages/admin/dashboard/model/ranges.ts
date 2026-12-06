@@ -16,3 +16,18 @@ export const RANGE_PHRASES: Record<DashboardRange, string> = {
 };
 
 export const isRange = isOneOf(DASHBOARD_RANGES);
+
+const DAYS: Record<DashboardRange, number | null> = { '7d': 7, '30d': 30, all: null };
+const DAY_MS = 86_400_000;
+
+/**
+ * The first day of a window as `YYYY-MM-DD`, for a list link: the lists read whole UTC days, so the
+ * link may show a few hours the dashboard's rolling window leaves out. `all` has no start.
+ */
+export function windowStartDay(
+  range: DashboardRange,
+  now: number = Date.now(),
+): string | undefined {
+  const days = DAYS[range];
+  return days === null ? undefined : new Date(now - days * DAY_MS).toISOString().slice(0, 10);
+}

@@ -5,6 +5,7 @@ import {
   AdminListView,
   AdminPageHeader,
   DateRangeFilter,
+  FilterChips,
   ListFilters,
   SearchField,
   SelectFilter,
@@ -62,6 +63,16 @@ export function AdminTransactionsPage() {
           setFilter={setFilter}
         />
       </ListFilters>
+      <FilterChips
+        chips={[
+          {
+            kind: 'customer',
+            id: values.customerId,
+            onRemove: () => setFilter('customerId', undefined),
+          },
+          { kind: 'order', id: values.orderId, onRemove: () => setFilter('orderId', undefined) },
+        ]}
+      />
 
       <AdminListView
         query={transactions}

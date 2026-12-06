@@ -4,6 +4,7 @@ import { PRODUCT_CATEGORIES } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
+  FilterChips,
   ListFilters,
   SearchField,
   SelectFilter,
@@ -57,6 +58,9 @@ export function AdminProductsPage() {
           options={[{ value: 'out', label: 'Out of stock' }]}
         />
       </ListFilters>
+      <FilterChips
+        chips={[{ kind: 'product', id: values.id, onRemove: () => setFilter('id', undefined) }]}
+      />
 
       <AdminListView
         query={products}

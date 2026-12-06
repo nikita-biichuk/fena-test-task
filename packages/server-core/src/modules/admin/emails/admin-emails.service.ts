@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  normalizeEmail,
   type AdminEmailListQuery,
   type AdminEmailListResponse,
   type AdminEmailRetryResponse,
@@ -7,15 +8,27 @@ import {
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../../audit';
 import { requireUuid } from '../../../infrastructure/errors';
+import { CustomersService } from '../../customers';
 import { OutboxService, type OutboxEntry } from '../../notifications';
 
 @Injectable()
 export class AdminEmailsService {
-  constructor(private readonly outbox: OutboxService) {}
+  constructor(
+    private readonly outbox: OutboxService,
+    private readonly customers: CustomersService,
+  ) {}
 
   async list(query: AdminEmailListQuery): Promise<AdminEmailListResponse> {
     const { items, nextCursor, prevCursor } = await this.outbox.pageFailed(query);
-    return { items: items.map(toFailedEmail), nextCursor, prevCursor };
+    const known = await this.customers.findManyByEmails(items.map((entry) => entry.to));
+    const idByEmail = new Map(known.map((customer) => [customer.email, customer.id]));
+    return {
+      items: items.map((entry) =>
+        toFailedEmail(entry, idByEmail.get(normalizeEmail(entry.to)) ?? null),
+      ),
+      nextCursor,
+      prevCursor,
+    };
   }
 
   /** 404 for an unknown ID, 409 if the row is not `failed`. */
@@ -26,13 +39,14 @@ export class AdminEmailsService {
   }
 }
 
-function toFailedEmail(entry: OutboxEntry): AdminFailedEmail {
+function toFailedEmail(entry: OutboxEntry, customerId: string | null): AdminFailedEmail {
   return {
     id: entry.id,
     type: entry.type,
     to: entry.to,
     attempts: entry.attempts,
     lastError: entry.lastError,
+    customerId,
     target: entry.target,
     createdAt: entry.createdAt.toISOString(),
     failedAt: entry.failedAt?.toISOString() ?? null,

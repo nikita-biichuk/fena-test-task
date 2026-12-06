@@ -3,6 +3,8 @@ import type { AdminRefundFilter } from '../model/types';
 
 export type AdminRefundParams = {
   status: AdminRefundFilter | undefined;
+  customerId?: string | undefined;
+  orderId?: string | undefined;
   cursor: string | undefined;
   limit: number;
 };

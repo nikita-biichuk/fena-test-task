@@ -79,6 +79,7 @@ export class CustomersRepository {
     const { cursor, limit, sort, dir, ...filters } = query;
     const pattern = query.search ? containsPattern(query.search) : undefined;
     const where = and(
+      query.id ? eq(customers.id, query.id) : undefined,
       pattern
         ? or(sql`${customers.name} ilike ${pattern}`, sql`${customers.email} ilike ${pattern}`)
         : undefined,

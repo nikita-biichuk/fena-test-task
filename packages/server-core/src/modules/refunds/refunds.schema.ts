@@ -63,6 +63,8 @@ export const refunds = pgTable(
       .where(sql`${t.status} <> 'rejected'`),
     // My refunds, the admin queue and one status of it: newest first, ID breaks ties.
     index('refunds_customer_created_idx').on(t.customerId, t.createdAt, t.id),
+    // The admin queue of one order: includes its rejected refunds, which the unique index skips.
+    index('refunds_order_created_idx').on(t.orderId, t.createdAt, t.id),
     index('refunds_created_idx').on(t.createdAt, t.id),
     index('refunds_status_created_idx').on(t.status, t.createdAt, t.id),
     index('refunds_open_created_idx')

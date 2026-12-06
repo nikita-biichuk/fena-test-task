@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { formatMoney, type AdminOrderDetail } from '@fena-test-task/shared';
 import { AdminRefundStatusBadge, REFUND_FAILURE_LABELS } from '@/entities/refund';
-import { routePaths } from '@/shared/config';
+import { adminLinks } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -36,7 +36,7 @@ export function RefundCard({ refund, orderPaid }: RefundCardProps) {
               </p>
             ) : null}
             <Button asChild variant="outline" size="sm">
-              <Link to={routePaths.adminRefunds + '?status=' + refund.status}>
+              <Link to={adminLinks.refunds({ orderId: refund.orderId })}>
                 Open in the refunds queue
               </Link>
             </Button>

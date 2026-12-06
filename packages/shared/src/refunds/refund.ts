@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idFilter } from '../common/ids';
 import { CURRENCIES } from '../common/market';
 import { cursorQueryShape, listPageSchema } from '../common/paging';
 
@@ -148,9 +149,11 @@ export const ADMIN_REFUND_FILTERS = ['open', ...REFUND_STATUSES] as const;
 /** One value of the admin queue filter. */
 export type AdminRefundFilter = (typeof ADMIN_REFUND_FILTERS)[number];
 
-/** Query of the admin refund queue: optional filter and cursor. */
+/** Query of the admin refund queue: optional status, customer and order filters, and cursor. */
 export const adminRefundListQuerySchema = z.object({
   status: z.enum(ADMIN_REFUND_FILTERS).optional(),
+  customerId: idFilter,
+  orderId: idFilter,
   ...cursorQueryShape,
 });
 

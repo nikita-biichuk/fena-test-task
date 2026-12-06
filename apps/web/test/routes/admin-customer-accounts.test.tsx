@@ -65,7 +65,11 @@ describe('admin customers: status, suspension and deletion', () => {
     ).toBeInTheDocument();
     expect(within(table).queryByRole('button', { name: /Suspend Ada/ })).toBeNull();
     expect(within(table).getByText('Read only')).toBeInTheDocument();
-    expect(within(table).queryByRole('button', { name: /Deleted customer/ })).toBeNull();
+    expect(
+      within(table).queryByRole('button', {
+        name: /^(Edit|Suspend|Unsuspend|Delete) Deleted customer/,
+      }),
+    ).toBeNull();
 
     await chooseOption('Status', 'Suspended');
     await waitFor(() => {

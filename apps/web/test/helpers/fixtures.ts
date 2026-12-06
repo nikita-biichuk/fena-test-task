@@ -26,6 +26,7 @@ export const failedEmail = (overrides: Partial<AdminFailedEmail> = {}): AdminFai
   to: 'grace@example.com',
   attempts: 5,
   lastError: 'Simulated email failure (emailFailureRate)',
+  customerId: null,
   target: { type: 'order', id: '3f2a9c1b-aaaa-4bbb-8ccc-111122223333' },
   createdAt: AT,
   failedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),

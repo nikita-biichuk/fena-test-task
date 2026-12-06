@@ -3,8 +3,10 @@ import { useParams } from 'react-router';
 import { orderReference, type AdminOrderDetail } from '@fena-test-task/shared';
 import { OrderStatusBadge, PriceBreakdown, PriceLines } from '@/entities/order';
 import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
-import { routePaths } from '@/shared/config';
+import { Link } from 'react-router';
+import { adminLinks, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
 import { adminOrderDetailQueries } from '../api/admin-order-detail-queries';
@@ -41,7 +43,7 @@ export function AdminOrderDetailPage() {
 }
 
 function OrderDetail({ detail, back }: { detail: AdminOrderDetail; back: React.ReactNode }) {
-  const { order, payments, refund, timeline } = detail;
+  const { order, customer, payments, refund, timeline } = detail;
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,7 +58,18 @@ function OrderDetail({ detail, back }: { detail: AdminOrderDetail; back: React.R
             </span>
           </span>
         }
-        actions={back}
+        actions={
+          <>
+            {back}
+            {customer ? (
+              <Button asChild variant="outline" size="sm">
+                <Link to={adminLinks.orders({ customerId: customer.id })}>
+                  Customer's other orders
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -68,7 +81,7 @@ function OrderDetail({ detail, back }: { detail: AdminOrderDetail; back: React.R
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <PriceLines lines={order.lines} currency={order.currency} />
+              <PriceLines lines={order.lines} currency={order.currency} linkProducts />
               <PriceBreakdown
                 totals={order}
                 currency={order.currency}
@@ -80,7 +93,7 @@ function OrderDetail({ detail, back }: { detail: AdminOrderDetail; back: React.R
               </p>
             </CardContent>
           </Card>
-          <PaymentsCard payments={payments} />
+          <PaymentsCard payments={payments} orderId={order.id} />
           <Card>
             <CardHeader>
               <CardTitle role="heading" aria-level={2}>

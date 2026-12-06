@@ -44,7 +44,7 @@ export function AdminDashboardPage() {
 
       {data ? (
         <div className="flex flex-col gap-6" aria-busy={dashboard.isPlaceholderData}>
-          <DashboardFigures data={data} />
+          <DashboardFigures data={data} range={range} />
           <RevenueSection revenue={data.revenue} range={range} />
           <ShortcutsSection />
         </div>

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, gte, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import {
   isUuid,
   type AdminOrderListQuery,
@@ -14,7 +14,7 @@ import {
   startsWithPattern,
   type KeysetColumn,
 } from '../../../infrastructure/database';
-import { orders } from '../orders.schema';
+import { orderLines, orders } from '../orders.schema';
 
 // Explicit table names, as Drizzle leaves columns unqualified inside a subquery.
 const ITEM_COUNT = sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`;
@@ -34,6 +34,13 @@ function searchMatch(search: string): SQL | undefined {
   return or(
     sql`${orders.id}::text ilike ${startsWithPattern(search)}`,
     sql`${orders.customerEmail} ilike ${containsPattern(search)}`,
+  );
+}
+
+function withLineOf(productId: string): SQL {
+  return inArray(
+    orders.id,
+    sql`(select ${orderLines.orderId} from ${orderLines} where ${orderLines.productId} = ${productId})`,
   );
 }
 
@@ -114,6 +121,9 @@ export class OrderListingRepository {
       query.currency ? eq(orders.currency, query.currency) : undefined,
       ...dayRange(orders.createdAt, query.from, query.to),
       query.search ? searchMatch(query.search) : undefined,
+      query.customerId ? eq(orders.customerId, query.customerId) : undefined,
+      query.couponId ? eq(orders.couponId, query.couponId) : undefined,
+      query.productId ? withLineOf(query.productId) : undefined,
     );
     return keysetPage({
       request: { scope: 'admin.orders', sort, dir, filters, cursor, limit },

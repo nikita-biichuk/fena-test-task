@@ -45,6 +45,7 @@ const detailOf = (overrides: Partial<AdminOrderDetail> = {}): AdminOrderDetail =
     serverTime: at,
   },
   customer: { id: 'c1', name: 'Grace Thompson', email: 'grace@example.com' },
+  couponId: 'cp1',
   paidAt: at,
   payments: [
     {
@@ -154,7 +155,7 @@ describe('admin order detail', () => {
     expect(within(refund).getByText('Approved')).toBeInTheDocument();
     expect(within(refund).getByRole('link', { name: 'Open in the refunds queue' })).toHaveAttribute(
       'href',
-      '/admin/refunds?status=approved',
+      `/admin/refunds?orderId=${ORDER_ID}`,
     );
 
     // Full timeline with who did each step.
@@ -430,5 +431,121 @@ describe('admin coupon detail', () => {
     });
     renderAt('/admin/coupons/cp1');
     expect(await screen.findByRole('heading', { name: 'Coupon not found' })).toBeInTheDocument();
+  });
+});
+
+describe('admin order detail links', () => {
+  const open = async (overrides: Partial<AdminOrderDetail> = {}) => {
+    mockApi({
+      user: ADMIN,
+      routes: { [`GET /admin/orders/${ORDER_ID}`]: ok(detailOf(overrides)) },
+    });
+    const router = renderAt(`/admin/orders/${ORDER_ID}`);
+    await screen.findByRole('heading', { level: 1, name: 'Order 3F2A9C1B' });
+    return router;
+  };
+
+  it('links the customer to the customers list on that one customer', async () => {
+    await open();
+    const facts = screen
+      .getByRole('heading', { name: 'Order', level: 2 })
+      .closest('[data-slot="card"]') as HTMLElement;
+    expect(
+      within(facts).getByRole('link', { name: 'Open customer Grace Thompson' }),
+    ).toHaveAttribute('href', '/admin/customers?id=c1');
+  });
+
+  it("links the header to the customer's other orders", async () => {
+    await open();
+    expect(screen.getByRole('link', { name: "Customer's other orders" })).toHaveAttribute(
+      'href',
+      '/admin/orders?customerId=c1',
+    );
+  });
+
+  it('links the payment attempts to every payment of this order, and the refund to its queue', async () => {
+    await open();
+    expect(screen.getByRole('link', { name: 'All payments of this order' })).toHaveAttribute(
+      'href',
+      `/admin/transactions?orderId=${ORDER_ID}`,
+    );
+    expect(screen.getByRole('link', { name: 'Open in the refunds queue' })).toHaveAttribute(
+      'href',
+      `/admin/refunds?orderId=${ORDER_ID}`,
+    );
+  });
+
+  it('has no payments link when nobody tried to pay', async () => {
+    await open({ payments: [] });
+    expect(screen.queryByRole('link', { name: 'All payments of this order' })).toBeNull();
+  });
+
+  it('links the coupon code to the coupon page, and a product line to the products list on it', async () => {
+    await open();
+    expect(screen.getByRole('link', { name: 'Open coupon WELCOME10' })).toHaveAttribute(
+      'href',
+      '/admin/coupons/cp1',
+    );
+    expect(screen.getByRole('link', { name: 'Open product Oak Coffee Table' })).toHaveAttribute(
+      'href',
+      '/admin/products?id=pr1',
+    );
+  });
+
+  it('shows a coupon without a link when the order has none to open', async () => {
+    await open({ couponId: null });
+    expect(screen.queryByRole('link', { name: /Open coupon/ })).toBeNull();
+  });
+
+  it('keeps an unknown customer as plain text with no link to a customer', async () => {
+    await open({ customer: null });
+    expect(screen.getByText('Unknown customer')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Open customer/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: "Customer's other orders" })).toBeNull();
+  });
+});
+
+describe('admin coupon detail links', () => {
+  it('links the used and held counts to the orders of the coupon, and a zero stays plain text', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(
+          couponDetail({
+            coupon: {
+              ...couponDetail().coupon,
+              redemptions: { reserved: 0, consumed: 2, released: 1 },
+            },
+          }),
+        ),
+      },
+    });
+    renderAt('/admin/coupons/cp1');
+    await screen.findByRole('heading', { level: 1, name: 'WELCOME10' });
+    expect(
+      screen.getByRole('link', { name: '2 orders that used coupon WELCOME10' }),
+    ).toHaveAttribute('href', '/admin/orders?couponId=cp1');
+    expect(screen.queryByRole('link', { name: /pending orders? holding/ })).toBeNull();
+    const held = screen.getByText('Held by pending orders').nextElementSibling;
+    expect(held).toHaveTextContent('0');
+  });
+
+  it('links the holders and the redemptions to the customer', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(couponDetail()),
+      },
+    });
+    renderAt('/admin/coupons/cp1');
+    const holder = await screen.findByRole('link', { name: 'Open customer Ada Lovelace' });
+    expect(holder).toHaveAttribute('href', '/admin/customers?id=c2');
+    const table = await screen.findByRole('table', { name: 'Redemptions' });
+    expect(within(table).getAllByRole('link', { name: /^Open customer / })[0]).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/admin\/customers\?id=/),
+    );
   });
 });

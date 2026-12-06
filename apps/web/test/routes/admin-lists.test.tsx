@@ -76,7 +76,9 @@ describe('admin orders list', () => {
     const router = renderAt('/admin/orders');
 
     const table = await screen.findByRole('table', { name: 'Orders' });
-    expect(within(table).getAllByText('grace@example.com', { selector: 'span' })).toHaveLength(2);
+    expect(
+      within(table).getAllByRole('link', { name: 'Open customer grace@example.com' }),
+    ).toHaveLength(2);
     expect(within(table).getByText('£309.60')).toBeInTheDocument();
     expect(within(table).getByText('€50.00')).toBeInTheDocument();
     expect(within(table).getByText('Expired')).toBeInTheDocument();
@@ -819,8 +821,8 @@ describe('admin coupons list and create', () => {
     const table = await screen.findByRole('table', { name: 'Coupons' });
     expect(within(table).getByText('Active')).toBeInTheDocument();
     expect(within(table).getByText('Expired')).toBeInTheDocument();
-    expect(within(table).getByText('3 of 5')).toBeInTheDocument();
-    expect(within(table).getByText('3 (no limit)')).toBeInTheDocument();
+    expect(within(table).getByText(/of 5/)).toHaveTextContent('3 of 5');
+    expect(within(table).getByText(/\(no limit\)/)).toHaveTextContent('3 (no limit)');
     expect(within(table).getByRole('link', { name: 'Open coupon WELCOME10' })).toHaveAttribute(
       'href',
       '/admin/coupons/cp1',

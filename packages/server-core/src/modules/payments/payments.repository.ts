@@ -78,6 +78,8 @@ export class PaymentsRepository {
       query.search
         ? sql`${paymentAttempts.orderId}::text ilike ${startsWithPattern(query.search)}`
         : undefined,
+      query.customerId ? eq(paymentAttempts.customerId, query.customerId) : undefined,
+      query.orderId ? eq(paymentAttempts.orderId, query.orderId) : undefined,
     );
     return keysetPage({
       request: { scope: 'admin.transactions', sort, dir, filters, cursor, limit },

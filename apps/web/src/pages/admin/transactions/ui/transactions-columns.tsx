@@ -1,5 +1,6 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { formatMoney, type AdminPaymentAttempt } from '@fena-test-task/shared';
+import { CustomerLink } from '@/entities/customer';
 import { OrderLink } from '@/entities/order';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment';
 import { DateTime } from '@/shared/ui/date-time';
@@ -19,9 +20,14 @@ export const TRANSACTION_COLUMNS = [
   column.display({
     id: 'customer',
     header: 'Customer',
-    cell: (info) => (
-      <span className="break-all">{info.row.original.customer?.email ?? 'Unknown customer'}</span>
-    ),
+    cell: (info) => {
+      const { customer } = info.row.original;
+      return customer ? (
+        <CustomerLink customerId={customer.id} text={customer.email} className="break-all" />
+      ) : (
+        <span className="break-all">Unknown customer</span>
+      );
+    },
   }),
   column.accessor('amountMinor', {
     header: 'Amount',

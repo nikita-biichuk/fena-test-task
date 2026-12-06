@@ -138,6 +138,41 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
     await beat(page);
   });
 
+  await test.step("Links lead to filtered lists: the customer's orders, then their refunds", async () => {
+    const chips = page.getByRole('list', { name: 'Active filters' });
+    await page.getByRole('link', { name: "Customer's other orders" }).click();
+    await expect(page).toHaveURL(/customerId=/);
+    await expect(chips).toContainText(`Customer: `);
+    await expect(chips).toContainText(SEED.customerGb);
+    await expect(
+      page
+        .getByRole('table', { name: 'Orders' })
+        .getByRole('link', { name: `Open order ${reference}` }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Remove customer filter' }).click();
+    await expect(chips).toBeHidden();
+    await expect(page).not.toHaveURL(/customerId=/);
+
+    await adminNav.getByRole('link', { name: 'Customers' }).click();
+    const search = page.getByRole('searchbox', { name: 'Search by name or email' });
+    await search.fill(SEED.customerGb);
+    await search.press('Enter');
+    const customerRow = page
+      .getByRole('table', { name: 'Customers' })
+      .getByRole('row')
+      .filter({ hasText: SEED.customerGb });
+    await customerRow.getByRole('button', { name: /^More actions for/ }).click();
+    await page.getByRole('menuitem', { name: 'View refunds' }).click();
+    await expect(chips).toContainText(SEED.customerGb);
+    await expect(
+      page
+        .getByRole('table', { name: 'Refund requests' })
+        .getByRole('row')
+        .filter({ hasText: reference }),
+    ).toContainText('Refunded');
+    await beat(page);
+  });
+
   await test.step('The audit log shows the refund entries', async () => {
     await adminNav.getByRole('link', { name: 'Audit log' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Audit log' })).toBeVisible();

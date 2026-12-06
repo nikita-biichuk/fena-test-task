@@ -4,6 +4,7 @@ import { COUNTRIES, CUSTOMER_STATUSES } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
+  FilterChips,
   ListFilters,
   SearchField,
   SelectFilter,
@@ -63,6 +64,9 @@ export function AdminCustomersPage() {
           onChange={(value) => setFilter('currency', value)}
         />
       </ListFilters>
+      <FilterChips
+        chips={[{ kind: 'customer', id: values.id, onRemove: () => setFilter('id', undefined) }]}
+      />
 
       <AdminListView
         query={customers}

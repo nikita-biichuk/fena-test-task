@@ -47,9 +47,11 @@ describe('admin dashboard', () => {
       'Refunded',
     ]);
     expect(within(rates).getByText('75%')).toBeInTheDocument();
-    expect(within(rates).getByText('3 paid of 4 paid or expired')).toBeInTheDocument();
+    expect(within(rates).getByText(/paid of 4 paid or expired/)).toHaveTextContent(
+      '3 paid of 4 paid or expired',
+    );
     expect(within(rates).getByText('33.3%')).toBeInTheDocument();
-    expect(within(rates).getByText('1 refunded of 3 paid')).toBeInTheDocument();
+    expect(within(rates).getByText(/refunded of 3 paid/)).toHaveTextContent('1 refunded of 3 paid');
     const failedCard = within(rates)
       .getByText('Failed emails')
       .closest('[data-slot="card"]') as HTMLElement;
