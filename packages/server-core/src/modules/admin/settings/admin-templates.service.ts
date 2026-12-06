@@ -13,20 +13,25 @@ import {
 import type { AuditActor } from '../../audit';
 import { NotFoundError } from '../../../infrastructure/errors';
 import { EmailTemplatesService, type EmailTemplate } from '../../notifications';
+import { SettingsService } from '../../settings';
 
 @Injectable()
 export class AdminTemplatesService {
-  constructor(private readonly templates: EmailTemplatesService) {}
+  constructor(
+    private readonly templates: EmailTemplatesService,
+    private readonly settings: SettingsService,
+  ) {}
 
   async list(): Promise<AdminTemplateListResponse> {
     return { templates: (await this.templates.list()).map(toAdminTemplate) };
   }
 
-  preview(type: string, body: TemplatePreviewRequest): TemplatePreviewResponse {
+  async preview(type: string, body: TemplatePreviewRequest): Promise<TemplatePreviewResponse> {
     const emailType = typeOf(type);
     const sample = EMAIL_SAMPLE_VARIABLES[emailType];
+    const supportEmail = await this.settings.get('supportEmail');
     return {
-      ...this.templates.render(body, sample),
+      ...this.templates.render(body, sample, supportEmail),
       issues: validateEmailTemplate(emailType, body),
       sample,
     };

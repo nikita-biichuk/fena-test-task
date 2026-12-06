@@ -172,4 +172,43 @@ describe('admin settings tabs', () => {
     openTab('Orders');
     await waitFor(() => expect(router.state.historyAction).toBe('PUSH'));
   });
+
+  it('edits the support address on the Email tab and sends it alone, trimmed', async () => {
+    let support = SETTING_DEFAULTS.supportEmail;
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/settings': () => ok(settingsOf({ ...SETTING_DEFAULTS, supportEmail: support })),
+        'PATCH /admin/settings': (request) => {
+          support = (request.body as { supportEmail: string }).supportEmail;
+          return ok(settingsOf({ ...SETTING_DEFAULTS, supportEmail: support }));
+        },
+      },
+    });
+    renderAt('/admin/settings?tab=email');
+    const field = await screen.findByLabelText('Support email address');
+    expect(field).toHaveValue(SETTING_DEFAULTS.supportEmail);
+    expect(field).toHaveAttribute('type', 'email');
+    fireEvent.change(field, { target: { value: ' help@shop.example ' } });
+    expect(screen.getByRole('tab', { name: 'Email (unsaved changes)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.method === 'PATCH')?.body).toEqual({
+        supportEmail: 'help@shop.example',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('tab', { name: /unsaved changes/ })).toBeNull());
+  });
+
+  it('refuses an address that is not an email on its field, in the Email tab, and sends nothing', async () => {
+    const requests = mockApi({ user: ADMIN, routes: { 'GET /admin/settings': ok(settingsOf()) } });
+    renderAt('/admin/settings?tab=email');
+    const field = await screen.findByLabelText('Support email address');
+    fireEvent.change(field, { target: { value: 'support' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('tab', { name: 'Email (has errors)' })).toBeInTheDocument();
+    expect(field).toBeInvalid();
+    expect(requests.some((request) => request.method === 'PATCH')).toBe(false);
+  });
 });

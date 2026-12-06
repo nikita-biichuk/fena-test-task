@@ -163,5 +163,6 @@ function usePlaceOrderAction({
       place.isError && !isApiError(place.error, 'QUOTE_CHANGED')
         ? checkoutErrorMessage(place.error)
         : null,
+    errorNeedsSupport: isApiError(place.error, 'ACCOUNT_SUSPENDED'),
   };
 }

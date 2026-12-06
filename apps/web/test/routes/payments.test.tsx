@@ -9,7 +9,15 @@ import type {
   Quote,
   ReorderResponse,
 } from '@fena-test-task/shared';
-import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
+import {
+  CUSTOMER,
+  SUPPORT_EMAIL,
+  mockApi,
+  ok,
+  problem,
+  type FakeResponse,
+  renderAt,
+} from '../helpers/api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
@@ -193,6 +201,11 @@ describe('paying on the order page', () => {
     renderAt(`/orders/${ORDER_ID}#token=t`);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay (success)' }));
     expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
+    expect(
+      await within(screen.getByRole('region', { name: /Notifications/ })).findByRole('link', {
+        name: `Email ${SUPPORT_EMAIL}`,
+      }),
+    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
   });
 
   it('disables paying when the countdown is at zero and shows the order as expired once the server says so', async () => {

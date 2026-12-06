@@ -1,5 +1,6 @@
 import { CUSTOMER_NAME_MAX_LENGTH } from '@fena-test-task/shared';
 import type { AccountProfile } from '@/entities/account';
+import { SupportLink } from '@/entities/support';
 import { updateAccountErrorMessage } from '@/features/update-account';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -53,7 +54,7 @@ export function ProfileForm({ profile }: { profile: AccountProfile }) {
               className="bg-muted"
             />
             <FieldDescription id="account-email-note">
-              Contact support to change your email.
+              Your email cannot be changed here. <SupportLink />
             </FieldDescription>
           </Field>
 

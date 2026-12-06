@@ -104,10 +104,17 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
   },
   account_suspended: {
     description: 'Sent instead of a login link when someone asks for one for a suspended account.',
-    variables: [{ name: 'name', required: true, description: 'Customer name' }],
+    variables: [
+      { name: 'name', required: true, description: 'Customer name' },
+      {
+        name: 'supportEmail',
+        required: false,
+        description: 'The support address from the settings, filled in when the email is sent',
+      },
+    ],
     defaultSubject: 'Your Fena Test Task account is suspended',
     defaultBodyMarkdown:
-      'Hello {{name}},\n\nSomeone asked for a login link for your Fena Test Task account, but the account is suspended, so we did not send one.\n\nPlease contact support if you think this is a mistake.\n',
+      'Hello {{name}},\n\nSomeone asked for a login link for your Fena Test Task account, but the account is suspended, so we did not send one.\n\nPlease email {{supportEmail}} if you think this is a mistake.\n',
   },
 };
 
@@ -213,7 +220,7 @@ export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> =
     orderId: '3F2A9C1B',
     reason: 'The item was used and returned too late.',
   },
-  account_suspended: { name: 'Ada Example' },
+  account_suspended: { name: 'Ada Example', supportEmail: 'support@fena-test-task.example' },
 };
 
 /** One template as the admin page shows it: the text, the default, and the fixed variables. */

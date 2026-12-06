@@ -1,10 +1,10 @@
 import { SETTING_BOUNDS } from '@fena-test-task/shared';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
-import type { SettingField } from '../model/settings-form';
+import type { NumericSettingField } from '../model/settings-form';
 
 interface SettingsFieldProps {
-  field: SettingField;
+  field: NumericSettingField;
   label: string;
   help: string;
   unit: string;

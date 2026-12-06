@@ -12,6 +12,8 @@ export interface Refusal {
   needsNewLink: boolean;
   /** True when nothing the visitor does here helps (a suspended account): the page shows the text and the shell's own way back. */
   final?: true;
+  /** True when the visitor is told how to reach support, so the page adds the link. */
+  support?: true;
 }
 
 const LINK_REFUSALS: Record<LoginLinkErrorCode, Refusal> = {
@@ -35,6 +37,7 @@ const LINK_REFUSALS: Record<LoginLinkErrorCode, Refusal> = {
     description: LOGIN_SUSPENDED_MESSAGE,
     needsNewLink: false,
     final: true,
+    support: true,
   },
 };
 

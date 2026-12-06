@@ -1,4 +1,10 @@
-import { SETTING_FIELDS, settingOf, type SettingField, type SettingsDraft } from './settings-form';
+import {
+  SETTING_FIELDS,
+  TEXT_FIELD,
+  settingOf,
+  type SettingField,
+  type SettingsDraft,
+} from './settings-form';
 import { DEFAULT_TAB, SETTING_TABS, type SettingTabId } from '../config/setting-tabs';
 
 /** How a tab change enters the history: a keyboard walk along the tabs replaces the entry. */
@@ -19,9 +25,10 @@ export function tabOfField(field: SettingField): SettingTabId {
   ).id;
 }
 
-/** A blank or non numeric entry counts as a change, since it is not the stored number. */
-function fieldChanged(entered: string, stored: string): boolean {
+/** A blank or non numeric entry counts as a change, since it is not the stored number; text is compared trimmed. */
+function fieldChanged(field: SettingField, entered: string, stored: string): boolean {
   const text = entered.trim();
+  if (field === TEXT_FIELD) return text !== stored;
   const value = text === '' ? Number.NaN : Number(text);
   return Number.isNaN(value) || value !== Number(stored);
 }
@@ -29,7 +36,9 @@ function fieldChanged(entered: string, stored: string): boolean {
 /** The tabs that hold at least one field that differs from what is stored, in tab order. */
 export function tabsWithChanges(draft: SettingsDraft, stored: SettingsDraft): SettingTabId[] {
   const changed = new Set(
-    SETTING_FIELDS.filter((field) => fieldChanged(draft[field], stored[field])).map(tabOfField),
+    SETTING_FIELDS.filter((field) => fieldChanged(field, draft[field], stored[field])).map(
+      tabOfField,
+    ),
   );
   return SETTING_TABS.map((tab) => tab.id).filter((id) => changed.has(id));
 }

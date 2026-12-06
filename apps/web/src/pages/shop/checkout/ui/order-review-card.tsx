@@ -2,6 +2,8 @@ import { TriangleAlertIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { PriceBreakdown, PriceBreakdownSkeleton, PriceLines, type Quote } from '@/entities/order';
+import { SupportLink } from '@/entities/support';
+import { isApiError } from '@/shared/api';
 import { routePaths } from '@/shared/config';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
@@ -19,6 +21,7 @@ interface OrderReviewCardProps {
   stuck: boolean;
   priceChanged: boolean;
   placeError: string | null;
+  placeErrorNeedsSupport: boolean;
   placing: boolean;
   onPlace: () => void;
 }
@@ -30,6 +33,7 @@ export function OrderReviewCard({
   stuck,
   priceChanged,
   placeError,
+  placeErrorNeedsSupport,
   placing,
   onPlace,
 }: OrderReviewCardProps) {
@@ -62,7 +66,12 @@ export function OrderReviewCard({
           <div className="flex flex-col gap-2">
             <LoadErrorAlert
               compact
-              text={checkoutErrorMessage(quote.error)}
+              text={
+                <>
+                  {checkoutErrorMessage(quote.error)}{' '}
+                  {isApiError(quote.error, 'ACCOUNT_SUSPENDED') ? <SupportLink /> : null}
+                </>
+              }
               error={quote.error}
               onRetry={quote.refetch}
             />
@@ -86,7 +95,9 @@ export function OrderReviewCard({
           </>
         ) : null}
 
-        {placeError ? <CheckoutErrorAlert message={placeError} /> : null}
+        {placeError ? (
+          <CheckoutErrorAlert message={placeError} needsSupport={placeErrorNeedsSupport} />
+        ) : null}
 
         <Button
           type="button"

@@ -6,6 +6,7 @@ import { useCart } from '@/entities/cart';
 import { orderQueries, PriceBreakdown, PriceBreakdownSkeleton } from '@/entities/order';
 import { maxAddable, productQueries } from '@/entities/product';
 import { useShopper } from '@/entities/session';
+import { SupportLink } from '@/entities/support';
 import { COUNTRY_LABELS, routePaths } from '@/shared/config';
 import { isApiError, NETWORK_ERROR_MESSAGE } from '@/shared/api';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
@@ -124,7 +125,12 @@ export function CartPage() {
             {quote.isError ? (
               <LoadErrorAlert
                 compact
-                text={quoteErrorText(quote.error)}
+                text={
+                  <>
+                    {quoteErrorText(quote.error)}{' '}
+                    {isApiError(quote.error, 'ACCOUNT_SUSPENDED') ? <SupportLink /> : null}
+                  </>
+                }
                 error={quote.error}
                 onRetry={quote.refetch}
               />

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { TriangleAlertIcon } from 'lucide-react';
 import { destinationAfterLogin, loginUrl, type AuthKind } from '@/entities/session';
+import { SupportLink } from '@/entities/support';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
 import { LOGIN_COPY } from '@/widgets/auth-shell';
@@ -57,7 +58,9 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
           >
             {refusal.title}
           </h2>
-          <p className="text-sm text-muted-foreground">{refusal.description}</p>
+          <p className="text-sm text-muted-foreground">
+            {refusal.description} {refusal.support ? <SupportLink /> : null}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {refusal.final ? null : refusal.needsNewLink ? (

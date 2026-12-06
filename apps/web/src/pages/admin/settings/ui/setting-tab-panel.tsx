@@ -6,11 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { APPLIES_NOTES, FIELD_LABELS, FIELD_UNITS, type SettingTab } from '../config/setting-tabs';
 import {
   SETTING_FIELDS,
+  TEXT_FIELD,
   settingOf,
   type SettingField,
   type SettingsDraft,
 } from '../model/settings-form';
 import { SettingsField } from './settings-field';
+import { SettingsTextField } from './settings-text-field';
 
 interface SettingTabPanelProps {
   tab: SettingTab;
@@ -52,18 +54,29 @@ export function SettingTabPanel({ tab, draft, errors, lastChange, onEdit }: Sett
                 {meta.description} {APPLIES_NOTES[meta.applies]}
               </p>
               <div className="flex flex-wrap gap-x-6 gap-y-4">
-                {fields.map((field) => (
-                  <SettingsField
-                    key={field}
-                    field={field}
-                    label={FIELD_LABELS[field]}
-                    unit={FIELD_UNITS[field]}
-                    help={fields.length > 1 ? 'The rate for this country.' : ''}
-                    value={draft[field]}
-                    error={errors[field]}
-                    onChange={(value) => onEdit(field, value)}
-                  />
-                ))}
+                {fields.map((field) =>
+                  field === TEXT_FIELD ? (
+                    <SettingsTextField
+                      key={field}
+                      field={field}
+                      label={FIELD_LABELS[field]}
+                      value={draft[field]}
+                      error={errors[field]}
+                      onChange={(value) => onEdit(field, value)}
+                    />
+                  ) : (
+                    <SettingsField
+                      key={field}
+                      field={field}
+                      label={FIELD_LABELS[field]}
+                      unit={FIELD_UNITS[field]}
+                      help={fields.length > 1 ? 'The rate for this country.' : ''}
+                      value={draft[field]}
+                      error={errors[field]}
+                      onChange={(value) => onEdit(field, value)}
+                    />
+                  ),
+                )}
               </div>
               <p className="text-xs text-muted-foreground">
                 {changed?.updatedAt && changed.updatedBy

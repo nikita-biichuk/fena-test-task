@@ -6,7 +6,15 @@ import {
   type OrderListResponse,
 } from '@fena-test-task/shared';
 import { cancelConfirm, chooseOption, openConfirm } from '../helpers/controls';
-import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
+import {
+  CUSTOMER,
+  SUPPORT_EMAIL,
+  mockApi,
+  ok,
+  problem,
+  type FakeResponse,
+  renderAt,
+} from '../helpers/api';
 import { LAMP, MONITOR, TABLE, productListOf, putInCart, quoteOf } from '../helpers/shop-fixtures';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
@@ -683,6 +691,12 @@ describe('checkout', () => {
     });
     renderAt('/checkout');
     expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
+    // The server text stays neutral; the page adds the way to reach support next to it.
+    expect(
+      await within(screen.getByRole('alert')).findByRole('link', {
+        name: `Email ${SUPPORT_EMAIL}`,
+      }),
+    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
   });
 
   it('shows an empty cart as nothing to check out', async () => {

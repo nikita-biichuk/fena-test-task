@@ -69,6 +69,7 @@ export function mockApi(
   const state = { user: options.user ?? null };
   const routes: Record<string, Handler> = {
     'GET /auth/me': () => ({ body: { user: state.user } }),
+    'GET /config': () => ({ body: { supportEmail: SUPPORT_EMAIL } }),
     'DELETE /auth/session': () => {
       state.user = null;
       return { status: 204 };
@@ -109,6 +110,9 @@ export function problem(status: number, code: string, detail: string) {
     },
   };
 }
+
+/** The support address the fake API answers with. */
+export const SUPPORT_EMAIL = 'support@fena-test-task.example';
 
 /** A logged in customer. */
 export const CUSTOMER: SessionUser = {

@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { wrapInEmailLayout } from './email-layout';
 import { EMAIL_BRAND_NAME, EMAIL_THEME } from './email-theme';
 
+const SUPPORT = 'support@shop.test';
+
 describe('wrapInEmailLayout', () => {
-  const html = wrapInEmailLayout({ title: 'Subject', contentHtml: '<p>Body</p>' });
+  const html = wrapInEmailLayout({
+    title: 'Subject',
+    contentHtml: '<p>Body</p>',
+    supportEmail: SUPPORT,
+  });
 
   it('is one table based document with the brand, the card and a footer', () => {
     expect(html.startsWith('<!doctype html>')).toBe(true);
@@ -24,6 +30,7 @@ describe('wrapInEmailLayout', () => {
   it('pads a button on its cell, which is the part Outlook paints', () => {
     const button = wrapInEmailLayout({
       title: 'Subject',
+      supportEmail: SUPPORT,
       contentHtml: '<p><a href="https://a.test" rel="noopener noreferrer">Go</a></p>',
     });
     expect(button).toMatch(
@@ -34,6 +41,7 @@ describe('wrapInEmailLayout', () => {
   it('gives a code block one background and a quoted paragraph the quote color', () => {
     const body = wrapInEmailLayout({
       title: 'Subject',
+      supportEmail: SUPPORT,
       contentHtml:
         '<pre><code>one\n</code></pre><blockquote><p>said</p><blockquote><p>deep</p></blockquote></blockquote><p>after</p>',
     });
@@ -47,8 +55,25 @@ describe('wrapInEmailLayout', () => {
   });
 
   it('escapes the title', () => {
-    const escaped = wrapInEmailLayout({ title: '"><script>x</script>', contentHtml: '' });
+    const escaped = wrapInEmailLayout({
+      title: '"><script>x</script>',
+      contentHtml: '',
+      supportEmail: SUPPORT,
+    });
     expect(escaped).toContain('<title>&quot;&gt;&lt;script&gt;x&lt;/script&gt;</title>');
     expect(escaped).not.toContain('<script');
+  });
+
+  it('shows the support address in the footer as a mailto link, escaped', () => {
+    expect(html).toContain(
+      `Email <a href="mailto:${SUPPORT}" style="color:${EMAIL_THEME.primary};text-decoration:underline;">${SUPPORT}</a>`,
+    );
+    const odd = wrapInEmailLayout({
+      title: 'Subject',
+      contentHtml: '',
+      supportEmail: 'a"b<c>@x.test',
+    });
+    expect(odd).not.toContain('a"b<c>');
+    expect(odd).toContain('a&quot;b&lt;c&gt;@x.test');
   });
 });

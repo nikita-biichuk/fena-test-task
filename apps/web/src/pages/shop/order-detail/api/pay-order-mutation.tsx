@@ -6,7 +6,8 @@ import {
 } from '@fena-test-task/shared';
 import { orderKeys, orderQueries, payOrderResponseSchema } from '@/entities/order';
 import { PAYMENT_FAILURE_LABELS, paymentKeys } from '@/entities/payment';
-import { apiRequest } from '@/shared/api';
+import { SupportLink } from '@/entities/support';
+import { apiRequest, isApiError } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 import { toast } from '@/shared/ui/sonner';
 import { payErrorMessage } from '../model/messages';
@@ -41,7 +42,10 @@ export function usePayOrder(orderId: string, token: string | undefined) {
         );
       }
     },
-    onError: (error) => toast.error(payErrorMessage(error)),
+    onError: (error) =>
+      toast.error(payErrorMessage(error), {
+        ...(isApiError(error, 'ACCOUNT_SUSPENDED') ? { description: <SupportLink /> } : {}),
+      }),
     onSettled: (_data, error) => {
       idempotency.settle(error);
       void queryClient.invalidateQueries({ queryKey: orderKeys.timeline(orderId) });

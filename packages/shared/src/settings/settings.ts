@@ -16,6 +16,8 @@ export const settingSchemas = {
   vatRates: z.strictObject({ GB: vatPercent, IE: vatPercent }),
   maxQuantityPerLine: z.number().int().min(1).max(999),
   emailFailureRate: z.number().min(0).max(1),
+  // `z.email()` allows no whitespace, so the value is safe in a `mailto:` link and a `Reply-To` header.
+  supportEmail: z.string().trim().max(254).pipe(z.email()),
 } as const;
 
 /** Name of a runtime setting. */
@@ -37,6 +39,7 @@ export const SETTING_DEFAULTS: Settings = {
   vatRates: { GB: 20, IE: 23 },
   maxQuantityPerLine: 99,
   emailFailureRate: 0,
+  supportEmail: 'support@fena-test-task.example',
 };
 
 /** Type guard for a setting key received from outside. */
@@ -80,6 +83,12 @@ export const SETTING_META: Record<
     description: 'The share of email sends that fail on purpose, from 0 (never) to 1 (always).',
     applies: 'live',
   },
+  supportEmail: {
+    label: 'Support email',
+    description:
+      'The address people are told to write to: linked from the shop footer, the error pages and the suspended account messages, shown in every email, and the Reply-To of every email.',
+    applies: 'live',
+  },
 };
 
 /** The inclusive bounds of a numeric setting field, read from its zod schema once. */
@@ -91,7 +100,7 @@ export interface SettingBounds {
 
 /** Bounds keyed by the edited field (a setting key, `vatRates.GB` or `vatRates.IE`). */
 export const SETTING_BOUNDS: Record<
-  Exclude<SettingKey, 'vatRates'> | 'vatRates.GB' | 'vatRates.IE',
+  Exclude<SettingKey, 'vatRates' | 'supportEmail'> | 'vatRates.GB' | 'vatRates.IE',
   SettingBounds
 > = {
   orderExpiryMinutes: boundsOf(settingSchemas.orderExpiryMinutes),
@@ -137,3 +146,9 @@ export const adminSettingsResponseSchema = z.object({
 
 /** Type of the admin settings answer. */
 export type AdminSettingsResponse = z.infer<typeof adminSettingsResponseSchema>;
+
+/** The settings the storefront may read without logging in; never add one that is not meant for everyone. */
+export const publicConfigSchema = z.object({ supportEmail: settingSchemas.supportEmail });
+
+/** Type of the public configuration answer (`GET /config`). */
+export type PublicConfig = z.infer<typeof publicConfigSchema>;

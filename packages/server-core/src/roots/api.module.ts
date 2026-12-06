@@ -20,7 +20,7 @@ import { QueueModule } from '../infrastructure/queue';
 import { RedisModule } from '../infrastructure/redis';
 import { RefundsModule } from '../modules/refunds';
 import { SecurityModule } from '../infrastructure/security';
-import { SettingsModule } from '../modules/settings';
+import { SettingsHttpModule, SettingsModule } from '../modules/settings';
 
 /** Loads HTTP modules only, never a `jobs/` submodule. */
 @Module({
@@ -35,6 +35,7 @@ import { SettingsModule } from '../modules/settings';
     HealthModule,
     AuditModule,
     SettingsModule,
+    SettingsHttpModule,
     NotificationsModule,
     CustomersModule,
     AdminAccountsModule,

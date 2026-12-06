@@ -66,7 +66,7 @@ export class AdminTemplatesController {
   @CountAsRead()
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  preview(@Param('type') type: string, @Body() body: PreviewDto): TemplatePreviewResponse {
+  preview(@Param('type') type: string, @Body() body: PreviewDto): Promise<TemplatePreviewResponse> {
     return this.templates.preview(type, body);
   }
 

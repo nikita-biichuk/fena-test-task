@@ -10,6 +10,7 @@ export const FIELD_LABELS: Record<SettingField, string> = {
   refundWindowDays: 'Days after payment',
   maxQuantityPerLine: 'Units per line',
   emailFailureRate: 'Failure rate',
+  supportEmail: 'Support email address',
 };
 
 /** The unit or range shown beside each setting's field. */
@@ -20,6 +21,7 @@ export const FIELD_UNITS: Record<SettingField, string> = {
   refundWindowDays: 'days',
   maxQuantityPerLine: 'units',
   emailFailureRate: '0 to 1',
+  supportEmail: '',
 };
 
 /** Said under each setting: whether a change reaches orders already placed. */
@@ -65,8 +67,8 @@ export const SETTING_TABS = [
     id: 'email',
     label: 'Email',
     icon: MailIcon,
-    note: 'A test switch for the email sending, not a shop rule.',
-    keys: ['emailFailureRate'],
+    note: 'Where people are told to write for help, and a test switch for the email sending.',
+    keys: ['supportEmail', 'emailFailureRate'],
   },
 ] as const satisfies readonly SettingTab[];
 

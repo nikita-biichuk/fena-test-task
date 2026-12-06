@@ -2,7 +2,16 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NETWORK_ERROR_MESSAGE } from '@/shared/api';
 import { overviewOf, profileRoute } from '../helpers/account-fixtures';
-import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, ok, problem, renderAt } from '../helpers/api';
+import {
+  ADMIN,
+  CUSTOMER,
+  EMPTY_DASHBOARD,
+  SUPPORT_EMAIL,
+  mockApi,
+  ok,
+  problem,
+  renderAt,
+} from '../helpers/api';
 
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });
@@ -326,14 +335,18 @@ describe('opening the link', () => {
         'POST /auth/customer/session': problem(
           401,
           'LOGIN_ACCOUNT_SUSPENDED',
-          'This account is suspended. Contact support.',
+          'This account is suspended.',
         ),
       },
     });
     renderAt(`/login/verify#token=${TOKEN}`);
     fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
     expect(await heading(2, 'This account is suspended')).toBeInTheDocument();
-    expect(screen.getByText('This account is suspended. Contact support.')).toBeInTheDocument();
+    expect(screen.getByText('This account is suspended.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: `Email ${SUPPORT_EMAIL}` })).toHaveAttribute(
+      'href',
+      `mailto:${SUPPORT_EMAIL}`,
+    );
     expect(screen.queryByRole('link', { name: 'Request a new link' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });

@@ -239,6 +239,7 @@ describe('admin failed emails, settings and templates', () => {
         vatRates: { GB: 5, IE: 12.5 },
         maxQuantityPerLine: 10,
         emailFailureRate: 0.25,
+        supportEmail: 'help@shop.example',
       };
       const response = adminSettingsResponseSchema.parse(
         (await patchSettings(changes).expect(200)).body,
@@ -274,6 +275,7 @@ describe('admin failed emails, settings and templates', () => {
         { vatRates: { GB: 0, IE: 100 } },
         { maxQuantityPerLine: SETTING_BOUNDS['maxQuantityPerLine'].max },
         { emailFailureRate: 1 },
+        { supportEmail: `${'a'.repeat(64)}@${'b'.repeat(63)}.example` },
       ];
       for (const body of edges) await patchSettings(body).expect(200);
     });
@@ -285,6 +287,15 @@ describe('admin failed emails, settings and templates', () => {
       ['refundWindowDays', { refundWindowDays: 366 }, 'refundWindowDays'],
       ['maxQuantityPerLine', { maxQuantityPerLine: 1000 }, 'maxQuantityPerLine'],
       ['emailFailureRate', { emailFailureRate: 1.1 }, 'emailFailureRate'],
+      ['supportEmail not an address', { supportEmail: 'support' }, 'supportEmail'],
+      ['supportEmail blank', { supportEmail: '   ' }, 'supportEmail'],
+      ['supportEmail with a space', { supportEmail: 'sup port@x.example' }, 'supportEmail'],
+      [
+        'supportEmail with a header break',
+        { supportEmail: 'a@x.example\r\nBcc: b@x.example' },
+        'supportEmail',
+      ],
+      ['supportEmail too long', { supportEmail: `${'a'.repeat(250)}@x.example` }, 'supportEmail'],
       ['vatRates GB', { vatRates: { GB: 101, IE: 23 } }, 'vatRates.GB'],
       ['vatRates IE', { vatRates: { GB: 20, IE: -1 } }, 'vatRates.IE'],
       ['vatRates decimals', { vatRates: { GB: 20.123, IE: 23 } }, 'vatRates.GB'],

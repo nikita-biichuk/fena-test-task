@@ -92,7 +92,13 @@ test('Account journey: log in with a magic link, see orders and payments, reques
     await accountNav.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
     await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('readonly', '');
-    await expect(page.getByText('Contact support to change your email.')).toBeVisible();
+    await expect(page.getByText('Your email cannot be changed here.')).toBeVisible();
+    // Every contact support text is a mailto link naming the address, also the footer of the page.
+    await expect(
+      page
+        .getByRole('contentinfo')
+        .getByRole('link', { name: 'Email support@fena-test-task.example' }),
+    ).toHaveAttribute('href', 'mailto:support@fena-test-task.example');
 
     const shopIn = page.getByRole('button', { name: /^Shop in: .*\. Change currency$/ });
     await shopIn.click();

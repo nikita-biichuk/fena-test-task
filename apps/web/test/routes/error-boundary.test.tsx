@@ -1,10 +1,12 @@
 import { createElement } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createQueryClient } from '@/shared/api';
 import { AreaErrorBoundary, RootErrorBoundary } from '@/app/routes/route-error';
-import { ADMIN, EMPTY_DASHBOARD, mockApi, renderAt } from '../helpers/api';
+import { ADMIN, EMPTY_DASHBOARD, SUPPORT_EMAIL, mockApi, renderAt } from '../helpers/api';
 
 const broken = vi.hoisted(() => ({ pages: new Set<string>() }));
 
@@ -22,6 +24,17 @@ vi.mock('@/pages/admin/dashboard', () => ({
 vi.mock('@/pages/auth/login', () => ({
   LoginPage: () => createElement(Page, { name: 'login', children: 'Login page' }),
 }));
+
+/** The app mounts the router inside the query client, which the support link reads. */
+function renderRouter(router: ReturnType<typeof createMemoryRouter>) {
+  render(
+    createElement(
+      QueryClientProvider,
+      { client: createQueryClient() },
+      createElement(RouterProvider, { router }),
+    ),
+  );
+}
 
 const errorHeading = () => screen.findByRole('heading', { level: 1, name: 'Something went wrong' });
 
@@ -43,6 +56,11 @@ describe('a page that crashes', () => {
     expect(document.querySelector('[data-layout="storefront"]')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/');
     expect(document.body).not.toHaveTextContent('secret detail');
+    expect(
+      await within(screen.getByRole('alert')).findByRole('link', {
+        name: `Email ${SUPPORT_EMAIL}`,
+      }),
+    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
   });
 
   it('runs the page again on Try again', async () => {
@@ -76,6 +94,7 @@ describe('a page that crashes', () => {
 
 describe('a route that answers 404', () => {
   it('shows the not found page, not the error page', async () => {
+    mockApi();
     const router = createMemoryRouter(
       [
         {
@@ -96,7 +115,7 @@ describe('a route that answers 404', () => {
       ],
       { initialEntries: ['/gone'] },
     );
-    render(createElement(RouterProvider, { router }));
+    renderRouter(router);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
     ).toBeInTheDocument();
@@ -106,6 +125,7 @@ describe('a route that answers 404', () => {
 
 describe('Try again', () => {
   it('keeps the state the page was opened with, such as the reorder handoff', async () => {
+    mockApi();
     let failing = true;
     const router = createMemoryRouter(
       [
@@ -126,7 +146,7 @@ describe('Try again', () => {
       ],
       { initialEntries: [{ pathname: '/checkout', state: { reorder: 'handoff' } }] },
     );
-    render(createElement(RouterProvider, { router }));
+    renderRouter(router);
     await errorHeading();
     failing = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
