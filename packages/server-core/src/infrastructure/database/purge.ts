@@ -29,12 +29,13 @@ export async function purgeInBatches(
 /**
  * Deletes up to `limit` rows matching `where`. `SKIP LOCKED` makes two runs at once take
  * different rows instead of waiting for each other, and a row another transaction holds is left
- * for the next run.
+ * for the next run. `where` is required because Drizzle drops an undefined condition, which
+ * would turn the purge into a delete of the whole table.
  */
 export async function deleteBatchWhere(
   db: Database,
   table: PgTable & { id: AnyPgColumn },
-  where: SQL | undefined,
+  where: SQL,
   limit: number,
 ): Promise<number> {
   const batch = db

@@ -206,7 +206,7 @@ export class OutboxRepository {
     return deleteBatchWhere(
       this.database.db,
       emailOutbox,
-      and(eq(emailOutbox.status, 'sent'), olderThanDays(emailOutbox.sentAt, days)),
+      sql`${eq(emailOutbox.status, 'sent')} and ${olderThanDays(emailOutbox.sentAt, days)}`,
       limit,
     );
   }

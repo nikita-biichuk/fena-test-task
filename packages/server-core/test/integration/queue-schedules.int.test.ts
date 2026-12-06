@@ -64,6 +64,12 @@ describe('repeat schedules survive Redis losing its data', () => {
       });
     }
 
+    expect(
+      (await worker.get(QueuesService).get(QUEUE_NAMES.maintenanceSweeper).getJobSchedulers()).map(
+        (scheduler) => [scheduler.key, scheduler.every],
+      ),
+    ).toEqual([['maintenance-sweeper', 3_600_000]]);
+
     // A refund stuck in `processing`: its job is lost, and it is older than the sweeper's limit.
     const customer = await shop.newCustomer();
     const product = await shop.newProduct({ inStock: 10 });

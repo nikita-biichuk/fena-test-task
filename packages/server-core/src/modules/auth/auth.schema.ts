@@ -56,8 +56,8 @@ export const sessions = pgTable(
     index('sessions_subject_live_idx')
       .on(t.subjectId, t.kind)
       .where(sql`${t.revokedAt} is null`),
-    // The purge of old sessions reads an index for each of its two conditions.
-    index('sessions_expires_idx').on(t.expiresAt),
+    // No index on expires_at: touchSession rewrites it on every live session, and an index would
+    // make each of those updates non-HOT. The hourly purge reads the table instead.
     index('sessions_revoked_idx')
       .on(t.revokedAt)
       .where(sql`${t.revokedAt} is not null`),

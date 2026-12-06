@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { LOGIN_LINK_TTL_MINUTES, SESSION_TTL_DAYS, type AuthKind } from '@fena-test-task/shared';
 import { DatabaseService, deleteBatchWhere, olderThanDays } from '../../infrastructure/database';
 import { loginTokens, sessions, type LoginTokenRow, type SessionRow } from './auth.schema';
@@ -122,7 +122,7 @@ export class AuthRepository {
     return deleteBatchWhere(
       this.database.db,
       sessions,
-      or(olderThanDays(sessions.expiresAt, days), olderThanDays(sessions.revokedAt, days)),
+      sql`${olderThanDays(sessions.expiresAt, days)} or ${olderThanDays(sessions.revokedAt, days)}`,
       limit,
     );
   }
@@ -132,7 +132,7 @@ export class AuthRepository {
     return deleteBatchWhere(
       this.database.db,
       loginTokens,
-      or(olderThanDays(loginTokens.expiresAt, days), olderThanDays(loginTokens.consumedAt, days)),
+      sql`${olderThanDays(loginTokens.expiresAt, days)} or ${olderThanDays(loginTokens.consumedAt, days)}`,
       limit,
     );
   }

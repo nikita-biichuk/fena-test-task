@@ -120,6 +120,13 @@
       "when": 1796596684667,
       "tag": "0016_maintenance_purge_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796597588139,
+      "tag": "0017_drop_sessions_expires_idx",
+      "breakpoints": true
     }
   ]
 }

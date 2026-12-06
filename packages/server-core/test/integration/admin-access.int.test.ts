@@ -172,7 +172,14 @@ describe('every admin endpoint needs an admin session, and Bull Board too', () =
         .expect(200);
       const names = (data.body.queues as { name: string }[]).map((queue) => queue.name);
       expect(names).toEqual(
-        expect.arrayContaining(['email', 'email-dlq', 'outbox-relay', 'order-expiry', 'refunds']),
+        expect.arrayContaining([
+          'email',
+          'email-dlq',
+          'outbox-relay',
+          'order-expiry',
+          'refunds',
+          'maintenance-sweeper',
+        ]),
       );
     });
 

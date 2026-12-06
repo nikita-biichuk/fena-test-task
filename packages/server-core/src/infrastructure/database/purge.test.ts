@@ -25,7 +25,7 @@ describe('purgeInBatches', () => {
     expect(deleteBatch).toHaveBeenCalledTimes(3);
   });
 
-  it('passes a database error on and keeps the count of nothing', async () => {
+  it('passes a database error on', async () => {
     const deleteBatch = vi.fn().mockRejectedValue(new Error('connection lost'));
     await expect(purgeInBatches(deleteBatch, { batchSize: 5, maxBatches: 3 })).rejects.toThrow(
       'connection lost',
