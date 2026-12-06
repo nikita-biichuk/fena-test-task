@@ -240,6 +240,23 @@ describe('the cart page', () => {
     );
   });
 
+  it('says the neutral text and links the support address when the quote is refused for a suspended account', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        ...cartRoutes(),
+        'POST /orders/quote': problem(403, 'ACCOUNT_SUSPENDED', 'Suspended.'),
+      },
+    });
+    renderAt('/cart');
+    const alert = (await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).closest('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(
+      await within(alert as HTMLElement).findByRole('link', { name: `Email ${SUPPORT_EMAIL}` }),
+    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+  });
+
   it('flags a product that can no longer be bought and blocks checkout until it is removed', async () => {
     putInCart({ productId: TABLE, quantity: 1 }, { productId: MONITOR, quantity: 1 });
     mockApi({ routes: cartRoutes() });
@@ -696,6 +713,27 @@ describe('checkout', () => {
       await within(screen.getByRole('alert')).findByRole('link', {
         name: `Email ${SUPPORT_EMAIL}`,
       }),
+    ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
+  });
+
+  it('links the support address beside the neutral text when placing the order is refused for a suspended account', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'POST /orders/quote': ok(quoteOf(2)),
+        'POST /orders': problem(403, 'ACCOUNT_SUSPENDED', 'Suspended.'),
+      },
+    });
+    renderAt('/checkout');
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+
+    const alert = (await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).closest('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(
+      await within(alert as HTMLElement).findByRole('link', { name: `Email ${SUPPORT_EMAIL}` }),
     ).toHaveAttribute('href', `mailto:${SUPPORT_EMAIL}`);
   });
 

@@ -98,11 +98,13 @@ describe('renderEmailBody', () => {
 });
 
 describe('renderEmail', () => {
-  it('puts the sanitised body inside the branded layout and keeps the text part as it was', () => {
+  it('puts the sanitised body inside the branded layout and the body text above the footer line', () => {
     const body = renderEmailBody(template('Hello **{{name}}**'), { name: 'Ada' });
     const email = renderEmail(template('Hello **{{name}}**'), { name: 'Ada' }, SUPPORT);
     expect(email.subject).toBe('Hi Ada');
-    expect(email.bodyText).toBe(body.bodyText);
+    expect(email.bodyText).toBe(
+      `${body.bodyText}\n\n--\nNeed help? Email ${SUPPORT} or reply to this email.`,
+    );
     expect(email.bodyHtml).toContain('<title>Hi Ada</title>');
     expect(email.bodyHtml).toContain('Hello <strong style="');
   });

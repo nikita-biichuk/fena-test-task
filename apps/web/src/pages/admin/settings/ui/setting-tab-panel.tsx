@@ -22,6 +22,30 @@ interface SettingTabPanelProps {
   onEdit: (field: SettingField, value: string) => void;
 }
 
+interface SettingInputProps {
+  field: SettingField;
+  help: string;
+  value: string;
+  error: string | undefined;
+  onChange: (value: string) => void;
+}
+
+/** The text field for the support address, the number field for every other setting. */
+function SettingInput({ field, help, ...rest }: SettingInputProps) {
+  if (field === TEXT_FIELD) {
+    return <SettingsTextField field={field} label={FIELD_LABELS[field]} {...rest} />;
+  }
+  return (
+    <SettingsField
+      field={field}
+      label={FIELD_LABELS[field]}
+      unit={FIELD_UNITS[field]}
+      help={help}
+      {...rest}
+    />
+  );
+}
+
 /** The fields of one settings tab, each with its note on when a change applies. */
 export function SettingTabPanel({ tab, draft, errors, lastChange, onEdit }: SettingTabPanelProps) {
   return (
@@ -54,29 +78,16 @@ export function SettingTabPanel({ tab, draft, errors, lastChange, onEdit }: Sett
                 {meta.description} {APPLIES_NOTES[meta.applies]}
               </p>
               <div className="flex flex-wrap gap-x-6 gap-y-4">
-                {fields.map((field) =>
-                  field === TEXT_FIELD ? (
-                    <SettingsTextField
-                      key={field}
-                      field={field}
-                      label={FIELD_LABELS[field]}
-                      value={draft[field]}
-                      error={errors[field]}
-                      onChange={(value) => onEdit(field, value)}
-                    />
-                  ) : (
-                    <SettingsField
-                      key={field}
-                      field={field}
-                      label={FIELD_LABELS[field]}
-                      unit={FIELD_UNITS[field]}
-                      help={fields.length > 1 ? 'The rate for this country.' : ''}
-                      value={draft[field]}
-                      error={errors[field]}
-                      onChange={(value) => onEdit(field, value)}
-                    />
-                  ),
-                )}
+                {fields.map((field) => (
+                  <SettingInput
+                    key={field}
+                    field={field}
+                    help={fields.length > 1 ? 'The rate for this country.' : ''}
+                    value={draft[field]}
+                    error={errors[field]}
+                    onChange={(value) => onEdit(field, value)}
+                  />
+                ))}
               </div>
               <p className="text-xs text-muted-foreground">
                 {changed?.updatedAt && changed.updatedBy

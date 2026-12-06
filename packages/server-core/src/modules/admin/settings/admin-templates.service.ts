@@ -28,8 +28,9 @@ export class AdminTemplatesService {
 
   async preview(type: string, body: TemplatePreviewRequest): Promise<TemplatePreviewResponse> {
     const emailType = typeOf(type);
-    const sample = EMAIL_SAMPLE_VARIABLES[emailType];
     const supportEmail = await this.settings.get('supportEmail');
+    const declared = EMAIL_SAMPLE_VARIABLES[emailType];
+    const sample = 'supportEmail' in declared ? { ...declared, supportEmail } : declared;
     return {
       ...this.templates.render(body, sample, supportEmail),
       issues: validateEmailTemplate(emailType, body),

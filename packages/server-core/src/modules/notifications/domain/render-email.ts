@@ -86,8 +86,9 @@ export function renderEmailBody(
 }
 
 /**
- * Renders an email: the escaped, sanitised body inside the one branded layout. The support address
- * is the setting as it is now; it is added after the stored variables, so a row never carries it.
+ * Renders an email: the escaped, sanitised body inside the one branded layout, with the support
+ * address in the footer of both parts. The address is the setting as it is now; it is added after
+ * the stored variables, so a row never carries it.
  */
 export function renderEmail(
   template: TemplateText,
@@ -101,7 +102,7 @@ export function renderEmail(
   return {
     subject,
     bodyHtml: wrapInEmailLayout({ title: subject, contentHtml, supportEmail }),
-    bodyText,
+    bodyText: `${bodyText}\n\n--\nNeed help? Email ${supportEmail} or reply to this email.`,
   };
 }
 

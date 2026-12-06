@@ -13,30 +13,23 @@ interface SupportLinkProps {
 
 /**
  * The one way the app tells a person to contact support: a `mailto:` link whose text is the
- * address. It shows nothing until the address is known, and plain words if it cannot be loaded,
- * so there is never a link to a wrong or missing address.
+ * address. It shows nothing until the address is known, and nothing if it cannot be loaded: no
+ * seeded fallback, which may be stale, and no bare "contact support" that points nowhere.
  */
 export function SupportLink({ lead, className }: SupportLinkProps) {
-  const { data, isError } = useQuery(supportQueries.contact());
-  if (data) {
-    return (
-      <>
-        {lead ? `${lead} ` : null}
-        <a href={`mailto:${data.supportEmail}`} className={cn(LINK_CLASS, className)}>
-          Email {data.supportEmail}
-        </a>
-      </>
-    );
-  }
-  return isError ? (
+  const { data } = useQuery(supportQueries.contact());
+  if (!data) return null;
+  return (
     <>
       {lead ? `${lead} ` : null}
-      <span>Contact support.</span>
+      <a href={`mailto:${data.supportEmail}`} className={cn(LINK_CLASS, className)}>
+        Email {data.supportEmail}
+      </a>
     </>
-  ) : null;
+  );
 }
 
-/** "Need help? Email support@…", for a footer or an error page; empty until the address is known. */
+/** "Need help? Email support@…", for a footer or an error page; empty until the address is known, or if it cannot be loaded. */
 export function NeedHelp({ className }: { className?: string }) {
   return (
     <p className={cn('empty:hidden', className)}>

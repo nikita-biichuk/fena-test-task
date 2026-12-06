@@ -66,7 +66,7 @@ export class EmailTemplatesService {
     );
   }
 
-  /** Used by previews and the delivery job: the same render, so the preview is the sent email. */
+  /** Used by the admin preview; the delivery job calls the same `renderEmail`, so the preview is the sent email. */
   render(
     template: EmailTemplateInput,
     variables: Record<string, string>,

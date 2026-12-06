@@ -1,6 +1,6 @@
 import { MailIcon, PackageIcon, ReceiptTextIcon, Undo2Icon, type LucideIcon } from 'lucide-react';
 import type { SettingApplies, SettingKey } from '@fena-test-task/shared';
-import type { SettingField } from '../model/settings-form';
+import type { NumericSettingField, SettingField } from '../model/settings-form';
 
 /** The label of each setting's field. */
 export const FIELD_LABELS: Record<SettingField, string> = {
@@ -14,21 +14,20 @@ export const FIELD_LABELS: Record<SettingField, string> = {
 };
 
 /** The unit or range shown beside each setting's field. */
-export const FIELD_UNITS: Record<SettingField, string> = {
+export const FIELD_UNITS: Record<NumericSettingField, string> = {
   orderExpiryMinutes: 'minutes',
   'vatRates.GB': '%',
   'vatRates.IE': '%',
   refundWindowDays: 'days',
   maxQuantityPerLine: 'units',
   emailFailureRate: '0 to 1',
-  supportEmail: '',
 };
 
 /** Said under each setting: whether a change reaches orders already placed. */
 export const APPLIES_NOTES: Record<SettingApplies, string> = {
   frozen:
     'Applies to new orders only. An order keeps the value it was placed with, so a receipt and a refund always match what was charged.',
-  live: 'Read every time it is needed, so a change takes effect within seconds on every server, with no restart.',
+  live: 'Read every time it is needed, so a change takes effect within seconds on every server, with no restart. A page already open in a browser can take up to a minute to show it.',
 };
 
 /** One tab of the settings page: what it holds and how it is shown. */

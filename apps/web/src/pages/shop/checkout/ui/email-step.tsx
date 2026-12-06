@@ -1,7 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { customerLookupRequestSchema } from '@fena-test-task/shared';
-import { SupportLink } from '@/entities/support';
-import { isApiError } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { EmailField } from '@/shared/ui/email-field';
 import { FieldGroup } from '@/shared/ui/field';
@@ -34,14 +32,7 @@ export function EmailStep({ initialEmail, onFound }: EmailStepProps) {
     });
   }
 
-  const error =
-    fieldError ??
-    (lookup.isError ? (
-      <>
-        {checkoutErrorMessage(lookup.error)}{' '}
-        {isApiError(lookup.error, 'ACCOUNT_SUSPENDED') ? <SupportLink /> : null}
-      </>
-    ) : null);
+  const error = fieldError ?? (lookup.isError ? checkoutErrorMessage(lookup.error) : null);
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">

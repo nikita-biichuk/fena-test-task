@@ -1,5 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { supportKeys } from '@/entities/support';
+import { createQueryClient } from '@/shared/api';
 import { profileRoute } from '../helpers/account-fixtures';
 import { CUSTOMER, SUPPORT_EMAIL, mockApi, ok, renderAt } from '../helpers/api';
 
@@ -53,7 +55,7 @@ describe('the support address in the footer', () => {
 });
 
 describe('when the address cannot be loaded', () => {
-  it('shows plain words and no link, never a broken one', async () => {
+  it('shows nothing, never a broken link or a bare "Contact support"', async () => {
     mockApi({
       routes: {
         'GET /config': { status: 500 },
@@ -66,9 +68,14 @@ describe('when the address cannot be loaded', () => {
         }),
       },
     });
-    renderAt('/');
+    const queryClient = createQueryClient();
+    renderAt('/', queryClient);
     const footer = await screen.findByRole('contentinfo');
-    expect(await within(footer).findByText('Contact support.')).toBeInTheDocument();
+    await waitFor(() => expect(queryClient.getQueryState(supportKeys.all)?.status).toBe('error'), {
+      timeout: 4000,
+    });
+    expect(footer).not.toHaveTextContent('Need help?');
+    expect(screen.queryByText(/contact support/i)).toBeNull();
     expect(screen.queryByRole('link', { name: /^Email / })).toBeNull();
     expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
   });

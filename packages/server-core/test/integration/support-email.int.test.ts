@@ -20,6 +20,7 @@ import { seedAdminAccounts } from '../../src/modules/admin-accounts';
 import { AuditService } from '../../src/modules/audit';
 import { createDatabase, TransactionRunner } from '../../src/infrastructure/database';
 import {
+  EmailDeliveryService,
   OutboxRelayService,
   OutboxService,
   seedEmailTemplates,
@@ -166,12 +167,36 @@ describe('the support email setting', () => {
       expect(message.ReplyTo.map((entry) => entry.Address)).toEqual(['help@shop.example']);
       expect(message.HTML).toContain('href="mailto:help@shop.example"');
       expect(message.HTML).toContain('Need help? Email');
+      expect(message.Text).toContain('Need help? Email help@shop.example');
     });
 
     it('stores the rendering on the row with the address of the first attempt', async () => {
       await useSupport('first@shop.example');
       const { entry } = await sendEmail('test', { name: 'Ada' });
       expect((await row(entry.id)).body_html).toContain('mailto:first@shop.example');
+    });
+
+    it('keeps the stored footer on a retry while Reply-To follows the current address', async () => {
+      await useSupport('first@shop.example');
+      const to = recipient();
+      const entry = await transactions.run(() =>
+        outbox.enqueue({ type: 'test', to, variables: { name: 'Ada' } }),
+      );
+      await shop.query("update email_outbox set status = 'queued' where id = $1", [entry.id]);
+      const delivery = worker.get(EmailDeliveryService);
+
+      await workerSettings.update('emailFailureRate', 1, { type: 'system' });
+      await expect(delivery.deliver(entry.id)).rejects.toThrow('Simulated email failure');
+      await workerSettings.update('emailFailureRate', 0, { type: 'system' });
+      await useSupport('second@shop.example');
+      await expect(delivery.deliver(entry.id)).resolves.toBe('sent');
+
+      const [summary] = await mailpit.waitForMessages(to);
+      const message = await mailpit.message(summary?.ID ?? '');
+      expect(message.ReplyTo.map((reply) => reply.Address)).toEqual(['second@shop.example']);
+      expect(message.HTML).toContain('mailto:first@shop.example');
+      expect(message.HTML).not.toContain('second@shop.example');
+      expect(message.Text).toContain('Need help? Email first@shop.example');
     });
 
     it('names the address in the account_suspended text, from the current setting', async () => {
@@ -197,6 +222,7 @@ describe('the support email setting', () => {
       );
       expect(preview.bodyHtml).toContain('mailto:help@shop.example');
       expect(preview.bodyText).toContain('Please email help@shop.example');
+      expect(preview.sample['supportEmail']).toBe('help@shop.example');
     });
 
     it('waits for nothing: a changed address reaches the next email with no restart', async () => {

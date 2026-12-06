@@ -1,9 +1,9 @@
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
-import type { SettingField } from '../model/settings-form';
+import type { TEXT_FIELD } from '../model/settings-form';
 
 interface SettingsTextFieldProps {
-  field: SettingField;
+  field: typeof TEXT_FIELD;
   label: string;
   value: string;
   error: string | undefined;
