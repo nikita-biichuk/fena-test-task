@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gt, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Currency } from '@fena-test-task/shared';
 import { DatabaseService } from '../../../infrastructure/database';
 import { orders } from '../orders.schema';
@@ -44,6 +44,15 @@ export class CustomerOrdersRepository {
       .orderBy(asc(orders.expiresAt))
       .limit(1);
     return row?.id;
+  }
+
+  async pendingCustomerIds(customerIds: string[]): Promise<string[]> {
+    if (customerIds.length === 0) return [];
+    const rows = await this.database.db
+      .selectDistinct({ customerId: orders.customerId })
+      .from(orders)
+      .where(and(inArray(orders.customerId, customerIds), eq(orders.paymentStatus, 'pending')));
+    return rows.map((row) => row.customerId);
   }
 
   async setEmail(customerId: string, email: string): Promise<void> {
@@ -91,10 +100,5 @@ export class CustomerOrdersRepository {
         totalMinor: Number(row.totalMinor),
       })),
     };
-  }
-
-  async databaseNow(): Promise<Date> {
-    const result = await this.database.db.execute<{ now: Date }>(sql`select now() as now`);
-    return new Date((result.rows[0] as { now: Date }).now);
   }
 }

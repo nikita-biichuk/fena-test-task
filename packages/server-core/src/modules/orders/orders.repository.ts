@@ -176,15 +176,6 @@ export class OrdersRepository {
     };
   }
 
-  async customerIdsWithPending(customerIds: string[]): Promise<string[]> {
-    if (customerIds.length === 0) return [];
-    const rows = await this.database.db
-      .selectDistinct({ customerId: orders.customerId })
-      .from(orders)
-      .where(and(inArray(orders.customerId, customerIds), eq(orders.paymentStatus, 'pending')));
-    return rows.map((row) => row.customerId);
-  }
-
   async pendingUnitsByProduct(productIds: string[]): Promise<Map<string, number>> {
     if (productIds.length === 0) return new Map();
     const rows = await this.database.db

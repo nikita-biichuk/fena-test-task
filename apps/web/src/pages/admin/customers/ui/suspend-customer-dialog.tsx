@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type AdminCustomer } from '@fena-test-task/shared';
+import { SUSPENSION_REASON_MAX_LENGTH, type AdminCustomer } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
@@ -8,8 +8,6 @@ import { Field, FieldDescription, FieldLabel } from '@/shared/ui/field';
 import { Textarea } from '@/shared/ui/textarea';
 import { useCustomerAction } from '../api/customer-actions-mutations';
 import { customerActionErrorMessage } from '../model/messages';
-
-const REASON_MAX_LENGTH = 500;
 
 /** Suspends an account with a required reason; the customer is logged out at once. */
 export function SuspendCustomerDialog({ customer }: { customer: AdminCustomer }) {
@@ -42,14 +40,14 @@ export function SuspendCustomerDialog({ customer }: { customer: AdminCustomer })
         <Textarea
           id={fieldId}
           value={reason}
-          maxLength={REASON_MAX_LENGTH}
+          maxLength={SUSPENSION_REASON_MAX_LENGTH}
           required
           aria-describedby={`${fieldId}-help`}
           onChange={(event) => setReason(event.target.value)}
         />
         <FieldDescription id={`${fieldId}-help`}>
-          Required, kept on the account and in the audit log, {reason.length} of {REASON_MAX_LENGTH}{' '}
-          characters. The customer does not see it.
+          Required, kept on the account and in the audit log, {reason.length} of{' '}
+          {SUSPENSION_REASON_MAX_LENGTH} characters. The customer does not see it.
         </FieldDescription>
       </Field>
       {action.isError ? <ErrorAlert>{customerActionErrorMessage(action.error)}</ErrorAlert> : null}

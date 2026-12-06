@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { adminPersonSchema, searchText } from './admin';
 import { COUNTRIES, CURRENCIES } from '../common/market';
-import { CUSTOMER_STATE_ERROR_CODES, CUSTOMER_STATUSES } from '../catalog/customer';
+import {
+  CUSTOMER_STATE_ERROR_CODES,
+  CUSTOMER_STATUSES,
+  customerEditFields,
+} from '../catalog/customer';
 import { COUPON_REDEMPTION_STATUSES } from '../orders/order';
 import {
   SORT_DIRECTIONS,
@@ -77,21 +81,19 @@ export type AdminCustomerListResponse = z.infer<typeof adminCustomerListResponse
 
 /** Body of a customer edit: name, email, delivery country and currency, any of them. */
 export const updateCustomerRequestSchema = z
-  .strictObject({
-    name: z.string().trim().min(1).max(120),
-    email: z.string().trim().min(3).max(254).pipe(z.email()),
-    deliveryCountry: z.enum(COUNTRIES),
-    orderCurrency: z.enum(CURRENCIES),
-  })
+  .strictObject(customerEditFields)
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Send at least one field to change.');
 
 /** Type of the customer edit body. */
 export type UpdateCustomerRequest = z.infer<typeof updateCustomerRequestSchema>;
 
+/** Longest reason an admin may give for a suspension. */
+export const SUSPENSION_REASON_MAX_LENGTH = 500;
+
 /** Body of a suspension: the reason is required and stays on the account until it is lifted. */
 export const suspendCustomerRequestSchema = z.strictObject({
-  reason: z.string().trim().min(1).max(500),
+  reason: z.string().trim().min(1).max(SUSPENSION_REASON_MAX_LENGTH),
 });
 
 /** Type of the suspension body. */

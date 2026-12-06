@@ -1,13 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import {
-  CURRENCIES,
-  type Currency,
-  type DashboardRange,
-  type DashboardResponse,
-} from '@fena-test-task/shared';
+import { CURRENCIES, type DashboardRange, type DashboardResponse } from '@fena-test-task/shared';
 import { OutboxService } from '../../notifications';
 import { OrdersAdminService } from '../../orders';
-import { RefundsService } from '../../refunds';
+import { netByCurrency, RefundsService } from '../../refunds';
 
 const rangeDays = (range: DashboardRange): number | null =>
   range === '7d' ? 7 : range === '30d' ? 30 : null;
@@ -36,19 +31,10 @@ export class DashboardService {
     const expired = orders.byStatus.expired;
 
     // Revenue per currency, never summed across currencies: paid minus refunded in the window.
-    const paidBy = new Map<Currency, number>(
-      orders.paidTotals.map((row) => [row.currency, row.totalMinor]),
+    // A refund in the window may belong to an order paid before it, so a refund only currency stays.
+    const revenue = netByCurrency(orders.paidTotals, refunded, { keepRefundOnly: true }).sort(
+      (a, b) => CURRENCIES.indexOf(a.currency) - CURRENCIES.indexOf(b.currency),
     );
-    const refundedBy = new Map<Currency, number>(
-      refunded.map((row) => [row.currency, row.totalMinor]),
-    );
-    const revenue = CURRENCIES.filter(
-      (currency) => paidBy.has(currency) || refundedBy.has(currency),
-    ).map((currency) => {
-      const paidMinor = paidBy.get(currency) ?? 0;
-      const refundedMinor = refundedBy.get(currency) ?? 0;
-      return { currency, paidMinor, refundedMinor, netMinor: paidMinor - refundedMinor };
-    });
 
     return {
       range,

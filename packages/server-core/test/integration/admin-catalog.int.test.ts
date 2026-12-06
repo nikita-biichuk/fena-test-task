@@ -302,7 +302,7 @@ describe('admin customers, products and coupons', () => {
         await customers.lockForEdit(customer.id);
         locked();
         await hold;
-        await customers.update(
+        await customers.applyEdit(
           customer.id,
           { deliveryCountry: 'IE', orderCurrency: 'EUR' },
           { type: 'admin', id: adminId },

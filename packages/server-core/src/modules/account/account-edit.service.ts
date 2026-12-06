@@ -30,13 +30,9 @@ export class AccountEditService {
         (patch.orderCurrency !== undefined && patch.orderCurrency !== current.orderCurrency);
       const pendingOrderId = await this.orders.findPendingId(customerId);
       if (regionChanges && pendingOrderId) {
-        throw new CustomerHasPendingOrderError(
-          pendingOrderId,
-          'region',
-          actor.type === 'admin' ? 'admin' : 'customer',
-        );
+        throw new CustomerHasPendingOrderError(pendingOrderId, 'region', actor);
       }
-      const customer = await this.customers.update(customerId, patch, actor);
+      const customer = await this.customers.applyEdit(customerId, patch, actor);
       return { customer, hasPendingOrder: pendingOrderId !== null };
     });
   }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { COUNTRIES, CURRENCIES, type AccountProfile } from '@fena-test-task/shared';
-import { pendingOrderIdOf } from '@/entities/account';
+import { COUNTRIES, CURRENCIES } from '@fena-test-task/shared';
+import { pendingOrderIdOf, type AccountProfile } from '@/entities/account';
 import { updateAccountErrorMessage, useUpdateAccount } from '@/features/update-account';
 import { hasFieldErrors, serverFieldErrors } from '@/shared/api';
 import { COUNTRY_LABELS, CURRENCY_LABELS } from '@/shared/config';

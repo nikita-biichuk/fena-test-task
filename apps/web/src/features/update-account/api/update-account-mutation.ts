@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { accountResponseSchema, type UpdateAccountRequest } from '@fena-test-task/shared';
-import { accountKeys } from '@/entities/account';
+import { accountKeys, accountResponseSchema, type UpdateAccountRequest } from '@/entities/account';
 import { orderKeys } from '@/entities/order';
 import { productKeys } from '@/entities/product';
 import { sessionKeys } from '@/entities/session';

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { AccountProfile, UpdateAccountRequest } from '@fena-test-task/shared';
+import type { AccountProfile, Customer, UpdateAccountRequest } from '@fena-test-task/shared';
 import type { Principal } from '../auth';
-import { CustomersService, type CustomerRecord } from '../customers';
+import { CustomersService } from '../customers';
 import { NotFoundError } from '../../infrastructure/errors';
 import { AccountDeletionService } from './account-deletion.service';
 import { AccountEditService } from './account-edit.service';
@@ -40,7 +40,9 @@ export class AccountService {
   }
 }
 
-function toProfile(customer: CustomerRecord | AccountProfile): AccountProfile {
+function toProfile(
+  customer: Pick<Customer, 'name' | 'email' | 'deliveryCountry' | 'orderCurrency'>,
+): AccountProfile {
   return {
     name: customer.name,
     email: customer.email,

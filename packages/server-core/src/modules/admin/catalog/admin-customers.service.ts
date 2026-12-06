@@ -12,14 +12,13 @@ import { SessionService } from '../../auth';
 import { CustomersService, type CustomerRecord } from '../../customers';
 import { TransactionRunner } from '../../../infrastructure/database';
 import { NotFoundError, requireUuid } from '../../../infrastructure/errors';
-import { CustomerOrdersService, OrdersAdminService } from '../../orders';
+import { CustomerOrdersService } from '../../orders';
 
-/** Adds the pending order rule, which needs another module, to the audited customer write. */
+/** The admin customer pages: reads the pending order flag and delegates edits, suspension and deletion. */
 @Injectable()
 export class AdminCustomersService {
   constructor(
     private readonly customers: CustomersService,
-    private readonly orders: OrdersAdminService,
     private readonly customerOrders: CustomerOrdersService,
     private readonly edits: AccountEditService,
     private readonly deletion: AccountDeletionService,
@@ -29,7 +28,7 @@ export class AdminCustomersService {
 
   async list(query: AdminCustomerListQuery): Promise<AdminCustomerListResponse> {
     const { items, nextCursor, prevCursor } = await this.customers.listForAdmin(query);
-    const pending = await this.orders.customersWithPendingOrder(items.map((c) => c.id));
+    const pending = await this.customerOrders.customersWithPending(items.map((c) => c.id));
     return {
       items: items.map((customer) => toAdminCustomer(customer, pending.has(customer.id))),
       nextCursor,

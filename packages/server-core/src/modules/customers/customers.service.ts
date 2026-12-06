@@ -112,14 +112,13 @@ export class CustomersService {
   }
 
   /** Call under `lockForEdit` after the cross module rules passed. The actor is the admin or the customer. */
-  async update(
+  async applyEdit(
     id: string,
     patch: UpdateCustomerRequest,
     actor: AuditActor,
   ): Promise<CustomerRecord> {
     this.assertInTransaction();
-    const current = await this.requireLocked(id);
-    if (current.status === 'deleted') throw new CustomerDeletedError();
+    const current = this.requireNotDeleted(await this.requireHeld(id));
 
     const next = {
       name: patch.name ?? current.name,
@@ -159,8 +158,7 @@ export class CustomersService {
   /** Ends nothing by itself: the caller revokes the sessions in the same transaction. */
   async suspend(id: string, reason: string, actor: AuditActor): Promise<CustomerRecord> {
     this.assertInTransaction();
-    const current = await this.requireLocked(id);
-    if (current.status === 'deleted') throw new CustomerDeletedError();
+    const current = this.requireNotDeleted(await this.requireLocked(id));
     const row = await this.repository.markSuspended(id, reason);
     if (!row) {
       throw new ConflictError('This account is already suspended.', {
@@ -173,8 +171,7 @@ export class CustomersService {
 
   async unsuspend(id: string, actor: AuditActor): Promise<CustomerRecord> {
     this.assertInTransaction();
-    const current = await this.requireLocked(id);
-    if (current.status === 'deleted') throw new CustomerDeletedError();
+    const current = this.requireNotDeleted(await this.requireLocked(id));
     const row = await this.repository.markActive(id);
     if (!row) {
       throw new ConflictError('This account is not suspended.', {
@@ -191,10 +188,7 @@ export class CustomersService {
    */
   async markDeleted(id: string, actor: AuditActor): Promise<CustomerRecord> {
     this.assertInTransaction();
-    // The caller holds `lockForEdit`, so a plain read is the locked row.
-    const current = await this.repository.findById(id);
-    if (!current) throw new NotFoundError('Customer not found.');
-    if (current.status === 'deleted') throw new CustomerDeletedError();
+    const current = this.requireNotDeleted(await this.requireHeld(id));
     const row = await this.repository.markDeleted(id, {
       name: DELETED_CUSTOMER_NAME,
       email: deletedCustomerEmail(id),
@@ -228,6 +222,18 @@ export class CustomersService {
   private async requireLocked(id: string): Promise<CustomerRow> {
     const row = await this.repository.lockForUpdate(id);
     if (!row) throw new NotFoundError('Customer not found.');
+    return row;
+  }
+
+  // The caller holds `lockForEdit`, so a plain read is the locked row.
+  private async requireHeld(id: string): Promise<CustomerRow> {
+    const row = await this.repository.findById(id);
+    if (!row) throw new NotFoundError('Customer not found.');
+    return row;
+  }
+
+  private requireNotDeleted(row: CustomerRow): CustomerRow {
+    if (row.status === 'deleted') throw new CustomerDeletedError();
     return row;
   }
 

@@ -13,7 +13,8 @@ import type { OutboxStatus } from '../domain/outbox-status';
 import { enqueueEmail, type EnqueueEmailInput } from './enqueue-email';
 import type { OutboxRow } from '../notifications.schema';
 import { outboxTargetOf } from './outbox-target';
-import { OutboxRepository, type OutboxOwner } from './outbox.repository';
+import { OutboxAnonymisationRepository, type OutboxOwner } from './outbox-anonymisation.repository';
+import { OutboxRepository } from './outbox.repository';
 
 /** Never includes the rendered body. */
 export interface OutboxEntry {
@@ -35,6 +36,7 @@ export class OutboxService {
   constructor(
     private readonly database: DatabaseService,
     private readonly repository: OutboxRepository,
+    private readonly anonymisation: OutboxAnonymisationRepository,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
   ) {}
@@ -55,7 +57,7 @@ export class OutboxService {
 
   /** Call it in the transaction of the deletion: recipient, variables and stored bodies of the person's rows. */
   anonymiseFor(owner: OutboxOwner, anonymous: { email: string; name: string }): Promise<number> {
-    return this.repository.anonymise(owner, anonymous);
+    return this.anonymisation.anonymise(owner, anonymous);
   }
 
   countFailed(): Promise<number> {

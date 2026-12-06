@@ -73,10 +73,6 @@ export class OrdersAdminService {
     return this.repository.dashboard(days);
   }
 
-  async customersWithPendingOrder(customerIds: string[]): Promise<Set<string>> {
-    return new Set(await this.repository.customerIdsWithPending(customerIds));
-  }
-
   pendingUnitsByProduct(productIds: string[]): Promise<Map<string, number>> {
     return this.repository.pendingUnitsByProduct(productIds);
   }

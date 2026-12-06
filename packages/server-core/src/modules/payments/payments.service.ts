@@ -11,7 +11,12 @@ import {
 } from '@fena-test-task/shared';
 import { AuditService, originMetadata, type AuditActor, type RequestOrigin } from '../audit';
 import type { Principal } from '../auth';
-import { AccountSuspendedError, CustomersService, greetingNameOf } from '../customers';
+import {
+  AccountSuspendedError,
+  CustomersService,
+  greetingNameOf,
+  orderingRefusal,
+} from '../customers';
 import { TransactionRunner } from '../../infrastructure/database';
 import { NotFoundError } from '../../infrastructure/errors';
 import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
@@ -96,7 +101,10 @@ export class PaymentsService {
 
   private async assertOwnerMayPay(customerId: string): Promise<void> {
     const customer = await this.customers.findById(customerId);
-    if (customer?.status === 'suspended') throw new AccountSuspendedError();
+    // A deleted owner is not refused here: an order that is no longer payable fails on its own.
+    if (customer && orderingRefusal(customer.status) === 'suspended') {
+      throw new AccountSuspendedError();
+    }
   }
 
   // The order row stays locked through the provider call until

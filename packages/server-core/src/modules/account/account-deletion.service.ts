@@ -45,7 +45,6 @@ export class AccountDeletionService {
     actor: AuditActor,
     options: DeletionOptions = {},
   ): Promise<CustomerRecord> {
-    const voice = actor.type === 'admin' ? 'admin' : 'customer';
     return this.transactions.run(async () => {
       const orderIds = await this.orders.lockAll(customerId);
       const current = await this.customers.lockForEdit(customerId);
@@ -56,9 +55,9 @@ export class AccountDeletionService {
         throw new AccountEmailMismatchError();
       }
       const pendingOrderId = await this.orders.findPendingId(customerId);
-      if (pendingOrderId) throw new CustomerHasPendingOrderError(pendingOrderId, 'deletion', voice);
+      if (pendingOrderId) throw new CustomerHasPendingOrderError(pendingOrderId, 'deletion', actor);
       if ((await this.refunds.countOpenFor(customerId)) > 0) {
-        throw new CustomerHasOpenRefundError(voice);
+        throw new CustomerHasOpenRefundError(actor);
       }
 
       const deleted = await this.customers.markDeleted(customerId, actor);

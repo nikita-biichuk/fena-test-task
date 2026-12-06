@@ -1,4 +1,4 @@
-import type { AccountProfile, UpdateAccountRequest } from '@fena-test-task/shared';
+import type { AccountProfile, UpdateAccountRequest } from '@/entities/account';
 
 export type SettingsDraft = Pick<AccountProfile, 'name' | 'deliveryCountry' | 'orderCurrency'>;
 

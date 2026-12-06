@@ -4,6 +4,7 @@ import {
   type Customer,
 } from '@fena-test-task/shared';
 import { ConflictError, ForbiddenError, UnauthorizedError } from '../../infrastructure/errors';
+import { orderingRefusal } from './domain/ordering';
 
 /** 403 `ACCOUNT_SUSPENDED` with a neutral text: no reason, so it reveals nothing about the account. */
 export class AccountSuspendedError extends ForbiddenError {
@@ -25,6 +26,7 @@ export class CustomerDeletedError extends ConflictError {
 
 /** Quoting, ordering and paying need an active account. */
 export function assertCanOrder(customer: Pick<Customer, 'status'>): void {
-  if (customer.status === 'suspended') throw new AccountSuspendedError();
-  if (customer.status === 'deleted') throw new UnauthorizedError();
+  const refusal = orderingRefusal(customer.status);
+  if (refusal === 'suspended') throw new AccountSuspendedError();
+  if (refusal === 'deleted') throw new UnauthorizedError();
 }

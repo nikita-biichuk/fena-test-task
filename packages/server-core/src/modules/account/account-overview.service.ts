@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { orderReference, type AccountOverview, type CurrencyAmount } from '@fena-test-task/shared';
+import { orderReference, type AccountOverview } from '@fena-test-task/shared';
 import { CustomerOrdersService } from '../orders';
-import { RefundsService } from '../refunds';
+import { netByCurrency, RefundsService } from '../refunds';
 import { CustomersService } from '../customers';
 import { NotFoundError } from '../../infrastructure/errors';
 
@@ -22,11 +22,10 @@ export class AccountOverviewService {
       this.refunds.refundedTotalsFor(customerId),
       this.refunds.countOpenFor(customerId),
     ]);
-    const refundedBy = new Map(refunded.map((row) => [row.currency, row.totalMinor]));
-    const spent: CurrencyAmount[] = overview.paid.byCurrency.map((row) => ({
-      currency: row.currency,
-      amountMinor: row.totalMinor - (refundedBy.get(row.currency) ?? 0),
-    }));
+    // A refund always has a paid order in its currency, so a refund only currency cannot occur.
+    const spent = netByCurrency(overview.paid.byCurrency, refunded, { keepRefundOnly: false }).map(
+      ({ currency, netMinor }) => ({ currency, amountMinor: netMinor }),
+    );
     return {
       name: customer.name,
       paidOrdersCount: overview.paid.count,

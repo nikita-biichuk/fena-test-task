@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import type { DeleteAccountRequest } from '@fena-test-task/shared';
+import type { DeleteAccountRequest } from '@/entities/account';
 import { sessionKeys } from '@/entities/session';
 import { apiRequest } from '@/shared/api';
 import { routePaths } from '@/shared/config';

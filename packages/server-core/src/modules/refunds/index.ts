@@ -8,5 +8,7 @@ export { RefundProcessingService } from './processing/refund-processing.service'
 export { RefundJobScheduler } from './processing/refund-job.scheduler';
 /** The ID of the job of one attempt of one refund. */
 export { refundJobId } from './domain/refund-timing';
+/** Paid minus refunded per currency, never summed across currencies. */
+export { netByCurrency } from './domain/net-by-currency';
 /** Everything a person does to a refund; the admin screens read it and ask for refunded totals. */
 export { RefundsService } from './refunds.service';

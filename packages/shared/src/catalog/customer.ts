@@ -26,6 +26,17 @@ export const CUSTOMER_STATE_ERROR_CODES = [
   'ACCOUNT_SUSPENDED',
 ] as const;
 
+/** An email typed by a person, trimmed and length checked; the edit fields add the format check. */
+export const customerEmailText = z.string().trim().min(3).max(254);
+
+/** The fields of a customer an edit may change, one rule for the admin edit and the owner's own. */
+export const customerEditFields = {
+  name: z.string().trim().min(1).max(120),
+  email: customerEmailText.pipe(z.email()),
+  deliveryCountry: z.enum(COUNTRIES),
+  orderCurrency: z.enum(CURRENCIES),
+};
+
 /** A customer with their region, status and order counts. */
 export const customerSchema = z.object({
   id: z.string(),

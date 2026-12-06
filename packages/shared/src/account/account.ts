@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { CUSTOMER_STATE_ERROR_CODES } from '../catalog/customer';
+import {
+  CUSTOMER_STATE_ERROR_CODES,
+  customerEditFields,
+  customerEmailText,
+} from '../catalog/customer';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 import { orderSummarySchema } from '../orders/order';
 
@@ -32,9 +36,9 @@ export type AccountResponse = z.infer<typeof accountResponseSchema>;
 /** Body of a self edit: name, delivery country and currency, any of them. The email never changes. */
 export const updateAccountRequestSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(120),
-    deliveryCountry: z.enum(COUNTRIES),
-    orderCurrency: z.enum(CURRENCIES),
+    name: customerEditFields.name,
+    deliveryCountry: customerEditFields.deliveryCountry,
+    orderCurrency: customerEditFields.orderCurrency,
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, 'Send at least one field to change.');
@@ -44,7 +48,7 @@ export type UpdateAccountRequest = z.infer<typeof updateAccountRequestSchema>;
 
 /** Body of a self deletion: the account's own email, typed as the confirmation. */
 export const deleteAccountRequestSchema = z.strictObject({
-  email: z.string().trim().min(3).max(254),
+  email: customerEmailText,
 });
 
 /** Type of the self deletion body. */

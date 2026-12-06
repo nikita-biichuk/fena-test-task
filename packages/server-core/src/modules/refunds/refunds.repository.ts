@@ -204,16 +204,8 @@ export class RefundsRepository {
   }
 
   /** Counts the refund amount, which is the order's total with VAT. */
-  async refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
-    const rows = await this.database.db
-      .select({
-        currency: refunds.currency,
-        totalMinor: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text`,
-      })
-      .from(refunds)
-      .where(and(eq(refunds.status, 'refunded'), withinLastDays(refunds.completedAt, days)))
-      .groupBy(refunds.currency);
-    return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
+  refundedTotals(days: number | null): Promise<{ currency: Currency; totalMinor: number }[]> {
+    return this.sumRefundedBy(withinLastDays(refunds.completedAt, days));
   }
 
   /** Refunds that are not yet `refunded` or `rejected`. */
@@ -227,8 +219,12 @@ export class RefundsRepository {
     return row?.n ?? 0;
   }
 
-  async refundedTotalsFor(
-    customerId: string,
+  refundedTotalsFor(customerId: string): Promise<{ currency: Currency; totalMinor: number }[]> {
+    return this.sumRefundedBy(eq(refunds.customerId, customerId));
+  }
+
+  private async sumRefundedBy(
+    where: SQL | undefined,
   ): Promise<{ currency: Currency; totalMinor: number }[]> {
     const rows = await this.database.db
       .select({
@@ -236,7 +232,7 @@ export class RefundsRepository {
         totalMinor: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text`,
       })
       .from(refunds)
-      .where(and(eq(refunds.customerId, customerId), eq(refunds.status, 'refunded')))
+      .where(and(eq(refunds.status, 'refunded'), where))
       .groupBy(refunds.currency);
     return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
   }

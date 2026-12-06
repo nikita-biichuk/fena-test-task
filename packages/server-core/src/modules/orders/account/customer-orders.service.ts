@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { OVERVIEW_LATEST_ORDERS, type OrderSummary } from '@fena-test-task/shared';
 import { DatabaseService } from '../../../infrastructure/database';
 import { OrderListingRepository } from '../listing/order-listing.repository';
+import { OrdersRepository } from '../orders.repository';
 import { toOrderSummary } from '../orders.mapper';
 import {
   CustomerOrdersRepository,
@@ -17,12 +18,13 @@ export interface CustomerOrdersOverview {
   serverTime: Date;
 }
 
-/** What a deletion or an account edit needs to know about all the orders of one customer. */
+/** What the account area, a deletion and the admin customer pages need from the orders of customers. */
 @Injectable()
 export class CustomerOrdersService {
   constructor(
     private readonly repository: CustomerOrdersRepository,
     private readonly listing: OrderListingRepository,
+    private readonly orders: OrdersRepository,
     private readonly database: DatabaseService,
   ) {}
 
@@ -43,6 +45,11 @@ export class CustomerOrdersService {
     return (await this.repository.findPendingId(customerId)) ?? null;
   }
 
+  /** Which of these customers have an order waiting for payment. */
+  async customersWithPending(customerIds: string[]): Promise<Set<string>> {
+    return new Set(await this.repository.pendingCustomerIds(customerIds));
+  }
+
   /** The snapshot is personal data: a deletion replaces it, the amounts stay. */
   anonymiseEmails(customerId: string, email: string): Promise<void> {
     return this.repository.setEmail(customerId, email);
@@ -53,7 +60,7 @@ export class CustomerOrdersService {
       this.repository.paidTotals(customerId),
       this.repository.listPaying(customerId),
       this.listing.listForCustomer(customerId, { limit: OVERVIEW_LATEST_ORDERS }),
-      this.repository.databaseNow(),
+      this.orders.databaseNow(),
     ]);
     return { paid, paying, latest: latest.items.map(toOrderSummary), serverTime };
   }
