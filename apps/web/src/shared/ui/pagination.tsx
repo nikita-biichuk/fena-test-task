@@ -114,6 +114,42 @@ function useKeepFocus(sizeId: string, atFirst: boolean, atLast: boolean) {
   };
 }
 
+type PageButtonSpec = Pick<PageButtonProps, 'label' | 'icon' | 'iconAfter' | 'disabled'> & {
+  action: Action;
+  to: string | null;
+};
+
+function pageButtons(prevCursor: string | null, nextCursor: string | null): PageButtonSpec[] {
+  const atFirst = prevCursor === null;
+  const atLast = nextCursor === null;
+  return [
+    { action: 'first', label: 'First', icon: ChevronsLeftIcon, disabled: atFirst, to: null },
+    {
+      action: 'previous',
+      label: 'Previous',
+      icon: ChevronLeftIcon,
+      disabled: atFirst,
+      to: prevCursor,
+    },
+    {
+      action: 'next',
+      label: 'Next',
+      icon: ChevronRightIcon,
+      iconAfter: true,
+      disabled: atLast,
+      to: nextCursor,
+    },
+    {
+      action: 'last',
+      label: 'Last',
+      icon: ChevronsRightIcon,
+      iconAfter: true,
+      disabled: atLast,
+      to: LAST_PAGE_CURSOR,
+    },
+  ];
+}
+
 /** No page numbers and no totals: the server only says whether a page exists on either side. */
 export function Pagination({
   noun,
@@ -128,33 +164,7 @@ export function Pagination({
   const atFirst = prevCursor === null;
   const atLast = nextCursor === null;
   const { press, register } = useKeepFocus(sizeId, atFirst, atLast);
-  const buttons: {
-    action: Action;
-    label: string;
-    icon: LucideIcon;
-    iconAfter?: boolean;
-    off: boolean;
-    to: string | null;
-  }[] = [
-    { action: 'first', label: 'First', icon: ChevronsLeftIcon, off: atFirst, to: null },
-    { action: 'previous', label: 'Previous', icon: ChevronLeftIcon, off: atFirst, to: prevCursor },
-    {
-      action: 'next',
-      label: 'Next',
-      icon: ChevronRightIcon,
-      iconAfter: true,
-      off: atLast,
-      to: nextCursor,
-    },
-    {
-      action: 'last',
-      label: 'Last',
-      icon: ChevronsRightIcon,
-      iconAfter: true,
-      off: atLast,
-      to: LAST_PAGE_CURSOR,
-    },
-  ];
+  const buttons = pageButtons(prevCursor, nextCursor);
 
   return (
     <nav
@@ -182,12 +192,11 @@ export function Pagination({
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          {buttons.map(({ action, off, to, ...rest }) => (
+          {buttons.map(({ action, to, ...rest }) => (
             <PageButton
               key={action}
               {...rest}
               noun={noun}
-              disabled={off}
               buttonRef={register(action)}
               onPress={press(action, () => onCursor(to))}
             />

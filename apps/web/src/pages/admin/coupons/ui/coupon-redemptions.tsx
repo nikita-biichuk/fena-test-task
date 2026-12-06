@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { OrderLink } from '@/entities/order';
 import { formatDateTime } from '@/shared/lib/time';
-import { isApiError } from '@/shared/api';
+import { listFrameState } from '@/shared/lib/list-frame-state';
 import { usePagingParams } from '@/shared/lib/use-list-params';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Badge } from '@/shared/ui/badge';
@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { Pagination } from '@/shared/ui/pagination';
+import { ListPagination } from '@/shared/ui/list-pagination';
 import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
@@ -22,11 +22,13 @@ const REDEMPTION_LABELS = {
 
 /** Paged by cursor, with the cursor and page size kept in the URL like every list. */
 export function CouponRedemptions({ couponId }: { couponId: string }) {
-  const { cursor, limit, setCursor, setLimit } = usePagingParams();
-  const query = useQuery(adminCouponQueries.redemptions(couponId, { cursor, limit }));
+  const paging = usePagingParams();
+  const query = useQuery(adminCouponQueries.redemptions(couponId, paging));
   const data = query.data;
-  const invalidCursor = query.isError && isApiError(query.error, 'INVALID_CURSOR');
-  const hasWayOn = data !== undefined && (data.prevCursor !== null || data.nextCursor !== null);
+  const { hasRows, hasWayOn, invalidCursor } = listFrameState(
+    data,
+    query.isError ? query.error : null,
+  );
 
   return (
     <Card>
@@ -45,7 +47,12 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
         {invalidCursor ? (
           <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
             This page of the redemptions is no longer available.
-            <Button type="button" variant="outline" size="sm" onClick={() => setCursor(null)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => paging.setCursor(null)}
+            >
               Back to the first page
             </Button>
           </ErrorAlert>
@@ -57,12 +64,12 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
             onRetry={query.refetch}
           />
         ) : null}
-        {data && data.items.length === 0 && !hasWayOn ? (
+        {data && !hasRows && !hasWayOn ? (
           <p className="text-sm text-muted-foreground">No order has used this coupon yet.</p>
         ) : null}
-        {data && (data.items.length > 0 || hasWayOn) ? (
+        {data && (hasRows || hasWayOn) ? (
           <>
-            {data.items.length > 0 ? (
+            {hasRows ? (
               <Table aria-label="Redemptions" style={{ minWidth: '32rem' }}>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
@@ -96,17 +103,9 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
                 </TableBody>
               </Table>
             ) : (
-              <EmptyPageNotice onFirstPage={() => setCursor(null)} />
+              <EmptyPageNotice onFirstPage={() => paging.setCursor(null)} />
             )}
-            <Pagination
-              noun="redemptions"
-              count={data.items.length}
-              limit={limit}
-              nextCursor={data.nextCursor}
-              prevCursor={data.prevCursor}
-              onCursor={setCursor}
-              onLimit={setLimit}
-            />
+            <ListPagination noun="redemptions" page={data} paging={paging} />
           </>
         ) : null}
       </CardContent>

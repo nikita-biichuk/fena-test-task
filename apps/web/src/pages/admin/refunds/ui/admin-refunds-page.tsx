@@ -15,7 +15,7 @@ export function AdminRefundsPage() {
   const list = useListParams(REFUND_LIST);
   const filter = isFilter(list.values.status) ? list.values.status : 'open';
   const refunds = useQuery(
-    refundQueries.admin({ status: filter, cursor: list.cursor, limit: list.query.limit }),
+    refundQueries.admin({ status: filter, cursor: list.cursor, limit: list.limit }),
   );
 
   return (
@@ -47,9 +47,7 @@ export function AdminRefundsPage() {
         emptyTitle="Nothing waiting"
         emptyHint="There are no open refund requests. New ones appear here."
         filtered={filter !== 'open'}
-        limit={list.limit}
-        onCursor={list.setCursor}
-        onLimit={list.setLimit}
+        paging={list}
       >
         {(items) => <RefundsTable refunds={items} />}
       </AdminListView>

@@ -13,8 +13,8 @@ import { ListRowLink } from '@/shared/ui/list-row-link';
 
 /** `/account/orders` */
 export function MyOrdersPage() {
-  const { cursor, limit, setCursor, setLimit } = usePagingParams();
-  const orders = useQuery(orderQueries.list({ cursor, limit }));
+  const paging = usePagingParams();
+  const orders = useQuery(orderQueries.list(paging));
   // A refund on its way shows next to its order; a failed refunds read only hides the badges.
   const refunds = useQuery(refundQueries.list());
   const openRefunds = new Map(
@@ -29,9 +29,7 @@ export function MyOrdersPage() {
       heading="My orders"
       description="Newest first. Open an order to see its items, VAT and status."
       query={orders}
-      limit={limit}
-      onCursor={setCursor}
-      onLimit={setLimit}
+      paging={paging}
       noun="orders"
       loadingLabel="Loading your orders"
       skeletonCount={3}

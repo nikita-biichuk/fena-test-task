@@ -60,9 +60,7 @@ export function AdminCustomersPage() {
         emptyTitle="No customers yet"
         emptyHint="Customers come from the seed data. Run the seed to add some."
         filtered={list.hasFilters}
-        limit={list.limit}
-        onCursor={list.setCursor}
-        onLimit={list.setLimit}
+        paging={list}
       >
         {(items) => (
           <DataTable

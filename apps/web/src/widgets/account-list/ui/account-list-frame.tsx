@@ -3,10 +3,11 @@ import type { LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
 import { listFrameState } from '@/shared/lib/list-frame-state';
+import type { PagingParams } from '@/shared/lib/use-list-params';
 import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
-import { Pagination } from '@/shared/ui/pagination';
+import { ListPagination } from '@/shared/ui/list-pagination';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { ListRowSkeleton } from './list-row-skeleton';
 
@@ -15,9 +16,7 @@ interface AccountListFrameProps<Item> {
   heading: string;
   description: string;
   query: UseQueryResult<ListPage<Item>>;
-  limit: number;
-  onCursor: (cursor: string | null) => void;
-  onLimit: (limit: number) => void;
+  paging: PagingParams;
   noun: string;
   loadingLabel: string;
   skeletonCount: number;
@@ -33,9 +32,7 @@ export function AccountListFrame<Item>({
   heading,
   description,
   query,
-  limit,
-  onCursor,
-  onLimit,
+  paging,
   noun,
   loadingLabel,
   skeletonCount,
@@ -69,7 +66,7 @@ export function AccountListFrame<Item>({
       {invalidCursor ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted p-4">
           <p>This page of your {noun} is no longer available.</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => onCursor(null)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => paging.setCursor(null)}>
             Back to the first page
           </Button>
         </div>
@@ -95,17 +92,9 @@ export function AccountListFrame<Item>({
               {children(data.items)}
             </ul>
           ) : (
-            <EmptyPageNotice onFirstPage={() => onCursor(null)} />
+            <EmptyPageNotice onFirstPage={() => paging.setCursor(null)} />
           )}
-          <Pagination
-            noun={noun}
-            count={data.items.length}
-            limit={limit}
-            nextCursor={data.nextCursor}
-            prevCursor={data.prevCursor}
-            onCursor={onCursor}
-            onLimit={onLimit}
-          />
+          <ListPagination noun={noun} page={data} paging={paging} />
         </>
       ) : null}
     </div>

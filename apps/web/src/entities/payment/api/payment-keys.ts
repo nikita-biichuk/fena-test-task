@@ -1,7 +1,6 @@
-import { pageKey } from '@/shared/lib/use-list-params';
+import { pageKey, type PageRequest } from '@/shared/lib/list-search';
 export const paymentKeys = {
   all: ['payments'] as const,
   list: () => [...paymentKeys.all, 'list'] as const,
-  listPage: (cursor: string | undefined, limit: number | undefined) =>
-    [...paymentKeys.list(), ...pageKey({ cursor, limit })] as const,
+  listPage: (page: PageRequest) => [...paymentKeys.list(), ...pageKey(page)] as const,
 };

@@ -29,8 +29,8 @@ function refundDetail(refund: CustomerRefund): string {
 
 /** `/account/refunds`: the customer's refunds. */
 export function MyRefundsPage() {
-  const { cursor, limit, setCursor, setLimit } = usePagingParams();
-  const refunds = useQuery(refundQueries.list({ cursor, limit }));
+  const paging = usePagingParams();
+  const refunds = useQuery(refundQueries.list(paging));
 
   return (
     <AccountListFrame
@@ -38,9 +38,7 @@ export function MyRefundsPage() {
       heading="My refund requests"
       description="Every refund you asked for, newest first. A refund is always the full amount of the order. Open an order to request one."
       query={refunds}
-      limit={limit}
-      onCursor={setCursor}
-      onLimit={setLimit}
+      paging={paging}
       noun="requests"
       loadingLabel="Loading your refunds"
       skeletonCount={2}

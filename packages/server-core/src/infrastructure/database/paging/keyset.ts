@@ -50,85 +50,108 @@ export interface KeysetRequest extends CursorBinding {
 // `Index Cond`. A nullable sort whose pages span the NULLs and the values is read in up to two
 // ranges (`fetch` is called once per range), because one `or` condition would lose the index
 // condition and scan from the start of the index.
-export async function keysetPage<Row extends KeysetKeys>(options: {
+export async function keysetPage<Row extends KeysetKeys>(
+  options: KeysetOptions<Row>,
+): Promise<ListPage<Omit<Row, keyof KeysetKeys>>> {
+  const { request, sort, id } = options;
+  const { mode, boundary, readDir } = pageModeOf(request, sort, id);
+  const keys = {
+    cursorSortKey: sql<string | null>`${sort.expression}::text`,
+    cursorIdKey: sql<string>`${id.expression}::text`,
+  };
+  const read = (keysets: (SQL | undefined)[], dir: SortDirection) =>
+    readRanges(options, keys, keysets, dir);
+
+  const ranges = boundary ? keysetRanges(sort, id, boundary, readDir) : [undefined];
+  const { rows, hasMore } = cut(await read(ranges, readDir), request.limit);
+  if (mode !== 'after') rows.reverse();
+
+  if (mode === 'before' && !hasMore && rows.length > 0 && rows.length < request.limit) {
+    const firstPage = cut(await read([undefined], request.dir), request.limit);
+    const first = { mode: 'after' as const, boundary: undefined };
+    return pageResult(request, firstPage.rows, first, firstPage.hasMore);
+  }
+  return pageResult(request, rows, { mode, boundary }, hasMore);
+}
+
+interface KeysetOptions<Row extends KeysetKeys> {
   request: KeysetRequest;
   sort: KeysetColumn;
   id: KeysetColumn;
   fetch: (query: KeysetQuery) => Promise<Row[]>;
-}): Promise<ListPage<Omit<Row, keyof KeysetKeys>>> {
-  const { request, sort, id } = options;
-  const nullable = sort.nullable === true;
+}
+
+type PageMode = CursorBoundary['mode'] | 'last';
+
+interface PagePosition {
+  mode: PageMode;
+  boundary: CursorBoundary | undefined;
+}
+
+function pageModeOf(
+  request: KeysetRequest,
+  sort: KeysetColumn,
+  id: KeysetColumn,
+): PagePosition & { readDir: SortDirection } {
   const last = request.cursor === LAST_PAGE_CURSOR;
   const boundary =
     request.cursor && !last
       ? decodeCursor(request.cursor, request, { sortType: sort.type, idType: id.type })
       : undefined;
-  if (boundary && boundary.sortKey === null && !nullable) throw new InvalidCursorError();
+  if (boundary && boundary.sortKey === null && sort.nullable !== true)
+    throw new InvalidCursorError();
 
   const mode: PageMode = last ? 'last' : (boundary?.mode ?? 'after');
   const readDir: SortDirection =
     mode === 'after' ? request.dir : request.dir === 'asc' ? 'desc' : 'asc';
-
-  const keys = {
-    cursorSortKey: sql<string | null>`${sort.expression}::text`,
-    cursorIdKey: sql<string>`${id.expression}::text`,
-  };
-  const read = async (keysets: (SQL | undefined)[], dir: SortDirection) => {
-    const order = dir === 'asc' ? asc : desc;
-    const orderBy = [order(sort.expression), order(id.expression)];
-    let found: Row[] = [];
-    for (const keyset of keysets) {
-      const missing = request.limit + 1 - found.length;
-      if (missing <= 0) break;
-      found = found.concat(await options.fetch({ keys, keyset, orderBy, limit: missing }));
-    }
-    return found;
-  };
-
-  const found = await read(
-    boundary ? keysetRanges(sort, id, boundary, readDir) : [undefined],
-    readDir,
-  );
-  const hasMore = found.length > request.limit;
-  const rows = found.slice(0, request.limit);
-  if (mode !== 'after') rows.reverse();
-
-  if (mode === 'before' && !hasMore && rows.length > 0 && rows.length < request.limit) {
-    const firstPage = await read([undefined], request.dir);
-    return pageResult(
-      request,
-      firstPage.slice(0, request.limit),
-      { mode: 'after', boundary: undefined },
-      firstPage.length > request.limit,
-    );
-  }
-  return pageResult(request, rows, { mode, boundary }, hasMore);
+  return { mode, boundary, readDir };
 }
 
-type PageMode = CursorBoundary['mode'] | 'last';
+async function readRanges<Row extends KeysetKeys>(
+  options: KeysetOptions<Row>,
+  keys: KeysetQuery['keys'],
+  keysets: (SQL | undefined)[],
+  dir: SortDirection,
+): Promise<Row[]> {
+  const { request, sort, id } = options;
+  const order = dir === 'asc' ? asc : desc;
+  const orderBy = [order(sort.expression), order(id.expression)];
+  let found: Row[] = [];
+  for (const keyset of keysets) {
+    const missing = request.limit + 1 - found.length;
+    if (missing <= 0) break;
+    found = found.concat(await options.fetch({ keys, keyset, orderBy, limit: missing }));
+  }
+  return found;
+}
+
+function cut<Row>(found: Row[], limit: number): { rows: Row[]; hasMore: boolean } {
+  return { rows: found.slice(0, limit), hasMore: found.length > limit };
+}
+
+function emptyPage(request: CursorBinding, mode: PageMode, boundary: CursorBoundary | undefined) {
+  if (!boundary) return { items: [], nextCursor: null, prevCursor: null };
+  // The rows after (or before) the boundary are gone: keep a way back that includes the boundary row.
+  const back = encodeCursor(request, {
+    ...boundary,
+    mode: mode === 'after' ? 'before' : 'after',
+    inclusive: true,
+  });
+  return mode === 'after'
+    ? { items: [], nextCursor: null, prevCursor: back }
+    : { items: [], nextCursor: back, prevCursor: null };
+}
 
 function pageResult<Row extends KeysetKeys>(
   request: CursorBinding,
   rows: Row[],
-  { mode, boundary }: { mode: PageMode; boundary: CursorBoundary | undefined },
+  { mode, boundary }: PagePosition,
   hasMore: boolean,
 ): ListPage<Omit<Row, keyof KeysetKeys>> {
   const cursor = (next: CursorBoundary) => encodeCursor(request, next);
   const first = rows[0];
   const last = rows.at(-1);
-  if (!first || !last) {
-    // An empty page: the rows after (or before) the boundary are gone. Keep a way back that
-    // includes the boundary row.
-    if (!boundary) return { items: [], nextCursor: null, prevCursor: null };
-    const back = cursor({
-      ...boundary,
-      mode: mode === 'after' ? 'before' : 'after',
-      inclusive: true,
-    });
-    return mode === 'after'
-      ? { items: [], nextCursor: null, prevCursor: back }
-      : { items: [], nextCursor: back, prevCursor: null };
-  }
+  if (!first || !last) return emptyPage(request, mode, boundary);
   const after = cursor({
     mode: 'after',
     sortKey: last.cursorSortKey,

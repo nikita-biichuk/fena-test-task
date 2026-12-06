@@ -65,9 +65,7 @@ export function AdminProductsPage() {
         emptyTitle="No products yet"
         emptyHint="Add the first product with New product."
         filtered={list.hasFilters}
-        limit={list.limit}
-        onCursor={list.setCursor}
-        onLimit={list.setLimit}
+        paging={list}
       >
         {(items) => (
           <DataTable

@@ -9,17 +9,18 @@ import { apiRequest } from '@/shared/api';
 import {
   listPath,
   listSearchString,
+  pageKey,
   pageSearch,
   type ListSearch,
   type PageRequest,
-} from '@/shared/lib/use-list-params';
+} from '@/shared/lib/list-search';
 
 const couponKeys = {
   all: ['admin', 'coupons'] as const,
   list: (query: ListSearch) => [...couponKeys.all, 'list', query] as const,
   detail: (couponId: string) => [...couponKeys.all, 'detail', couponId] as const,
-  redemptions: (couponId: string, { cursor, limit }: PageRequest) =>
-    [...couponKeys.all, 'redemptions', couponId, cursor ?? 'first', limit ?? 'default'] as const,
+  redemptions: (couponId: string, page: PageRequest) =>
+    [...couponKeys.all, 'redemptions', couponId, ...pageKey(page)] as const,
 };
 
 export function refreshCoupons(queryClient: QueryClient): void {

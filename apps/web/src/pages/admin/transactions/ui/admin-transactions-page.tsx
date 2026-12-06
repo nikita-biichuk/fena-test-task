@@ -70,9 +70,7 @@ export function AdminTransactionsPage() {
         emptyTitle="No payment attempts yet"
         emptyHint="Attempts appear here when a customer pays an order."
         filtered={list.hasFilters}
-        limit={list.limit}
-        onCursor={list.setCursor}
-        onLimit={list.setLimit}
+        paging={list}
       >
         {(items) => (
           <DataTable

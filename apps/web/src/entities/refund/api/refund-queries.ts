@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api';
-import { listPath, pageSearch, type PageRequest } from '@/shared/lib/use-list-params';
+import { listPath, pageSearch, type PageRequest } from '@/shared/lib/list-search';
 import {
   adminRefundListResponseSchema,
   orderRefundResponseSchema,
@@ -14,11 +14,11 @@ const MOVING_REFETCH_MS = 5000;
 const QUEUE_PROCESSING_REFETCH_MS = 3000;
 
 export const refundQueries = {
-  list: ({ cursor, limit }: PageRequest = {}) =>
+  list: (page: PageRequest = {}) =>
     queryOptions({
-      queryKey: refundKeys.listPage(cursor, limit),
+      queryKey: refundKeys.listPage(page),
       queryFn: ({ signal }) =>
-        apiRequest(listPath('/refunds', pageSearch({ cursor, limit })), {
+        apiRequest(listPath('/refunds', pageSearch(page)), {
           signal,
           parse: (data) => refundListResponseSchema.parse(data),
         }),

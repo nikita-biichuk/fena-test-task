@@ -12,38 +12,54 @@ function readLimit(params: URLSearchParams): number {
   return PAGE_SIZES.find((size) => size === raw) ?? LIST_DEFAULT_LIMIT;
 }
 
-/** Cursor and page size URL state; each change adds a history entry, so Back works as Previous. */
-export function usePagingParams() {
-  const [params, setParams] = useSearchParams();
-  const cursor = params.get(CURSOR_PARAM) || undefined;
-  const limit = readLimit(params);
-  const setCursor = useCallback(
-    (next: string | null) =>
+/** Changes the URL as a new history entry, so Back and reload keep working. */
+function useUrlChange() {
+  const [, setParams] = useSearchParams();
+  return useCallback(
+    (mutate: (next: URLSearchParams) => void) =>
       setParams(
         (current) => {
-          const updated = new URLSearchParams(current);
-          if (next) updated.set(CURSOR_PARAM, next);
-          else updated.delete(CURSOR_PARAM);
-          return updated;
+          const next = new URLSearchParams(current);
+          mutate(next);
+          return next;
         },
         { replace: false },
       ),
     [setParams],
   );
+}
+
+/** What a list frame needs of the URL state to page: the size and the two ways to change it. */
+export interface PagingParams {
+  limit: number;
+  /** `null` is the first page. */
+  setCursor: (cursor: string | null) => void;
+  setLimit: (limit: number) => void;
+}
+
+/** Cursor and page size URL state; each change adds a history entry, so Back works as Previous. */
+export function usePagingParams() {
+  const [params] = useSearchParams();
+  const change = useUrlChange();
+  const cursor = params.get(CURSOR_PARAM) || undefined;
+  const limit = readLimit(params);
+  const setCursor = useCallback(
+    (next: string | null) =>
+      change((updated) => {
+        if (next) updated.set(CURSOR_PARAM, next);
+        else updated.delete(CURSOR_PARAM);
+      }),
+    [change],
+  );
   // A new size starts at the first page: the page the cursor pointed at no longer begins where it did.
   const setLimit = useCallback(
     (next: number) =>
-      setParams(
-        (current) => {
-          const updated = new URLSearchParams(current);
-          if (next === LIST_DEFAULT_LIMIT) updated.delete(LIMIT_PARAM);
-          else updated.set(LIMIT_PARAM, String(next));
-          updated.delete(CURSOR_PARAM);
-          return updated;
-        },
-        { replace: false },
-      ),
-    [setParams],
+      change((updated) => {
+        if (next === LIST_DEFAULT_LIMIT) updated.delete(LIMIT_PARAM);
+        else updated.set(LIMIT_PARAM, String(next));
+        updated.delete(CURSOR_PARAM);
+      }),
+    [change],
   );
   return { cursor, limit, setCursor, setLimit };
 }
@@ -63,41 +79,6 @@ type ListQuery<Sort extends string, Filter extends string> = {
   sort: Sort;
   dir: SortDirection;
 } & Partial<Record<Filter, string>>;
-
-export type ListSearch = Record<string, string | number | undefined>;
-
-export function listSearchString(query: ListSearch): string {
-  const search = new URLSearchParams();
-  for (const [name, value] of Object.entries(query)) {
-    if (value !== undefined && value !== '') search.set(name, String(value));
-  }
-  return search.toString();
-}
-
-export function listPath(path: string, query: ListSearch): string {
-  const search = listSearchString(query);
-  return search ? `${path}?${search}` : path;
-}
-
-/** Which page of a list to read. */
-export interface PageRequest {
-  cursor?: string | undefined;
-  limit?: number | undefined;
-}
-
-/** The query members of a page; the default size is left out, since the server's default is the same. */
-export function pageSearch(page: PageRequest): ListSearch {
-  return { cursor: page.cursor, limit: page.limit === LIST_DEFAULT_LIMIT ? undefined : page.limit };
-}
-
-/** The members of a query key for one page: the default size is `'default'` however it was asked for. */
-export function pageKey(page: PageRequest): readonly [string, number | string] {
-  const { cursor, limit } = page;
-  return [
-    cursor ?? 'first',
-    limit === undefined || limit === LIST_DEFAULT_LIMIT ? 'default' : limit,
-  ];
-}
 
 /** The direction a column gets when it is clicked: the opposite of its own, or its first choice. */
 function nextDirection<Sort extends string>(
@@ -143,22 +124,16 @@ function writeSort<Sort extends string>(
   else next.set('dir', dir);
 }
 
-/** Changes the URL as a new history entry and goes back to the first page. */
+/** Changes the URL and goes back to the first page. */
 function useChangeAndRestart() {
-  const [, setParams] = useSearchParams();
+  const change = useUrlChange();
   return useCallback(
-    (mutate: (next: URLSearchParams) => void) => {
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          mutate(next);
-          next.delete(CURSOR_PARAM);
-          return next;
-        },
-        { replace: false },
-      );
-    },
-    [setParams],
+    (mutate: (next: URLSearchParams) => void) =>
+      change((next) => {
+        mutate(next);
+        next.delete(CURSOR_PARAM);
+      }),
+    [change],
   );
 }
 

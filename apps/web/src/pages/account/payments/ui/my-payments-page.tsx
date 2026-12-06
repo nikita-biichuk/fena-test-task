@@ -12,8 +12,8 @@ import { ListRowLink } from '@/shared/ui/list-row-link';
 
 /** `/account/payments`: a failed attempt says why. */
 export function MyPaymentsPage() {
-  const { cursor, limit, setCursor, setLimit } = usePagingParams();
-  const payments = useQuery(paymentQueries.list({ cursor, limit }));
+  const paging = usePagingParams();
+  const payments = useQuery(paymentQueries.list(paging));
 
   return (
     <AccountListFrame
@@ -21,9 +21,7 @@ export function MyPaymentsPage() {
       heading="My payments"
       description="Every payment attempt on your orders, newest first. A failed attempt leaves the order open until it expires, so you can try again."
       query={payments}
-      limit={limit}
-      onCursor={setCursor}
-      onLimit={setLimit}
+      paging={paging}
       noun="payment attempts"
       loadingLabel="Loading your payments"
       skeletonCount={3}

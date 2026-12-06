@@ -67,9 +67,7 @@ export function AdminOrdersPage() {
         emptyTitle="No orders yet"
         emptyHint="Orders show up here as soon as a customer places one."
         filtered={list.hasFilters}
-        limit={list.limit}
-        onCursor={list.setCursor}
-        onLimit={list.setLimit}
+        paging={list}
       >
         {(items) => (
           <DataTable

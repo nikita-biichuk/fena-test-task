@@ -4,11 +4,12 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
 import { isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { listFrameState } from '@/shared/lib/list-frame-state';
+import type { PagingParams } from '@/shared/lib/use-list-params';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { EmptyPageNotice } from '@/shared/ui/empty-page-notice';
-import { Pagination } from '@/shared/ui/pagination';
+import { ListPagination } from '@/shared/ui/list-pagination';
 import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
 
 interface AdminListViewProps<Item> {
@@ -18,9 +19,7 @@ interface AdminListViewProps<Item> {
   emptyTitle: string;
   emptyHint: string;
   filtered: boolean;
-  limit: number;
-  onCursor: (cursor: string | null) => void;
-  onLimit: (limit: number) => void;
+  paging: PagingParams;
   children: (items: Item[]) => ReactNode;
 }
 
@@ -32,9 +31,7 @@ export function AdminListView<Item>({
   emptyTitle,
   emptyHint,
   filtered,
-  limit,
-  onCursor,
-  onLimit,
+  paging,
   children,
 }: AdminListViewProps<Item>) {
   const data = query.data;
@@ -55,7 +52,7 @@ export function AdminListView<Item>({
     return (
       <ErrorAlert descriptionClassName="flex flex-wrap items-center gap-3">
         This page of the {noun} is no longer available.
-        <Button type="button" variant="outline" size="sm" onClick={() => onCursor(null)}>
+        <Button type="button" variant="outline" size="sm" onClick={() => paging.setCursor(null)}>
           Back to the first page
         </Button>
       </ErrorAlert>
@@ -101,16 +98,12 @@ export function AdminListView<Item>({
           </Button>
         </ErrorAlert>
       ) : null}
-      {hasRows ? children(data.items) : <EmptyPageNotice onFirstPage={() => onCursor(null)} />}
-      <Pagination
-        noun={noun}
-        count={data.items.length}
-        limit={limit}
-        nextCursor={data.nextCursor}
-        prevCursor={data.prevCursor}
-        onCursor={onCursor}
-        onLimit={onLimit}
-      />
+      {hasRows ? (
+        children(data.items)
+      ) : (
+        <EmptyPageNotice onFirstPage={() => paging.setCursor(null)} />
+      )}
+      <ListPagination noun={noun} page={data} paging={paging} />
     </div>
   );
 }

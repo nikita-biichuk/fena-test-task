@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { adminCustomerListResponseSchema } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
-import { listSearchString, type ListSearch } from '@/shared/lib/use-list-params';
+import { listSearchString, type ListSearch } from '@/shared/lib/list-search';
 
 export const customerKeys = {
   all: ['admin', 'customers'] as const,
