@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type {
@@ -10,11 +11,15 @@ import type {
   AdminRefund,
   DashboardResponse,
 } from '@fena-test-task/shared';
+import { TOO_MANY_REQUESTS_MESSAGE } from '@/shared/api';
 import { ADMIN, EMPTY_DASHBOARD, mockApi, ok, problem, renderAt } from '../helpers/api';
 import { emailPage, failedEmail } from '../helpers/fixtures';
 
 const at = '2026-12-04T10:00:00.000Z';
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
+const MISSING_ID = '9d8c7b6a-0000-4000-8000-000000000000';
+
+const noRetryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const page = <T,>(items: T[]) => ok({ items, nextCursor: null, prevCursor: null });
 
@@ -160,19 +165,56 @@ describe('active ID filters as chips', () => {
     expect(router.state.location.search).toBe('?customerId=c1');
   });
 
-  it('says "not found" for an ID that does not exist, with the same remove button and an empty list', async () => {
+  it('says "not found" for a well formed ID that does not exist, with the same remove button and an empty list', async () => {
     mockApi({
       user: ADMIN,
       routes: {
-        'GET /admin/customers/gone': problem(404, 'NOT_FOUND', 'Customer not found.'),
+        [`GET /admin/customers/${MISSING_ID}`]: problem(404, 'NOT_FOUND', 'Customer not found.'),
         'GET /admin/orders?*': page([]),
+      },
+    });
+    renderAt(`/admin/orders?customerId=${MISSING_ID}`);
+    expect(await screen.findByText('Customer: not found')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Remove customer filter' })).toBeVisible();
+    expect(await screen.findByText('No orders match these filters')).toBeVisible();
+  });
+
+  it('ends a malformed ID on "not found" and the empty state, with no retry, as the server refuses it', async () => {
+    const refused = problem(400, 'VALIDATION_FAILED', 'Validation failed.');
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/customers/gone': refused,
+        'GET /admin/orders?*': {
+          status: 400,
+          body: { ...refused.body, errors: [{ path: 'customerId', message: 'Invalid GUID' }] },
+        },
       },
     });
     renderAt('/admin/orders?customerId=gone');
     expect(await screen.findByText('Customer: not found')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Remove customer filter' })).toBeVisible();
     expect(await screen.findByText('No orders match these filters')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByText('We could not load the orders.')).toBeNull();
   });
+
+  it.each([
+    ['a server error', problem(500, 'INTERNAL_ERROR', 'Boom.'), undefined],
+    ['a 429', problem(429, 'RATE_LIMITED', 'Slow down.'), TOO_MANY_REQUESTS_MESSAGE],
+  ])(
+    'says the name could not be loaded after %s, and the chip stays removable',
+    async (_, answer, title) => {
+      mockApi({
+        user: ADMIN,
+        routes: { 'GET /admin/customers/c1': answer, 'GET /admin/orders?*': page([orderRow()]) },
+      });
+      renderAt('/admin/orders?customerId=c1', noRetryClient());
+      const chip = await screen.findByText('Customer: could not be loaded');
+      expect(chip).toHaveAttribute('title', title ?? 'Customer: could not be loaded');
+      expect(screen.getByRole('button', { name: 'Remove customer filter' })).toBeVisible();
+    },
+  );
 
   it('names an order, a coupon and a product by what people know them as', async () => {
     mockApi({
@@ -235,6 +277,42 @@ describe('active ID filters as chips', () => {
     expect(router.state.location.search).toBe('?customerId=c1&status=open');
   });
 
+  it('names the customer behind a "View history" link and a customer actor link on the audit log', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: { ...customerRoute, 'GET /admin/audit?*': page([auditRow()]) },
+    });
+    const router = renderAt('/admin/audit?targetType=customer&targetId=c1');
+    expect(
+      await screen.findByText('Target customer: Grace Thompson (grace@example.com)'),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove target filter' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?targetType=customer'));
+    cleanup();
+
+    renderAt('/admin/audit?actorType=customer&actorId=c1');
+    expect(await screen.findByText('Actor: Grace Thompson (grace@example.com)')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Remove actor filter' })).toBeVisible();
+  });
+
+  it('names an order, coupon or product target, and leaves an admin actor and other targets as text', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1': ok({ coupon: couponRow(), customers: [] }),
+        'GET /admin/audit?*': page([auditRow()]),
+      },
+    });
+    renderAt('/admin/audit?targetType=coupon&targetId=cp1&actorType=admin&actorId=a1');
+    expect(await screen.findByText('Target coupon: WELCOME10')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Remove actor filter' })).toBeNull();
+    cleanup();
+
+    renderAt('/admin/audit?targetType=setting&targetId=refundWindowDays');
+    await screen.findByRole('table', { name: 'Audit log' });
+    expect(screen.queryByRole('list', { name: 'Active filters' })).toBeNull();
+  });
+
   it('shows a customer chip on the customers list and the products list', async () => {
     mockApi({
       user: ADMIN,
@@ -260,7 +338,7 @@ describe('links in the customers table', () => {
     const table = await screen.findByRole('table', { name: 'Customers' });
     expect(
       within(table).getByRole('link', { name: '12 completed orders of Grace Thompson' }),
-    ).toHaveAttribute('href', '/admin/orders?customerId=c1&status=paid');
+    ).toHaveAttribute('href', '/admin/orders?customerId=c1&status=completed');
     expect(within(table).queryByRole('link', { name: /abandoned orders/ })).toBeNull();
   });
 
@@ -452,11 +530,11 @@ describe('links in the audit log and the failed emails', () => {
     renderAt('/admin/audit');
     expect(await screen.findByRole('link', { name: 'Audit log of Seed Admin' })).toHaveAttribute(
       'href',
-      '/admin/audit?actorId=a1',
+      '/admin/audit?actorType=admin&actorId=a1',
     );
     expect(screen.getByRole('link', { name: 'Audit log of Grace Thompson' })).toHaveAttribute(
       'href',
-      '/admin/audit?actorId=c1',
+      '/admin/audit?actorType=customer&actorId=c1',
     );
     expect(screen.getAllByRole('link', { name: /^Audit log of / })).toHaveLength(2);
   });
@@ -506,6 +584,16 @@ describe('links on the dashboard', () => {
       }),
     ).toHaveAttribute('href', `/admin/orders?status=pending&from=${from}`);
     expect(within(rates).queryByRole('link', { name: /with status Expired/ })).toBeNull();
+  });
+
+  it('links the conversion count, which includes refunded orders, to the completed orders', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboard) } });
+    renderAt('/admin');
+    const from = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+    const rates = await screen.findByRole('region', { name: 'Orders and rates' });
+    expect(
+      within(rates).getByRole('link', { name: '5 completed orders in the last 7 days' }),
+    ).toHaveAttribute('href', `/admin/orders?status=completed&from=${from}`);
   });
 
   it('links the refunded count to the refunds queue and the failed emails to the failed emails list', async () => {

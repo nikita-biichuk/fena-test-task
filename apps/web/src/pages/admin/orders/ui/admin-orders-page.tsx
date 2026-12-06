@@ -43,10 +43,13 @@ export function AdminOrdersPage() {
           anyLabel="Any status"
           value={values.status}
           onChange={(value) => setFilter('status', value)}
-          options={ORDER_PAYMENT_STATUSES.map((status) => ({
-            value: status,
-            label: ORDER_STATUS_LABELS[status],
-          }))}
+          options={[
+            ...ORDER_PAYMENT_STATUSES.map((status) => ({
+              value: status,
+              label: ORDER_STATUS_LABELS[status],
+            })),
+            { value: 'completed', label: 'Completed (paid or refunded)' },
+          ]}
         />
         <CurrencyFilter
           value={values.currency}

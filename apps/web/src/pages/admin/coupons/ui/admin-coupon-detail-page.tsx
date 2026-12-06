@@ -87,7 +87,7 @@ function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React
               <Stat
                 label="Held by pending orders"
                 value={coupon.redemptions.reserved}
-                to={adminLinks.orders({ couponId: coupon.id })}
+                to={adminLinks.orders({ couponId: coupon.id, status: 'pending' })}
                 linkLabel={`${pluralize(coupon.redemptions.reserved, 'pending order')} holding coupon ${coupon.code}`}
               />
               <Stat label="Given back" value={coupon.redemptions.released} />

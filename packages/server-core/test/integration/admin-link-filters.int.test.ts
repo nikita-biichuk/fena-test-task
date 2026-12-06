@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -190,6 +191,41 @@ describe('admin list filters for the cross links', () => {
       }
     });
 
+    it('lists paid and refunded orders under the completed status, paged by cursor, and refuses another status cursor', async () => {
+      await shop.query(`update orders set payment_status = 'refunded' where id = $1`, [placed.o4]);
+      try {
+        const both = sorted('o1', 'o4');
+        expect(ids(await orders({ status: 'completed', limit: 100 })).sort()).toEqual(both);
+        expect(ids(await orders({ status: 'paid', limit: 100 }))).toEqual([placed.o1]);
+        expect(ids(await orders({ status: 'completed', customerId: bob.id }))).toEqual([placed.o4]);
+        expect([...(await walk(orders, { status: 'completed' }))].sort()).toEqual(both);
+        const first = await orders({ status: 'completed', limit: 1 });
+        const second = await orders({
+          status: 'completed',
+          limit: 1,
+          cursor: first.nextCursor ?? '',
+        });
+        const back = await orders({
+          status: 'completed',
+          limit: 1,
+          cursor: second.prevCursor ?? '',
+        });
+        expect(ids(back)).toEqual(ids(first));
+        const last = await orders({ status: 'completed', limit: 1, cursor: LAST_PAGE_CURSOR });
+        expect(last.nextCursor).toBeNull();
+        expect(last.items).toHaveLength(1);
+        expect(
+          await refused('/api/admin/orders', {
+            status: 'paid',
+            limit: 1,
+            cursor: first.nextCursor ?? '',
+          }),
+        ).toBe('INVALID_CURSOR');
+      } finally {
+        await shop.query(`update orders set payment_status = 'paid' where id = $1`, [placed.o4]);
+      }
+    });
+
     it('refuses a cursor made for another filter with 400 INVALID_CURSOR', async () => {
       for (const [made, used] of [
         [{ customerId: ada.id }, { customerId: bob.id }],
@@ -359,11 +395,26 @@ describe('admin list filters for the cross links', () => {
     });
   });
 
-  it('keeps an order of a coupon findable after the migration backfill rule: coupon_id matches the redemption', async () => {
+  it('fills orders.coupon_id from the redemptions when the migration backfill runs on rows that lack it', async () => {
+    const migration = readFileSync(
+      new URL('../../drizzle/0014_admin_link_filters.sql', import.meta.url),
+      'utf8',
+    );
+    const backfill = migration
+      .split('--> statement-breakpoint')
+      .find((sql) => /^\s*UPDATE/.test(sql));
+    expect(backfill).toBeDefined();
+    await shop.query('update orders set coupon_id = null where id = any($1)', [
+      [placed.o1, placed.o3],
+    ]);
+    await shop.query(backfill ?? '');
     const rows = await shop.query(
       `select count(*)::int n from orders o join coupon_redemptions r on r.order_id = o.id
         where o.coupon_id is distinct from r.coupon_id`,
     );
     expect(rows[0].n).toBe(0);
+    expect(ids(await orders({ couponId, limit: 100 })).sort()).toEqual(
+      [placed.o1, placed.o3].sort(),
+    );
   });
 });

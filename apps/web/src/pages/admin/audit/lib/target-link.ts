@@ -22,8 +22,10 @@ export function auditTargetPath(target: Target): string | null {
   }
 }
 
-/** The audit log filtered to everything one admin or customer did; other actors have no ID worth a filter. */
+/** The audit log filtered to everything one admin or customer did; the type lets the chip know whose ID it is. */
 export function auditActorPath(actor: AdminAuditEntry['actor']): string | null {
   const personal = actor.type === 'admin' || actor.type === 'customer';
-  return personal && actor.id ? adminLinks.audit({ actorId: actor.id }) : null;
+  return personal && actor.id
+    ? adminLinks.audit({ actorType: actor.type, actorId: actor.id })
+    : null;
 }

@@ -531,6 +531,28 @@ describe('admin coupon detail links', () => {
     expect(held).toHaveTextContent('0');
   });
 
+  it('links the held count to the pending orders of the coupon only', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/coupons/cp1/redemptions': ok(redemptionPage()),
+        'GET /admin/coupons/cp1': ok(
+          couponDetail({
+            coupon: {
+              ...couponDetail().coupon,
+              redemptions: { reserved: 1, consumed: 2, released: 0 },
+            },
+          }),
+        ),
+      },
+    });
+    renderAt('/admin/coupons/cp1');
+    await screen.findByRole('heading', { level: 1, name: 'WELCOME10' });
+    expect(
+      screen.getByRole('link', { name: '1 pending order holding coupon WELCOME10' }),
+    ).toHaveAttribute('href', '/admin/orders?couponId=cp1&status=pending');
+  });
+
   it('links the holders and the redemptions to the customer', async () => {
     mockApi({
       user: ADMIN,

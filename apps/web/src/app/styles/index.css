@@ -85,10 +85,10 @@
   --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.5 0.12 65);
   --warning-foreground: oklch(0.985 0 0);
-  /* A toast is a soft tint of its status with the status ink on it, fading into the popover, so
-     each ink must also hold on the popover. */
   /* The dim behind a dialog: black in both themes, since the foreground turns white in dark. */
   --overlay: oklch(0 0 0 / 40%);
+  /* A toast is a soft tint of its status with the status ink on it, fading into the popover, so
+     each ink must also hold on the popover. */
   --success-soft: oklch(0.965 0.035 155);
   --success-soft-foreground: oklch(0.42 0.11 152);
   --destructive-soft: oklch(0.965 0.025 25);

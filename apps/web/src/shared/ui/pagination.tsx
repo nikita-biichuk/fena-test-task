@@ -168,7 +168,9 @@ export function Pagination({
   const buttons = pageButtons(prevCursor, nextCursor);
 
   // Sized by the list's own width, not the window's, so the controls stay on one line beside a
-  // side nav too; on a narrow list the buttons drop their words and keep their icons.
+  // side nav too; on a narrow list the buttons drop their words and keep their icons. The row
+  // needs about 335 px, so only a list narrower than that (a 320 px phone) wraps the buttons
+  // under the size picker, rather than scroll the page sideways.
   return (
     <div className="@container">
       <nav
@@ -182,7 +184,7 @@ export function Pagination({
             Showing {rowsOf(count, noun)}, {placeOf(atFirst, atLast)}
           </span>
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex items-center gap-2">
             <Label htmlFor={sizeId} className="whitespace-nowrap">
               Rows per page

@@ -77,9 +77,15 @@ export const ADMIN_ORDER_SORTS = ['createdAt', 'totalMinor', 'status', 'currency
 /** One sort column of the orders list. */
 export type AdminOrderSort = (typeof ADMIN_ORDER_SORTS)[number];
 
+/** The filter values of the admin orders list: one status, or `completed` for paid and refunded together. */
+export const ADMIN_ORDER_STATUS_FILTERS = [...ORDER_PAYMENT_STATUSES, 'completed'] as const;
+
+/** One status filter value of the orders list. */
+export type AdminOrderStatusFilter = (typeof ADMIN_ORDER_STATUS_FILTERS)[number];
+
 /** Query of the admin orders list: filters (and customer, coupon or product ID), order ID or email search, sort and cursor. */
 export const adminOrderListQuerySchema = z.object({
-  status: z.enum(ORDER_PAYMENT_STATUSES).optional(),
+  status: z.enum(ADMIN_ORDER_STATUS_FILTERS).optional(),
   currency: z.enum(CURRENCIES).optional(),
   from: day.optional(),
   to: day.optional(),

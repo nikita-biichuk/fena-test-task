@@ -37,12 +37,12 @@ export const CUSTOMER_COLUMNS = [
     ),
   }),
   column.accessor('completedOrdersCount', {
-    header: 'Paid orders',
+    header: 'Completed orders',
     enableSorting: true,
     cell: (info) => (
       <CountLink
         count={info.getValue()}
-        to={adminLinks.orders({ customerId: info.row.original.id, status: 'paid' })}
+        to={adminLinks.orders({ customerId: info.row.original.id, status: 'completed' })}
         label={`${pluralize(info.getValue(), 'completed order')} of ${info.row.original.name}`}
       />
     ),

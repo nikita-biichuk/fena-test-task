@@ -1,4 +1,8 @@
-import type { AuditTargetType, OrderPaymentStatus } from '@fena-test-task/shared';
+import type {
+  AdminOrderStatusFilter,
+  AuditActorType,
+  AuditTargetType,
+} from '@fena-test-task/shared';
 import { routePaths } from './routes';
 
 type Params = Record<string, string | undefined>;
@@ -16,7 +20,7 @@ interface OrdersFilters {
   customerId?: string | undefined;
   couponId?: string | undefined;
   productId?: string | undefined;
-  status?: OrderPaymentStatus | undefined;
+  status?: AdminOrderStatusFilter | undefined;
   from?: string | undefined;
   to?: string | undefined;
 }
@@ -33,6 +37,7 @@ interface RefundFilters extends PaymentFilters {
 interface AuditFilters {
   targetType?: AuditTargetType | undefined;
   targetId?: string | undefined;
+  actorType?: AuditActorType | undefined;
   actorId?: string | undefined;
 }
 

@@ -26,8 +26,8 @@ export function DashboardFigures({
           <>
             <CountLink
               count={conversion.paid}
-              to={adminLinks.orders({ status: 'paid', from: windowStartDay(range) })}
-              label={`${pluralize(conversion.paid, 'paid order')} ${RANGE_PHRASES[range]}`}
+              to={adminLinks.orders({ status: 'completed', from: windowStartDay(range) })}
+              label={`${pluralize(conversion.paid, 'completed order')} ${RANGE_PHRASES[range]}`}
             />{' '}
             paid of {conversion.paid + conversion.expired} paid or expired
           </>

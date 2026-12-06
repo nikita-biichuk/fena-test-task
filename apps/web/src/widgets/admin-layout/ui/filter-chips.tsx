@@ -1,6 +1,6 @@
 import { XIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { isApiError } from '@/shared/api';
+import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { filterNameQueries, type FilterKind } from '../api/filter-name-queries';
 
@@ -16,24 +16,31 @@ export interface FilterChipSpec {
   /** The ID in the URL; no ID, no chip. */
   id: string | undefined;
   onRemove: () => void;
+  /** Says what role the record plays when that is not its kind (an audit log actor or target). */
+  title?: string;
+  removeLabel?: string;
 }
 
-function useChipText(kind: FilterKind, id: string): string {
+function useChipText(kind: FilterKind, id: string): { text: string; title?: string } {
   const name = useQuery(filterNameQueries[kind](id));
-  if (name.isPending) return 'loading…';
+  if (name.isPending) return { text: 'loading…' };
   if (name.isError) {
+    if (isRateLimited(name.error)) {
+      return { text: 'could not be loaded', title: rateLimitedMessage(name.error) };
+    }
     const status = isApiError(name.error) ? name.error.status : undefined;
-    return status === 404 || status === 400 ? 'not found' : 'could not be loaded';
+    return { text: status === 404 || status === 400 ? 'not found' : 'could not be loaded' };
   }
-  return name.data ?? 'not found';
+  return { text: name.data ?? 'not found' };
 }
 
-function FilterChip({ kind, id, onRemove }: FilterChipSpec & { id: string }) {
-  const { title, removeLabel } = KINDS[kind];
-  const text = `${title}: ${useChipText(kind, id)}`;
+function FilterChip({ kind, id, onRemove, ...roles }: FilterChipSpec & { id: string }) {
+  const { title, removeLabel } = { ...KINDS[kind], ...roles };
+  const chip = useChipText(kind, id);
+  const text = `${title}: ${chip.text}`;
   return (
     <li className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-card py-0.5 pr-0.5 pl-3 text-sm">
-      <span className="truncate" title={text}>
+      <span className="truncate" title={chip.title ?? text}>
         {text}
       </span>
       <Button
@@ -57,7 +64,7 @@ export function FilterChips({ chips }: { chips: readonly FilterChipSpec[] }) {
   return (
     <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
       {active.map((chip) => (
-        <FilterChip key={chip.kind} {...chip} />
+        <FilterChip key={chip.removeLabel ?? chip.kind} {...chip} />
       ))}
     </ul>
   );

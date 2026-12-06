@@ -28,7 +28,10 @@ export const filterNameQueries = {
   // The list answers an order's full ID through its primary key, and is far lighter than the detail.
   order: (id: string) =>
     named('order', id, `/admin/orders?search=${encodeURIComponent(id)}&limit=1`, (data) => {
-      const found = adminOrderListResponseSchema.parse(data).items.find((item) => item.id === id);
+      // The server lower cases an ID filter, so an upper case ID in the URL still finds its order.
+      const found = adminOrderListResponseSchema
+        .parse(data)
+        .items.find((item) => item.id === id.toLowerCase());
       return found ? orderReference(found.id) : null;
     }),
   coupon: (id: string) =>

@@ -95,6 +95,17 @@ describe('admin orders list', () => {
     );
   });
 
+  it('offers the completed status, which asks for paid and refunded orders together', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: { 'GET /admin/orders?*': ok({ items: [], nextCursor: null, prevCursor: null }) },
+    });
+    renderAt('/admin/orders');
+    await screen.findByText('No orders yet');
+    await chooseOption('Status', 'Completed (paid or refunded)');
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').status).toBe('completed'));
+  });
+
   it('sends the filters, search, sort and cursor to the server and keeps them in the URL', async () => {
     const requests = mockApi({
       user: ADMIN,

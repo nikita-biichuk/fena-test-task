@@ -55,7 +55,9 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
       id: 'gen_random_uuid()',
       access_token_hash: `md5(random()::text) || md5(random()::text)`,
       created_at: `now() - n * interval '1 second'`,
-      payment_status: `case when n % 5 = 0 then 'expired' else 'pending' end`,
+      // A few completed orders, like the other filter targets: the partial index is then the cheaper plan.
+      payment_status: `case when n % 5 = 0 then 'expired' when n % 400 = 1 then 'paid' when n % 400 = 2 then 'refunded' else 'pending' end`,
+      paid_at: `case when n % 400 in (1, 2) then now() end`,
       customer_id: `case when n % 400 = 0 then '${FILTER_CUSTOMER}'::uuid else gen_random_uuid() end`,
       coupon_id: `case when n % 400 = 1 then '${FILTER_COUPON}'::uuid end`,
     };
@@ -227,13 +229,13 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     }
   };
 
-  /** A few matching rows may be read by a bitmap scan and sorted, which is fine: what matters is that the filter's index finds them and nothing reads a table in full. */
-  const expectFilterIndex = (plans: Record<string, string[]>, what: string) => {
+  /** A few matching rows may be read by a bitmap scan and sorted, which is fine: what matters is that the filter's own index finds them and nothing reads a table in full. */
+  const expectFilterIndex = (plans: Record<string, string[]>, what: string, indexName: string) => {
     for (const [page, nodes] of Object.entries(plans)) {
       const label = `${what}, ${page} page: ${nodes.join(' > ')}`;
       expect(
-        nodes.some((node) => node.includes('Index') && node.includes('[Index Cond]')),
-        label,
+        nodes.some((node) => node.includes(` ${indexName} `) && node.includes('[Index Cond]')),
+        `${label} (expected ${indexName})`,
       ).toBe(true);
       expect(
         nodes.some((node) => node.startsWith('Seq Scan')),
@@ -255,6 +257,35 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
         expectIndexed(plans, `orders ${dir} ${status ?? 'all'}`);
         if (status) expectLastPageCond(plans, `orders ${dir} ${status}`);
       }
+    }
+  });
+
+  it('serves the completed status (paid or refunded) of the orders list by its own partial index on every page, in both directions', async () => {
+    for (const dir of ['desc', 'asc'] as const) {
+      const plans = await explainWalk({
+        request: {
+          scope: 'plans.orders.completed',
+          sort: 'createdAt',
+          dir,
+          filters: { status: 'completed' },
+        },
+        sort: { expression: sql`created_at`, type: 'timestamptz' },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'orders',
+        filter: sql`payment_status in ('paid', 'refunded')`,
+      });
+      for (const [page, nodes] of Object.entries(plans)) {
+        const label = `completed orders ${dir}, ${page} page: ${nodes.join(' > ')}`;
+        expect(
+          nodes.some((node) => node.includes(' orders_completed_created_idx')),
+          label,
+        ).toBe(true);
+        expect(
+          nodes.some((node) => node.startsWith('Seq Scan') || node.startsWith('Sort')),
+          label,
+        ).toBe(false);
+      }
+      expectIndexCond(plans, `completed orders ${dir}`);
     }
   });
 
@@ -322,14 +353,20 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     const id = { expression: sql`id`, type: 'uuid' } as const;
     for (const dir of ['desc', 'asc'] as const) {
       const cases = [
-        ['orders', 'customerId', FILTER_CUSTOMER, 'customer_id'],
-        ['orders', 'couponId', FILTER_COUPON, 'coupon_id'],
-        ['payment_attempts', 'customerId', FILTER_CUSTOMER, 'customer_id'],
-        ['payment_attempts', 'orderId', FILTER_ORDER, 'order_id'],
-        ['refunds', 'customerId', FILTER_CUSTOMER, 'customer_id'],
-        ['refunds', 'orderId', FILTER_ORDER, 'order_id'],
+        ['orders', 'customerId', FILTER_CUSTOMER, 'customer_id', 'orders_customer_created_idx'],
+        ['orders', 'couponId', FILTER_COUPON, 'coupon_id', 'orders_coupon_created_idx'],
+        [
+          'payment_attempts',
+          'customerId',
+          FILTER_CUSTOMER,
+          'customer_id',
+          'payment_attempts_customer_idx',
+        ],
+        ['payment_attempts', 'orderId', FILTER_ORDER, 'order_id', 'payment_attempts_order_idx'],
+        ['refunds', 'customerId', FILTER_CUSTOMER, 'customer_id', 'refunds_customer_created_idx'],
+        ['refunds', 'orderId', FILTER_ORDER, 'order_id', 'refunds_order_created_idx'],
       ] as const;
-      for (const [table, name, value, column] of cases) {
+      for (const [table, name, value, column, indexName] of cases) {
         const plans = await explainWalk({
           request: {
             scope: `plans.${table}.${name}`,
@@ -342,7 +379,7 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
           table,
           filter: sql`${sql.identifier(column)} = ${value}`,
         });
-        expectFilterIndex(plans, `${table} by ${name} ${dir}`);
+        expectFilterIndex(plans, `${table} by ${name} ${dir}`, indexName);
       }
     }
   });
@@ -361,12 +398,7 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
         table: 'orders',
         filter: sql`id in (select order_id from order_lines where product_id = ${FILTER_PRODUCT})`,
       });
-      for (const [page, nodes] of Object.entries(plans)) {
-        expect(
-          nodes.some((node) => node.startsWith('Seq Scan')),
-          `orders by product ${dir}, ${page} page: ${nodes.join(' > ')}`,
-        ).toBe(false);
-      }
+      expectFilterIndex(plans, `orders by product ${dir}`, 'order_lines_product_order_idx');
     }
   });
 });

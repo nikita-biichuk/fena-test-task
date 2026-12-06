@@ -16,6 +16,9 @@ import {
 } from '../../../infrastructure/database';
 import { orderLines, orders } from '../orders.schema';
 
+// The statuses of the `completed` filter; `orders_completed_created_idx` is partial on the same pair.
+const COMPLETED_STATUSES = ['paid', 'refunded'] as const;
+
 // Explicit table names, as Drizzle leaves columns unqualified inside a subquery.
 const ITEM_COUNT = sql<number>`(select coalesce(sum(l.quantity), 0)::int from order_lines l where l.order_id = orders.id)`;
 
@@ -117,7 +120,11 @@ export class OrderListingRepository {
   listForAdmin(query: AdminOrderListQuery): Promise<ListPage<AdminOrderRow>> {
     const { cursor, limit, sort, dir, ...filters } = query;
     const where = and(
-      query.status ? eq(orders.paymentStatus, query.status) : undefined,
+      query.status === 'completed'
+        ? inArray(orders.paymentStatus, [...COMPLETED_STATUSES])
+        : query.status
+          ? eq(orders.paymentStatus, query.status)
+          : undefined,
       query.currency ? eq(orders.currency, query.currency) : undefined,
       ...dayRange(orders.createdAt, query.from, query.to),
       query.search ? searchMatch(query.search) : undefined,

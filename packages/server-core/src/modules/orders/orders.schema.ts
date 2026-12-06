@@ -68,6 +68,10 @@ export const orders = pgTable(
     index('orders_status_idx').on(t.paymentStatus, t.id),
     index('orders_currency_idx').on(t.currency, t.id),
     index('orders_status_created_idx').on(t.paymentStatus, t.createdAt, t.id),
+    // The "completed" filter (paid or refunded, which is every row with a `paid_at`).
+    index('orders_completed_created_idx')
+      .on(t.createdAt, t.id)
+      .where(sql`${t.paymentStatus} in ('paid', 'refunded')`),
     index('orders_coupon_created_idx')
       .on(t.couponId, t.createdAt, t.id)
       .where(sql`${t.couponId} is not null`),
