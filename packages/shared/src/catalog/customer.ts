@@ -1,11 +1,37 @@
 import { z } from 'zod';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 
-/** A customer with their region and order counts. */
+/** Where an account stands: it can order, it is blocked from ordering and login, or it was anonymised. */
+export const CUSTOMER_STATUSES = ['active', 'suspended', 'deleted'] as const;
+
+/** One account status. */
+export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
+
+/** The name every anonymised account shows, in admin lists, emails and orders. */
+export const DELETED_CUSTOMER_NAME = 'Deleted customer';
+
+/** The neutral text of 403 `ACCOUNT_SUSPENDED` (quote, order and pay), with no reason in it. */
+export const ACCOUNT_SUSPENDED_MESSAGE = "This account can't place orders. Contact support.";
+
+/** What the login verify page says when the link belongs to a suspended account. */
+export const LOGIN_SUSPENDED_MESSAGE = 'This account is suspended. Contact support.';
+
+/** Stable error codes of the account rules that the admin screens and the customer's own account share. */
+export const CUSTOMER_STATE_ERROR_CODES = [
+  'CUSTOMER_HAS_PENDING_ORDER',
+  'CUSTOMER_HAS_OPEN_REFUND',
+  'CUSTOMER_DELETED',
+  'CUSTOMER_ALREADY_SUSPENDED',
+  'CUSTOMER_NOT_SUSPENDED',
+  'ACCOUNT_SUSPENDED',
+] as const;
+
+/** A customer with their region, status and order counts. */
 export const customerSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.email(),
+  status: z.enum(CUSTOMER_STATUSES),
   deliveryCountry: z.enum(COUNTRIES),
   orderCurrency: z.enum(CURRENCIES),
   completedOrdersCount: z.number().int().min(0),

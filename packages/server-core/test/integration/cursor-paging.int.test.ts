@@ -187,8 +187,11 @@ describe('cursor paging on every list', () => {
     const series = `generate_series(1, ${ROWS}) n`;
 
     await shop.query(
-      `insert into customers (name, email, delivery_country, order_currency, completed_orders_count, abandoned_orders_count, created_at)
-       select 'Walk ' || (n % 5), 'walk-' || n || '@cp.test', 'GB', 'GBP', n % 3, n % 2, ${micros('n')} from ${series}`,
+      `insert into customers (name, email, delivery_country, order_currency, status, suspended_at, suspension_reason, completed_orders_count, abandoned_orders_count, created_at)
+       select 'Walk ' || (n % 5), 'walk-' || n || '@cp.test', 'GB', 'GBP',
+              case when n % 3 = 0 then 'suspended' else 'active' end,
+              case when n % 3 = 0 then now() end, case when n % 3 = 0 then 'walk' end,
+              n % 3, n % 2, ${micros('n')} from ${series}`,
     );
     await shop.query(
       `insert into products (name, short_description, in_stock, category, updated_at)
@@ -291,9 +294,20 @@ describe('cursor paging on every list', () => {
       who: 'admin',
       variants: (
         ['name', 'email', 'createdAt', 'completedOrdersCount', 'abandonedOrdersCount'] as const
-      ).flatMap((sort) =>
-        (['asc', 'desc'] as const).map((dir) => ({ sort, dir, search: 'cp.test' })),
-      ),
+      )
+        .flatMap((sort) =>
+          (['asc', 'desc'] as const).map((dir) => ({ sort, dir, search: 'cp.test' })),
+        )
+        .concat(
+          (['asc', 'desc'] as const).flatMap((dir) =>
+            (['active', 'suspended'] as const).map((status) => ({
+              sort: 'createdAt' as const,
+              dir,
+              search: 'cp.test',
+              status,
+            })),
+          ),
+        ),
       otherSort: { sort: 'email', dir: 'asc', search: 'cp.test' },
       otherFilter: { sort: 'name', dir: 'asc', search: 'walk-1' },
     },

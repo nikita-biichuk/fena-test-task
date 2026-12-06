@@ -12,3 +12,7 @@ export { seedCustomers } from './customers.seed';
 export { SEED_CUSTOMER_EMAILS } from './customers.seed';
 /** Maps customer emails to IDs for scripts such as the coupon seed. */
 export { findCustomerIdsByEmail } from './customer-ids';
+/** 403 `ACCOUNT_SUSPENDED`: a suspended account cannot quote, order or pay. */
+export { AccountSuspendedError } from './customers.errors';
+/** Throws `AccountSuspendedError` for a suspended customer (and 401 for a deleted one). */
+export { assertCanOrder } from './customers.errors';

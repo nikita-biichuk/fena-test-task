@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   LOGIN_LINK_TTL_MINUTES,
+  LOGIN_SUSPENDED_MESSAGE,
+  type AuditMetadata,
   type AuthKind,
+  type CustomerStatus,
   type LoginLinkErrorCode,
   type SessionUser,
 } from '@fena-test-task/shared';
@@ -23,12 +26,15 @@ interface LoginSubject {
   id: string;
   name: string;
   email: string;
+  /** Admins have none: only a customer can be suspended. */
+  status?: CustomerStatus;
 }
 
 const REFUSAL_MESSAGES: Record<LoginLinkErrorCode, string> = {
   LOGIN_LINK_INVALID: 'This login link is not valid. Request a new one.',
   LOGIN_LINK_USED: 'This login link was already used. Request a new one.',
   LOGIN_LINK_EXPIRED: 'This login link has expired. Request a new one.',
+  LOGIN_ACCOUNT_SUSPENDED: LOGIN_SUSPENDED_MESSAGE,
 };
 
 @Injectable()
@@ -74,6 +80,10 @@ export class AuthService {
         });
         return null;
       }
+      if (subject.status === 'suspended') {
+        await this.queueSuspendedNotice(subject, metadata);
+        return null;
+      }
       const token = generateSecret();
       await this.repository.insertLoginToken({
         tokenHash: hashSecret(token),
@@ -102,6 +112,27 @@ export class AuthService {
     }
   }
 
+  // The notice goes through the outbox like a login link would, so the work and the answer of a
+  // suspended account match those of an active one. No login token exists for it.
+  private async queueSuspendedNotice(
+    subject: LoginSubject,
+    metadata: AuditMetadata,
+  ): Promise<void> {
+    await this.outbox.enqueue({
+      type: 'account_suspended',
+      to: subject.email,
+      variables: { name: subject.name },
+      target: { type: 'customer', id: subject.id },
+    });
+    await this.audit.record({
+      action: 'auth.login_link_requested',
+      outcome: 'failure',
+      actor: { type: 'anonymous' },
+      target: { type: 'customer', id: subject.id },
+      metadata: { ...metadata, reason: 'suspended' },
+    });
+  }
+
   // The token is consumed in the transaction that opens the session, so it can never open two.
   async createSession(
     kind: AuthKind,
@@ -112,6 +143,10 @@ export class AuthService {
     const outcome = await this.transactions.run(async () => {
       const consumed = await this.repository.consumeLoginToken(tokenHash, kind);
       if (!consumed) return null;
+      // The link is spent either way: it was made for an account that could still log in.
+      if (await this.isSuspended(kind, consumed.subjectId)) {
+        return { refused: 'LOGIN_ACCOUNT_SUSPENDED' as const };
+      }
       const user = await this.userFor({ kind, id: consumed.subjectId });
       if (!user) return { refused: 'LOGIN_LINK_INVALID' as const };
       const session = await this.sessions.open({ kind, id: user.id });
@@ -156,7 +191,7 @@ export class AuthService {
       return admin ? { kind: 'admin', ...admin } : null;
     }
     const customer = await this.customers.findById(principal.id);
-    return customer
+    return customer && customer.status === 'active'
       ? {
           kind: 'customer',
           id: customer.id,
@@ -166,6 +201,11 @@ export class AuthService {
           orderCurrency: customer.orderCurrency,
         }
       : null;
+  }
+
+  private async isSuspended(kind: AuthKind, id: string): Promise<boolean> {
+    if (kind === 'admin') return false;
+    return (await this.customers.findById(id))?.status === 'suspended';
   }
 
   private findSubjectByEmail(kind: AuthKind, email: string): Promise<LoginSubject | null> {

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountModule } from '../account';
 import { AdminAccountsModule } from '../admin-accounts';
 import { AuditModule } from '../audit';
 import { AuthModule } from '../auth';
@@ -40,6 +41,7 @@ import { QueuesBoard } from './queues/queues-board';
 /** Admin controllers, all behind `AdminGuard`. */
 @Module({
   imports: [
+    AccountModule,
     AdminAccountsModule,
     AuditModule,
     AuthModule,

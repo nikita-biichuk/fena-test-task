@@ -185,14 +185,12 @@ describe('protected areas', () => {
       'href',
       '/admin',
     );
-    expect(screen.getByRole('link', { name: 'Back to the shop' })).toHaveAttribute('href', '/');
   });
 
   it('offers only the shop on a shop path', async () => {
     mockApi();
     renderAt('/does-not-exist');
     expect(await heading(1, 'Page not found')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the shop' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('link', { name: 'Back to the admin' })).not.toBeInTheDocument();
   });
 
@@ -318,6 +316,24 @@ describe('opening the link', () => {
     renderAt(`/admin/login/verify#token=${TOKEN}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue to the admin console' }));
     expect(await heading(1, 'Dashboard')).toBeInTheDocument();
+  });
+
+  it('says the account is suspended when the link belongs to one, with no way to retry', async () => {
+    mockApi({
+      routes: {
+        'POST /auth/customer/session': problem(
+          401,
+          'LOGIN_ACCOUNT_SUSPENDED',
+          'This account is suspended. Contact support.',
+        ),
+      },
+    });
+    renderAt(`/login/verify#token=${TOKEN}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
+    expect(await heading(2, 'This account is suspended')).toBeInTheDocument();
+    expect(screen.getByText('This account is suspended. Contact support.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Request a new link' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it.each([

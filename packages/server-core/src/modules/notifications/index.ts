@@ -4,6 +4,8 @@ export { NotificationsModule } from './notifications.module';
 export { NotificationsJobsModule } from './jobs/notifications-jobs.module';
 /** Writes outbox rows, retries failed ones and lists them. */
 export { OutboxService } from './outbox/outbox.service';
+/** Whose outbox rows a deletion anonymises: by customer, by order and by address. */
+export type { OutboxOwner } from './outbox/outbox.repository';
 /** An outbox row as services see it. */
 export type { OutboxEntry } from './outbox/outbox.service';
 /** Reads, edits and resets email templates. */

@@ -1,4 +1,8 @@
-import { LOGIN_LINK_TTL_MINUTES, type LoginLinkErrorCode } from '@fena-test-task/shared';
+import {
+  LOGIN_LINK_TTL_MINUTES,
+  LOGIN_SUSPENDED_MESSAGE,
+  type LoginLinkErrorCode,
+} from '@fena-test-task/shared';
 import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 
 export interface Refusal {
@@ -6,6 +10,8 @@ export interface Refusal {
   description: string;
   /** False for a network failure, where trying the same link again can work. */
   needsNewLink: boolean;
+  /** True when nothing the visitor does here helps (a suspended account): the page shows the text and the shell's own way back. */
+  final?: true;
 }
 
 const LINK_REFUSALS: Record<LoginLinkErrorCode, Refusal> = {
@@ -23,6 +29,12 @@ const LINK_REFUSALS: Record<LoginLinkErrorCode, Refusal> = {
     title: 'This link is not valid',
     description: 'It may have been cut short when it was copied. Request a new one to log in.',
     needsNewLink: true,
+  },
+  LOGIN_ACCOUNT_SUSPENDED: {
+    title: 'This account is suspended',
+    description: LOGIN_SUSPENDED_MESSAGE,
+    needsNewLink: false,
+    final: true,
   },
 };
 

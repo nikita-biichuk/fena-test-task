@@ -1,5 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, getTableColumns, inArray, lte, ne, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  lte,
+  ne,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type {
   AdminRefundListQuery,
   Currency,
@@ -200,6 +212,31 @@ export class RefundsRepository {
       })
       .from(refunds)
       .where(and(eq(refunds.status, 'refunded'), withinLastDays(refunds.completedAt, days)))
+      .groupBy(refunds.currency);
+    return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
+  }
+
+  /** Refunds that are not yet `refunded` or `rejected`. */
+  async countOpenFor(customerId: string): Promise<number> {
+    const [row] = await this.database.db
+      .select({ n: count() })
+      .from(refunds)
+      .where(
+        and(eq(refunds.customerId, customerId), inArray(refunds.status, [...OPEN_REFUND_STATUSES])),
+      );
+    return row?.n ?? 0;
+  }
+
+  async refundedTotalsFor(
+    customerId: string,
+  ): Promise<{ currency: Currency; totalMinor: number }[]> {
+    const rows = await this.database.db
+      .select({
+        currency: refunds.currency,
+        totalMinor: sql<string>`coalesce(sum(${refunds.amountMinor}), 0)::text`,
+      })
+      .from(refunds)
+      .where(and(eq(refunds.customerId, customerId), eq(refunds.status, 'refunded')))
       .groupBy(refunds.currency);
     return rows.map((row) => ({ currency: row.currency, totalMinor: Number(row.totalMinor) }));
   }

@@ -126,6 +126,15 @@ export class RefundsService {
     return this.repository.refundedTotals(days);
   }
 
+  /** Refunds still on their way (requested, approved, processing or failed). */
+  countOpenFor(customerId: string): Promise<number> {
+    return this.repository.countOpenFor(customerId);
+  }
+
+  refundedTotalsFor(customerId: string): Promise<{ currency: Currency; totalMinor: number }[]> {
+    return this.repository.refundedTotalsFor(customerId);
+  }
+
   async listForAdmin(query: AdminRefundListQuery): Promise<AdminRefundListResponse> {
     const { items, nextCursor, prevCursor } = await this.repository.listForAdmin(query);
     const customers = await this.customers.findManyByIds(items.map((row) => row.customerId));

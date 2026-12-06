@@ -26,4 +26,5 @@ export const EMAIL_TYPE_LABELS: Record<EmailType, string> = {
   order_confirmation: 'Order confirmation',
   refund_completed: 'Refund completed',
   refund_rejected: 'Refund rejected',
+  account_suspended: 'Account suspended notice',
 };

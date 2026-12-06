@@ -7,6 +7,8 @@ import { CustomersModule } from '../customers';
 import { IdempotencyModule } from '../../infrastructure/idempotency';
 import { SecurityModule } from '../../infrastructure/security';
 import { SettingsModule } from '../settings';
+import { CustomerOrdersRepository } from './account/customer-orders.repository';
+import { CustomerOrdersService } from './account/customer-orders.service';
 import { OrderExpiryScheduler } from './lifecycle/order-expiry.scheduler';
 import { OrderLifecycleModule } from './lifecycle/order-lifecycle.module';
 import { OrdersAdminService } from './listing/orders-admin.service';
@@ -42,7 +44,9 @@ import { ShopperService } from './placement/shopper.service';
     OrderTimelineService,
     OrderReorderService,
     OrdersAdminService,
+    CustomerOrdersRepository,
+    CustomerOrdersService,
   ],
-  exports: [OrdersService, OrdersAdminService],
+  exports: [OrdersService, OrdersAdminService, CustomerOrdersService],
 })
 export class OrdersModule {}

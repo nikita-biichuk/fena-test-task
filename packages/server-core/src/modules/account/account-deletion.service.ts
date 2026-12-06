@@ -1,0 +1,73 @@
+import { Injectable } from '@nestjs/common';
+import { DELETED_CUSTOMER_NAME, normalizeEmail } from '@fena-test-task/shared';
+import type { AuditActor } from '../audit';
+import { SessionService } from '../auth';
+import { CouponsService } from '../coupons';
+import { CustomersService, type CustomerRecord } from '../customers';
+import { OutboxService } from '../notifications';
+import { CustomerOrdersService } from '../orders';
+import { RefundsService } from '../refunds';
+import { TransactionRunner } from '../../infrastructure/database';
+import {
+  AccountEmailMismatchError,
+  CustomerHasOpenRefundError,
+  CustomerHasPendingOrderError,
+} from './account.errors';
+
+interface DeletionOptions {
+  /** The email the customer typed to confirm; the admin's delete sends none. */
+  confirmEmail?: string;
+}
+
+/**
+ * Anonymises an account, for the customer and for the admin: the personal data goes, the orders,
+ * payments, refunds, amounts and counters stay for the books.
+ */
+@Injectable()
+export class AccountDeletionService {
+  constructor(
+    private readonly customers: CustomersService,
+    private readonly orders: CustomerOrdersService,
+    private readonly refunds: RefundsService,
+    private readonly coupons: CouponsService,
+    private readonly outbox: OutboxService,
+    private readonly sessions: SessionService,
+    private readonly transactions: TransactionRunner,
+  ) {}
+
+  // Lock order of every flow on existing orders: the order rows first, then the customer. A flow
+  // that holds an order and waits for the customer (payment counters) then never waits on this one.
+  // The checks run after the customer lock, so an order placed meanwhile is seen.
+  async delete(
+    customerId: string,
+    actor: AuditActor,
+    options: DeletionOptions = {},
+  ): Promise<CustomerRecord> {
+    const voice = actor.type === 'admin' ? 'admin' : 'customer';
+    return this.transactions.run(async () => {
+      const orderIds = await this.orders.lockAll(customerId);
+      const current = await this.customers.lockForEdit(customerId);
+      if (
+        options.confirmEmail !== undefined &&
+        normalizeEmail(options.confirmEmail) !== current.email
+      ) {
+        throw new AccountEmailMismatchError();
+      }
+      const pendingOrderId = await this.orders.findPendingId(customerId);
+      if (pendingOrderId) throw new CustomerHasPendingOrderError(pendingOrderId, 'deletion', voice);
+      if ((await this.refunds.countOpenFor(customerId)) > 0) {
+        throw new CustomerHasOpenRefundError(voice);
+      }
+
+      const deleted = await this.customers.markDeleted(customerId, actor);
+      await this.orders.anonymiseEmails(customerId, deleted.email);
+      await this.outbox.anonymiseFor(
+        { customerId, orderIds, emails: [current.email] },
+        { email: deleted.email, name: DELETED_CUSTOMER_NAME },
+      );
+      await this.coupons.removeAssignmentsOf(customerId);
+      await this.sessions.revokeAll({ kind: 'customer', id: customerId });
+      return deleted;
+    });
+  }
+}

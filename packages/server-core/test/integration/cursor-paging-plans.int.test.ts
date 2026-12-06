@@ -79,6 +79,15 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
               now() - n * interval '1 second'
          from generate_series(1, ${ROWS}) n`,
     );
+    await shop.query(
+      `insert into customers (name, email, delivery_country, order_currency, status, suspended_at, suspension_reason, created_at)
+       select 'PlanCustomer ' || n, 'plan-' || n || '@cp.test', 'GB', 'GBP',
+              case when n % 5 = 0 then 'suspended' else 'active' end,
+              case when n % 5 = 0 then now() end, case when n % 5 = 0 then 'plan' end,
+              now() - n * interval '1 second'
+         from generate_series(1, ${ROWS}) n`,
+    );
+    await shop.query('analyze customers');
     await shop.query('analyze orders');
     await shop.query('analyze audit_logs');
     await shop.query('analyze email_outbox');
@@ -196,6 +205,25 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
         });
         expectIndexed(plans, `orders ${dir} ${status ?? 'all'}`);
         if (status) expectLastPageCond(plans, `orders ${dir} ${status}`);
+      }
+    }
+  });
+
+  it('uses an index for the first page and a later page of the admin customers list, in both directions and with a status filter', async () => {
+    for (const dir of ['desc', 'asc'] as const) {
+      for (const status of [undefined, 'suspended'] as const) {
+        const plans = await explainWalk({
+          request: { scope: 'plans.customers', sort: 'createdAt', dir, filters: { status } },
+          sort: { expression: sql`created_at`, type: 'timestamptz' },
+          id: { expression: sql`id`, type: 'uuid' },
+          table: 'customers',
+          filter: status ? sql`status = ${status}` : undefined,
+        });
+        expectIndexed(plans, `customers ${dir} ${status ?? 'all'}`);
+        if (status) {
+          expectIndexCond(plans, `customers ${dir} ${status}`);
+          expectLastPageCond(plans, `customers ${dir} ${status}`);
+        }
       }
     }
   });

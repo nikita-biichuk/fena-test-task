@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { adminPersonSchema, searchText } from './admin';
 import { COUNTRIES, CURRENCIES } from '../common/market';
+import { CUSTOMER_STATE_ERROR_CODES, CUSTOMER_STATUSES } from '../catalog/customer';
 import { COUPON_REDEMPTION_STATUSES } from '../orders/order';
 import {
   SORT_DIRECTIONS,
@@ -13,7 +14,7 @@ import { productIconKeySchema, storedProductIconSchema } from '../catalog/produc
 
 /** Stable error codes of the admin customer edit. */
 export const ADMIN_CUSTOMER_ERROR_CODES = [
-  'CUSTOMER_HAS_PENDING_ORDER',
+  ...CUSTOMER_STATE_ERROR_CODES,
   'CUSTOMER_EMAIL_TAKEN',
 ] as const;
 
@@ -32,9 +33,10 @@ export const ADMIN_CUSTOMER_SORTS = [
 /** One sort column of the customers list. */
 export type AdminCustomerSort = (typeof ADMIN_CUSTOMER_SORTS)[number];
 
-/** Query of the customers page: search, country and currency filters, sort and cursor. */
+/** Query of the customers page: search, status, country and currency filters, sort and cursor. */
 export const adminCustomerListQuerySchema = z.object({
   search: searchText,
+  status: z.enum(CUSTOMER_STATUSES).optional(),
   country: z.enum(COUNTRIES).optional(),
   currency: z.enum(CURRENCIES).optional(),
   sort: z.enum(ADMIN_CUSTOMER_SORTS).default('createdAt'),
@@ -44,11 +46,17 @@ export const adminCustomerListQuerySchema = z.object({
 /** Type of the customers query, after defaults. */
 export type AdminCustomerListQuery = z.infer<typeof adminCustomerListQuerySchema>;
 
-/** A customer as an admin sees it. `hasPendingOrder` is why country and currency may be locked. */
+/**
+ * A customer as an admin sees it. `hasPendingOrder` is why country and currency may be locked;
+ * `suspensionReason` and `suspendedAt` are set only while the account is suspended.
+ */
 export const adminCustomerSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
+  status: z.enum(CUSTOMER_STATUSES),
+  suspensionReason: z.string().nullable(),
+  suspendedAt: z.iso.datetime().nullable(),
   deliveryCountry: z.enum(COUNTRIES),
   orderCurrency: z.enum(CURRENCIES),
   completedOrdersCount: z.number().int().min(0),
@@ -81,7 +89,15 @@ export const updateCustomerRequestSchema = z
 /** Type of the customer edit body. */
 export type UpdateCustomerRequest = z.infer<typeof updateCustomerRequestSchema>;
 
-/** Answer of a customer read or edit. */
+/** Body of a suspension: the reason is required and stays on the account until it is lifted. */
+export const suspendCustomerRequestSchema = z.strictObject({
+  reason: z.string().trim().min(1).max(500),
+});
+
+/** Type of the suspension body. */
+export type SuspendCustomerRequest = z.infer<typeof suspendCustomerRequestSchema>;
+
+/** Answer of a customer read, edit, suspension, lifting of a suspension or deletion. */
 export const adminCustomerResponseSchema = z.object({ customer: adminCustomerSchema });
 
 /** Type of the customer answer. */

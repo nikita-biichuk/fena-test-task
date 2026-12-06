@@ -226,6 +226,14 @@ export class CouponsRepository {
     return rows.map((row) => row.customerId);
   }
 
+  async removeAssignmentsOf(customerId: string): Promise<number> {
+    const rows = await this.database.db
+      .delete(customerCoupons)
+      .where(eq(customerCoupons.customerId, customerId))
+      .returning({ couponId: customerCoupons.couponId });
+    return rows.length;
+  }
+
   listAssigned(
     couponId: string,
     limit: number,

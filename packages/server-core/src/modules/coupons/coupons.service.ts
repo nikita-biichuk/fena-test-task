@@ -254,6 +254,11 @@ export class CouponsService {
     await this.repository.insertReserved(input);
   }
 
+  /** Call inside the transaction of an account deletion; redemptions of past orders stay as records. */
+  removeAssignmentsOf(customerId: string): Promise<number> {
+    return this.repository.removeAssignmentsOf(customerId);
+  }
+
   /** Safe to repeat. */
   consumeForOrder(orderId: string): Promise<boolean> {
     return this.repository.settleReserved(orderId, 'consumed');

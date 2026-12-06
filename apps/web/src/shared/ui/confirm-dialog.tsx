@@ -22,6 +22,8 @@ interface ConfirmDialogProps {
   /** The confirm button waits and shows a spinner; the dialog cannot be closed meanwhile. */
   pending?: boolean;
   confirmDisabled?: boolean;
+  /** `destructive` unless the action only changes a state (lifting a suspension). */
+  confirmVariant?: 'destructive' | 'default';
   /** Closes the dialog on confirm; without it the caller closes it once the work succeeded. */
   closesOnConfirm?: boolean;
   open?: boolean;
@@ -30,7 +32,7 @@ interface ConfirmDialogProps {
   children?: ReactNode;
 }
 
-/** Asks before a destructive action: Cancel has focus first, the confirm button is solid destructive. */
+/** Asks before a destructive action: Cancel has focus first, the confirm button is solid destructive unless `confirmVariant` says otherwise. */
 export function ConfirmDialog({
   trigger,
   title,
@@ -40,6 +42,7 @@ export function ConfirmDialog({
   onConfirm,
   pending = false,
   confirmDisabled = false,
+  confirmVariant = 'destructive',
   closesOnConfirm = false,
   open,
   onOpenChange,
@@ -66,7 +69,7 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
+            variant={confirmVariant}
             disabled={confirmDisabled || pending}
             aria-busy={pending}
             onClick={(event) => {

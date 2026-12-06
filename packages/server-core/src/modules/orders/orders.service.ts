@@ -15,7 +15,7 @@ import { AuditService, originMetadata, type RequestOrigin } from '../audit';
 import { generateSecret, hashSecret, type Principal } from '../auth';
 import { CatalogService } from '../catalog';
 import { CouponsService, type UsableCoupon } from '../coupons';
-import { CustomersService } from '../customers';
+import { assertCanOrder, CustomersService } from '../customers';
 import { TransactionRunner } from '../../infrastructure/database';
 import { ValidationError } from '../../infrastructure/errors';
 import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
@@ -190,6 +190,8 @@ export class OrdersService {
   // changed, so a customer never holds an order for a region they no longer have.
   private async lockUnchangedCustomer(customer: Customer): Promise<Customer> {
     const current = await this.customers.lockForOrder(customer.id);
+    // Suspended while this order was being priced: the order is refused, nothing is written.
+    assertCanOrder(current);
     if (
       current.deliveryCountry !== customer.deliveryCountry ||
       current.orderCurrency !== customer.orderCurrency

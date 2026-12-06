@@ -1,0 +1,30 @@
+import {
+  ACCOUNT_SUSPENDED_MESSAGE,
+  type AdminCustomerErrorCode,
+  type Customer,
+} from '@fena-test-task/shared';
+import { ConflictError, ForbiddenError, UnauthorizedError } from '../../infrastructure/errors';
+
+/** 403 `ACCOUNT_SUSPENDED` with a neutral text: no reason, so it reveals nothing about the account. */
+export class AccountSuspendedError extends ForbiddenError {
+  constructor() {
+    super(ACCOUNT_SUSPENDED_MESSAGE, {
+      code: 'ACCOUNT_SUSPENDED' satisfies AdminCustomerErrorCode,
+    });
+  }
+}
+
+/** 409 for a change to an account that was already deleted (it is read only). */
+export class CustomerDeletedError extends ConflictError {
+  constructor() {
+    super('This account was deleted and can no longer change.', {
+      code: 'CUSTOMER_DELETED' satisfies AdminCustomerErrorCode,
+    });
+  }
+}
+
+/** Quoting, ordering and paying need an active account. */
+export function assertCanOrder(customer: Pick<Customer, 'status'>): void {
+  if (customer.status === 'suspended') throw new AccountSuspendedError();
+  if (customer.status === 'deleted') throw new UnauthorizedError();
+}

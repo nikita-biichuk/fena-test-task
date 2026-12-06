@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountModule } from '../modules/account';
 import { AdminModule } from '../modules/admin';
 import { AdminAccountsModule } from '../modules/admin-accounts';
 import { AuditModule } from '../modules/audit';
@@ -45,6 +46,7 @@ import { SettingsModule } from '../modules/settings';
     OrdersModule,
     PaymentsModule,
     RefundsModule,
+    AccountModule,
     AdminModule,
   ],
 })

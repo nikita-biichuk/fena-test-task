@@ -98,4 +98,33 @@ describe('the confirmation template upgrades', () => {
       expect(await bodyNow()).toBe(newDefault);
     });
   });
+
+  describe('0012: the account_suspended template', () => {
+    const migrate = () => run('0012_account_suspended_template.sql');
+    const row = async () =>
+      (
+        await pool.query(
+          `select subject, body_markdown from email_templates where type = 'account_suspended'`,
+        )
+      ).rows[0] as { subject: string; body_markdown: string } | undefined;
+    const definition = EMAIL_TEMPLATE_DEFINITIONS.account_suspended;
+
+    it('inserts the default text, which is the one the code ships', async () => {
+      await pool.query(`delete from email_templates where type = 'account_suspended'`);
+      await migrate();
+      expect(await row()).toEqual({
+        subject: definition.defaultSubject,
+        body_markdown: definition.defaultBodyMarkdown,
+      });
+    });
+
+    it('never overwrites a template an admin already edited, and a second run changes nothing', async () => {
+      await pool.query(
+        `update email_templates set subject = 'Account paused for {{name}}' where type = 'account_suspended'`,
+      );
+      await migrate();
+      await migrate();
+      expect((await row())?.subject).toBe('Account paused for {{name}}');
+    });
+  });
 });

@@ -8,7 +8,7 @@ import {
 } from '@fena-test-task/shared';
 import type { Principal } from '../../auth';
 import { AuditService, originMetadata, type RequestOrigin } from '../../audit';
-import { CustomersService } from '../../customers';
+import { assertCanOrder, CustomersService } from '../../customers';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../../../infrastructure/errors';
 import { RateLimiter } from '../../../infrastructure/security';
 import { CHECKOUT_LIMITS, type CheckoutStep } from '../domain/checkout-limits';
@@ -58,7 +58,9 @@ export class ShopperService {
     if (!email) {
       throw new ValidationError([{ path: 'email', message: 'Enter the email of your account.' }]);
     }
-    return this.customerByEmail(email, origin, step);
+    const customer = await this.customerByEmail(email, origin, step);
+    assertCanOrder(customer);
+    return customer;
   }
 
   async shopperForQuote(
@@ -91,6 +93,7 @@ export class ShopperService {
     if (principal.kind !== 'customer') throw new ForbiddenError('Admins cannot place orders.');
     const customer = await this.customers.findById(principal.id);
     if (!customer) throw new UnauthorizedError();
+    assertCanOrder(customer);
     return customer;
   }
 

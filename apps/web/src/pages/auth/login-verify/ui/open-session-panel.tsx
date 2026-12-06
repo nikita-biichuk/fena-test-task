@@ -60,7 +60,7 @@ export function OpenSessionPanel({ kind, next }: OpenSessionPanelProps) {
           <p className="text-sm text-muted-foreground">{refusal.description}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {refusal.needsNewLink ? (
+          {refusal.final ? null : refusal.needsNewLink ? (
             <Button asChild>
               <Link to={loginUrl(kind, next ?? undefined)} replace>
                 Request a new link
