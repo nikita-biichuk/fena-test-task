@@ -7,6 +7,7 @@ import { CustomersModule } from '../customers';
 import { NotificationsModule } from '../notifications';
 import { OrdersModule } from '../orders';
 import { RefundsModule } from '../refunds';
+import { TicketsCoreModule } from '../tickets';
 import { AccountDeletionService } from './account-deletion.service';
 import { AccountEditService } from './account-edit.service';
 import { AccountOverviewService } from './account-overview.service';
@@ -23,6 +24,7 @@ import { AccountService } from './account.service';
     NotificationsModule,
     OrdersModule,
     RefundsModule,
+    TicketsCoreModule,
   ],
   controllers: [AccountController],
   providers: [AccountService, AccountEditService, AccountDeletionService, AccountOverviewService],

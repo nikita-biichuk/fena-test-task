@@ -204,4 +204,36 @@ describe('the confirmation template upgrades', () => {
       expect(await bodyOf()).toBe(definition.defaultBodyMarkdown);
     });
   });
+  describe('0021: the support_ticket_received template', () => {
+    const migrate = () => run('0021_support_ticket_template.sql');
+    const row = async () =>
+      (
+        await pool.query(
+          `select subject, body_markdown from email_templates where type = 'support_ticket_received'`,
+        )
+      ).rows[0] as { subject: string; body_markdown: string } | undefined;
+    const definition = EMAIL_TEMPLATE_DEFINITIONS.support_ticket_received;
+
+    it('is already inserted by the migrations, with the default text of the shared definition', async () => {
+      expect(await row()).toEqual({
+        subject: definition.defaultSubject,
+        body_markdown: definition.defaultBodyMarkdown,
+      });
+    });
+
+    it('never overwrites a template an admin edited, and a second run changes nothing', async () => {
+      await pool.query(
+        `update email_templates set subject = 'Ticket {{ticketNumber}} received' where type = 'support_ticket_received'`,
+      );
+      await migrate();
+      await migrate();
+      expect((await row())?.subject).toBe('Ticket {{ticketNumber}} received');
+    });
+
+    it('inserts the default again when the row is missing', async () => {
+      await pool.query(`delete from email_templates where type = 'support_ticket_received'`);
+      await migrate();
+      expect((await row())?.body_markdown).toBe(definition.defaultBodyMarkdown);
+    });
+  });
 });

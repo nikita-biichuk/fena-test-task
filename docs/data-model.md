@@ -221,6 +221,36 @@ erDiagram
     }
 ```
 
+## Support tickets
+
+```mermaid
+erDiagram
+    customers ||--o{ support_tickets : "customer_id (only when logged in)"
+    orders ||--o{ support_tickets : "order_id (optional)"
+
+    support_tickets {
+        uuid id PK "ticket number: T- and the first 8 characters, upper case"
+        text status "open | closed"
+        text email "lower case; the deleted placeholder once anonymised"
+        uuid customer_id "null for a guest"
+        uuid order_id "the order's ID only, no copy of its data"
+        text subject "1 to 120 characters"
+        text message "1 to 2000 characters"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz closed_at "set exactly while closed"
+        timestamptz anonymised_at "set once the text and address are gone"
+    }
+    customers {
+        uuid id PK
+    }
+    orders {
+        uuid id PK
+    }
+```
+
+A ticket is a one way message from the Contact support button, answered by email. The customer link is set only when the sender was logged in, never by matching the email, so a guest ticket is not tied to an account. A deleted account's tickets, and a ticket closed for 90 days, keep their row but lose the email, subject and message (`anonymised_at` is set, and an open ticket is closed). A ticket's confirmation email is an ordinary `email_outbox` row of type `support_ticket_received`.
+
 These three tables stand alone, with no links:
 
 | Table | Fields | Purpose |
@@ -235,6 +265,7 @@ These three tables stand alone, with no links:
 - **One successful payment per order** (a partial unique index on `payment_attempts`).
 - **One open refund per order**: a refund that is not `rejected` (partial unique index).
 - **Totals must add up**: `net = subtotal − discount` and `total = net + vat` (CHECK constraints).
+- **A ticket is closed exactly when it has a `closed_at`**, and only a closed ticket can be anonymised (CHECK constraints).
 - **Hashes only**: session IDs, login tokens and the guest order link are stored as SHA-256 hashes.
 
 ## Changes to the provided structures

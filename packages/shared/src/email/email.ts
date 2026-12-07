@@ -8,6 +8,7 @@ export const EMAIL_TYPES = [
   'refund_completed',
   'refund_rejected',
   'account_suspended',
+  'support_ticket_received',
 ] as const;
 
 /** One email type. */
@@ -127,6 +128,16 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
     defaultBodyMarkdown:
       'Hello {{name}},\n\nSomeone asked for a login link for your Fena Test Task account, but the account is suspended, so we did not send one.\n\nPlease email {{supportEmail}} if you think this is a mistake.\n',
   },
+  support_ticket_received: {
+    description:
+      'Sent to whoever sent a support message. It never repeats their text, only the ticket number.',
+    variables: [
+      { name: 'ticketNumber', required: true, description: 'Ticket number, such as T-3F2A9C1B' },
+    ],
+    defaultSubject: 'We got your message, ticket {{ticketNumber}}',
+    defaultBodyMarkdown:
+      'Hello,\n\nWe got your message and a person will answer by email. Your ticket number is **{{ticketNumber}}**.\n\nPlease keep the number and quote it if you write to us again.\n',
+  },
 };
 
 /** Type guard for an email type received from outside. */
@@ -235,6 +246,7 @@ export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> =
     reason: 'The item was used and returned too late.',
   },
   account_suspended: { name: 'Ada Example', supportEmail: 'support@fena-test-task.example' },
+  support_ticket_received: { ticketNumber: 'T-3F2A9C1B' },
 };
 
 /** One template as the admin page shows it: the text, the default, and the fixed variables. */

@@ -78,6 +78,7 @@ describe('database scripts', () => {
       'refunds',
       'sessions',
       'settings',
+      'support_tickets',
     ]);
   });
 
@@ -91,7 +92,7 @@ describe('database scripts', () => {
       customer_coupons: 6,
       products: 8,
       settings: 6,
-      email_templates: 6,
+      email_templates: 7,
     });
 
     await script('seed');
@@ -259,7 +260,7 @@ describe('database scripts', () => {
       customer_coupons: 6,
       products: 8,
       settings: 6,
-      email_templates: 6,
+      email_templates: 7,
       audit_logs: 0,
       email_outbox: 0,
     });

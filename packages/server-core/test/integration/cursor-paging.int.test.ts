@@ -240,6 +240,13 @@ describe('cursor paging on every list', () => {
       `insert into audit_logs (occurred_at, category, action, outcome, actor_type)
        select ${micros('n')}, 'system', 'walk.action', 'success', 'system' from ${series}`,
     );
+    await shop.query(
+      `insert into support_tickets (email, subject, message, status, closed_at, created_at)
+       select 'walk-' || n || '@cp.test', 'Walk ticket', 'x',
+              case when n % 3 = 0 then 'closed' else 'open' end,
+              case when n % 3 = 0 then now() end, ${micros('n')}
+         from ${series}`,
+    );
 
     // Orders: place one for real, then clone it, so every column is a valid one.
     const product = await shop.newProduct({ inStock: 100 });
@@ -367,6 +374,13 @@ describe('cursor paging on every list', () => {
       who: 'admin',
       variants: [{}, { status: 'open' }, { status: 'rejected' }],
       otherFilter: { status: 'requested' },
+    },
+    {
+      name: 'admin tickets',
+      path: '/api/admin/tickets',
+      who: 'admin',
+      variants: [{ status: 'all' }, {}, { status: 'closed' }],
+      otherFilter: { status: 'closed' },
     },
     {
       name: 'my orders',

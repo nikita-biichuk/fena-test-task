@@ -35,6 +35,9 @@ const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'coupon.created': 'Coupon created',
   'coupon.expired': 'Coupon expired',
   'coupon.assigned': 'Coupon assigned',
+  'ticket.closed': 'Ticket closed',
+  'ticket.reopened': 'Ticket reopened',
+  'ticket.anonymised': 'Ticket anonymised',
   'system.setting_updated': 'Setting changed',
   'notification.email_sent': 'Email sent',
   'notification.email_failed': 'Email failed',
@@ -57,6 +60,7 @@ export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, string> = {
   notification: 'Email',
   customer: 'Customers',
   product: 'Products',
+  ticket: 'Tickets',
   system: 'System',
 };
 
@@ -78,6 +82,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   email: 'Email',
   email_template: 'Email template',
   setting: 'Setting',
+  ticket: 'Ticket',
 };
 
 export const AUDIT_OUTCOME_LABELS: Record<AuditOutcome, string> = {

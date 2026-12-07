@@ -24,6 +24,8 @@ export const routePaths = {
   adminProducts: '/admin/products',
   adminCoupons: '/admin/coupons',
   adminCoupon: '/admin/coupons/:couponId',
+  adminTickets: '/admin/tickets',
+  adminTicket: '/admin/tickets/:ticketId',
   adminAudit: '/admin/audit',
   adminLogin: '/admin/login',
   adminLoginVerify: LOGIN_VERIFY_PATHS.admin,
@@ -45,4 +47,8 @@ export function adminOrderPath(orderId: string): string {
 
 export function adminCouponPath(couponId: string): string {
   return `/admin/coupons/${couponId}`;
+}
+
+export function adminTicketPath(ticketId: string): string {
+  return `/admin/tickets/${ticketId}`;
 }

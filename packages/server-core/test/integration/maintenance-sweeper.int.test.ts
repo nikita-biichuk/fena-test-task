@@ -2,12 +2,15 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TicketAnonymisationService } from '../../src/modules/tickets';
+import { DELETED_ACCOUNT_TEXT_REMOVED } from '@fena-test-task/shared';
 import { createWorkerTestApp } from '../helpers/app';
 import { createTestEnvironment, type TestEnvironment } from '../helpers/environment';
 import { DatabaseService } from '../../src/infrastructure/database';
 import { IdempotencyService } from '../../src/infrastructure/idempotency';
 import { AuthMaintenanceService } from '../../src/modules/auth';
 import {
+  CLOSED_TICKET_RETENTION_DAYS,
   LOGIN_TOKEN_RETENTION_DAYS,
   MaintenanceService,
   SENT_EMAIL_RETENTION_DAYS,
@@ -82,12 +85,16 @@ describe('maintenance sweeper', () => {
     await query('delete from login_tokens');
     await query('delete from email_outbox');
     await query('delete from idempotency_keys');
+    await query('delete from support_tickets');
   });
 
   it('keeps the retention periods the spec names', () => {
-    expect([SESSION_RETENTION_DAYS, LOGIN_TOKEN_RETENTION_DAYS, SENT_EMAIL_RETENTION_DAYS]).toEqual(
-      [7, 1, 90],
-    );
+    expect([
+      SESSION_RETENTION_DAYS,
+      LOGIN_TOKEN_RETENTION_DAYS,
+      SENT_EMAIL_RETENTION_DAYS,
+      CLOSED_TICKET_RETENTION_DAYS,
+    ]).toEqual([7, 1, 90, 90]);
   });
 
   it('deletes sessions expired or revoked over 7 days ago and keeps every other one', async () => {
@@ -156,6 +163,90 @@ describe('maintenance sweeper', () => {
     ]);
   });
 
+  describe('closed tickets', () => {
+    const insertTicket = async (label: string, status: string, closedAt: string | null) =>
+      (
+        await query(
+          `insert into support_tickets (email, subject, message, status, closed_at, customer_id)
+           values ($1, $2, 'Private words', $3, ${closedAt ?? 'null'}, $4) returning id`,
+          [`${label}@example.com`, label, status, label.startsWith('own') ? randomUUID() : null],
+        )
+      )[0].id as string;
+    const ticketOf = async (id: string) =>
+      (await query('select * from support_tickets where id = $1', [id]))[0];
+
+    it('anonymises closed tickets over 90 days after they were closed and keeps the rest', async () => {
+      const old = await insertTicket('old', 'closed', ago('91 days'));
+      const own = await insertTicket('own-old', 'closed', ago('200 days'));
+      const inside = await insertTicket('inside', 'closed', ago('89 days 23 hours'));
+      const open = await insertTicket('open', 'open', null);
+      await query(`update support_tickets set created_at = ${ago('400 days')}`);
+
+      const counts = await maintenance.run();
+
+      expect(counts.closedTickets).toBe(2);
+      for (const id of [old, own]) {
+        expect(await ticketOf(id)).toMatchObject({
+          email: `deleted-${id}@deleted.invalid`,
+          subject: DELETED_ACCOUNT_TEXT_REMOVED,
+          message: DELETED_ACCOUNT_TEXT_REMOVED,
+          status: 'closed',
+        });
+        expect((await ticketOf(id)).anonymised_at).not.toBeNull();
+      }
+      expect(await ticketOf(own)).toMatchObject({ customer_id: expect.any(String) });
+      expect(await ticketOf(inside)).toMatchObject({ subject: 'inside', anonymised_at: null });
+      expect(await ticketOf(open)).toMatchObject({ subject: 'open', anonymised_at: null });
+
+      const audits = await query(
+        `select * from audit_logs where action = 'ticket.anonymised' and target_id = any($1)`,
+        [[old, own]],
+      );
+      expect(audits).toHaveLength(2);
+      expect(audits[0]).toMatchObject({ actor_type: 'system', category: 'ticket' });
+      expect(audits[0].metadata).toEqual({ changes: { status: { from: 'closed', to: 'closed' } } });
+    });
+
+    it('anonymises in batches, so a run stops at its cap and two runs at once never take the same ticket', async () => {
+      const audited = async () =>
+        (await query(`select 1 from audit_logs where action = 'ticket.anonymised'`)).length;
+      const auditedBefore = await audited();
+      for (let n = 0; n < 5; n += 1) await insertTicket(`batch-${n}`, 'closed', ago('100 days'));
+      const tickets = worker.get(TicketAnonymisationService, { strict: false });
+      const options = { olderThanDays: CLOSED_TICKET_RETENTION_DAYS, batchSize: 2, maxBatches: 2 };
+      expect(await tickets.anonymiseClosed(options)).toBe(4);
+      expect(await tickets.anonymiseClosed(options)).toBe(1);
+
+      for (let n = 0; n < 6; n += 1) await insertTicket(`race-${n}`, 'closed', ago('100 days'));
+      const race = { olderThanDays: CLOSED_TICKET_RETENTION_DAYS, batchSize: 2, maxBatches: 50 };
+      const [one, two] = await Promise.all([
+        tickets.anonymiseClosed(race),
+        tickets.anonymiseClosed(race),
+      ]);
+      expect(one + two).toBe(6);
+      expect((await audited()) - auditedBefore).toBe(11);
+    });
+
+    it('does not anonymise a ticket twice, and a reopened one starts its period again', async () => {
+      const old = await insertTicket('twice', 'closed', ago('100 days'));
+      const reopened = await insertTicket('reopened', 'closed', ago('100 days'));
+      await query(`update support_tickets set status = 'open', closed_at = null where id = $1`, [
+        reopened,
+      ]);
+      await maintenance.run();
+      const counts = await maintenance.run();
+
+      expect(counts.closedTickets).toBe(0);
+      expect(
+        await query(
+          `select 1 from audit_logs where action = 'ticket.anonymised' and target_id = $1`,
+          [old],
+        ),
+      ).toHaveLength(1);
+      expect(await ticketOf(reopened)).toMatchObject({ subject: 'reopened', anonymised_at: null });
+    });
+  });
+
   it('deletes expired idempotency keys and keeps one inside its 24 hours', async () => {
     await insertKey('expired-completed', ago('1 second'));
     await insertKey('expired-claim', ago('1 hour'), 'in_progress');
@@ -203,6 +294,7 @@ describe('maintenance sweeper', () => {
       loginTokens: 0,
       sentEmails: 0,
       idempotencyKeys: 0,
+      closedTickets: 0,
     });
   });
 

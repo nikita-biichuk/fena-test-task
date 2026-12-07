@@ -120,6 +120,14 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
               now() - n * interval '1 second'
          from generate_series(1, ${ROWS}) n`,
     );
+    await shop.query(
+      `insert into support_tickets (email, subject, message, status, closed_at, created_at)
+       select 'plan-' || n || '@cp.test', 'Plan ticket', 'x',
+              case when n % 5 = 0 then 'open' else 'closed' end,
+              case when n % 5 <> 0 then now() end, now() - n * interval '1 second'
+         from generate_series(1, ${ROWS}) n`,
+    );
+    await shop.query('analyze support_tickets');
     await shop.query('analyze customers');
     await shop.query('analyze orders');
     await shop.query('analyze order_lines');
@@ -305,6 +313,20 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
           expectLastPageCond(plans, `customers ${dir} ${status}`);
         }
       }
+    }
+  });
+
+  it('uses an index for the first page and a later page of the admin tickets list, for the open tickets and for all', async () => {
+    for (const status of ['all', 'open'] as const) {
+      const plans = await explainWalk({
+        request: { scope: 'plans.tickets', sort: 'createdAt', dir: 'desc', filters: { status } },
+        sort: { expression: sql`created_at`, type: 'timestamptz' },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'support_tickets',
+        filter: status === 'all' ? undefined : sql`status = ${status}`,
+      });
+      expectIndexed(plans, `tickets ${status}`);
+      if (status !== 'all') expectLastPageCond(plans, `tickets ${status}`);
     }
   });
 

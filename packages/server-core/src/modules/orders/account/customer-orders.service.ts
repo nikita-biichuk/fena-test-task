@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { OVERVIEW_LATEST_ORDERS, type OrderSummary } from '@fena-test-task/shared';
+import { isUuid, OVERVIEW_LATEST_ORDERS, type OrderSummary } from '@fena-test-task/shared';
+import { assertOwnedBy, type Principal } from '../../auth';
 import { DatabaseService } from '../../../infrastructure/database';
 import { OrderListingRepository } from '../listing/order-listing.repository';
 import { OrdersRepository } from '../orders.repository';
@@ -38,6 +39,12 @@ export class CustomerOrdersService {
       throw new Error('The orders of a customer can only be locked inside a transaction.');
     }
     return this.repository.lockAll(customerId);
+  }
+
+  /** The one ownership check for a record that refers to an order: another customer's order is a 404, like any other. */
+  async assertOwnedBy(orderId: string, principal: Principal): Promise<void> {
+    const found = isUuid(orderId) ? await this.orders.findById(orderId) : undefined;
+    assertOwnedBy(found?.order, principal, 'Order not found.');
   }
 
   /** The order that waits for payment longest first, or null. */

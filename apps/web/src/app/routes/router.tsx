@@ -37,6 +37,9 @@ const admin = {
   coupons: () => import('@/pages/admin/coupons').then((m) => ({ Component: m.AdminCouponsPage })),
   couponDetail: () =>
     import('@/pages/admin/coupons').then((m) => ({ Component: m.AdminCouponDetailPage })),
+  tickets: () => import('@/pages/admin/tickets').then((m) => ({ Component: m.AdminTicketsPage })),
+  ticketDetail: () =>
+    import('@/pages/admin/ticket-detail').then((m) => ({ Component: m.AdminTicketDetailPage })),
   emails: () => import('@/pages/admin/emails').then((m) => ({ Component: m.AdminEmailsPage })),
   audit: () => import('@/pages/admin/audit').then((m) => ({ Component: m.AdminAuditPage })),
   settings: () =>
@@ -116,6 +119,8 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
                 { path: 'products', lazy: admin.products },
                 { path: 'coupons', lazy: admin.coupons },
                 { path: 'coupons/:couponId', lazy: admin.couponDetail },
+                { path: 'tickets', lazy: admin.tickets },
+                { path: 'tickets/:ticketId', lazy: admin.ticketDetail },
                 { path: 'emails', lazy: admin.emails },
                 { path: 'audit', lazy: admin.audit },
                 { path: 'settings', lazy: admin.settings },

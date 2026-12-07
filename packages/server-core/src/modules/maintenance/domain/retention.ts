@@ -7,6 +7,9 @@ export const LOGIN_TOKEN_RETENTION_DAYS = 1;
 /** Long enough to answer "did I get my confirmation?", short enough not to keep message bodies forever. */
 export const SENT_EMAIL_RETENTION_DAYS = 90;
 
+/** A closed ticket keeps its text this long, so an admin can still reopen or answer it; a guest has no account to delete. */
+export const CLOSED_TICKET_RETENTION_DAYS = 90;
+
 export const MAINTENANCE_SWEEPER_INTERVAL_MS = 60 * 60 * 1000;
 
 /** Small enough that one delete holds few locks and a short transaction. */

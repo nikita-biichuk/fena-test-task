@@ -141,6 +141,20 @@
       "when": 1796602480826,
       "tag": "0019_audit_redaction",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796676233448,
+      "tag": "0020_support_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796676239808,
+      "tag": "0021_support_ticket_template",
+      "breakpoints": true
     }
   ]
 }

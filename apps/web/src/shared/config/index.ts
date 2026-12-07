@@ -1,6 +1,13 @@
 export { adminLinks } from './admin-links';
 export { apiUrl, queuesBoardUrl } from './env';
-export { adminCouponPath, adminOrderPath, isAdminPath, orderPath, routePaths } from './routes';
+export {
+  adminCouponPath,
+  adminOrderPath,
+  adminTicketPath,
+  isAdminPath,
+  orderPath,
+  routePaths,
+} from './routes';
 export {
   COUNTRY_LABELS,
   CURRENCY_LABELS,

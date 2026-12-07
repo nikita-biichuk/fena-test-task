@@ -10,6 +10,7 @@
 - **Idempotency keys** on place, pay and refund, so a double click or a retry has no side effects.
 - **Server-side pricing in integer minor units**, snapshotted on the order, so receipts and refunds always match what was charged.
 - **Shared zod contracts** between the backend and the frontend.
+- **Support tickets are one way, answered by email.** A two way thread is a product of its own (inbox, unread states, notifications). A guest can write too, and their email is shown as not verified and never linked to an account. The confirmation email repeats none of the sender's text and is capped per address, so the form cannot send chosen words to a stranger.
 
 ## Technology choices
 
@@ -30,4 +31,5 @@ NestJS for its module structure, PostgreSQL + Drizzle for transactions and locks
 - Payments are simulated, and the payment holds a row lock during the provider call (fine for the mock, not for a real provider).
 - Only two countries and two currencies are supported.
 - Admins log in by magic link only, with no 2FA.
+- A support ticket keeps its text and email for 90 days after it is closed, then is anonymised (the same rule as a deleted account), so a guest's data does not stay forever. Two way replies, attachments, assignment and SLAs are not built (see Production readiness in the architecture).
 - If Redis is down, rate limiting lets requests through and jobs wait until it is back.

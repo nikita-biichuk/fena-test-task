@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   isDeletedCustomerEmail,
+  normalizeEmail,
   type AdminEmailListQuery,
   type AuditTargetType,
   type EmailType,
@@ -72,6 +73,11 @@ export class OutboxService {
     since: Date,
   ): Promise<boolean> {
     return this.repository.existsSince(type, target, since);
+  }
+
+  /** How many emails of this type were queued to this address in the last `minutes`. */
+  countQueuedTo(type: EmailType, toEmail: string, minutes: number): Promise<number> {
+    return this.repository.countQueuedTo(type, normalizeEmail(toEmail), minutes);
   }
 
   countFailed(): Promise<number> {

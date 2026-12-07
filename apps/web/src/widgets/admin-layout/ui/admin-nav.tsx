@@ -5,6 +5,7 @@ import {
   ExternalLinkIcon,
   FileTextIcon,
   GaugeIcon,
+  InboxIcon,
   MailWarningIcon,
   PackageIcon,
   ReceiptTextIcon,
@@ -14,7 +15,9 @@ import {
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
+import { ticketQueries } from '@/entities/ticket';
 import { queuesBoardUrl, routePaths } from '@/shared/config';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
@@ -24,6 +27,8 @@ interface AdminLink {
   label: string;
   icon: LucideIcon;
   end?: boolean;
+  /** The count shown beside the label. */
+  badge?: 'openTickets';
 }
 
 const adminGroups: { heading: string; links: AdminLink[] }[] = [
@@ -50,6 +55,7 @@ const adminGroups: { heading: string; links: AdminLink[] }[] = [
   {
     heading: 'Operations',
     links: [
+      { to: routePaths.adminTickets, label: 'Tickets', icon: InboxIcon, badge: 'openTickets' },
       { to: routePaths.adminEmails, label: 'Failed emails', icon: MailWarningIcon },
       { to: routePaths.adminAudit, label: 'Audit log', icon: ClipboardListIcon },
     ],
@@ -66,6 +72,23 @@ const adminGroups: { heading: string; links: AdminLink[] }[] = [
 const ACTIVE_CLASS =
   'justify-start aria-[current=page]:border-l-primary-indicator aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-secondary-foreground';
 
+/** The number of open tickets; the words after it say what it counts, for a screen reader. */
+function OpenCount({ count }: { count: number }) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="ml-auto min-w-5 rounded-full bg-background px-1.5 text-center text-xs font-medium text-foreground tabular-nums ring-1 ring-border"
+      >
+        {count}
+      </span>
+      <span className="sr-only">
+        , {count} open {count === 1 ? 'ticket' : 'tickets'}
+      </span>
+    </>
+  );
+}
+
 interface AdminNavProps {
   className?: string;
   /** Called when a link is followed, so the phone sheet can close. */
@@ -74,6 +97,7 @@ interface AdminNavProps {
 
 /** The admin page links in groups, shared by the wide screen sidebar and the phone sheet. */
 export function AdminNav({ className, onNavigate }: AdminNavProps) {
+  const counts = useQuery(ticketQueries.counts());
   return (
     <nav aria-label="Admin" className={cn('flex flex-col gap-4 px-3 pb-3', className)}>
       {adminGroups.map((group) => (
@@ -84,6 +108,7 @@ export function AdminNav({ className, onNavigate }: AdminNavProps) {
               <NavLink to={link.to} end={link.end ?? false} onClick={onNavigate}>
                 <link.icon aria-hidden="true" />
                 {link.label}
+                {link.badge && counts.data ? <OpenCount count={counts.data.open} /> : null}
               </NavLink>
             </Button>
           ))}

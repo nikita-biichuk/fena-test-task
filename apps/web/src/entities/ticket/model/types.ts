@@ -1,0 +1,15 @@
+export {
+  ADMIN_TICKET_FILTERS,
+  TICKET_MESSAGE_MAX_LENGTH,
+  TICKET_SUBJECT_MAX_LENGTH,
+  adminTicketCountsSchema,
+  adminTicketListResponseSchema,
+  adminTicketResponseSchema,
+  ticketReference,
+  type AdminTicket,
+  type AdminTicketCounts,
+  type AdminTicketFilter,
+  type AdminTicketListResponse,
+  type AdminTicketSummary,
+  type TicketStatus,
+} from '@fena-test-task/shared';
