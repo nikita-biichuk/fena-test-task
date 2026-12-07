@@ -10,7 +10,7 @@ import {
   type CreateCouponRequest,
 } from '@fena-test-task/shared';
 import type { AuditActor } from '../../audit';
-import { CouponsService, type CouponDetail, type CouponRecord } from '../../coupons';
+import { CouponsAdminService, type CouponDetail, type CouponRecord } from '../../coupons';
 import { CustomersService } from '../../customers';
 import { ValidationError, requireUuid } from '../../../infrastructure/errors';
 import { toPerson } from '../common/person';
@@ -19,7 +19,7 @@ import { toPerson } from '../common/person';
 @Injectable()
 export class AdminCouponsService {
   constructor(
-    private readonly coupons: CouponsService,
+    private readonly coupons: CouponsAdminService,
     private readonly customers: CustomersService,
   ) {}
 

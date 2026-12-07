@@ -2,6 +2,10 @@
 export { DatabaseModule } from './database.module';
 /** The database connection; repositories query through its `db`. */
 export { DatabaseService } from './database.service';
+/** Checks that every migration the code ships is applied, at boot and for readiness. */
+export { MigrationStatusService } from './migration-status.service';
+/** The migrations of the drizzle journal that ship with the code, in order. */
+export { readJournal } from './migration-journal';
 /** Runs a function in one transaction that spans several modules. */
 export { TransactionRunner } from './transaction/transaction-runner';
 /** A Drizzle handle, either the pool or a transaction. */

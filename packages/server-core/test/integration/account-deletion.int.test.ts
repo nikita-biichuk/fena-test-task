@@ -594,7 +594,7 @@ describe('account deletion is anonymisation', () => {
       const customer = await shop.newCustomer();
       const product = await shop.newProduct({ inStock: 5 });
       const held = await holdCustomer(customer.id, async () => {
-        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await shop.lifecycle.markDeleted(customer.id, { type: 'admin', id: adminId });
       });
 
       const placing = await place(customer, product.id);
@@ -654,7 +654,7 @@ describe('account deletion is anonymisation', () => {
         await shop.customers.lockForEdit(customer.id);
         locked();
         await hold;
-        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await shop.lifecycle.markDeleted(customer.id, { type: 'admin', id: adminId });
       });
       await lockTaken;
 

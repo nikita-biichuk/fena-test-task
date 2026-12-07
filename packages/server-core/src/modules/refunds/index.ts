@@ -10,7 +10,9 @@ export { RefundJobScheduler } from './processing/refund-job.scheduler';
 export { refundJobId } from './domain/refund-timing';
 /** Paid minus refunded per currency, never summed across currencies. */
 export { netByCurrency } from './domain/net-by-currency';
-/** Everything a person does to a refund; the admin screens read it and ask for refunded totals. */
+/** Requests a refund and reads the refunds of a customer, an order or the admin queue, and refunded totals. */
 export { RefundsService } from './refunds.service';
+/** The admin's approve, reject and simulate on a refund. */
+export { RefundDecisionsService } from './refund-decisions.service';
 /** What the account area and a deletion need from the refunds of one customer. */
 export { CustomerRefundsService } from './account/customer-refunds.service';

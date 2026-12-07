@@ -40,7 +40,12 @@ export function EmailStep({ initialEmail, onFound }: EmailStepProps) {
         <EmailField
           id="checkout-email"
           value={email}
-          hint="Use the email registered with your account. It decides your currency and VAT."
+          hint={
+            // The server's "unknown email" answer already says to use the registered address.
+            lookup.isError
+              ? 'It decides your currency and VAT.'
+              : 'Use the email registered with your account. It decides your currency and VAT.'
+          }
           error={error}
           onChange={(value) => {
             setEmail(value);

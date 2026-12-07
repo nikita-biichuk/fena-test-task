@@ -80,12 +80,20 @@ export class EmailDeliveryService {
     return 'sent';
   }
 
-  /** Records a failed attempt; after the last one the row is `failed` and dead lettered. */
-  async recordFailure(outboxId: string, error: Error, isLastAttempt: boolean): Promise<void> {
+  /**
+   * Records a failed attempt; after the last one the row is `failed` and dead lettered. Before it,
+   * `retryInMs` is the wait until the next attempt, which the relay's stuck timer must not count.
+   */
+  async recordFailure(
+    outboxId: string,
+    error: Error,
+    isLastAttempt: boolean,
+    retryInMs = 0,
+  ): Promise<void> {
     // SMTP replies name the rejected recipient: scrub before the text is stored, audited or logged.
     const message = scrubEmails(error.message).slice(0, MAX_ERROR_LENGTH);
     if (!isLastAttempt) {
-      await this.outbox.recordError(outboxId, message);
+      await this.outbox.recordError(outboxId, message, retryInMs);
       return;
     }
     const failed = await this.transactions.run(async () => {

@@ -9,6 +9,7 @@ import {
 import { NavLink, Outlet } from 'react-router';
 import { routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
+import { ScrollFade } from '@/shared/ui/scroll-fade';
 
 interface AccountLink {
   to: string;
@@ -35,18 +36,20 @@ export function AccountLayout() {
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
       <nav
         aria-label="Account"
-        className="relative -mx-4 overflow-x-auto border-b border-sidebar-border bg-sidebar px-4 py-2 lg:sticky lg:top-6 lg:mx-0 lg:w-56 lg:shrink-0 lg:overflow-visible lg:rounded-xl lg:border lg:p-2"
+        className="relative -mx-4 border-b border-sidebar-border bg-sidebar lg:sticky lg:top-6 lg:mx-0 lg:w-56 lg:shrink-0 lg:rounded-xl lg:border"
       >
-        <div className="flex gap-1 lg:flex-col">
-          {ACCOUNT_LINKS.map((link) => (
-            <Button key={link.to} asChild variant="ghost" size="sm" className={ITEM_CLASS}>
-              <NavLink to={link.to} end={link.end ?? false}>
-                <link.icon aria-hidden="true" />
-                {link.label}
-              </NavLink>
-            </Button>
-          ))}
-        </div>
+        <ScrollFade className="px-4 py-2 lg:overflow-visible lg:p-2">
+          <div className="flex gap-1 lg:flex-col">
+            {ACCOUNT_LINKS.map((link) => (
+              <Button key={link.to} asChild variant="ghost" size="sm" className={ITEM_CLASS}>
+                <NavLink to={link.to} end={link.end ?? false}>
+                  <link.icon aria-hidden="true" />
+                  {link.label}
+                </NavLink>
+              </Button>
+            ))}
+          </div>
+        </ScrollFade>
       </nav>
       <div className="min-w-0 flex-1">
         <Outlet />

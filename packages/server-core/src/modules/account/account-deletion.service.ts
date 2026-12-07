@@ -3,7 +3,7 @@ import { DELETED_CUSTOMER_NAME, normalizeEmail } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../audit';
 import { SessionService } from '../auth';
 import { CouponsService } from '../coupons';
-import { CustomersService, type CustomerRecord } from '../customers';
+import { CustomerLifecycleService, CustomersService, type CustomerRecord } from '../customers';
 import { OutboxService } from '../notifications';
 import { CustomerOrdersService } from '../orders';
 import { CustomerRefundsService } from '../refunds';
@@ -29,6 +29,7 @@ export class AccountDeletionService {
   constructor(
     private readonly audit: AuditService,
     private readonly customers: CustomersService,
+    private readonly lifecycle: CustomerLifecycleService,
     private readonly orders: CustomerOrdersService,
     private readonly refunds: CustomerRefundsService,
     private readonly coupons: CouponsService,
@@ -61,7 +62,7 @@ export class AccountDeletionService {
         throw new CustomerHasOpenRefundError(actor);
       }
 
-      const deleted = await this.customers.markDeleted(customerId, actor);
+      const deleted = await this.lifecycle.markDeleted(customerId, actor);
       await this.orders.anonymiseEmails(customerId, deleted.email);
       await this.outbox.anonymiseFor(
         { customerId, orderIds, emails: [current.email] },

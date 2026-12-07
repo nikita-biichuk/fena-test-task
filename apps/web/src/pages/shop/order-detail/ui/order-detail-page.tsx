@@ -28,9 +28,8 @@ export function OrderDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <title>
-        {data ? `Order ${orderReference(data.id)} · Fena Test Task` : 'Order · Fena Test Task'}
-      </title>
+      {/* The reference is the start of the ID in the address, so the tab never flashes a generic title. */}
+      <title>{`Order ${orderReference(orderId)} · Fena Test Task`}</title>
       <BackLink to={user?.kind === 'customer' ? routePaths.accountOrders : routePaths.storefront}>
         {user?.kind === 'customer' ? 'My orders' : 'Back to the shop'}
       </BackLink>

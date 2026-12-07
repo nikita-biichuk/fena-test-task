@@ -124,7 +124,7 @@ One worker app; queues can be split across deployments with `WORKER_QUEUES`.
 | `expiry-sweeper` | Repeatable, every minute | Expire pending orders past `expires_at` whose job was lost |
 | `maintenance-sweeper` | Repeatable, every hour | Delete, in small batches, sessions expired or revoked over 7 days ago, login tokens used or expired over a day ago, outbox rows sent over 90 days ago and expired idempotency keys |
 | `outbox-relay` | Repeatable, every few seconds | Move pending outbox rows to the email queue; re-queue rows stuck in `queued` |
-| `email` | Queue | Send via SMTP; retry with exponential backoff; dead-letter queue after the last attempt; mark outbox row `sent` |
+| `email` | Queue | Send via SMTP; retry with a capped exponential backoff; dead-letter queue after the last attempt; mark outbox row `sent` |
 | `refunds` | Queue, after admin approval and simulated outcome | Call the mock provider; complete or fail the refund; queue refund email; a sweeper re-queues refunds stuck in `processing` |
 
 Delivery is at least once, so every handler is idempotent.
@@ -150,7 +150,7 @@ Delivery is at least once, so every handler is idempotent.
 - **Stock**: reserved at order creation (`SELECT … FOR UPDATE`), released on expiry and refund. `allowSellingWhenOutOfStock` allows stock to go negative.
 - **Customer counters**: `completedOrdersCount` +1 on payment, `abandonedOrdersCount` +1 on expiry. A refund does not change counters.
 - **Expiry vs payment**: both use a guarded `UPDATE … WHERE payment_status = 'pending'`; exactly one wins.
-- **Idempotency**: pay and refund endpoints take an `Idempotency-Key`; the stored response is returned on repeat.
+- **Idempotency**: order placement, pay and refund request endpoints (and the admin's order actions) take an `Idempotency-Key`; the stored response is returned on repeat.
 - **One successful payment per order**, enforced by a partial unique index.
 - **Refunds**: full refunds only, within `refundWindowDays` of payment (30 by default).
 - Order status is one field, `payment_status`: `pending | paid | expired` (spec 4), spec 6 adds `refunded`. Spec 4 also settled the quote fingerprint, the private order link and the coupon expiry column (`coupons.expires_at`).
@@ -174,9 +174,9 @@ Delivery is at least once, so every handler is idempotent.
 - Payment success and the outbox row are written in one transaction.
 - Outbox row status: `pending → queued → sent`.
 - Payment never waits for email; email failures never change payment or order status.
-- Failed emails (DLQ) are visible in admin with a Retry button, driven by outbox rows marked `failed`.
+- Failed emails (DLQ) are visible in admin with a Retry button per row and a confirmed Retry all (up to 200 at a time), driven by outbox rows marked `failed`.
 - Built in spec 2, so magic links (spec 3) use the same path.
-- Business code writes a row with `OutboxService.enqueue` inside its transaction. The worker's `outbox-relay` (every 3 s) moves `pending` rows to the `email` queue and puts rows stuck in `queued` for 5 minutes back to `pending`. After the last attempt (5, backoff 5 s doubling) the row becomes `failed` and an entry goes to the `email-dlq` queue.
+- Business code writes a row with `OutboxService.enqueue` inside its transaction. The worker's `outbox-relay` (every 3 s) moves `pending` rows to the `email` queue and puts rows stuck in `queued` for 5 minutes back to `pending`. After the last attempt (10, backoff 30 s doubling to at most 30 minutes, so about two hours; a login link gets 5) the row becomes `failed` and an entry goes to the `email-dlq` queue.
 - Templates: each email type has an admin editable template (subject plus Markdown with `{{variables}}`, a fixed variable list per type, values escaped, raw HTML off). An email is rendered once on first send and stored on its outbox row, so retries resend the same content.
 - Refund emails go out when a refund completes or is rejected; a failed attempt stays internal.
 

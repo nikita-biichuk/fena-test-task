@@ -1,2 +1,2 @@
-/** Module with `GET /api/health/live` and `GET /api/health/ready`. */
+/** Module with `GET /api/health/live`, `/ready` and `/worker`. */
 export { HealthModule } from './health.module';

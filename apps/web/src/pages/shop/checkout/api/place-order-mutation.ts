@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IDEMPOTENCY_KEY_HEADER, type PlaceOrderRequest } from '@fena-test-task/shared';
 import { orderKeys, orderQueries, placeOrderResponseSchema } from '@/entities/order';
-import { sessionKeys } from '@/entities/session';
+import { sessionKeys, useShopper } from '@/entities/session';
 import { apiRequest, isApiError } from '@/shared/api';
 import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 
@@ -9,6 +9,7 @@ import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
   const idempotency = useIdempotencyKey();
+  const shopper = useShopper();
 
   return useMutation({
     mutationFn: (request: PlaceOrderRequest) => {
@@ -24,6 +25,9 @@ export function usePlaceOrder() {
       idempotency.settle(error);
     },
     onSuccess: ({ order }) => {
+      // The account's region is now known: the header and the next product page must not go back to
+      // the guest's earlier pick (a no-op for a logged in customer).
+      shopper.chooseRegion(order.country);
       queryClient.setQueryData(orderQueries.detail(order.id).queryKey, order);
       void queryClient.invalidateQueries({ queryKey: orderKeys.list() });
     },

@@ -2,10 +2,15 @@ import { Inject } from '@nestjs/common';
 import type { Job, JobsOptions } from 'bullmq';
 import { QUEUE_NAMES } from '@fena-test-task/shared';
 import { QueueProcessor, type QueueJobHandler } from '../../../infrastructure/queue';
-import { EMAIL_JOB_OPTIONS, type EmailJobData } from './email-job';
+import {
+  EMAIL_JOB_OPTIONS,
+  emailBackoffStrategy,
+  retryDelayMs,
+  type EmailJobData,
+} from './email-job';
 import { EmailDeliveryService, type DeliveryResult } from './email-delivery.service';
 
-@QueueProcessor(QUEUE_NAMES.email, { concurrency: 5 })
+@QueueProcessor(QUEUE_NAMES.email, { concurrency: 5, backoffStrategy: emailBackoffStrategy })
 export class EmailProcessor implements QueueJobHandler {
   constructor(
     private readonly delivery: EmailDeliveryService,
@@ -24,6 +29,7 @@ export class EmailProcessor implements QueueJobHandler {
         job.data.outboxId,
         error instanceof Error ? error : new Error(String(error)),
         isLastAttempt,
+        retryDelayMs(job.opts.backoff ?? this.jobOptions.backoff, job.attemptsMade + 1),
       );
       throw error;
     }

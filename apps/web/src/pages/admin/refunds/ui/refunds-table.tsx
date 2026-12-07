@@ -82,5 +82,13 @@ const columns = [
 
 /** Pagination and the filter live on the server, so the table only renders the rows it is given. */
 export function RefundsTable({ refunds }: { refunds: readonly AdminRefund[] }) {
-  return <DataTable label="Refund requests" columns={columns} data={refunds} minWidth="56rem" />;
+  return (
+    <DataTable
+      label="Refund requests"
+      columns={columns}
+      data={refunds}
+      minWidth="56rem"
+      stackOnPhone
+    />
+  );
 }

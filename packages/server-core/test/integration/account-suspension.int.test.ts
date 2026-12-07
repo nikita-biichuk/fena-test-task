@@ -324,7 +324,7 @@ describe('account suspension', () => {
       const customer = await shop.newCustomer();
       const token = await linkTokenFor(customer);
       const held = await holdCustomer(customer.id, async () => {
-        await shop.customers.suspend(customer.id, 'Chargeback pending', {
+        await shop.lifecycle.suspend(customer.id, 'Chargeback pending', {
           type: 'admin',
           id: adminId,
         });
@@ -347,7 +347,7 @@ describe('account suspension', () => {
       const customer = await shop.newCustomer();
       const token = await linkTokenFor(customer);
       const held = await holdCustomer(customer.id, async () => {
-        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await shop.lifecycle.markDeleted(customer.id, { type: 'admin', id: adminId });
         await sessions.revokeAll({ kind: 'customer', id: customer.id });
       });
 
@@ -367,7 +367,7 @@ describe('account suspension', () => {
     it('queues no email and no token when the deletion commits after the account was read', async () => {
       const customer = await shop.newCustomer();
       const held = await holdCustomer(customer.id, async () => {
-        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await shop.lifecycle.markDeleted(customer.id, { type: 'admin', id: adminId });
         await outbox.anonymiseFor(
           { customerId: customer.id, orderIds: [], emails: [customer.email] },
           { email: `deleted-${customer.id}@deleted.invalid`, name: 'Deleted customer' },
@@ -461,7 +461,7 @@ describe('account suspension', () => {
       const customer = await shop.newCustomer();
       const product = await shop.newProduct({ inStock: 5 });
       const held = await holdCustomer(customer.id, async () => {
-        await shop.customers.suspend(customer.id, 'Chargeback pending', {
+        await shop.lifecycle.suspend(customer.id, 'Chargeback pending', {
           type: 'admin',
           id: adminId,
         });

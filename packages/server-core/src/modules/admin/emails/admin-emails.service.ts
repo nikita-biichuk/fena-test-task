@@ -3,6 +3,8 @@ import {
   normalizeEmail,
   type AdminEmailListQuery,
   type AdminEmailListResponse,
+  type AdminEmailRetryAllBody,
+  type AdminEmailRetryAllResponse,
   type AdminEmailRetryResponse,
   type AdminFailedEmail,
 } from '@fena-test-task/shared';
@@ -29,6 +31,11 @@ export class AdminEmailsService {
       nextCursor,
       prevCursor,
     };
+  }
+
+  /** Retries the oldest failed emails of the filter, up to the service's cap, one audit row each. */
+  retryAll(body: AdminEmailRetryAllBody, actor: AuditActor): Promise<AdminEmailRetryAllResponse> {
+    return this.outbox.retryAll(actor, body.type ? { type: body.type } : {});
   }
 
   /** 404 for an unknown ID, 409 if the row is not `failed`. */

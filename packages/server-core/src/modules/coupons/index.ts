@@ -10,7 +10,9 @@ export { seedCoupons } from './coupons.seed';
 export { COUPON_SEED_CUSTOMER_EMAILS } from './coupons.seed';
 /** The 422 a coupon refusal throws, with its reason. */
 export { CouponRejectedError } from './coupons.service';
+/** The admin's coupon list, detail, create, expire and assign. */
+export { CouponsAdminService } from './coupons-admin.service';
 /** A coupon as the admin page shows it. */
-export type { CouponRecord } from './coupons.service';
+export type { CouponRecord } from './coupons-admin.service';
 /** A coupon with who holds it. */
-export type { CouponDetail } from './coupons.service';
+export type { CouponDetail } from './coupons-admin.service';

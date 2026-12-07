@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { UpdateCustomerRequest } from '@fena-test-task/shared';
 import type { AuditActor } from '../audit';
-import { CustomersService, type CustomerRecord } from '../customers';
+import { CustomerLifecycleService, CustomersService, type CustomerRecord } from '../customers';
 import { CustomerOrdersService } from '../orders';
 import { TransactionRunner } from '../../infrastructure/database';
 import { CustomerHasPendingOrderError } from './account.errors';
@@ -11,6 +11,7 @@ import { CustomerHasPendingOrderError } from './account.errors';
 export class AccountEditService {
   constructor(
     private readonly customers: CustomersService,
+    private readonly lifecycle: CustomerLifecycleService,
     private readonly orders: CustomerOrdersService,
     private readonly transactions: TransactionRunner,
   ) {}
@@ -32,7 +33,7 @@ export class AccountEditService {
       if (regionChanges && pendingOrderId) {
         throw new CustomerHasPendingOrderError(pendingOrderId, 'region', actor);
       }
-      const customer = await this.customers.applyEdit(customerId, patch, actor);
+      const customer = await this.lifecycle.applyEdit(customerId, patch, actor);
       return { customer, hasPendingOrder: pendingOrderId !== null };
     });
   }

@@ -130,6 +130,10 @@ describe('paying on the order page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pay (success)' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Pay (success)' })).toBeNull());
+    // The failure toast does not stay beside the page that says the order is paid.
+    await waitFor(() =>
+      expect(screen.queryByText('Payment failed: Insufficient funds')).not.toBeInTheDocument(),
+    );
     const keys = requests
       .filter((request) => request.path === `/orders/${ORDER_ID}/pay`)
       .map((request) => request.headers['idempotency-key']);

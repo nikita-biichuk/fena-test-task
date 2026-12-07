@@ -277,6 +277,53 @@ describe('admin failed emails', () => {
     expect(await screen.findByText('No failed emails')).toBeInTheDocument();
   });
 
+  it('asks first, then retries every failed email of the filter in one go and says how many are left', async () => {
+    let emails = [failedEmail(), failedEmail({ id: 'e2', type: 'magic_link' })];
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/emails?*': () => emailPage(emails),
+        'POST /admin/emails/retry-all': () => {
+          emails = [];
+          return ok({ retried: 2, remaining: 0 });
+        },
+      },
+    });
+    renderAt('/admin/emails');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry all' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Retry all failed emails?' });
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    // Nothing was sent before the confirm.
+    expect(requests.some((r) => r.path === '/admin/emails/retry-all')).toBe(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retry all' }));
+    expect(await screen.findByText('Queued 2 emails again')).toBeInTheDocument();
+    const sent = requests.find((r) => r.path === '/admin/emails/retry-all');
+    expect(sent?.method).toBe('POST');
+    expect(sent?.body).toEqual({});
+    expect(await screen.findByText('No failed emails')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry all' })).not.toBeInTheDocument();
+  });
+
+  it('retries only the type the list is filtered to', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/emails?*': emailPage([failedEmail({ id: 'e2', type: 'magic_link' })]),
+        'POST /admin/emails/retry-all': ok({ retried: 1, remaining: 3 }),
+      },
+    });
+    renderAt('/admin/emails?type=magic_link');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry all' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Retry all failed login link emails?',
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retry all' }));
+    expect(await screen.findByText(/3 more failed emails are left/)).toBeInTheDocument();
+    expect(requests.find((r) => r.path === '/admin/emails/retry-all')?.body).toEqual({
+      type: 'magic_link',
+    });
+  });
+
   it('explains a retry the server refused because the row is not failed any more', async () => {
     mockApi({
       user: ADMIN,

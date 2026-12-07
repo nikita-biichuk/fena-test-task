@@ -1,15 +1,21 @@
 import * as React from 'react';
 import { cn } from '@/shared/lib/utils';
+import { ScrollFade } from '@/shared/ui/scroll-fade';
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
+  const label = props['aria-label'];
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <ScrollFade
+      data-slot="table-container"
+      className="relative w-full"
+      {...(label ? { label: `${label}, scrolls sideways` } : {})}
+    >
       <table
         data-slot="table"
         className={cn('w-full caption-bottom text-sm', className)}
         {...props}
       />
-    </div>
+    </ScrollFade>
   );
 }
 

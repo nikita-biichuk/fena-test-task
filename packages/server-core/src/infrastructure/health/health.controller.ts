@@ -16,6 +16,19 @@ export class HealthController {
     return { status: 'ok' };
   }
 
+  /**
+   * A monitor's view of the background process, which opens no port: 503 when no worker has
+   * written a heartbeat lately. Not part of `ready`, since restarting an api never helps a worker.
+   */
+  @Get('worker')
+  async worker(): Promise<{ status: 'ok'; workers: number }> {
+    const workers = await this.health.liveWorkers().catch(() => 0);
+    if (workers === 0) {
+      throw new DependencyUnavailableError('No worker heartbeat in the last 30 seconds.');
+    }
+    return { status: 'ok', workers };
+  }
+
   @Get('ready')
   async ready(): Promise<{ status: 'ok'; dependencies: Readiness }> {
     const dependencies = await this.health.check();

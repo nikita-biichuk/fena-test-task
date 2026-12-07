@@ -250,6 +250,39 @@
   --toast-soft: var(--info-soft);
 }
 
+/* Sonner's close button is 20 px, under the 24 px minimum of a pointer target (WCAG 2.2, 2.5.8). */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] {
+  width: 24px;
+  height: 24px;
+}
+
+/* A scroll container fades out at the edge that has more content, which says "scroll" without
+   adding a control. The fade grows only while there is something past that edge. */
+@utility scroll-fade {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-start),
+    black calc(100% - var(--fade-end)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-start),
+    black calc(100% - var(--fade-end)),
+    transparent
+  );
+  &[data-fade-start] {
+    --fade-start: 2rem;
+  }
+  &[data-fade-end] {
+    --fade-end: 2rem;
+  }
+}
+
 /* Sonner's own focus style is a 20% black ring, which vanishes on the colored toasts. The gap in
    the page color keeps the solid ring apart from a toast whose fill is the ring color itself. */
 [data-sonner-toaster] [data-sonner-toast]:focus-visible,

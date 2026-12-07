@@ -246,11 +246,15 @@ Counts: Blocker 1, Major 4, Minor 24, Nit 12.
 
 ### 5.1 Minor: tap targets under 24 px (WCAG 2.2 2.5.8 AA)
 
+**Status**: fixed (24 px minimum on the Sonner close button, `BackLink`, `TextLink` and `CountLink`, checked in Chromium at 375 px, D-245)
+
 - Where (from the DOM check at both widths): the Sonner close button `20 × 20` (`shared/ui/sonner.tsx`); `BackLink` "Back to the shop" and "My orders" `131 × 20` and `86 × 20` (`shared/ui/back-link.tsx`); the refund panel's inline "Log in" `39 × 18`; the dashboard `CountLink`s `9 × 18` for a one digit count and `15 × 31` for the status counts; order number links in admin tables `~70 × 18`.
 - Scenario: on a phone the close button of a permanent error toast is hard to hit; the 2.5.8 inline exception covers links inside a sentence but not standalone links and buttons.
 - Fix: give the close button `size-6` and a padded hit area, `py-1` on `BackLink`, and a `min-h-6` with vertical padding on `TextLink` and `CountLink` (the row stays the same height).
 
 ### 5.2 Minor: wide admin tables and the account tab bar scroll sideways with no visible cue
+
+**Status**: fixed (`ScrollFade` mask on every table and the account tab bar, a focusable named region, and a card layout for the refunds queue on a phone, D-246)
 
 - Where: screenshots `admin-orders-375-light`, `admin-refunds-375-light` (the Status, Amount and Approve, Reject, Simulate controls are off screen to the right; the status badges are clipped mid word), `overview-375-light` (the account tab bar cuts "Refu…").
 - Scenario: an admin on a phone opens the refunds queue and sees only Order and Customer; the actions exist but nothing says "scroll".
@@ -258,28 +262,40 @@ Counts: Blocker 1, Major 4, Minor 24, Nit 12.
 
 ### 5.3 Minor: a pending order placed as a guest keeps the guest header
 
+**Status**: fixed (a guest's region pick follows the placed order's country, D-248)
+
 - Where: `storefront-layout.tsx`, screenshot `order-paid-375-light`: the order is in EUR for Ireland while the header shows "GB £" (the guest's region pick).
 - Scenario: a shopper who just saw their prices re-quoted for Ireland now sees a header that says they shop in pounds; the next product page shows GBP prices again.
 - Fix: after a successful placement by a guest, set the region pick to the order's country (`guestRegionStore.set(order.country)`), since the account's region is now known.
 
 ### 5.4 Minor: the pager at 375 px shows icon only buttons
 
+**Status**: fixed (decided for the documented look: icon and text on every width, wrapping on a phone; the docs now match, D-247)
+
 - Where: `shared/ui/pagination.tsx`; screenshot `my-orders-375-dark` shows `«‹›»` only, while `apps/web/AGENTS.md` and D-137 say "buttons show icon and text on every width and wrap onto a second line on a phone". Accessible names are correct, so this is a doc versus look drift, not an a11y failure; decide which one is wanted.
 
 ### 5.5 Minor: the guest's "not found" panel offers "Log in" without `next`
+
+**Status**: fixed (done earlier with the `next` on every order login link, D-217)
 
 - Where: `order-detail-page.tsx:33` (`NavLink to={routePaths.login}`); after login the person lands on the Overview and has to find the order.
 - Fix: `loginUrl('customer', `/orders/${orderId}`)`.
 
 ### 5.6 Nit: the refund panel's "Log in" and the checkout "Log in instead" are plain underlined links styled by hand
 
+**Status**: fixed (both are `TextLink` since D-217)
+
 - Where: `refund-panel.tsx:51-58` repeats the `TextLink` classes; AGENTS says `TextLink` is "the one link look". Use it.
 
 ### 5.7 Nit: the checkout email hint repeats the error wording
 
+**Status**: fixed (the hint drops the repeated sentence while the server's answer is shown, D-248)
+
 - Where: `email-step.tsx:40` hint "Use the email registered with your account" and the server's 404 detail "No account found for this email. Use the email registered with your account." appear together on an unknown email (screenshot `checkout-unknown-email`). Drop the sentence from the hint once an error is shown.
 
 ### 5.8 Nit: the order page title tag is set before the order loads
+
+**Status**: fixed (the title uses the reference from the address, so the tab no longer flashes, D-248)
 
 - `order-detail-page.tsx` sets `<title>Order · Fena Test Task</title>` then `Order C35D7139 · …`; fine, only mentioning that the tab flashes.
 
@@ -295,6 +311,8 @@ Counts: Blocker 1, Major 4, Minor 24, Nit 12.
 
 ### 6.1 Major: no check for pending migrations at boot
 
+**Status**: fixed (the api and the worker refuse to start naming the missing migrations, `/health/ready` reports `migrations`, `pnpm dev` runs `db:migrate`, D-237 and D-238)
+
 - Where: `apps/api/src/*` and `packages/server-core/src/bootstrap.ts` start without looking at `drizzle.__drizzle_migrations`; the rule "apps never migrate on startup" is right, but nothing verifies the schema either.
 - Evidence: the dev database on this machine had 15 of 18 migrations applied. The api started cleanly, `/api/health/ready` said `ok`, the product list and quote worked, and every `GET /orders/:id`, pay, reorder and timeline answered 500 `INTERNAL_ERROR` ("Failed query: select … coupon_id … from orders"). The web showed "We could not load this order" with no hint. Running `pnpm db:migrate` fixed it.
 - Failure scenario in production: a deploy whose migration step failed or was skipped serves a broken shop while every probe is green.
@@ -302,11 +320,15 @@ Counts: Blocker 1, Major 4, Minor 24, Nit 12.
 
 ### 6.2 Major: email retries give up in about 75 seconds
 
+**Status**: fixed (10 attempts over about two hours with a capped exponential backoff, login links give up after 5, a confirmed Retry all on the failed emails page, D-239 to D-241)
+
 - Where: `notifications/jobs/email-job.ts` `DEFAULT_EMAIL_JOB_OPTIONS` (5 attempts, exponential from 5 s: 5, 10, 20, 40 s), then `failed` and the DLQ; the admin "Failed emails" page retries one row per click (`POST /admin/emails/:id/retry`).
 - Failure scenario: SMTP is down for ten minutes; every confirmation, login link and refund email of those ten minutes is `failed`, the dashboard shows the count, and the admin has to click retry once per email. A login link that failed is useless anyway (15 minute TTL), so the customer also needs to know to ask again.
 - Fix: a longer schedule (for example 8 attempts up to an hour apart, or BullMQ's custom backoff with a cap), a "Retry all failed" action (one audited service method over `pageFailed`), and, for `magic_link` rows, give up early and let the person request a new link.
 
 ### 6.3 Minor: the worker has no liveness or readiness signal
+
+**Status**: fixed (a Redis heartbeat per worker read at `GET /api/health/worker`, no port; the alerts on the oldest pending outbox row and order are production notes, D-242)
 
 - Where: `apps/worker` opens no port by design; `WorkerRunner` logs "Worker consuming queues" and that is all an orchestrator can see.
 - Scenario: the worker's Redis connection dies and BullMQ reconnects forever; nothing restarts it and no order expires.
@@ -314,10 +336,14 @@ Counts: Blocker 1, Major 4, Minor 24, Nit 12.
 
 ### 6.4 Minor: the DEBUG log repeats four "scheduled every N ms" lines every 15 seconds
 
+**Status**: fixed (logged once, and again only when a schedule was missing, D-243)
+
 - Where: `queues.service.ts:scheduleEvery` logs at `debug`, called by `WorkerRunner.refreshSchedules` on the 15 s timer; the dev worker log is mostly these lines.
 - Fix: log once at start and only when a schedule was missing on refresh (`upsertJobScheduler` returns the job; compare or keep a flag).
 
 ### 6.5 Minor: migration 0014 backfills and 0016 builds indexes inside a transaction
+
+**Status**: fixed (both are applied, so not rewritten; the production procedure is written in `packages/server-core/AGENTS.md`, D-244)
 
 - Where: `drizzle/0014_admin_link_filters.sql` (`UPDATE orders … FROM coupon_redemptions` over the whole table), `0016_maintenance_purge_indexes.sql` (`CREATE INDEX` without `CONCURRENTLY`, documented in `packages/server-core/AGENTS.md`).
 - Scenario: on a large `orders` table the backfill takes a row lock on every order with a coupon and blocks payments and expiries for the duration.
@@ -325,9 +351,13 @@ Counts: Blocker 1, Major 4, Minor 24, Nit 12.
 
 ### 6.6 Nit: CI `check` job has no `timeout-minutes`
 
+**Status**: fixed (`timeout-minutes: 20`, D-244)
+
 - `.github/workflows/ci.yml`: the `e2e` job has 15, `check` none; a hung Testcontainers pull runs for six hours. Add `timeout-minutes: 20`.
 
 ### 6.7 Nit: `pnpm dev` does not run `db:migrate`
+
+**Status**: fixed (`pnpm dev` runs `db:migrate` after `infra:up`, D-238)
 
 - `package.json` `dev` runs `setup:env` and `infra:up`; `bootstrap` migrates. This is the gap that produced 6.1 on this machine after switching branches. Either add `db:migrate` to `dev` (it is idempotent and fast) or at least print the pending count (6.1).
 
@@ -345,23 +375,33 @@ Counts: Blocker 1, Major 4, Minor 24, Nit 12.
 
 ### 7.1 Minor: `apps/web/AGENTS.md` and `packages/server-core/AGENTS.md` have drifted in two places
 
+**Status**: fixed (pager bullet, the `touchSession` sentence there and in `auth.schema.ts`, and the idempotency line of `docs/initial-decisions.md`; the last plan line is README work, 1.1, left to the engineer, D-247)
+
 - `apps/web/AGENTS.md` pager bullet says icon and text on every width (5.4 shows icons only at 375 px).
 - `packages/server-core/AGENTS.md` (maintenance bullet) and `auth.schema.ts` say `touchSession` rewrites `expires_at` "on every live session" and that is why there is no index; `auth.repository.ts:91` only writes when the last use is over 60 s old. The reasoning still holds but the sentence is wrong.
 - `docs/initial-decisions.md` "Idempotency: pay and refund endpoints" (placement also requires it), "Guards: ownership checks" fine, and the plan's last line is still to do (1.1).
 
 ### 7.2 Minor: no test for the two behaviours this review found wrong
 
+**Status**: fixed (each behaviour has its test: `admin-day-filters.int.test.ts`, `payments.test.tsx` and `router.test.tsx`, plus tests for everything added here, D-252)
+
 - The UTC day filter (3.1) has no test that pins the intended zone; the lingering error toast (3.2) has none; a malformed token on the verify page (3.3) has none. Add one each once the behaviour is decided.
 
 ### 7.3 Nit: `max-lines` is 250 lines of code, and five service files sit at 258 to 286
+
+**Status**: fixed (split along their seams into ten files, the longest 181 lines of code, D-249)
 
 - `coupons.service.ts` 286, `customers.service.ts` 276, `coupons.repository.ts` 273, `refunds.service.ts` 262, `orders.service.ts` 258 raw lines (blank lines and comments are not counted, so lint passes); they are near the limit and the next feature in any of them trips it.
 
 ### 7.4 Nit: `D-18` keeps nine functions over 40 lines; `OrdersService.place` and `placeInTransaction` are the ones a reviewer will read first
 
+**Status**: fixed (`place` is the orchestration and the transaction is `OrderPlacementService.commit` over one input object, D-250)
+
 - Fine as decided; mention it in the code quality notes so the choice reads as deliberate.
 
 ### 7.5 Nit: the `any` in `data-table.tsx` (D-71) is the one `any` in the repo
+
+**Status**: disputed (no `any` free typing exists without a cast: `never` rejects TanStack's own option and `unknown` rejects every caller, so the commented `any` stays, D-251)
 
 - With its disable comment; acceptable.
 

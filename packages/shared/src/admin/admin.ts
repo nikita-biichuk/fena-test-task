@@ -270,6 +270,21 @@ export const adminEmailRetryResponseSchema = z.object({
 /** Type of the retry answer. */
 export type AdminEmailRetryResponse = z.infer<typeof adminEmailRetryResponseSchema>;
 
+/** Body of "retry all": the type filter of the page it is clicked on, if any. */
+export const adminEmailRetryAllBodySchema = z.object({ type: z.enum(EMAIL_TYPES).optional() });
+
+/** Type of the retry all body. */
+export type AdminEmailRetryAllBody = z.infer<typeof adminEmailRetryAllBodySchema>;
+
+/** Answer of retry all: what went back to `pending` now and how many retryable failed emails are left. */
+export const adminEmailRetryAllResponseSchema = z.object({
+  retried: z.number().int().min(0),
+  remaining: z.number().int().min(0),
+});
+
+/** Type of the retry all answer. */
+export type AdminEmailRetryAllResponse = z.infer<typeof adminEmailRetryAllResponseSchema>;
+
 /** Query of the audit log: category, actor, target and date filters, time sort and cursor. */
 export const adminAuditListQuerySchema = z.object({
   category: z.enum(AUDIT_CATEGORIES).optional(),

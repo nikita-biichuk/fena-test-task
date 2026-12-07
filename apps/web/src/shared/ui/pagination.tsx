@@ -77,10 +77,9 @@ function PageButton({
       aria-label={`${label} page of ${noun}`}
       disabled={disabled}
       onClick={onPress}
-      className="@max-xl:w-8 @max-xl:px-0"
     >
       {iconAfter ? null : <Icon aria-hidden="true" />}
-      <span className="hidden @xl:inline">{label}</span>
+      {label}
       {iconAfter ? <Icon aria-hidden="true" /> : null}
     </Button>
   );
@@ -168,9 +167,8 @@ export function Pagination({
   const buttons = pageButtons(prevCursor, nextCursor);
 
   // Sized by the list's own width, not the window's, so the controls stay on one line beside a
-  // side nav too; on a narrow list the buttons drop their words and keep their icons. The row
-  // needs about 335 px, so only a list narrower than that (a 320 px phone) wraps the buttons
-  // under the size picker, rather than scroll the page sideways.
+  // side nav too. The buttons always show their words (an icon alone is a glyph to guess at), and
+  // the groups wrap onto a second line when the list is too narrow for both.
   return (
     <div className="@container">
       <nav
@@ -198,7 +196,7 @@ export function Pagination({
               onChange={(value) => onLimit(Number(value))}
             />
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {buttons.map(({ action, to, ...rest }) => (
               <PageButton
                 key={action}

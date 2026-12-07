@@ -219,6 +219,62 @@ describe('admin failed emails, settings and templates', () => {
       await call('get', '/api/admin/emails').query({ type: 'nope' }).expect(400);
       await call('get', '/api/admin/emails').query({ sort: 'to' }).expect(400);
     });
+
+    it('retries every failed email of a type at once, audits each, and leaves other types and deleted recipients alone', async () => {
+      await workerSettings.update('emailFailureRate', 1, { type: 'system' });
+      const ids: string[] = [];
+      for (let i = 0; i < 2; i += 1) {
+        const entry = await send(recipient());
+        await waitForStatus(entry.id, 'failed');
+        ids.push(entry.id);
+      }
+      await workerSettings.update('emailFailureRate', 0, { type: 'system' });
+      // A failed row whose recipient is the placeholder of a deleted account cannot be delivered.
+      const deleted = await transactions.run(() =>
+        outbox.enqueue({
+          type: 'test',
+          to: `deleted-${randomUUID()}@deleted.invalid`,
+          variables: { name: 'Ada' },
+        }),
+      );
+      await shop.query(
+        `update email_outbox set status = 'failed', failed_at = now() where id = $1`,
+        [deleted.id],
+      );
+      const failedBefore = (await failedList({ type: 'test', limit: 100 })).items.length;
+      expect(failedBefore).toBeGreaterThanOrEqual(ids.length);
+
+      const other = await call('post', '/api/admin/emails/retry-all')
+        .send({ type: 'magic_link' })
+        .expect(200);
+      expect(other.body).toEqual({ retried: 0, remaining: 0 });
+      await call('post', '/api/admin/emails/retry-all').send({ type: 'nope' }).expect(400);
+
+      const done = await call('post', '/api/admin/emails/retry-all')
+        .send({ type: 'test' })
+        .expect(200);
+      expect(done.body).toEqual({ retried: failedBefore - 1, remaining: 0 });
+      expect((await row(ids[0] ?? '')).status).toBe('pending');
+      expect((await row(deleted.id)).status).toBe('failed');
+
+      const events = await auditRows('email', ids[0] ?? '');
+      const retried = events.find((event) => event.action === 'notification.email_retried');
+      expect(retried?.actor).toEqual({ type: 'admin', id: adminId });
+      expect(retried?.metadata).toMatchObject({
+        bulk: true,
+        changes: { status: { from: 'failed', to: 'pending' } },
+      });
+
+      await relay.run();
+      await waitForStatus(ids[0] ?? '', 'sent');
+      // Nothing left to take: a second click is a harmless no-op.
+      expect((await call('post', '/api/admin/emails/retry-all').send({}).expect(200)).body).toEqual(
+        {
+          retried: 0,
+          remaining: 0,
+        },
+      );
+    });
   });
 
   describe('settings', () => {
