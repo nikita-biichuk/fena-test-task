@@ -203,11 +203,21 @@ describe('admin layout', () => {
     const board = within(nav).getByRole('link', { name: /Queues \(Bull Board\)/ });
     expect(board).toHaveAttribute('target', '_blank');
     expect(board).toHaveAttribute('rel', 'noopener noreferrer');
-    // The nav scrolls inside itself on a phone, so the page never does.
-    expect(nav).toHaveClass('overflow-x-auto');
-    // `relative` keeps the screen reader only text of a link inside the scrolled row: without it that
-    // text is placed against the page, and the page scrolls sideways on a phone.
-    expect(nav).toHaveClass('relative');
+  });
+
+  it('opens the nav in a sheet on a phone and closes it when a link is followed', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboardOf()) } });
+    const router = renderAt('/admin');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open admin menu' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Admin menu' });
+    const nav = within(sheet).getByRole('navigation', { name: 'Admin' });
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    fireEvent.click(within(nav).getByRole('link', { name: 'Orders' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/orders'));
   });
 
   it('keeps the main region able to shrink, so a wide table cannot widen the page', async () => {

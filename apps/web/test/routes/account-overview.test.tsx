@@ -62,6 +62,24 @@ describe('the account area', () => {
     expect(nav.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
   });
 
+  it('on a phone, names the open page on a menu button whose sheet holds the nav', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'GET /account/overview': ok(overviewOf()),
+        'GET /payments*': ok({ items: [], nextCursor: null, prevCursor: null }),
+      },
+    });
+    const router = renderAt('/account');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Account pages, Overview' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Account' });
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Payments' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe('/account/payments');
+    expect(await screen.findByRole('button', { name: 'Account pages, Payments' })).toBeVisible();
+  });
+
   it('keeps the nav when a path under the area is unknown', async () => {
     mockApi({ user: CUSTOMER });
     renderAt('/account/nope');
