@@ -21,7 +21,7 @@ import { createShopHarness, type ShopHarness } from '../helpers/shop';
 import { seedAdminAccounts } from '../../src/modules/admin-accounts';
 import { AuditService } from '../../src/modules/audit';
 import { CatalogService } from '../../src/modules/catalog';
-import { CustomersService } from '../../src/modules/customers';
+import { CustomerLifecycleService, CustomersService } from '../../src/modules/customers';
 import { createDatabase, TransactionRunner } from '../../src/infrastructure/database';
 import { seedSettings } from '../../src/modules/settings';
 
@@ -297,12 +297,13 @@ describe('admin customers, products and coupons', () => {
       let locked: () => void = () => undefined;
       const lockTaken = new Promise<void>((resolve) => (locked = resolve));
       const customers = api.get(CustomersService);
+      const lifecycle = api.get(CustomerLifecycleService);
 
       const editor = transactions.run(async () => {
         await customers.lockForEdit(customer.id);
         locked();
         await hold;
-        await customers.applyEdit(
+        await lifecycle.applyEdit(
           customer.id,
           { deliveryCountry: 'IE', orderCurrency: 'EUR' },
           { type: 'admin', id: adminId },

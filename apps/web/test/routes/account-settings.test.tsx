@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AccountProfile, SessionUser } from '@fena-test-task/shared';
 import { PROFILE, profileRoute } from '../helpers/account-fixtures';
-import { CUSTOMER, mockApi, ok, problem, renderAt } from '../helpers/api';
+import { CUSTOMER, expectSupportLink, mockApi, ok, problem, renderAt } from '../helpers/api';
 import { chooseOption } from '../helpers/controls';
 
 type Routes = NonNullable<NonNullable<Parameters<typeof mockApi>[0]>['routes']>;
@@ -35,7 +35,10 @@ describe('Settings', () => {
     const email = screen.getByLabelText('Email');
     expect(email).toHaveValue('seed-customer-gb@example.com');
     expect(email).toHaveAttribute('readonly');
-    expect(screen.getByText('Contact support to change your email.')).toBeInTheDocument();
+    expect(screen.getByText('Your email cannot be changed here.')).toBeInTheDocument();
+    const note = screen.getByText('Your email cannot be changed here.')
+      .parentElement as HTMLElement;
+    await expectSupportLink(note);
     expect(screen.getByRole('combobox', { name: 'Delivery country' })).toHaveTextContent(
       'United Kingdom',
     );

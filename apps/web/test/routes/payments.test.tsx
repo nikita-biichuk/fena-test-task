@@ -9,7 +9,15 @@ import type {
   Quote,
   ReorderResponse,
 } from '@fena-test-task/shared';
-import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
+import {
+  CUSTOMER,
+  expectSupportLink,
+  mockApi,
+  ok,
+  problem,
+  type FakeResponse,
+  renderAt,
+} from '../helpers/api';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
 const TABLE = '5f0f3a52-0000-4000-8000-000000000001';
@@ -122,6 +130,10 @@ describe('paying on the order page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pay (success)' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Pay (success)' })).toBeNull());
+    // The failure toast does not stay beside the page that says the order is paid.
+    await waitFor(() =>
+      expect(screen.queryByText('Payment failed: Insufficient funds')).not.toBeInTheDocument(),
+    );
     const keys = requests
       .filter((request) => request.path === `/orders/${ORDER_ID}/pay`)
       .map((request) => request.headers['idempotency-key']);
@@ -193,6 +205,7 @@ describe('paying on the order page', () => {
     renderAt(`/orders/${ORDER_ID}#token=t`);
     fireEvent.click(await screen.findByRole('button', { name: 'Pay (success)' }));
     expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
+    await expectSupportLink(screen.getByRole('region', { name: /Notifications/ }));
   });
 
   it('disables paying when the countdown is at zero and shows the order as expired once the server says so', async () => {
@@ -347,7 +360,7 @@ describe('reorder', () => {
 
     expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual(plan.items);
     expect(
-      await screen.findByText('We refilled your cart from your expired order'),
+      await screen.findByText('We refilled your cart from your earlier order'),
     ).toBeInTheDocument();
     expect(
       screen.getByText('Last One Floor Lamp was left out because it is out of stock.'),
@@ -408,6 +421,41 @@ describe('reorder', () => {
     expect(await screen.findByText(/None of the items from this order/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`);
     expect(localStorage.getItem('fena-test-task.cart.v1')).toBeNull();
+  });
+
+  it.each(['paid', 'refunded'] as const)(
+    'offers "Buy these items again" on a %s order, and nothing on one waiting for payment',
+    async (status) => {
+      mockApi({
+        user: CUSTOMER,
+        routes: {
+          [`GET /orders/${ORDER_ID}`]: ok(orderOf({ status })),
+          [`GET /orders/${ORDER_ID}/timeline`]: timeline({ at, kind: 'paid', label: 'Order paid' }),
+          [`GET /orders/${ORDER_ID}/refund`]: ok({ refund: null }),
+          [`POST /orders/${ORDER_ID}/reorder`]: ok(plan),
+        },
+      });
+      const router = renderAt(`/orders/${ORDER_ID}`);
+      fireEvent.click(await screen.findByRole('button', { name: 'Buy these items again' }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
+    },
+  );
+
+  it('does not offer a reorder while the order still waits for payment', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        [`GET /orders/${ORDER_ID}`]: ok(orderOf({ status: 'pending' })),
+        [`GET /orders/${ORDER_ID}/timeline`]: timeline({
+          at,
+          kind: 'created',
+          label: 'Order placed',
+        }),
+      },
+    });
+    renderAt(`/orders/${ORDER_ID}`);
+    await screen.findByRole('timer');
+    expect(screen.queryByRole('button', { name: /Reorder|Buy these items again/ })).toBeNull();
   });
 });
 

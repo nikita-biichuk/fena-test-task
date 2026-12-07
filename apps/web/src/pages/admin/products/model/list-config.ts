@@ -10,5 +10,5 @@ export const PRODUCT_LIST = {
   defaultSort: 'name',
   defaultDir: 'asc',
   ascendingFirst: ['name', 'category'],
-  filters: ['search', 'category', 'stock'] as const,
+  filters: ['search', 'category', 'stock', 'id'] as const,
 } as const;

@@ -2,7 +2,8 @@ import { queryOptions } from '@tanstack/react-query';
 import { adminOrderDetailSchema } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
 
-const adminOrderDetailKeys = {
+export const adminOrderDetailKeys = {
+  all: ['admin', 'orders'] as const,
   detail: (orderId: string) => ['admin', 'orders', 'detail', orderId] as const,
 };
 

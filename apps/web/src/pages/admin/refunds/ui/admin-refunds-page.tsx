@@ -1,21 +1,39 @@
 import { Undo2Icon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { ADMIN_FILTER_LABELS, ADMIN_REFUND_FILTERS, refundQueries } from '@/entities/refund';
-import { AdminListView, AdminPageHeader, ListFilters } from '@/widgets/admin-layout';
-import { isOneOf } from '@/shared/lib/is-one-of';
+import { refundQueries } from '@/entities/refund';
+import {
+  AdminListView,
+  AdminPageHeader,
+  FilterChips,
+  idChip,
+  ListFilters,
+} from '@/widgets/admin-layout';
 import { useListParams } from '@/shared/lib/use-list-params';
 import { Button } from '@/shared/ui/button';
 import { REFUND_LIST } from '../model/list-config';
+import {
+  REFUND_VIEWS,
+  REFUND_VIEW_LABELS,
+  defaultRefundView,
+  isRefundView,
+  serverFilterOf,
+} from '../model/views';
 import { RefundsTable } from './refunds-table';
 
-const isFilter = isOneOf(ADMIN_REFUND_FILTERS);
-
-/** `/admin/refunds`: open refunds, oldest first; the filter and cursor are in the URL. */
+/** `/admin/refunds`: open refunds, oldest first; the filters and cursor are in the URL. */
 export function AdminRefundsPage() {
   const list = useListParams(REFUND_LIST);
-  const filter = isFilter(list.values.status) ? list.values.status : 'open';
+  const { customerId, orderId, status } = list.values;
+  const fallback = defaultRefundView(Boolean(customerId || orderId));
+  const view = isRefundView(status) ? status : fallback;
   const refunds = useQuery(
-    refundQueries.admin({ status: filter, cursor: list.cursor, limit: list.limit }),
+    refundQueries.admin({
+      status: serverFilterOf(view),
+      customerId,
+      orderId,
+      cursor: list.cursor,
+      limit: list.limit,
+    }),
   );
 
   return (
@@ -26,19 +44,22 @@ export function AdminRefundsPage() {
       />
 
       <ListFilters label="Filter refunds by status">
-        {ADMIN_REFUND_FILTERS.map((value) => (
+        {REFUND_VIEWS.map((value) => (
           <Button
             key={value}
             type="button"
             size="sm"
-            variant={value === filter ? 'selected' : 'outline'}
-            aria-pressed={value === filter}
-            onClick={() => list.setFilter('status', value === 'open' ? undefined : value)}
+            variant={value === view ? 'selected' : 'outline'}
+            aria-pressed={value === view}
+            onClick={() => list.setFilter('status', value === fallback ? undefined : value)}
           >
-            {ADMIN_FILTER_LABELS[value]}
+            {REFUND_VIEW_LABELS[value]}
           </Button>
         ))}
       </ListFilters>
+      <FilterChips
+        chips={[idChip('customer', 'customerId', list), idChip('order', 'orderId', list)]}
+      />
 
       <AdminListView
         query={refunds}
@@ -46,8 +67,9 @@ export function AdminRefundsPage() {
         icon={Undo2Icon}
         emptyTitle="Nothing waiting"
         emptyHint="There are no open refund requests. New ones appear here."
-        filtered={filter !== 'open'}
+        filtered={view !== 'open' || list.hasFilters}
         paging={list}
+        idFilters={['customerId', 'orderId']}
       >
         {(items) => <RefundsTable refunds={items} />}
       </AdminListView>

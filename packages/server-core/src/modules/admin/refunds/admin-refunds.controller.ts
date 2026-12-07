@@ -20,17 +20,20 @@ import {
 } from '@fena-test-task/shared';
 import { originOf, type OriginRequest } from '../../audit';
 import { AdminGuard, CurrentPrincipal, adminActor, type Principal } from '../../auth';
-import { RefundsService } from '../../refunds';
+import { RefundDecisionsService, RefundsService } from '../../refunds';
 
 class RejectRefundDto extends createZodDto(rejectRefundRequestSchema) {}
 class SimulateRefundDto extends createZodDto(simulateRefundRequestSchema) {}
 class AdminRefundListQueryDto extends createZodDto(adminRefundListQuerySchema) {}
 
-/** Thin: every step is a method of the exported `RefundsService`, which audits it. */
+/** Thin: the list is `RefundsService`, each decision a method of `RefundDecisionsService`, which audits it. */
 @Controller('admin/refunds')
 @UseGuards(AdminGuard)
 export class AdminRefundsController {
-  constructor(private readonly refunds: RefundsService) {}
+  constructor(
+    private readonly refunds: RefundsService,
+    private readonly decisions: RefundDecisionsService,
+  ) {}
 
   /** `status` is one status or `open` (everything not final); no `status` lists all. */
   @Get()
@@ -48,7 +51,7 @@ export class AdminRefundsController {
     @CurrentPrincipal() principal: Principal,
     @Req() request: OriginRequest,
   ): Promise<AdminRefundResponse> {
-    return { refund: await this.refunds.approve(id, adminActor(principal), originOf(request)) };
+    return { refund: await this.decisions.approve(id, adminActor(principal), originOf(request)) };
   }
 
   /** The reason is required and is emailed to the customer. */
@@ -62,7 +65,12 @@ export class AdminRefundsController {
     @Req() request: OriginRequest,
   ): Promise<AdminRefundResponse> {
     return {
-      refund: await this.refunds.reject(id, body.reason, adminActor(principal), originOf(request)),
+      refund: await this.decisions.reject(
+        id,
+        body.reason,
+        adminActor(principal),
+        originOf(request),
+      ),
     };
   }
 
@@ -77,7 +85,7 @@ export class AdminRefundsController {
     @Req() request: OriginRequest,
   ): Promise<AdminRefundResponse> {
     return {
-      refund: await this.refunds.simulate(
+      refund: await this.decisions.simulate(
         id,
         body.outcome,
         adminActor(principal),

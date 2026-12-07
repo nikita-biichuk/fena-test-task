@@ -3,6 +3,7 @@ import { AuditModule } from '../modules/audit';
 import { ConfigModule } from '../infrastructure/config';
 import { DatabaseModule } from '../infrastructure/database';
 import { LoggingModule } from '../infrastructure/logging';
+import { MaintenanceJobsModule } from '../modules/maintenance';
 import { NotificationsJobsModule, NotificationsModule } from '../modules/notifications';
 import { OrdersJobsModule } from '../modules/orders';
 import { QueueModule, QueueWorkerModule } from '../infrastructure/queue';
@@ -23,6 +24,7 @@ import { SettingsModule } from '../modules/settings';
     NotificationsJobsModule,
     OrdersJobsModule,
     RefundsJobsModule,
+    MaintenanceJobsModule,
   ],
 })
 export class WorkerModule {}

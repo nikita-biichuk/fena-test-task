@@ -6,11 +6,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { APPLIES_NOTES, FIELD_LABELS, FIELD_UNITS, type SettingTab } from '../config/setting-tabs';
 import {
   SETTING_FIELDS,
+  TEXT_FIELD,
   settingOf,
   type SettingField,
   type SettingsDraft,
 } from '../model/settings-form';
 import { SettingsField } from './settings-field';
+import { SettingsTextField } from './settings-text-field';
 
 interface SettingTabPanelProps {
   tab: SettingTab;
@@ -18,6 +20,30 @@ interface SettingTabPanelProps {
   errors: Partial<Record<SettingField, string>>;
   lastChange: Map<string, AdminSettingsResponse['entries'][number]>;
   onEdit: (field: SettingField, value: string) => void;
+}
+
+interface SettingInputProps {
+  field: SettingField;
+  help: string;
+  value: string;
+  error: string | undefined;
+  onChange: (value: string) => void;
+}
+
+/** The text field for the support address, the number field for every other setting. */
+function SettingInput({ field, help, ...rest }: SettingInputProps) {
+  if (field === TEXT_FIELD) {
+    return <SettingsTextField field={field} label={FIELD_LABELS[field]} {...rest} />;
+  }
+  return (
+    <SettingsField
+      field={field}
+      label={FIELD_LABELS[field]}
+      unit={FIELD_UNITS[field]}
+      help={help}
+      {...rest}
+    />
+  );
 }
 
 /** The fields of one settings tab, each with its note on when a change applies. */
@@ -53,11 +79,9 @@ export function SettingTabPanel({ tab, draft, errors, lastChange, onEdit }: Sett
               </p>
               <div className="flex flex-wrap gap-x-6 gap-y-4">
                 {fields.map((field) => (
-                  <SettingsField
+                  <SettingInput
                     key={field}
                     field={field}
-                    label={FIELD_LABELS[field]}
-                    unit={FIELD_UNITS[field]}
                     help={fields.length > 1 ? 'The rate for this country.' : ''}
                     value={draft[field]}
                     error={errors[field]}

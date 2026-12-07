@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DelayedError, type Job } from 'bullmq';
@@ -19,7 +18,6 @@ import { MailpitClient } from '../helpers/mailpit';
 import { createShopHarness, type ShopHarness } from '../helpers/shop';
 import { seedAdminAccounts } from '../../src/modules/admin-accounts';
 import { createDatabase } from '../../src/infrastructure/database';
-import { IdempotencyService } from '../../src/infrastructure/idempotency';
 import { seedEmailTemplates } from '../../src/modules/notifications';
 import { OrderExpiryProcessor, OrderLifecycleService } from '../../src/modules/orders';
 import { QueuesService, WorkerRunner } from '../../src/infrastructure/queue';
@@ -296,20 +294,6 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
         ['expiry-sweeper', 60_000],
       ]);
     });
-
-    it('deletes idempotency keys older than 24 hours when it runs', async () => {
-      const { placed } = await placeScenario();
-      const key = randomUUID();
-      await shop.payWithToken(placed, 'failure', key).expect(200);
-      await shop.query(
-        `update idempotency_keys set expires_at = now() - interval '1 second' where key = $1`,
-        [key],
-      );
-      expect(await api.get(IdempotencyService).purgeExpired()).toBeGreaterThanOrEqual(1);
-      expect(
-        await shop.count('select count(*)::int n from idempotency_keys where key = $1', [key]),
-      ).toBe(0);
-    });
   });
 
   describe('the timeline', () => {
@@ -542,13 +526,16 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
       expect(plan.changes).toHaveLength(1);
     });
 
-    it('refuses an order that is not expired, a stranger, a wrong token and a visitor', async () => {
+    it('plans a purchase again for a paid order and refuses one still waiting for payment', async () => {
       const { customer, placed, id } = await placeScenario();
       const owner = { Cookie: await shop.sessionCookie('customer', customer.id) };
-      expect(problem(await reorderAs(id, owner).expect(409)).code).toBe('ORDER_NOT_EXPIRED');
+      expect(problem(await reorderAs(id, owner).expect(409)).code).toBe('ORDER_STILL_PENDING');
       await shop.payWithToken(placed).expect(200);
-      expect(problem(await reorderAs(id, owner).expect(409)).code).toBe('ORDER_NOT_EXPIRED');
+      const plan = reorderResponseSchema.parse((await reorderAs(id, owner).expect(200)).body);
+      expect(plan.items.length).toBeGreaterThan(0);
+    });
 
+    it('refuses a stranger, a wrong token and a visitor', async () => {
       const expired = await placeScenario();
       await makeDue(expired.id);
       await lifecycle.expire(expired.id, 'job');

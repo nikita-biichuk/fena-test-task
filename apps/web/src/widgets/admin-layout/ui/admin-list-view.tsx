@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { type LucideIcon } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ListPage } from '@fena-test-task/shared';
-import { isRateLimited, rateLimitedMessage } from '@/shared/api';
+import { hasFieldErrors, isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { listFrameState } from '@/shared/lib/list-frame-state';
 import type { PagingParams } from '@/shared/lib/use-list-params';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
@@ -20,7 +20,33 @@ interface AdminListViewProps<Item> {
   emptyHint: string;
   filtered: boolean;
   paging: PagingParams;
+  /** The list's ID filters; a link edited by hand can leave one that is not a UUID. */
+  idFilters?: readonly string[];
   children: (items: Item[]) => ReactNode;
+}
+
+function EmptyList({
+  icon: Icon,
+  title,
+  hint,
+  noun,
+  filtered,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+  noun: string;
+  filtered: boolean;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">
+      <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
+      <p className="text-lg font-medium">{filtered ? `No ${noun} match these filters` : title}</p>
+      <p className="text-muted-foreground">
+        {filtered ? 'Loosen or clear the filters to see more.' : hint}
+      </p>
+    </div>
+  );
 }
 
 /** Admin list table with cursor paging and a page size; a hand edited cursor shows a way back to the first page. */
@@ -32,6 +58,7 @@ export function AdminListView<Item>({
   emptyHint,
   filtered,
   paging,
+  idFilters = [],
   children,
 }: AdminListViewProps<Item>) {
   const data = query.data;
@@ -49,6 +76,11 @@ export function AdminListView<Item>({
     return <StaleCursorNotice noun={`the ${noun}`} onFirstPage={() => paging.setCursor(null)} />;
   }
 
+  // The server refuses a malformed ID, and no record has one: the list is empty, and a retry cannot help.
+  if (query.isError && hasFieldErrors(query.error, idFilters)) {
+    return <EmptyList icon={Icon} title={emptyTitle} hint={emptyHint} noun={noun} filtered />;
+  }
+
   if (query.isError && !data) {
     return (
       <LoadErrorAlert
@@ -64,15 +96,7 @@ export function AdminListView<Item>({
   // No way to either side means the list is empty; an empty page with a cursor is not (see below).
   if (!hasRows && !hasWayOn) {
     return (
-      <div className="flex flex-col items-start gap-2 rounded-xl bg-muted p-6 sm:p-8">
-        <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-lg font-medium">
-          {filtered ? `No ${noun} match these filters` : emptyTitle}
-        </p>
-        <p className="text-muted-foreground">
-          {filtered ? 'Loosen or clear the filters to see more.' : emptyHint}
-        </p>
-      </div>
+      <EmptyList icon={Icon} title={emptyTitle} hint={emptyHint} noun={noun} filtered={filtered} />
     );
   }
 

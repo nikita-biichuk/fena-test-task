@@ -8,6 +8,14 @@ export interface MailpitMessage {
   Snippet: string;
 }
 
+/** One message with its parts and its `Reply-To` addresses. */
+export interface MailpitFullMessage {
+  HTML: string;
+  Text: string;
+  Subject: string;
+  ReplyTo: { Address: string }[];
+}
+
 /** A small client for the Mailpit HTTP API, to check what really arrived. */
 export class MailpitClient {
   constructor(private readonly baseUrl: string) {}
@@ -21,9 +29,9 @@ export class MailpitClient {
   }
 
   /** The full message, with its HTML and text parts. */
-  async message(id: string): Promise<{ HTML: string; Text: string; Subject: string }> {
+  async message(id: string): Promise<MailpitFullMessage> {
     const response = await fetch(`${this.baseUrl}/api/v1/message/${id}`);
-    return (await response.json()) as { HTML: string; Text: string; Subject: string };
+    return (await response.json()) as MailpitFullMessage;
   }
 
   /** Waits until at least `count` messages for the address have arrived. */

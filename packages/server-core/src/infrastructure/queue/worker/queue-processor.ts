@@ -6,6 +6,8 @@ export const QUEUE_PROCESSOR_METADATA = 'fena-test-task:queue-processor';
 export interface QueueProcessorOptions {
   /** Default 1. */
   concurrency?: number;
+  /** Milliseconds to wait before attempt `attemptsMade + 1`, for jobs whose backoff type BullMQ does not know. */
+  backoffStrategy?: (attemptsMade: number) => number;
 }
 
 export interface QueueJobHandler {

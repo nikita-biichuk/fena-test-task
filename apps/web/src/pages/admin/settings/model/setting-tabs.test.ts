@@ -17,6 +17,7 @@ describe('setting tabs', () => {
     expect(tabOfField('vatRates.IE')).toBe('tax');
     expect(tabOfField('maxQuantityPerLine')).toBe('orders');
     expect(tabOfField('emailFailureRate')).toBe('email');
+    expect(tabOfField('supportEmail')).toBe('email');
   });
 
   it('marks only the tabs that differ from what is stored, in tab order', () => {
@@ -28,6 +29,15 @@ describe('setting tabs', () => {
   it('does not mark a tab for the same number written another way, and marks a blank one', () => {
     expect(tabsWithChanges({ ...stored, 'vatRates.GB': '20.0' }, stored)).toEqual([]);
     expect(tabsWithChanges({ ...stored, orderExpiryMinutes: '' }, stored)).toEqual(['orders']);
+  });
+
+  it('marks the email tab for a changed support address, not for extra spacing', () => {
+    expect(tabsWithChanges({ ...stored, supportEmail: 'help@shop.example' }, stored)).toEqual([
+      'email',
+    ]);
+    expect(
+      tabsWithChanges({ ...stored, supportEmail: ` ${stored.supportEmail} ` }, stored),
+    ).toEqual([]);
   });
 
   it('finds the tabs with a field error', () => {

@@ -5,6 +5,7 @@ import {
   adminCouponRedemptionListResponseSchema,
 } from '@fena-test-task/shared';
 import { auditKeys } from '@/entities/audit';
+import { filterNameKeys } from '@/widgets/admin-layout';
 import { apiRequest } from '@/shared/api';
 import {
   listPath,
@@ -25,6 +26,7 @@ const couponKeys = {
 export function refreshCoupons(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: couponKeys.all });
   void queryClient.invalidateQueries({ queryKey: auditKeys.all });
+  void queryClient.invalidateQueries({ queryKey: filterNameKeys.kind('coupon') });
 }
 
 export const adminCouponQueries = {

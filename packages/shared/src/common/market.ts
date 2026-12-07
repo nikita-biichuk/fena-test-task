@@ -3,6 +3,9 @@ import { z } from 'zod';
 /** Delivery countries orders support. */
 export const COUNTRIES = ['GB', 'IE'] as const;
 
+/** The country names an email or a page spells out. */
+export const COUNTRY_NAMES: Record<Country, string> = { GB: 'United Kingdom', IE: 'Ireland' };
+
 /** Order currencies. */
 export const CURRENCIES = ['GBP', 'EUR'] as const;
 

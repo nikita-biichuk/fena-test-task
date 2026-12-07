@@ -1,7 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm';
-import type { AdminEmailListQuery, ListPage } from '@fena-test-task/shared';
-import { DatabaseService, keysetPage, type KeysetColumn } from '../../../infrastructure/database';
+import { and, asc, count, eq, getTableColumns, gte, inArray, lt, sql } from 'drizzle-orm';
+import {
+  DELETED_EMAIL_DOMAIN,
+  type AdminEmailListQuery,
+  type ListPage,
+} from '@fena-test-task/shared';
+import {
+  DatabaseService,
+  deleteBatchWhere,
+  keysetPage,
+  olderThanDays,
+  type KeysetColumn,
+} from '../../../infrastructure/database';
 import { emailOutbox, type OutboxRow } from '../notifications.schema';
 
 // A failed row always has `failed_at`, but the column
@@ -33,6 +43,22 @@ export class OutboxRepository {
     return row;
   }
 
+  async existsSince(type: string, target: { type: string; id: string }, since: Date) {
+    const [row] = await this.database.db
+      .select({ id: emailOutbox.id })
+      .from(emailOutbox)
+      .where(
+        and(
+          eq(emailOutbox.type, type),
+          eq(emailOutbox.targetType, target.type),
+          eq(emailOutbox.targetId, target.id),
+          gte(emailOutbox.createdAt, since),
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
+  }
+
   async countByStatus(status: string): Promise<number> {
     const [row] = await this.database.db
       .select({ n: count() })
@@ -62,7 +88,9 @@ export class OutboxRepository {
   }
 
   /** Concurrent relays skip locked rows. */
-  async claimPending(limit: number): Promise<{ id: string; requestId: string | null }[]> {
+  async claimPending(
+    limit: number,
+  ): Promise<{ id: string; type: string; requestId: string | null }[]> {
     const claimed = this.database.db
       .select({ id: emailOutbox.id })
       .from(emailOutbox)
@@ -74,7 +102,7 @@ export class OutboxRepository {
       .update(emailOutbox)
       .set({ status: 'queued', queuedAt: sql`now()`, updatedAt: sql`now()` })
       .where(and(eq(emailOutbox.status, 'pending'), inArray(emailOutbox.id, claimed)))
-      .returning({ id: emailOutbox.id, requestId: emailOutbox.requestId });
+      .returning({ id: emailOutbox.id, type: emailOutbox.type, requestId: emailOutbox.requestId });
   }
 
   async revertToPending(ids: string[]): Promise<void> {
@@ -163,10 +191,16 @@ export class OutboxRepository {
     };
   }
 
-  async recordError(id: string, error: string): Promise<void> {
+  // `queued_at` moves to the end of the wait before the next attempt, so a row that is only waiting
+  // for its delayed job is not taken for a lost one by the relay.
+  async recordError(id: string, error: string, retryInMs = 0): Promise<void> {
     await this.database.db
       .update(emailOutbox)
-      .set({ lastError: error, updatedAt: sql`now()` })
+      .set({
+        lastError: error,
+        queuedAt: sql`now() + make_interval(secs => ${retryInMs / 1000})`,
+        updatedAt: sql`now()`,
+      })
       .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'queued')));
   }
 
@@ -177,6 +211,33 @@ export class OutboxRepository {
       .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'queued')))
       .returning();
     return row;
+  }
+
+  /** Locks the oldest failed rows an admin may retry (never the placeholder address of a deleted account). */
+  async lockFailedForRetry(type: string | undefined, limit: number): Promise<OutboxRow[]> {
+    return this.database.db
+      .select()
+      .from(emailOutbox)
+      .where(this.retryableFailed(type))
+      .orderBy(asc(emailOutbox.failedAt), asc(emailOutbox.id))
+      .limit(limit)
+      .for('update', { skipLocked: true });
+  }
+
+  countRetryableFailed(type: string | undefined): Promise<number> {
+    return this.database.db
+      .select({ n: count() })
+      .from(emailOutbox)
+      .where(this.retryableFailed(type))
+      .then(([row]) => row?.n ?? 0);
+  }
+
+  private retryableFailed(type: string | undefined) {
+    return and(
+      eq(emailOutbox.status, 'failed'),
+      sql`${emailOutbox.toEmail} not like ${`%@${DELETED_EMAIL_DOMAIN}`}`,
+      type ? eq(emailOutbox.type, type) : undefined,
+    );
   }
 
   /** The attempt counter is reset. */
@@ -193,5 +254,15 @@ export class OutboxRepository {
       .where(and(eq(emailOutbox.id, id), eq(emailOutbox.status, 'failed')))
       .returning();
     return row;
+  }
+
+  /** Only `sent` rows: a `failed` one may still be retried by the admin, an unsent one is still to do. */
+  purgeSentBatch(days: number, limit: number): Promise<number> {
+    return deleteBatchWhere(
+      this.database.db,
+      emailOutbox,
+      sql`${eq(emailOutbox.status, 'sent')} and ${olderThanDays(emailOutbox.sentAt, days)}`,
+      limit,
+    );
   }
 }

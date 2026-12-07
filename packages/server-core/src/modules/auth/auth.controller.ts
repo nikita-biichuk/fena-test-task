@@ -95,7 +95,7 @@ export class AuthController {
     const session = await this.sessions.find(rawId);
     const user = session ? await this.auth.userFor(session.principal) : null;
     if (session && user && session.refreshed && rawId) {
-      setSessionCookie(response, this.config, rawId);
+      setSessionCookie(response, this.config, rawId, session.principal.kind);
     }
     return { user };
   }
@@ -147,7 +147,7 @@ export class AuthController {
     response: CookieResponse,
   ): Promise<SessionUser> {
     const { session, user } = await this.auth.createSession(kind, token, originOf(request));
-    setSessionCookie(response, this.config, session.id);
+    setSessionCookie(response, this.config, session.id, kind);
     return user;
   }
 }

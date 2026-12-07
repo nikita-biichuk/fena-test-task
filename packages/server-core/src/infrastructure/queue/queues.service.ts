@@ -36,20 +36,15 @@ export class QueuesService implements OnModuleDestroy {
     await withTimeout(added, timeoutMs, `Redis did not answer within ${timeoutMs} ms`);
   }
 
-  // A fixed scheduler ID makes it safe to call again;
-  // finished jobs go, the last 100 failed ones stay.
-  async upsertRepeat(
-    queueName: string,
-    schedulerId: string,
-    everyMs: number,
-    jobName: string,
-  ): Promise<void> {
+  // The queue name is the scheduler ID, so calling this again replaces the schedule instead of adding a
+  // second one; finished jobs go, the last 100 failed ones stay. The worker calls it every 15 s, so
+  // only a schedule that was missing (the first start, or a Redis flush) is worth a log line.
+  async scheduleEvery(queueName: string, everyMs: number, jobName: string): Promise<void> {
     const options: JobsOptions = { removeOnComplete: true, removeOnFail: 100 };
-    await this.get(queueName).upsertJobScheduler(
-      schedulerId,
-      { every: everyMs },
-      { name: jobName, opts: options },
-    );
+    const queue = this.get(queueName);
+    const existed = (await queue.getJobScheduler(queueName)) !== undefined;
+    await queue.upsertJobScheduler(queueName, { every: everyMs }, { name: jobName, opts: options });
+    if (!existed) this.logger.log(`Queue ${queueName} scheduled every ${everyMs} ms`);
   }
 
   async onModuleDestroy(): Promise<void> {

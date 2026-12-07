@@ -50,6 +50,10 @@ export const emailOutbox = pgTable(
     index('email_outbox_target_idx').on(t.targetType, t.targetId),
     // A deletion finds the rows that went to one address.
     index('email_outbox_to_email_idx').on(t.toEmail),
+    // The purge of old sent rows reads only these.
+    index('email_outbox_sent_at_idx')
+      .on(t.sentAt)
+      .where(sql`${t.status} = 'sent'`),
     // The admin failed emails list: only failed rows, one index per sort column, ended by the ID.
     index('email_outbox_failed_failed_at_idx')
       .on(t.failedAt, t.id)

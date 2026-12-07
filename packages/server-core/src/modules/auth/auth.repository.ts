@@ -1,12 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
-import { LOGIN_LINK_TTL_MINUTES, SESSION_TTL_DAYS, type AuthKind } from '@fena-test-task/shared';
-import { DatabaseService } from '../../infrastructure/database';
+import { LOGIN_LINK_TTL_MINUTES, type AuthKind } from '@fena-test-task/shared';
+import { DatabaseService, deleteBatchWhere, olderThanDays } from '../../infrastructure/database';
 import { loginTokens, sessions, type LoginTokenRow, type SessionRow } from './auth.schema';
-import type { RefusedLoginToken } from './domain/secrets';
+import { sessionLifetime, type RefusedLoginToken } from './domain/secrets';
 
 // A session is written again only if last used longer ago than this (few writes, still sliding).
 const TOUCH_AFTER_SECONDS = 60;
+
+// From the database clock like every expiry; an admin session also never passes its hard end,
+// counted from the login. For an UPDATE only: an INSERT has no row to read `created_at` from.
+function slidingExpiry(kind: AuthKind) {
+  const { slidingSeconds, absoluteSeconds } = sessionLifetime(kind);
+  const slid = sql`now() + make_interval(secs => ${slidingSeconds})`;
+  return absoluteSeconds === null
+    ? slid
+    : sql`least(${slid}, ${sessions.createdAt} + make_interval(secs => ${absoluteSeconds}))`;
+}
 
 @Injectable()
 export class AuthRepository {
@@ -44,6 +54,7 @@ export class AuthRepository {
     const [row] = await this.database.db
       .select({
         kind: loginTokens.kind,
+        subjectId: loginTokens.subjectId,
         consumedAt: loginTokens.consumedAt,
         expired: sql<boolean>`${loginTokens.expiresAt} <= now()`,
       })
@@ -58,7 +69,10 @@ export class AuthRepository {
   ): Promise<SessionRow> {
     const [row] = await this.database.db
       .insert(sessions)
-      .values({ ...values, expiresAt: sql`now() + make_interval(days => ${SESSION_TTL_DAYS})` })
+      .values({
+        ...values,
+        expiresAt: sql`now() + make_interval(secs => ${sessionLifetime(values.kind).slidingSeconds})`,
+      })
       .returning();
     return row as SessionRow;
   }
@@ -78,12 +92,12 @@ export class AuthRepository {
   }
 
   /** At most once a minute. Returns true when it wrote. */
-  async touchSession(id: string): Promise<boolean> {
+  async touchSession(id: string, kind: AuthKind): Promise<boolean> {
     const rows = await this.database.db
       .update(sessions)
       .set({
         lastUsedAt: sql`now()`,
-        expiresAt: sql`now() + make_interval(days => ${SESSION_TTL_DAYS})`,
+        expiresAt: slidingExpiry(kind),
       })
       .where(
         and(
@@ -115,5 +129,25 @@ export class AuthRepository {
       )
       .returning({ id: sessions.id });
     return rows.length;
+  }
+
+  /** Sessions that expired or were revoked more than `days` ago; a live session matches neither. */
+  purgeSessionsBatch(days: number, limit: number): Promise<number> {
+    return deleteBatchWhere(
+      this.database.db,
+      sessions,
+      sql`${olderThanDays(sessions.expiresAt, days)} or ${olderThanDays(sessions.revokedAt, days)}`,
+      limit,
+    );
+  }
+
+  /** Tokens used or expired more than `days` ago; an unused token inside its lifetime matches neither. */
+  purgeLoginTokensBatch(days: number, limit: number): Promise<number> {
+    return deleteBatchWhere(
+      this.database.db,
+      loginTokens,
+      sql`${olderThanDays(loginTokens.expiresAt, days)} or ${olderThanDays(loginTokens.consumedAt, days)}`,
+      limit,
+    );
   }
 }

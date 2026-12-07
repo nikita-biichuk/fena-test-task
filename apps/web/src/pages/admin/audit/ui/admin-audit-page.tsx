@@ -14,6 +14,7 @@ import {
   AdminListView,
   AdminPageHeader,
   DateRangeFilter,
+  FilterChips,
   ListFilters,
   SelectFilter,
 } from '@/widgets/admin-layout';
@@ -21,6 +22,7 @@ import { useListParams } from '@/shared/lib/use-list-params';
 import { DataTable } from '@/shared/ui/data-table';
 import { adminAuditQueries } from '../api/admin-audit-queries';
 import { AUDIT_LIST } from '../model/list-config';
+import { auditChips } from '../lib/audit-chips';
 import { AUDIT_COLUMNS } from './audit-columns';
 import { IdFilter } from './id-filter';
 
@@ -101,6 +103,7 @@ export function AdminAuditPage() {
           setFilter={setFilter}
         />
       </ListFilters>
+      <FilterChips chips={auditChips(values, setFilter)} />
 
       <AdminListView
         query={audit}

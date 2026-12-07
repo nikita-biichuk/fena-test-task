@@ -35,7 +35,7 @@ async function findSession(
   if (!session) return null;
   check?.(session.principal);
   if (session.refreshed && rawId) {
-    setSessionCookie(http.getResponse<CookieResponse>(), config, rawId);
+    setSessionCookie(http.getResponse<CookieResponse>(), config, rawId, session.principal.kind);
   }
   request.principal = session.principal;
   return session;

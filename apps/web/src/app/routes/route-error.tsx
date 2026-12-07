@@ -9,6 +9,7 @@ import {
   useRouteError,
 } from 'react-router';
 import { NotFoundPage } from '@/pages/not-found';
+import { NeedHelp } from '@/entities/support';
 import { isAdminPath, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { StatePanel } from '@/shared/ui/state-panel';
@@ -59,6 +60,7 @@ function RouteError({ fullPage }: { fullPage: boolean }) {
       >
         An unexpected error stopped this page. Your data is safe. Try again, or go back to the{' '}
         {inAdmin ? 'admin dashboard' : 'shop'}.
+        <NeedHelp className="mt-2" />
       </StatePanel>
     </div>
   );

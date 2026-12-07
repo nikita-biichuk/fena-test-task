@@ -19,15 +19,19 @@ export interface OrderDashboardRows {
 export class OrdersRepository {
   constructor(private readonly database: DatabaseService) {}
 
-  // `expires_at` is the database clock plus `expiryMinutes`,
-  // the same clock every expiry check and countdown reads.
+  // `expires_at` is the database clock plus `expiryMinutes`, the same clock every expiry check and
+  // countdown reads. `clock_timestamp()` and not `now()`: the transaction has already waited for the
+  // product and coupon locks, and the ten minutes start when the order exists, not when it began.
   async insertOrder(
     values: Omit<typeof orders.$inferInsert, 'expiresAt'>,
     expiryMinutes: number,
   ): Promise<OrderRow> {
     const [row] = await this.database.db
       .insert(orders)
-      .values({ ...values, expiresAt: sql`now() + make_interval(mins => ${expiryMinutes})` })
+      .values({
+        ...values,
+        expiresAt: sql`clock_timestamp() + make_interval(mins => ${expiryMinutes})`,
+      })
       .returning();
     return row as OrderRow;
   }
@@ -104,6 +108,17 @@ export class OrdersRepository {
           lte(orders.expiresAt, sql`clock_timestamp()`),
         ),
       )
+      .returning();
+    return row;
+  }
+
+  // An admin closes the order before its deadline: the same guarded update on `pending`, with no
+  // due condition. The caller holds the row lock, so a payment cannot slip in between.
+  async markExpiredNow(id: string): Promise<OrderRow | undefined> {
+    const [row] = await this.database.db
+      .update(orders)
+      .set({ paymentStatus: 'expired', updatedAt: sql`now()` })
+      .where(and(eq(orders.id, id), eq(orders.paymentStatus, 'pending')))
       .returning();
     return row;
   }

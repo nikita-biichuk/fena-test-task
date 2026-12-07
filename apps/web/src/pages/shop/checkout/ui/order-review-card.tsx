@@ -2,7 +2,9 @@ import { TriangleAlertIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { PriceBreakdown, PriceBreakdownSkeleton, PriceLines, type Quote } from '@/entities/order';
+import { SuspendedSupportLink, usePayWindowMinutes } from '@/entities/support';
 import { routePaths } from '@/shared/config';
+import { pluralize } from '@/shared/lib/format';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -18,7 +20,7 @@ interface OrderReviewCardProps {
   quote: UseQueryResult<Quote>;
   stuck: boolean;
   priceChanged: boolean;
-  placeError: string | null;
+  placeError: Error | null;
   placing: boolean;
   onPlace: () => void;
 }
@@ -33,6 +35,7 @@ export function OrderReviewCard({
   placing,
   onPlace,
 }: OrderReviewCardProps) {
+  const payWindow = usePayWindowMinutes();
   return (
     <Card className="lg:sticky lg:top-6">
       <CardHeader>
@@ -62,7 +65,11 @@ export function OrderReviewCard({
           <div className="flex flex-col gap-2">
             <LoadErrorAlert
               compact
-              text={checkoutErrorMessage(quote.error)}
+              text={
+                <>
+                  {checkoutErrorMessage(quote.error)} <SuspendedSupportLink error={quote.error} />
+                </>
+              }
               error={quote.error}
               onRetry={quote.refetch}
             />
@@ -86,7 +93,7 @@ export function OrderReviewCard({
           </>
         ) : null}
 
-        {placeError ? <CheckoutErrorAlert message={placeError} /> : null}
+        {placeError ? <CheckoutErrorAlert error={placeError} /> : null}
 
         <Button
           type="button"
@@ -106,7 +113,10 @@ export function OrderReviewCard({
           )}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You have a few minutes to pay after placing the order. Stock is held for you until then.
+          {payWindow === undefined
+            ? 'You have a limited time to pay after placing the order.'
+            : `You have ${pluralize(payWindow, 'minute')} to pay after placing the order.`}{' '}
+          Stock is held for you until then.
         </p>
       </CardContent>
     </Card>

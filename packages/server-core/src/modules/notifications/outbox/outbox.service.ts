@@ -18,6 +18,9 @@ import { outboxTargetOf } from './outbox-target';
 import { OutboxAnonymisationRepository, type OutboxOwner } from './outbox-anonymisation.repository';
 import { OutboxRepository } from './outbox.repository';
 
+/** How many failed emails one "retry all" takes; more than that and the admin clicks again. */
+export const RETRY_ALL_LIMIT = 200;
+
 /** Never includes the rendered body. */
 export interface OutboxEntry {
   id: string;
@@ -62,6 +65,15 @@ export class OutboxService {
     return this.anonymisation.anonymise(owner, anonymous);
   }
 
+  /** Whether an email of this type about this target was queued at or after `since`. */
+  hasQueuedSince(
+    type: EmailType,
+    target: { type: AuditTargetType; id: string },
+    since: Date,
+  ): Promise<boolean> {
+    return this.repository.existsSince(type, target, since);
+  }
+
   countFailed(): Promise<number> {
     return this.repository.countByStatus('failed');
   }
@@ -76,21 +88,50 @@ export class OutboxService {
       }
       // The placeholder cannot receive mail, so a retry would only fail into the dead letter queue again.
       if (isDeletedCustomerEmail(before.toEmail)) throw new EmailRecipientDeletedError();
-      const row = await this.repository.resetFailed(id);
+      const row = await this.resetAndAudit(before, actor, {});
       if (!row) throw new ConflictError('Only failed emails can be retried.');
-      await this.audit.record({
-        action: 'notification.email_retried',
-        actor,
-        target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
-        metadata: {
-          changes: {
-            status: { from: before.status, to: row.status },
-            attempts: { from: before.attempts, to: row.attempts },
-          },
-        },
-      });
       return toEntry(row);
     });
+  }
+
+  /**
+   * Sends up to `RETRY_ALL_LIMIT` of the oldest failed emails again, each audited like a single
+   * retry. The cap keeps the transaction and the audit writes bounded; the answer says how many are left.
+   */
+  retryAll(
+    actor: AuditActor,
+    filter: { type?: EmailType } = {},
+  ): Promise<{ retried: number; remaining: number }> {
+    return this.transactions.run(async () => {
+      const rows = await this.repository.lockFailedForRetry(filter.type, RETRY_ALL_LIMIT);
+      let retried = 0;
+      for (const before of rows) {
+        if (await this.resetAndAudit(before, actor, { bulk: true })) retried += 1;
+      }
+      return { retried, remaining: await this.repository.countRetryableFailed(filter.type) };
+    });
+  }
+
+  private async resetAndAudit(
+    before: OutboxRow,
+    actor: AuditActor,
+    extra: { bulk?: boolean },
+  ): Promise<OutboxRow | undefined> {
+    const row = await this.repository.resetFailed(before.id);
+    if (!row) return undefined;
+    await this.audit.record({
+      action: 'notification.email_retried',
+      actor,
+      target: outboxTargetOf(row) ?? { type: 'email', id: row.id },
+      metadata: {
+        ...extra,
+        changes: {
+          status: { from: before.status, to: row.status },
+          attempts: { from: before.attempts, to: row.attempts },
+        },
+      },
+    });
+    return row;
   }
 }
 

@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation, useParams } from 'react-router';
 import { OrderStatusBadge, orderQueries, PriceBreakdown, PriceLines } from '@/entities/order';
 import { orderReference } from '@fena-test-task/shared';
-import { useSessionUser } from '@/entities/session';
+import { loginUrl, useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
-import { COUNTRY_LABELS, routePaths } from '@/shared/config';
+import { COUNTRY_LABELS, orderPath, routePaths } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { BackLink } from '@/shared/ui/back-link';
@@ -28,9 +28,8 @@ export function OrderDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <title>
-        {data ? `Order ${orderReference(data.id)} · Fena Test Task` : 'Order · Fena Test Task'}
-      </title>
+      {/* The reference is the start of the ID in the address, so the tab never flashes a generic title. */}
+      <title>{`Order ${orderReference(orderId)} · Fena Test Task`}</title>
       <BackLink to={user?.kind === 'customer' ? routePaths.accountOrders : routePaths.storefront}>
         {user?.kind === 'customer' ? 'My orders' : 'Back to the shop'}
       </BackLink>
@@ -42,11 +41,12 @@ export function OrderDetailPage() {
           <h1 className="text-2xl font-semibold tracking-tight">We could not find this order</h1>
           <p className="text-muted-foreground">
             The link may be incomplete or wrong. If you placed the order as a guest, open the
-            private link you were given with it. If you have an account, log in to see your orders.
+            private link you were given with it. The link in your confirmation email opens the order
+            once you log in with the email of the order.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
-              <NavLink to={routePaths.login}>Log in</NavLink>
+              <NavLink to={loginUrl('customer', orderPath(orderId))}>Log in</NavLink>
             </Button>
             <Button asChild variant="outline">
               <NavLink to={routePaths.storefront}>Back to the shop</NavLink>

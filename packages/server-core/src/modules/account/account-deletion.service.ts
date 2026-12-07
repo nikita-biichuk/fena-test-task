@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { DELETED_CUSTOMER_NAME, normalizeEmail } from '@fena-test-task/shared';
-import type { AuditActor } from '../audit';
+import { AuditService, type AuditActor } from '../audit';
 import { SessionService } from '../auth';
 import { CouponsService } from '../coupons';
-import { CustomersService, type CustomerRecord } from '../customers';
+import { CustomerLifecycleService, CustomersService, type CustomerRecord } from '../customers';
 import { OutboxService } from '../notifications';
 import { CustomerOrdersService } from '../orders';
 import { CustomerRefundsService } from '../refunds';
@@ -27,7 +27,9 @@ interface DeletionOptions {
 @Injectable()
 export class AccountDeletionService {
   constructor(
+    private readonly audit: AuditService,
     private readonly customers: CustomersService,
+    private readonly lifecycle: CustomerLifecycleService,
     private readonly orders: CustomerOrdersService,
     private readonly refunds: CustomerRefundsService,
     private readonly coupons: CouponsService,
@@ -60,12 +62,15 @@ export class AccountDeletionService {
         throw new CustomerHasOpenRefundError(actor);
       }
 
-      const deleted = await this.customers.markDeleted(customerId, actor);
+      const deleted = await this.lifecycle.markDeleted(customerId, actor);
       await this.orders.anonymiseEmails(customerId, deleted.email);
       await this.outbox.anonymiseFor(
         { customerId, orderIds, emails: [current.email] },
         { email: deleted.email, name: DELETED_CUSTOMER_NAME },
       );
+      // The one exception to the append only log: the old name, email and suspension reason that
+      // earlier rows still hold go, the rows and everything else in them stay.
+      await this.audit.redactPersonalData(customerId);
       await this.refunds.removeReasonsOf(customerId);
       await this.coupons.removeAssignmentsOf(customerId);
       // The stored answers of a placed or paid order hold the old email for up to a day.

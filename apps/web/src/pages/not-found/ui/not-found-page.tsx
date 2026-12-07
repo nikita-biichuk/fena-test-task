@@ -1,5 +1,6 @@
 import { CompassIcon } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
+import { NeedHelp } from '@/entities/support';
 import { isAdminPath, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { StatePanel } from '@/shared/ui/state-panel';
@@ -31,6 +32,7 @@ export function NotFoundPage() {
       >
         We could not find that page. The address may have a typo, or the page has moved. Nothing is
         wrong with your account or your orders.
+        <NeedHelp className="mt-2" />
       </StatePanel>
     </>
   );

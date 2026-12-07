@@ -4,6 +4,7 @@ import {
   COUNTRIES,
   CURRENCIES,
   CUSTOMER_NAME_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
   updateCustomerRequestSchema,
   type AdminCustomer,
   type UpdateCustomerRequest,
@@ -112,7 +113,7 @@ function EditCustomerForm({
           id="customer-email"
           type="email"
           value={email}
-          maxLength={254}
+          maxLength={EMAIL_MAX_LENGTH}
           aria-invalid={fieldErrors.email ? true : undefined}
           onChange={(event) => setEmail(event.target.value)}
         />

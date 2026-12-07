@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { IdempotencyModule } from '../../infrastructure/idempotency';
 import { AccountModule } from '../account';
 import { AdminAccountsModule } from '../admin-accounts';
 import { AuditModule } from '../audit';
@@ -7,7 +8,7 @@ import { CatalogModule } from '../catalog';
 import { CouponsModule } from '../coupons';
 import { CustomersModule } from '../customers';
 import { NotificationsModule } from '../notifications';
-import { OrdersModule } from '../orders';
+import { OrderLifecycleModule, OrdersModule } from '../orders';
 import { PaymentsModule } from '../payments';
 import { RefundsModule } from '../refunds';
 import { SettingsModule } from '../settings';
@@ -23,6 +24,8 @@ import {
   AdminOrdersController,
   AdminTransactionsController,
 } from './orders/admin-orders.controller';
+import { AdminOrderActionsController } from './orders/admin-order-actions.controller';
+import { AdminOrderActionsService } from './orders/admin-order-actions.service';
 import { AdminOrdersService } from './orders/admin-orders.service';
 import { AdminProductsController } from './catalog/admin-products.controller';
 import { AdminProductsService } from './catalog/admin-products.service';
@@ -48,7 +51,9 @@ import { QueuesBoard } from './queues/queues-board';
     CatalogModule,
     CouponsModule,
     CustomersModule,
+    IdempotencyModule,
     NotificationsModule,
+    OrderLifecycleModule,
     OrdersModule,
     PaymentsModule,
     RefundsModule,
@@ -57,6 +62,7 @@ import { QueuesBoard } from './queues/queues-board';
   controllers: [
     DashboardController,
     AdminOrdersController,
+    AdminOrderActionsController,
     AdminTransactionsController,
     AdminEmailsController,
     AdminSettingsController,
@@ -72,6 +78,7 @@ import { QueuesBoard } from './queues/queues-board';
     DashboardService,
     AdminAuditService,
     AdminOrdersService,
+    AdminOrderActionsService,
     AdminCustomersService,
     AdminProductsService,
     AdminCouponsService,

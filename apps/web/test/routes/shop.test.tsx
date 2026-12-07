@@ -6,7 +6,15 @@ import {
   type OrderListResponse,
 } from '@fena-test-task/shared';
 import { cancelConfirm, chooseOption, openConfirm } from '../helpers/controls';
-import { CUSTOMER, mockApi, ok, problem, type FakeResponse, renderAt } from '../helpers/api';
+import {
+  CUSTOMER,
+  expectSupportLink,
+  mockApi,
+  ok,
+  problem,
+  type FakeResponse,
+  renderAt,
+} from '../helpers/api';
 import { LAMP, MONITOR, TABLE, productListOf, putInCart, quoteOf } from '../helpers/shop-fixtures';
 
 const ORDER_ID = '3f2a9c1b-aaaa-4bbb-8ccc-111122223333';
@@ -232,6 +240,21 @@ describe('the cart page', () => {
     );
   });
 
+  it('says the neutral text and links the support address when the quote is refused for a suspended account', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        ...cartRoutes(),
+        'POST /orders/quote': problem(403, 'ACCOUNT_SUSPENDED', 'Suspended.'),
+      },
+    });
+    renderAt('/cart');
+    const alert = (await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).closest('[role="alert"]');
+    expect(alert).not.toBeNull();
+    await expectSupportLink(alert as HTMLElement);
+  });
+
   it('flags a product that can no longer be bought and blocks checkout until it is removed', async () => {
     putInCart({ productId: TABLE, quantity: 1 }, { productId: MONITOR, quantity: 1 });
     mockApi({ routes: cartRoutes() });
@@ -274,6 +297,15 @@ describe('checkout', () => {
     expect(requests.some((r) => r.path === '/orders/quote')).toBe(false);
   });
 
+  it('tells the shopper the real time to pay, from the public configuration', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    mockApi({ routes: guestRoutes() });
+    renderAt('/checkout');
+    expect(
+      await screen.findByText(/You have 10 minutes to pay after placing the order/),
+    ).toBeInTheDocument();
+  });
+
   it('says plainly when no account has this email', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
     mockApi({
@@ -293,6 +325,9 @@ describe('checkout', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Email address')).toHaveAttribute('aria-invalid', 'true');
+    // The server text already says to use the registered address, so the hint does not repeat it.
+    expect(screen.getAllByText(/Use the email registered with your account/)).toHaveLength(1);
+    expect(screen.getByText('It decides your currency and VAT.')).toBeInTheDocument();
   });
 
   it('checks the email format in the browser and tells people when they are asking too often', async () => {
@@ -457,6 +492,34 @@ describe('checkout', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Order 3F2A9C1B' }),
     ).toBeInTheDocument();
+  });
+
+  it('moves a guest to the region of the order they just placed, so the header and the next prices agree', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    localStorage.setItem('fena-test-task.region', '"GB"');
+    mockApi({
+      routes: guestRoutes({
+        'POST /orders': {
+          status: 201,
+          body: { order: orderOf({ country: 'IE', currency: 'EUR' }), accessToken: 'tok_abc-DEF' },
+        },
+        [`GET /orders/${ORDER_ID}`]: ok(orderOf({ country: 'IE', currency: 'EUR' })),
+      }),
+    });
+    const router = renderAt('/checkout');
+    await enterEmail();
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`));
+    expect(localStorage.getItem('fena-test-task.region')).toBe('"IE"');
+  });
+
+  it('titles the order page with its reference from the first paint, not after it loads', async () => {
+    mockApi({ routes: { [`GET /orders/${ORDER_ID}`]: { pending: true } } });
+    renderAt(`/orders/${ORDER_ID}#token=t`);
+    await waitFor(() => expect(document.title).toBe('Order 3F2A9C1B · Fena Test Task'));
   });
 
   it('sends an Idempotency-Key and keeps it when the network dropped, so a retry cannot create a second order', async () => {
@@ -683,6 +746,27 @@ describe('checkout', () => {
     });
     renderAt('/checkout');
     expect(await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).toBeInTheDocument();
+    // The server text stays neutral; the page adds the way to reach support next to it.
+    await expectSupportLink(screen.getByRole('alert'));
+  });
+
+  it('links the support address beside the neutral text when placing the order is refused for a suspended account', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        'POST /orders/quote': ok(quoteOf(2)),
+        'POST /orders': problem(403, 'ACCOUNT_SUSPENDED', 'Suspended.'),
+      },
+    });
+    renderAt('/checkout');
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+
+    const alert = (await screen.findByText(ACCOUNT_SUSPENDED_MESSAGE)).closest('[role="alert"]');
+    expect(alert).not.toBeNull();
+    await expectSupportLink(alert as HTMLElement);
   });
 
   it('shows an empty cart as nothing to check out', async () => {
@@ -759,7 +843,7 @@ describe('the order page', () => {
     ).toBeInTheDocument();
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Log in' })).toHaveAttribute(
       'href',
-      '/login',
+      `/login?next=${encodeURIComponent(`/orders/${ORDER_ID}`)}`,
     );
   });
 

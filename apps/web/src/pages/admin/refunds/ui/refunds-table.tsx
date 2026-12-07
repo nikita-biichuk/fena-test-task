@@ -1,5 +1,7 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { formatMoney, orderReference } from '@fena-test-task/shared';
+import { formatMoney } from '@fena-test-task/shared';
+import { CustomerLink } from '@/entities/customer';
+import { OrderLink } from '@/entities/order';
 import { AdminRefundStatusBadge, REFUND_FAILURE_LABELS, type AdminRefund } from '@/entities/refund';
 import { formatAge, formatDateTime } from '@/shared/lib/time';
 import { DataTable } from '@/shared/ui/data-table';
@@ -21,14 +23,18 @@ function statusDetail(refund: AdminRefund): string | null {
 const columns = [
   column.accessor('orderId', {
     header: 'Order',
-    cell: (info) => <span className="font-medium">{orderReference(info.getValue())}</span>,
+    cell: (info) => <OrderLink orderId={info.getValue()} />,
   }),
   column.display({
     id: 'customer',
     header: 'Customer',
     cell: (info) => (
       <div className="flex min-w-48 flex-col">
-        <span>{info.row.original.customer.name}</span>
+        <CustomerLink
+          customerId={info.row.original.customer.id}
+          text={info.row.original.customer.name}
+          className="w-fit"
+        />
         <span className="text-xs break-words text-muted-foreground">
           {info.row.original.customer.email}
         </span>
@@ -76,5 +82,13 @@ const columns = [
 
 /** Pagination and the filter live on the server, so the table only renders the rows it is given. */
 export function RefundsTable({ refunds }: { refunds: readonly AdminRefund[] }) {
-  return <DataTable label="Refund requests" columns={columns} data={refunds} minWidth="56rem" />;
+  return (
+    <DataTable
+      label="Refund requests"
+      columns={columns}
+      data={refunds}
+      minWidth="56rem"
+      stackOnPhone
+    />
+  );
 }

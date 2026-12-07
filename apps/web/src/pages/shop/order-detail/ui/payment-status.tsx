@@ -63,6 +63,8 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
           The full amount was returned to you.
         </StatusLine>
         <RefundPanel order={order} />
+        <Separator />
+        <ReorderPanel orderId={order.id} token={token} again />
       </div>
     );
   }
@@ -84,6 +86,8 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
           </>
         ) : null}
         <RefundPanel order={order} />
+        <Separator />
+        <ReorderPanel orderId={order.id} token={token} again />
       </div>
     );
   }
@@ -92,7 +96,7 @@ export function PaymentStatus({ order, receivedAt, token }: PaymentStatusProps) 
     return (
       <div className="flex flex-col gap-4">
         <StatusLine icon={TimerOffIcon} title="This order expired" role="status" destructive>
-          It was not paid in time, so the items went back into stock.
+          It was closed without a payment, so the items went back into stock.
         </StatusLine>
         <Separator />
         <ReorderPanel orderId={order.id} token={token} />

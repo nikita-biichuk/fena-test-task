@@ -35,6 +35,9 @@ export const orders = pgTable(
     currency: text('currency').notNull(),
     deliveryCountry: text('delivery_country').notNull(),
     vatRatePercent: numeric('vat_rate_percent', { precision: 5, scale: 2 }).notNull(),
+    // The coupon's ID, a plain ID like the code beside it (coupons live in their own module), so
+    // the admin can list the orders of one coupon without reading the redemptions table.
+    couponId: uuid('coupon_id'),
     couponCode: text('coupon_code'),
     couponDiscountPercentage: integer('coupon_discount_percentage'),
     couponCategory: text('coupon_category'),
@@ -65,6 +68,13 @@ export const orders = pgTable(
     index('orders_status_idx').on(t.paymentStatus, t.id),
     index('orders_currency_idx').on(t.currency, t.id),
     index('orders_status_created_idx').on(t.paymentStatus, t.createdAt, t.id),
+    // The "completed" filter (paid or refunded, which is every row with a `paid_at`).
+    index('orders_completed_created_idx')
+      .on(t.createdAt, t.id)
+      .where(sql`${t.paymentStatus} in ('paid', 'refunded')`),
+    index('orders_coupon_created_idx')
+      .on(t.couponId, t.createdAt, t.id)
+      .where(sql`${t.couponId} is not null`),
     index('orders_paid_at_idx')
       .on(t.paidAt)
       .where(sql`${t.paidAt} is not null`),
@@ -121,6 +131,8 @@ export const orderLines = pgTable(
   },
   (t) => [
     unique('order_lines_order_product_unique').on(t.orderId, t.productId),
+    // The admin orders list of one product: the lines of it, then their orders.
+    index('order_lines_product_order_idx').on(t.productId, t.orderId),
     check('order_lines_quantity_check', sql`${t.quantity} >= 1`),
     check(
       'order_lines_category_check',

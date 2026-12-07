@@ -7,15 +7,33 @@ import { TABLE, productListOf, putInCart, quoteOf } from '../helpers/shop-fixtur
 
 const ORDER_ID = '3f2a9c1b-0000-4000-8000-000000000001';
 
-const group = async () => within(await screen.findByRole('group', { name: 'Currency' }));
-const pressed = async (name: string) => (await group()).getByRole('button', { name });
+const shopIn = (currency: string) =>
+  screen.findByRole('button', { name: `Shop in: United Kingdom, ${currency}. Change currency` });
+
+async function choose(name: string) {
+  fireEvent.keyDown(await screen.findByRole('button', { name: /Change currency$/ }), {
+    key: 'Enter',
+  });
+  fireEvent.click(await screen.findByRole('menuitemradio', { name }));
+}
 
 describe('the currency switch in the header', () => {
-  it('shows the current currency as pressed and the other one as an offer', async () => {
+  it('offers both currencies in the Shop in menu, the current one checked, and a way to Settings', async () => {
     mockApi({ user: CUSTOMER });
     renderAt('/');
-    expect(await pressed('Pounds (GBP)')).toHaveAttribute('aria-pressed', 'true');
-    expect(await pressed('Euros (EUR)')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.keyDown(await shopIn('GBP'), { key: 'Enter' });
+    expect(await screen.findByRole('menuitemradio', { name: 'Pounds (£ GBP)' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('menuitemradio', { name: 'Euros (€ EUR)' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Change delivery country' })).toHaveAttribute(
+      'href',
+      '/account/settings',
+    );
   });
 
   it('asks first, saves the currency, and re-quotes the cart', async () => {
@@ -36,7 +54,7 @@ describe('the currency switch in the header', () => {
     await screen.findAllByText('£51.60');
     const quotesBefore = requests.filter((r) => r.path === '/orders/quote').length;
 
-    fireEvent.click(await pressed('Euros (EUR)'));
+    await choose('Euros (€ EUR)');
     const dialog = await screen.findByRole('alertdialog', { name: 'Shop in euros?' });
     expect(dialog).toHaveTextContent('Your next orders will be in euros');
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
@@ -54,7 +72,7 @@ describe('the currency switch in the header', () => {
       body: { orderCurrency: 'EUR' },
     });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(await pressed('Euros (EUR)')).toHaveAttribute('aria-pressed', 'true');
+    expect(await shopIn('EUR')).toHaveFocus();
     await waitFor(() =>
       expect(requests.filter((r) => r.path === '/orders/quote').length).toBeGreaterThan(
         quotesBefore,
@@ -65,12 +83,12 @@ describe('the currency switch in the header', () => {
   it('changes nothing when the confirm is cancelled', async () => {
     const requests = mockApi({ user: CUSTOMER });
     renderAt('/');
-    fireEvent.click(await pressed('Euros (EUR)'));
+    await choose('Euros (€ EUR)');
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(requests.some((r) => r.method === 'PATCH')).toBe(false);
-    expect(await pressed('Pounds (GBP)')).toHaveAttribute('aria-pressed', 'true');
+    expect(await shopIn('GBP')).toHaveFocus();
   });
 
   it('refuses with the Settings message and a way to the pending order', async () => {
@@ -83,13 +101,13 @@ describe('the currency switch in the header', () => {
       },
     });
     const router = renderAt('/');
-    fireEvent.click(await pressed('Euros (EUR)'));
+    await choose('Euros (€ EUR)');
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Switch to euros' }));
 
     expect(await screen.findByText(/You have an order waiting for payment/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(await pressed('Pounds (GBP)')).toHaveAttribute('aria-pressed', 'true');
+    expect(await shopIn('GBP')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'View order' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`));
@@ -114,7 +132,7 @@ describe('the currency switch in the header', () => {
     const name = await screen.findByLabelText('Name');
     fireEvent.change(name, { target: { value: 'Grace Hopper' } });
 
-    fireEvent.click(await pressed('Euros (EUR)'));
+    await choose('Euros (€ EUR)');
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Switch to euros' }));
 
@@ -151,7 +169,7 @@ describe('the currency switch in the header', () => {
     });
     renderAt('/account/settings');
     await screen.findByLabelText('Name');
-    fireEvent.click(await pressed('Euros (EUR)'));
+    await choose('Euros (€ EUR)');
     fireEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
         name: 'Switch to euros',
@@ -165,19 +183,19 @@ describe('the currency switch in the header', () => {
     expect(screen.getByText('Nothing to save.')).toBeInTheDocument();
   });
 
-  it('is not shown to a guest, who keeps the region picker', async () => {
+  it('gives a guest the same Shop in menu with regions instead', async () => {
     mockApi();
     renderAt('/');
     expect(
       await screen.findByRole('button', { name: /Region: United Kingdom/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Currency' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change currency$/ })).not.toBeInTheDocument();
   });
 
   it('is not shown to an admin', async () => {
     mockApi({ user: { kind: 'admin', id: 'a1', name: 'Seed Admin', email: 'a@example.com' } });
     renderAt('/');
     await screen.findByRole('button', { name: /Account menu/ });
-    expect(screen.queryByRole('group', { name: 'Currency' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change currency$/ })).not.toBeInTheDocument();
   });
 });

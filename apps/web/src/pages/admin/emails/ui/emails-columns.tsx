@@ -2,6 +2,7 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { RotateCcwIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { orderReference, type AdminFailedEmail } from '@fena-test-task/shared';
+import { CustomerLink } from '@/entities/customer';
 import { EMAIL_TYPE_LABELS, adminOrderPath } from '@/shared/config';
 import { formatAge, formatDateTime } from '@/shared/lib/time';
 import { Button } from '@/shared/ui/button';
@@ -31,7 +32,14 @@ export function emailColumns(retry: ReturnType<typeof useRetryEmail>) {
     }),
     column.accessor('to', {
       header: 'To',
-      cell: (info) => <span className="break-all">{info.getValue()}</span>,
+      cell: (info) => {
+        const { customerId } = info.row.original;
+        return customerId ? (
+          <CustomerLink customerId={customerId} text={info.getValue()} className="break-all" />
+        ) : (
+          <span className="break-all">{info.getValue()}</span>
+        );
+      },
     }),
     column.accessor('attempts', { header: 'Attempts', enableSorting: true }),
     column.accessor('lastError', {

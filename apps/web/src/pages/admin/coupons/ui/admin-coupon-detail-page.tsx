@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router';
-import type { AdminCouponDetail } from '@fena-test-task/shared';
+import type { AdminCoupon, AdminCouponDetail } from '@fena-test-task/shared';
+import { CustomerLink } from '@/entities/customer';
 import { AdminDetailFrame, AdminPageHeader } from '@/widgets/admin-layout';
-import { routePaths } from '@/shared/config';
+import { adminLinks, routePaths } from '@/shared/config';
+import { pluralize } from '@/shared/lib/format';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
+import { CountLink } from '@/shared/ui/text-link';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { AssignCouponForm } from './assign-coupon-form';
 import { CouponRedemptions } from './coupon-redemptions';
@@ -41,8 +44,6 @@ export function AdminCouponDetailPage() {
 
 function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React.ReactNode }) {
   const { coupon, customers } = detail;
-  const used = coupon.redemptions.consumed + coupon.redemptions.reserved;
-
   return (
     <div className="flex flex-col gap-6">
       <AdminPageHeader
@@ -63,36 +64,7 @@ function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle role="heading" aria-level={2}>
-              Usage
-            </CardTitle>
-            <CardDescription>
-              Held and used count against the limit. A redemption is given back when its order
-              expires.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-              <Stat label="Used" value={coupon.redemptions.consumed} />
-              <Stat label="Held by pending orders" value={coupon.redemptions.reserved} />
-              <Stat label="Given back" value={coupon.redemptions.released} />
-              <div className="col-span-2 flex flex-col sm:col-span-3">
-                <dt className="text-muted-foreground">Limit</dt>
-                <dd>
-                  {coupon.maxRedemptions === null
-                    ? 'No limit'
-                    : `${used} of ${coupon.maxRedemptions} used or held`}
-                </dd>
-              </div>
-              <div className="col-span-2 flex flex-col sm:col-span-3">
-                <dt className="text-muted-foreground">Expires</dt>
-                <dd>{coupon.expiresAt ? formatDateTime(coupon.expiresAt) : 'Never'}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
+        <CouponUsageCard coupon={coupon} />
 
         <Card>
           <CardHeader>
@@ -107,43 +79,108 @@ function CouponDetail({ detail, back }: { detail: AdminCouponDetail; back: React
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle role="heading" aria-level={2}>
-            Customers who hold it ({coupon.assignedCount})
-          </CardTitle>
-          {customers.length < coupon.assignedCount ? (
-            <CardDescription>
-              Showing the {customers.length} most recently assigned.
-            </CardDescription>
-          ) : null}
-        </CardHeader>
-        <CardContent>
-          {customers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nobody holds this coupon yet.</p>
-          ) : (
-            <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              {customers.map((customer) => (
-                <li key={customer.id} className="flex min-w-0 flex-col">
-                  <span className="font-medium">{customer.name}</span>
-                  <span className="break-all text-muted-foreground">{customer.email}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <CouponHoldersCard coupon={coupon} customers={customers} />
 
       <CouponRedemptions couponId={coupon.id} />
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function CouponUsageCard({ coupon }: { coupon: AdminCoupon }) {
+  const used = coupon.redemptions.consumed + coupon.redemptions.reserved;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Usage
+        </CardTitle>
+        <CardDescription>
+          Held and used count against the limit. A redemption is given back when its order expires.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+          <Stat
+            label="Used"
+            value={coupon.redemptions.consumed}
+            to={adminLinks.orders({ couponId: coupon.id })}
+            linkLabel={`${pluralize(coupon.redemptions.consumed, 'order')} that used coupon ${coupon.code}`}
+          />
+          <Stat
+            label="Held by pending orders"
+            value={coupon.redemptions.reserved}
+            to={adminLinks.orders({ couponId: coupon.id, status: 'pending' })}
+            linkLabel={`${pluralize(coupon.redemptions.reserved, 'pending order')} holding coupon ${coupon.code}`}
+          />
+          <Stat label="Given back" value={coupon.redemptions.released} />
+          <div className="col-span-2 flex flex-col sm:col-span-3">
+            <dt className="text-muted-foreground">Limit</dt>
+            <dd>
+              {coupon.maxRedemptions === null
+                ? 'No limit'
+                : `${used} of ${coupon.maxRedemptions} used or held`}
+            </dd>
+          </div>
+          <div className="col-span-2 flex flex-col sm:col-span-3">
+            <dt className="text-muted-foreground">Expires</dt>
+            <dd>{coupon.expiresAt ? formatDateTime(coupon.expiresAt) : 'Never'}</dd>
+          </div>
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CouponHoldersCard({
+  coupon,
+  customers,
+}: {
+  coupon: AdminCoupon;
+  customers: AdminCouponDetail['customers'];
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Customers who hold it ({coupon.assignedCount})
+        </CardTitle>
+        {customers.length < coupon.assignedCount ? (
+          <CardDescription>Showing the {customers.length} most recently assigned.</CardDescription>
+        ) : null}
+      </CardHeader>
+      <CardContent>
+        {customers.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nobody holds this coupon yet.</p>
+        ) : (
+          <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {customers.map((customer) => (
+              <li key={customer.id} className="flex min-w-0 flex-col">
+                <CustomerLink customerId={customer.id} text={customer.name} className="w-fit" />
+                <span className="break-all text-muted-foreground">{customer.email}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+interface StatProps {
+  label: string;
+  value: number;
+  /** Where the number leads, with the name that says so; a figure with no link is plain text. */
+  to?: string;
+  linkLabel?: string;
+}
+
+function Stat({ label, value, to, linkLabel }: StatProps) {
   return (
     <div className="flex flex-col">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+      <dd className="text-2xl font-semibold tabular-nums">
+        {to && linkLabel ? <CountLink count={value} to={to} label={linkLabel} /> : value}
+      </dd>
     </div>
   );
 }

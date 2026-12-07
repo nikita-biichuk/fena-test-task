@@ -23,6 +23,7 @@ Added after the engineer asked for accounts that the admin can suspend and delet
 
 - **AC-36**: the account Settings page lets the customer change their name, delivery country and currency, with the same rule as the admin edit (country and currency are refused with 409 `CUSTOMER_HAS_PENDING_ORDER` while an order waits for payment, shown as a clear message with a link to that order). Each change is audited with the customer as the actor. The email shows read only with "Contact support to change your email". (`test`)
 - **AC-37**: a logged in customer can switch their currency from the header (£ or €), after a confirm ("Your next orders will be in euros"), which saves it to the account; the delivery country only changes in Settings. With an order waiting for payment the switch is refused with the same message as AC-36. The cart and checkout re-quote after a switch. Guests keep today's region picker. Each order keeps the currency it was placed in. (`test`)
+- **AC-37a**: guests and logged in customers use the same "Shop in" menu in the header (a globe with the country and currency symbol). A guest picks a region; a customer picks pounds or euros, with the same confirm as AC-37, and the menu links to Settings for the delivery country. (`test` + `verify`)
 
 ### Deletion
 

@@ -36,12 +36,12 @@ export class SessionService {
     return { id, expiresAt: row.expiresAt };
   }
 
-  /** Slides the expiry forward (7 days from last use). */
+  /** Slides the expiry forward from this use, up to the hard end an admin session has. */
   async find(rawId: string | undefined): Promise<ActiveSession | null> {
     if (!rawId) return null;
     const session = await this.repository.findActiveSession(hashSecret(rawId));
     if (!session) return null;
-    const refreshed = await this.repository.touchSession(session.id);
+    const refreshed = await this.repository.touchSession(session.id, session.kind);
     return {
       principal: { kind: session.kind, id: session.subjectId },
       refreshed,

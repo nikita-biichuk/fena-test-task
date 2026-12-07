@@ -6,6 +6,8 @@ import {
   AUDIT_TARGET_TYPES,
   auditMetadataSchema,
 } from '../audit/audit';
+import { idFilter } from '../common/ids';
+import { timeZoneSchema } from '../common/time-zone';
 import { CURRENCIES } from '../common/market';
 import { EMAIL_TYPES } from '../email/email';
 import { orderSchema, ORDER_PAYMENT_STATUSES } from '../orders/order';
@@ -19,7 +21,7 @@ export const adminPersonSchema = z.object({ id: z.string(), name: z.string(), em
 /** Type of the person an admin screen shows for a customer. */
 export type AdminPerson = z.infer<typeof adminPersonSchema>;
 
-/** A calendar day such as `2026-12-04`. Days are read in UTC. */
+/** A calendar day such as `2026-12-04`, read as a whole day in the request's `tz`. */
 const day = z.iso.date();
 
 /** A search box value: trimmed, and an empty one means no search. */
@@ -76,13 +78,23 @@ export const ADMIN_ORDER_SORTS = ['createdAt', 'totalMinor', 'status', 'currency
 /** One sort column of the orders list. */
 export type AdminOrderSort = (typeof ADMIN_ORDER_SORTS)[number];
 
-/** Query of the admin orders list: filters, order ID or email search, sort and cursor. */
+/** The filter values of the admin orders list: one status, or `completed` for paid and refunded together. */
+export const ADMIN_ORDER_STATUS_FILTERS = [...ORDER_PAYMENT_STATUSES, 'completed'] as const;
+
+/** One status filter value of the orders list. */
+export type AdminOrderStatusFilter = (typeof ADMIN_ORDER_STATUS_FILTERS)[number];
+
+/** Query of the admin orders list: filters (and customer, coupon or product ID), order ID or email search, sort and cursor. */
 export const adminOrderListQuerySchema = z.object({
-  status: z.enum(ORDER_PAYMENT_STATUSES).optional(),
+  status: z.enum(ADMIN_ORDER_STATUS_FILTERS).optional(),
   currency: z.enum(CURRENCIES).optional(),
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema,
   search: searchText,
+  customerId: idFilter,
+  couponId: idFilter,
+  productId: idFilter,
   sort: z.enum(ADMIN_ORDER_SORTS).default('createdAt'),
   ...pagingQueryShape,
 });
@@ -154,6 +166,8 @@ export type AdminAuditEntry = z.infer<typeof adminAuditEntrySchema>;
 export const adminOrderDetailSchema = z.object({
   order: orderSchema,
   customer: adminPersonSchema.nullable(),
+  /** The coupon the order used (its code is on the order), so the page can open the coupon. */
+  couponId: z.string().nullable(),
   paidAt: z.iso.datetime().nullable(),
   payments: z.array(adminPaymentAttemptSchema),
   refund: adminRefundSchema.nullable(),
@@ -164,19 +178,37 @@ export const adminOrderDetailSchema = z.object({
 /** Type of the admin order detail. */
 export type AdminOrderDetail = z.infer<typeof adminOrderDetailSchema>;
 
+/** What an admin can do to one order from its page. */
+export const ADMIN_ORDER_ACTIONS = ['expire', 'resend_confirmation', 'open_refund'] as const;
+
+/** One admin order action. */
+export type AdminOrderAction = (typeof ADMIN_ORDER_ACTIONS)[number];
+
+/** The answer of an admin order action: which action ran on which order (the page reads the order again). */
+export const adminOrderActionResponseSchema = z.object({
+  action: z.enum(ADMIN_ORDER_ACTIONS),
+  orderId: z.string(),
+});
+
+/** Type of the answer of an admin order action. */
+export type AdminOrderActionResponse = z.infer<typeof adminOrderActionResponseSchema>;
+
 /** The columns the transactions list can sort by. */
 export const ADMIN_TRANSACTION_SORTS = ['createdAt', 'amountMinor', 'outcome'] as const;
 
 /** One sort column of the transactions list. */
 export type AdminTransactionSort = (typeof ADMIN_TRANSACTION_SORTS)[number];
 
-/** Query of the transactions page: outcome, currency, date and order filters, sort, cursor. */
+/** Query of the transactions page: outcome, currency, date, customer and order filters, sort, cursor. */
 export const adminTransactionListQuerySchema = z.object({
   outcome: z.enum(PAYMENT_OUTCOMES).optional(),
   currency: z.enum(CURRENCIES).optional(),
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema,
   search: searchText,
+  customerId: idFilter,
+  orderId: idFilter,
   sort: z.enum(ADMIN_TRANSACTION_SORTS).default('createdAt'),
   ...pagingQueryShape,
 });
@@ -214,6 +246,8 @@ export const adminFailedEmailSchema = z.object({
   attempts: z.number().int().min(0),
   /** The last error, with email addresses already removed. */
   lastError: z.string().nullable(),
+  /** The customer the recipient address belongs to, when it is one (a deleted account has none). */
+  customerId: z.string().nullable(),
   target: z.object({ type: z.enum(AUDIT_TARGET_TYPES), id: z.string() }).nullable(),
   createdAt: z.iso.datetime(),
   failedAt: z.iso.datetime().nullable(),
@@ -236,6 +270,21 @@ export const adminEmailRetryResponseSchema = z.object({
 /** Type of the retry answer. */
 export type AdminEmailRetryResponse = z.infer<typeof adminEmailRetryResponseSchema>;
 
+/** Body of "retry all": the type filter of the page it is clicked on, if any. */
+export const adminEmailRetryAllBodySchema = z.object({ type: z.enum(EMAIL_TYPES).optional() });
+
+/** Type of the retry all body. */
+export type AdminEmailRetryAllBody = z.infer<typeof adminEmailRetryAllBodySchema>;
+
+/** Answer of retry all: what went back to `pending` now and how many retryable failed emails are left. */
+export const adminEmailRetryAllResponseSchema = z.object({
+  retried: z.number().int().min(0),
+  remaining: z.number().int().min(0),
+});
+
+/** Type of the retry all answer. */
+export type AdminEmailRetryAllResponse = z.infer<typeof adminEmailRetryAllResponseSchema>;
+
 /** Query of the audit log: category, actor, target and date filters, time sort and cursor. */
 export const adminAuditListQuerySchema = z.object({
   category: z.enum(AUDIT_CATEGORIES).optional(),
@@ -247,6 +296,7 @@ export const adminAuditListQuerySchema = z.object({
   targetId: z.string().trim().min(1).max(80).optional(),
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema,
   ...pagingQueryShape,
 });
 

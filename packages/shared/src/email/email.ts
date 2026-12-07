@@ -74,11 +74,22 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
       { name: 'subtotal', required: false, description: 'Subtotal before discount, with currency' },
       { name: 'discount', required: false, description: 'Discount amount, with currency' },
       { name: 'vat', required: false, description: 'VAT amount, with currency' },
+      { name: 'vatRatePercent', required: false, description: 'VAT rate, a number such as 20' },
+      {
+        name: 'deliveryCountry',
+        required: false,
+        description: 'Country the order is delivered to',
+      },
       { name: 'total', required: true, description: 'Total paid, with currency' },
+      {
+        name: 'orderUrl',
+        required: false,
+        description: 'Link to the order page, which asks a guest to log in first',
+      },
     ],
     defaultSubject: 'Your Fena Test Task order {{orderId}} is confirmed',
     defaultBodyMarkdown:
-      'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}}\n- Discount: {{discount}}\n- VAT: {{vat}}\n\nTotal paid: **{{total}}**\n',
+      'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}}\n- Discount: {{discount}}\n- VAT ({{vatRatePercent}}%, {{deliveryCountry}}): {{vat}}\n\nTotal paid: **{{total}}**\n\n[View your order]({{orderUrl}})\n\nLog in with the email address of this order to see it or to ask for a refund.\n',
   },
   refund_completed: {
     description: 'Sent when a refund has been completed.',
@@ -104,10 +115,17 @@ export const EMAIL_TEMPLATE_DEFINITIONS: Record<EmailType, EmailTemplateDefiniti
   },
   account_suspended: {
     description: 'Sent instead of a login link when someone asks for one for a suspended account.',
-    variables: [{ name: 'name', required: true, description: 'Customer name' }],
+    variables: [
+      { name: 'name', required: true, description: 'Customer name' },
+      {
+        name: 'supportEmail',
+        required: false,
+        description: 'The support address from the settings, filled in when the email is sent',
+      },
+    ],
     defaultSubject: 'Your Fena Test Task account is suspended',
     defaultBodyMarkdown:
-      'Hello {{name}},\n\nSomeone asked for a login link for your Fena Test Task account, but the account is suspended, so we did not send one.\n\nPlease contact support if you think this is a mistake.\n',
+      'Hello {{name}},\n\nSomeone asked for a login link for your Fena Test Task account, but the account is suspended, so we did not send one.\n\nPlease email {{supportEmail}} if you think this is a mistake.\n',
   },
 };
 
@@ -205,7 +223,10 @@ export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> =
     subtotal: '£230.00',
     discount: '£23.00',
     vat: '£41.40',
+    vatRatePercent: '20',
+    deliveryCountry: 'United Kingdom',
     total: '£248.40',
+    orderUrl: 'https://shop.example.com/orders/3f2a9c1b-0000-4000-8000-000000000000',
   },
   refund_completed: { name: 'Ada Example', orderId: '3F2A9C1B', amount: '£248.40' },
   refund_rejected: {
@@ -213,7 +234,7 @@ export const EMAIL_SAMPLE_VARIABLES: Record<EmailType, Record<string, string>> =
     orderId: '3F2A9C1B',
     reason: 'The item was used and returned too late.',
   },
-  account_suspended: { name: 'Ada Example' },
+  account_suspended: { name: 'Ada Example', supportEmail: 'support@fena-test-task.example' },
 };
 
 /** One template as the admin page shows it: the text, the default, and the fixed variables. */

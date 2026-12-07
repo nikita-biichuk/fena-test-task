@@ -16,6 +16,7 @@ const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'order.paid': 'Order paid',
   'order.expired': 'Order expired',
   'order.refunded': 'Order refunded',
+  'order.confirmation_resent': 'Confirmation email sent again',
   'payment.attempt_succeeded': 'Payment attempt succeeded',
   'payment.attempt_failed': 'Payment attempt failed',
   'refund.requested': 'Refund requested',

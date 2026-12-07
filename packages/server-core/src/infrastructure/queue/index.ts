@@ -12,3 +12,5 @@ export { QueueProcessor } from './worker/queue-processor';
 export type { QueueJobHandler } from './worker/queue-processor';
 /** Injection token of the interval at which the worker registers its repeat schedules again. */
 export { QUEUE_SCHEDULE_REFRESH_MS } from './queue.constants';
+/** How many worker processes wrote a heartbeat to Redis recently. */
+export { countLiveWorkers } from './worker/worker-heartbeat';

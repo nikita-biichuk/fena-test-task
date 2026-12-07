@@ -12,7 +12,7 @@ interface SelectOption {
 
 interface OptionSelectProps extends Pick<
   ComponentProps<typeof SelectTrigger>,
-  'id' | 'className' | 'aria-describedby'
+  'id' | 'className' | 'aria-describedby' | 'size'
 > {
   value: string;
   onChange: (value: string) => void;

@@ -7,6 +7,7 @@ export const QUEUE_NAMES = {
   expirySweeper: 'expiry-sweeper',
   refunds: 'refunds',
   refundSweeper: 'refund-sweeper',
+  maintenanceSweeper: 'maintenance-sweeper',
 } as const;
 
 /** Queues a worker can consume. The dead letter queue is read in the admin, never consumed. */
@@ -17,6 +18,7 @@ export const CONSUMER_QUEUES = [
   QUEUE_NAMES.expirySweeper,
   QUEUE_NAMES.refunds,
   QUEUE_NAMES.refundSweeper,
+  QUEUE_NAMES.maintenanceSweeper,
 ] as const;
 
 /** Name of a queue a worker can consume. */

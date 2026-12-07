@@ -85,14 +85,16 @@ interface EmailLayoutInput {
   title: string;
   /** The sanitised body, the only markup that did not come from this file. */
   contentHtml: string;
+  /** Shown in the footer as a `mailto:` link; escaped here. */
+  supportEmail: string;
 }
 
 /** Wraps a sanitised body in the one email layout: navy header, white card, quiet footer. */
-export function wrapInEmailLayout({ title, contentHtml }: EmailLayoutInput): string {
+export function wrapInEmailLayout({ title, contentHtml, supportEmail }: EmailLayoutInput): string {
   const font = `font-family:${EMAIL_FONT_STACK};`;
   const header = `<tr><td bgcolor="${theme.primary}" style="padding:24px 32px;border-radius:12px 12px 0 0;background-color:${theme.primary};${font}"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="36" height="36" align="center" bgcolor="${theme.primaryHover}" style="width:36px;height:36px;border-radius:8px;color:${theme.primaryText};font-size:18px;font-weight:700;${font}">F</td><td style="padding-left:12px;color:${theme.primaryText};font-size:18px;font-weight:700;${font}">${EMAIL_BRAND_NAME}</td></tr></table></td></tr>`;
   const card = `<tr><td bgcolor="${theme.card}" style="padding:32px;background-color:${theme.card};border:1px solid ${theme.border};border-top:0;${font}">${styleBody(contentHtml)}</td></tr>`;
-  const footer = `<tr><td style="padding:20px 32px;color:${theme.mutedText};font-size:13px;line-height:1.5;${font}">Sent by ${EMAIL_BRAND_NAME}. This is an automated message.</td></tr>`;
+  const footer = `<tr><td style="padding:20px 32px;color:${theme.mutedText};font-size:13px;line-height:1.5;${font}">Sent by ${EMAIL_BRAND_NAME}. Need help? Email <a href="mailto:${escapeHtml(supportEmail)}" style="${LINK_STYLE}">${escapeHtml(supportEmail)}</a> or reply to this email.</td></tr>`;
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(title)}</title></head><body style="margin:0;padding:0;background-color:${theme.page};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${theme.page}" style="background-color:${theme.page};"><tr><td align="center" style="padding:24px 12px;"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">${header}${card}${footer}</table></td></tr></table></body></html>`;
 }

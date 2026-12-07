@@ -85,13 +85,25 @@ export function renderEmailBody(
   return { subject, contentHtml, bodyText: htmlToText(contentHtml) };
 }
 
-/** Renders an email: the escaped, sanitised body inside the one branded layout. */
+/**
+ * Renders an email: the escaped, sanitised body inside the one branded layout, with the support
+ * address in the footer of both parts. The address is the setting as it is now; it is added after
+ * the stored variables, so a row never carries it.
+ */
 export function renderEmail(
   template: TemplateText,
   variables: Record<string, string>,
+  supportEmail: string,
 ): RenderedEmail {
-  const { subject, contentHtml, bodyText } = renderEmailBody(template, variables);
-  return { subject, bodyHtml: wrapInEmailLayout({ title: subject, contentHtml }), bodyText };
+  const { subject, contentHtml, bodyText } = renderEmailBody(template, {
+    ...variables,
+    supportEmail,
+  });
+  return {
+    subject,
+    bodyHtml: wrapInEmailLayout({ title: subject, contentHtml, supportEmail }),
+    bodyText: `${bodyText}\n\n--\nNeed help? Email ${supportEmail} or reply to this email.`,
+  };
 }
 
 const ENTITIES: Record<string, string> = {

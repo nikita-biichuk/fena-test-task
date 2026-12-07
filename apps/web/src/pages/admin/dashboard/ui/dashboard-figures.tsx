@@ -1,31 +1,64 @@
 import { Link } from 'react-router';
 import { MailWarningIcon } from 'lucide-react';
-import type { DashboardResponse } from '@fena-test-task/shared';
-import { routePaths } from '@/shared/config';
+import type { DashboardRange, DashboardResponse } from '@fena-test-task/shared';
+import { adminLinks, routePaths } from '@/shared/config';
+import { pluralize } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
+import { CountLink } from '@/shared/ui/text-link';
+import { RANGE_PHRASES, windowStartDay } from '../model/ranges';
 import { AttentionCard, OrdersByStatus, RateCard } from './stat-cards';
 
-export function DashboardFigures({ data }: { data: DashboardResponse }) {
+export function DashboardFigures({
+  data,
+  range,
+}: {
+  data: DashboardResponse;
+  range: DashboardRange;
+}) {
   const { conversion, refundRate, failedEmails } = data;
   return (
     <section aria-label="Orders and rates" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <OrdersByStatus data={data} />
+      <OrdersByStatus data={data} range={range} />
       <RateCard
         title="Conversion"
         rate={conversion.rate}
-        detail={`${conversion.paid} paid of ${conversion.paid + conversion.expired} paid or expired`}
+        detail={
+          <>
+            <CountLink
+              count={conversion.paid}
+              to={adminLinks.orders({ status: 'completed', from: windowStartDay(range) })}
+              label={`${pluralize(conversion.paid, 'completed order')} ${RANGE_PHRASES[range]}`}
+            />{' '}
+            paid of {conversion.paid + conversion.expired} paid or expired
+          </>
+        }
         help="Orders paid divided by orders paid plus expired, among orders created in this window."
       />
       <RateCard
         title="Refund rate"
         rate={refundRate.rate}
-        detail={`${refundRate.refunded} refunded of ${refundRate.paid} paid`}
+        detail={
+          <>
+            <CountLink
+              count={refundRate.refunded}
+              to={adminLinks.refunds({ status: 'refunded' })}
+              label={`${pluralize(refundRate.refunded, 'completed refund')}, list them in the refunds queue`}
+            />{' '}
+            refunded of {refundRate.paid} paid
+          </>
+        }
         help="Orders refunded divided by orders paid, among orders paid in this window."
       />
       <AttentionCard
         icon={MailWarningIcon}
         title="Failed emails"
-        value={String(failedEmails)}
+        value={
+          <CountLink
+            count={failedEmails}
+            to={routePaths.adminEmails}
+            label={`${pluralize(failedEmails, 'failed email')}, open the list`}
+          />
+        }
         hint={
           failedEmails === 0
             ? 'Every email went out. Nothing to retry.'

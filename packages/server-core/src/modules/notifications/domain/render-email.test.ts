@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMAIL_TEMPLATE_DEFINITIONS } from '@fena-test-task/shared';
 import { escapeMarkdownValue, renderEmail, renderEmailBody } from './render-email';
 
+const SUPPORT = 'support@shop.test';
 const template = (bodyMarkdown: string, subject = 'Hi {{name}}') => ({ subject, bodyMarkdown });
 
 describe('renderEmailBody', () => {
@@ -97,19 +98,23 @@ describe('renderEmailBody', () => {
 });
 
 describe('renderEmail', () => {
-  it('puts the sanitised body inside the branded layout and keeps the text part as it was', () => {
+  it('puts the sanitised body inside the branded layout and the body text above the footer line', () => {
     const body = renderEmailBody(template('Hello **{{name}}**'), { name: 'Ada' });
-    const email = renderEmail(template('Hello **{{name}}**'), { name: 'Ada' });
+    const email = renderEmail(template('Hello **{{name}}**'), { name: 'Ada' }, SUPPORT);
     expect(email.subject).toBe('Hi Ada');
-    expect(email.bodyText).toBe(body.bodyText);
+    expect(email.bodyText).toBe(
+      `${body.bodyText}\n\n--\nNeed help? Email ${SUPPORT} or reply to this email.`,
+    );
     expect(email.bodyHtml).toContain('<title>Hi Ada</title>');
     expect(email.bodyHtml).toContain('Hello <strong style="');
   });
 
   it('keeps an admin written tag or script out of the layout', () => {
-    const email = renderEmail(template('<script>alert(1)</script> {{name}}', 'Hi {{name}}'), {
-      name: '<img src=x onerror=alert(1)>',
-    });
+    const email = renderEmail(
+      template('<script>alert(1)</script> {{name}}', 'Hi {{name}}'),
+      { name: '<img src=x onerror=alert(1)>' },
+      SUPPORT,
+    );
     expect(email.bodyHtml).not.toMatch(/<(script|img)[\s>]/i);
     expect(email.bodyHtml).toContain('<title>Hi &lt;img src=x onerror=alert(1)&gt;</title>');
   });
@@ -118,6 +123,7 @@ describe('renderEmail', () => {
     const email = renderEmail(
       template('[Log in]({{link}})\n\nOr read [the terms](https://example.com/terms) first.'),
       { link: 'https://app.test/login?token=a&b=c' },
+      SUPPORT,
     );
     expect(email.bodyHtml).toMatch(
       /<td align="center" bgcolor="#14273f" style="[^"]*background-color:#14273f[^"]*"><a style="[^"]*padding:12px 24px[^"]*" href="https:\/\/app\.test\/login\?token=a&amp;b=c"[^>]*>Log in<\/a>/,
@@ -128,11 +134,26 @@ describe('renderEmail', () => {
   });
 });
 
+describe('renderEmail support address', () => {
+  it('fills the supportEmail variable and the footer from the setting, ahead of a stored value', () => {
+    const email = renderEmail(
+      template('Write to {{supportEmail}}.'),
+      { supportEmail: 'stale@old.test' },
+      SUPPORT,
+    );
+    expect(email.bodyText).toContain('Write to support@shop.test.');
+    expect(email.bodyHtml).toContain('mailto:support@shop.test');
+    expect(email.bodyHtml).not.toContain('stale@old.test');
+  });
+});
+
 describe('renderEmail with markup characters in a link', () => {
   const OPENING_TAG =
     /^<a style="[^"<>]*" href="[^"<>]*"( title="[^"<>]*")? rel="noopener noreferrer">$/;
-  const html = (bodyMarkdown: string) => renderEmail(template(bodyMarkdown), {}).bodyHtml;
-  const openingTags = (document: string) => document.match(/<a[\s>][^>]*>/g) ?? [];
+  const html = (bodyMarkdown: string) => renderEmail(template(bodyMarkdown), {}, SUPPORT).bodyHtml;
+  // The footer's own support link is not part of what the template wrote.
+  const openingTags = (document: string) =>
+    (document.match(/<a[\s>][^>]*>/g) ?? []).filter((tag) => !tag.includes(`mailto:${SUPPORT}`));
   const buttons = (document: string) => document.match(/mso-padding-alt/g)?.length ?? 0;
 
   it('cannot leave the title attribute through a quote and a tag', () => {

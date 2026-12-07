@@ -1,11 +1,18 @@
 import { z } from 'zod';
+import { EMAIL_MAX_LENGTH } from '../catalog/customer';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 
 /** Minutes a login link stays valid. The email and the login page both say it. */
 export const LOGIN_LINK_TTL_MINUTES = 15;
 
-/** Days a session lasts after its last use. */
+/** Days a customer session lasts after its last use. */
 export const SESSION_TTL_DAYS = 7;
+
+/** Hours an admin session lasts after its last use: a staff laptop left open should not stay logged in for days. */
+export const ADMIN_SESSION_TTL_HOURS = 12;
+
+/** Hours after which an admin session ends however busy it is, so it never slides forever. */
+export const ADMIN_SESSION_MAX_HOURS = 24;
 
 /** Name of the session cookie. Its value is the raw session ID; only a hash of it is stored. */
 export const SESSION_COOKIE_NAME = 'fena-test-task-session';
@@ -51,7 +58,7 @@ const redirectPath = z
 
 /** Body of a request for a login link. `next` is where to go after login. */
 export const loginLinkRequestSchema = z.object({
-  email: z.string().trim().min(3).max(254).pipe(z.email()),
+  email: z.string().trim().min(3).max(EMAIL_MAX_LENGTH).pipe(z.email()),
   next: redirectPath.optional(),
 });
 

@@ -47,4 +47,28 @@ describe('readDraft', () => {
     if (result.ok) return;
     expect(Object.keys(result.errors).sort()).toEqual(['maxQuantityPerLine', 'vatRates.IE']);
   });
+
+  it('sends a changed support address trimmed, and nothing when only the spacing differs', () => {
+    expect(
+      readDraft(
+        { ...draftOf(SETTING_DEFAULTS), supportEmail: '  help@shop.example ' },
+        SETTING_DEFAULTS,
+      ),
+    ).toEqual({ ok: true, changes: { supportEmail: 'help@shop.example' } });
+    expect(
+      readDraft(
+        { ...draftOf(SETTING_DEFAULTS), supportEmail: ` ${SETTING_DEFAULTS.supportEmail} ` },
+        SETTING_DEFAULTS,
+      ),
+    ).toEqual({ ok: true, changes: {} });
+  });
+
+  it('refuses a support address that is not an email and names the field', () => {
+    for (const supportEmail of ['support', '', 'a b@shop.example']) {
+      const result = readDraft({ ...draftOf(SETTING_DEFAULTS), supportEmail }, SETTING_DEFAULTS);
+      expect(result.ok).toBe(false);
+      if (result.ok) continue;
+      expect(Object.keys(result.errors)).toEqual(['supportEmail']);
+    }
+  });
 });

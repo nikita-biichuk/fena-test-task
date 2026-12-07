@@ -13,9 +13,16 @@ export const SETTING_FIELDS = [
   'refundWindowDays',
   'maxQuantityPerLine',
   'emailFailureRate',
+  'supportEmail',
 ] as const;
 
 export type SettingField = (typeof SETTING_FIELDS)[number];
+
+/** The one field that holds text; every other field is a number. */
+export const TEXT_FIELD = 'supportEmail';
+
+/** A field that holds a number, so it has bounds. */
+export type NumericSettingField = Exclude<SettingField, typeof TEXT_FIELD>;
 
 export type SettingsDraft = Record<SettingField, string>;
 
@@ -27,6 +34,7 @@ export function draftOf(settings: AdminSettingsResponse['settings']): SettingsDr
     refundWindowDays: String(settings.refundWindowDays),
     maxQuantityPerLine: String(settings.maxQuantityPerLine),
     emailFailureRate: String(settings.emailFailureRate),
+    supportEmail: settings.supportEmail,
   };
 }
 
@@ -43,6 +51,7 @@ function parseNumbers(draft: SettingsDraft) {
   const numbers: Partial<Record<SettingField, number>> = {};
   const errors: FieldErrors = {};
   for (const field of SETTING_FIELDS) {
+    if (field === TEXT_FIELD) continue;
     const text = draft[field].trim();
     const value = text === '' ? Number.NaN : Number(text);
     if (Number.isNaN(value)) errors[field] = 'Enter a number.';
@@ -51,13 +60,14 @@ function parseNumbers(draft: SettingsDraft) {
   return { numbers, errors };
 }
 
-function candidateOf(numbers: Partial<Record<SettingField, number>>) {
+function candidateOf(numbers: Partial<Record<SettingField, number>>, draft: SettingsDraft) {
   return {
     orderExpiryMinutes: numbers.orderExpiryMinutes,
     refundWindowDays: numbers.refundWindowDays,
     vatRates: { GB: numbers['vatRates.GB'], IE: numbers['vatRates.IE'] },
     maxQuantityPerLine: numbers.maxQuantityPerLine,
     emailFailureRate: numbers.emailFailureRate,
+    supportEmail: draft.supportEmail.trim(),
   };
 }
 
@@ -78,7 +88,7 @@ function addSchemaErrors(candidate: Candidate, errors: FieldErrors): void {
   }
 }
 
-const SCALAR_SETTINGS = [
+const NUMBER_SETTINGS = [
   'orderExpiryMinutes',
   'refundWindowDays',
   'maxQuantityPerLine',
@@ -90,7 +100,7 @@ function changesOf(
   stored: AdminSettingsResponse['settings'],
 ): UpdateSettingsRequest {
   const changes: UpdateSettingsRequest = {};
-  for (const key of SCALAR_SETTINGS) {
+  for (const key of NUMBER_SETTINGS) {
     if (candidate[key] !== stored[key]) changes[key] = candidate[key] as number;
   }
   // A VAT rate sends both countries together, as the setting is one value.
@@ -100,6 +110,7 @@ function changesOf(
   ) {
     changes.vatRates = { GB: candidate.vatRates.GB as number, IE: candidate.vatRates.IE as number };
   }
+  if (candidate.supportEmail !== stored.supportEmail) changes.supportEmail = candidate.supportEmail;
   return changes;
 }
 
@@ -109,7 +120,7 @@ export function readDraft(
   stored: AdminSettingsResponse['settings'],
 ): DraftResult {
   const { numbers, errors } = parseNumbers(draft);
-  const candidate = candidateOf(numbers);
+  const candidate = candidateOf(numbers, draft);
   addSchemaErrors(candidate, errors);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, changes: changesOf(candidate, stored) };

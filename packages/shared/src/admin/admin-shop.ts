@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { adminPersonSchema, searchText } from './admin';
+import { idFilter } from '../common/ids';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 import {
   CUSTOMER_STATE_ERROR_CODES,
   CUSTOMER_STATUSES,
+  EMAIL_MAX_LENGTH,
   customerEditFields,
 } from '../catalog/customer';
 import { COUPON_REDEMPTION_STATUSES } from '../orders/order';
@@ -37,8 +39,9 @@ export const ADMIN_CUSTOMER_SORTS = [
 /** One sort column of the customers list. */
 export type AdminCustomerSort = (typeof ADMIN_CUSTOMER_SORTS)[number];
 
-/** Query of the customers page: search, status, country and currency filters, sort and cursor. */
+/** Query of the customers page: one customer by ID, search, status, country and currency filters, sort and cursor. */
 export const adminCustomerListQuerySchema = z.object({
+  id: idFilter,
   search: searchText,
   status: z.enum(CUSTOMER_STATUSES).optional(),
   country: z.enum(COUNTRIES).optional(),
@@ -120,8 +123,9 @@ export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
 /** Category filter of the products list: a category, or `none` for products without one. */
 export const ADMIN_PRODUCT_CATEGORY_FILTERS = [...PRODUCT_CATEGORIES, 'none'] as const;
 
-/** Query of the products page: name search, category and stock filters, sort and cursor. */
+/** Query of the products page: one product by ID, name search, category and stock filters, sort and cursor. */
 export const adminProductListQuerySchema = z.object({
+  id: idFilter,
   search: searchText,
   category: z.enum(ADMIN_PRODUCT_CATEGORY_FILTERS).optional(),
   /** `out` lists products with no stock left (zero or less). */
@@ -296,7 +300,7 @@ export const MAX_COUPON_ASSIGN_BATCH = 50;
 /** Body of a coupon assignment: the emails of the customers who may use it. */
 export const assignCouponRequestSchema = z.strictObject({
   emails: z
-    .array(z.string().trim().min(3).max(254).pipe(z.email()))
+    .array(z.string().trim().min(3).max(EMAIL_MAX_LENGTH).pipe(z.email()))
     .min(1)
     .max(MAX_COUPON_ASSIGN_BATCH),
 });

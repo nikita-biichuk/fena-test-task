@@ -1,7 +1,24 @@
+import { CustomerLink } from '@/entities/customer';
+import { CouponLink } from '@/entities/coupon';
 import { COUNTRY_LABELS } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import type { AdminOrderDetail } from '@fena-test-task/shared';
+
+function CouponFact({ detail }: { detail: AdminOrderDetail }) {
+  const { coupon } = detail.order;
+  if (!coupon) return 'None';
+  const code = detail.couponId ? (
+    <CouponLink couponId={detail.couponId} code={coupon.code} />
+  ) : (
+    coupon.code
+  );
+  return (
+    <>
+      {code} ({coupon.discountPercentage}%)
+    </>
+  );
+}
 
 export function OrderFactsCard({ detail }: { detail: AdminOrderDetail }) {
   const { order, customer } = detail;
@@ -16,7 +33,11 @@ export function OrderFactsCard({ detail }: { detail: AdminOrderDetail }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-muted-foreground">Customer</dt>
           <dd className="min-w-0 break-words">
-            {customer ? <span className="font-medium">{customer.name}</span> : 'Unknown customer'}
+            {customer ? (
+              <CustomerLink customerId={customer.id} text={customer.name} />
+            ) : (
+              'Unknown customer'
+            )}
             <br />
             {/* The email stored on the order when it was placed. */}
             <span className="text-muted-foreground">{order.email}</span>
@@ -29,7 +50,7 @@ export function OrderFactsCard({ detail }: { detail: AdminOrderDetail }) {
           <dd>{order.vatRatePercent}%</dd>
           <dt className="text-muted-foreground">Coupon</dt>
           <dd>
-            {order.coupon ? `${order.coupon.code} (${order.coupon.discountPercentage}%)` : 'None'}
+            <CouponFact detail={detail} />
           </dd>
           <dt className="text-muted-foreground">Expires</dt>
           <dd>{formatDateTime(order.expiresAt)}</dd>

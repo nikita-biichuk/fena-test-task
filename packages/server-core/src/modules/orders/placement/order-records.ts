@@ -16,6 +16,7 @@ export function newOrderValues(input: {
     currency: quote.currency,
     deliveryCountry: quote.country,
     vatRatePercent: String(quote.vatRatePercent),
+    couponId: coupon?.id ?? null,
     couponCode: coupon?.code ?? null,
     couponDiscountPercentage: coupon?.discountPercentage ?? null,
     couponCategory: coupon?.category ?? null,

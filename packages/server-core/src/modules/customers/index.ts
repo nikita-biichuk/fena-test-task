@@ -1,9 +1,11 @@
 /** Customers module. */
 export { CustomersModule } from './customers.module';
-/** Finds, upserts, edits, suspends, anonymises and locks customers. */
+/** Finds, upserts and locks customers. */
 export { CustomersService } from './customers.service';
+/** Edits, suspends, unsuspends and anonymises a customer, under the customer lock. */
+export { CustomerLifecycleService } from './customer-lifecycle.service';
 /** A customer with the times the admin page shows. */
-export type { CustomerRecord } from './customers.service';
+export type { CustomerRecord } from './customer-records';
 /** The name an email greets a customer with, with a fallback when the customer row is gone. */
 export { greetingNameOf } from './greeting-name';
 /** Upserts the seed customers. */

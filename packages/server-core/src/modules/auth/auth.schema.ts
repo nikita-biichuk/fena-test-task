@@ -20,7 +20,14 @@ export const loginTokens = pgTable(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [check('login_tokens_kind_check', inList(t.kind, AUTH_KINDS))],
+  (t) => [
+    check('login_tokens_kind_check', inList(t.kind, AUTH_KINDS)),
+    // The purge of old tokens reads an index for each of its two conditions.
+    index('login_tokens_expires_idx').on(t.expiresAt),
+    index('login_tokens_consumed_idx')
+      .on(t.consumedAt)
+      .where(sql`${t.consumedAt} is not null`),
+  ],
 );
 
 // Only the SHA-256 hash of the session ID (the cookie value) is stored;
@@ -49,6 +56,12 @@ export const sessions = pgTable(
     index('sessions_subject_live_idx')
       .on(t.subjectId, t.kind)
       .where(sql`${t.revokedAt} is null`),
+    // No index on expires_at: touchSession rewrites it on a live session once its last use is over
+    // a minute old (so, on every active session), and an index would make each of those updates
+    // non-HOT. The hourly purge reads the table instead.
+    index('sessions_revoked_idx')
+      .on(t.revokedAt)
+      .where(sql`${t.revokedAt} is not null`),
   ],
 );
 

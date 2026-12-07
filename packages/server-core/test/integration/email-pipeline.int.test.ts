@@ -555,6 +555,26 @@ describe('email pipeline: outbox, relay, queue, retries, dead letter queue', () 
       expect(await mailpit.waitForMessages(to)).toHaveLength(1);
     });
 
+    it('does not take a row that waits for its next attempt for a lost one', async () => {
+      const entry = await transactions.run(() =>
+        outbox.enqueue({ type: 'test', to: recipient(), variables: { name: 'Ada' } }),
+      );
+      await database.pool.query(
+        `update email_outbox set status = 'queued', queued_at = now() - interval '10 minutes' where id = $1`,
+        [entry.id],
+      );
+      // The attempt failed and the next one is 30 minutes away: the stuck timer starts after that.
+      await worker
+        .get(EmailDeliveryService)
+        .recordFailure(entry.id, new Error('smtp down'), false, 30 * 60_000);
+      expect((await relay.run(5 * 60_000)).requeued).toBe(0);
+      expect(await statusOf(entry.id)).toBe('queued');
+      expect((await row(entry.id)).last_error).toBe('smtp down');
+      await database.pool.query(`update email_outbox set status = 'sent' where id = $1`, [
+        entry.id,
+      ]);
+    });
+
     it('leaves a recently queued row alone', async () => {
       const entry = await transactions.run(() =>
         outbox.enqueue({ type: 'test', to: recipient(), variables: { name: 'Ada' } }),

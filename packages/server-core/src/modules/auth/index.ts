@@ -42,3 +42,9 @@ export { clearSessionCookie } from './session/session-cookie';
 
 /** The members of the Express response the session cookie helpers write to. */
 export type { CookieResponse } from './session/session-cookie';
+
+/** The auth data access without HTTP or guards, loaded by the api (through `AuthModule`) and the maintenance sweeper. */
+export { AuthCoreModule } from './auth-core.module';
+
+/** Deletes old sessions and login tokens in small batches. */
+export { AuthMaintenanceService } from './auth-maintenance.service';

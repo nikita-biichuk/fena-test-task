@@ -28,6 +28,7 @@ interface LoginSubject {
   email: string;
   /** Admins have none: only a customer can be suspended. */
   status?: CustomerStatus;
+  suspendedAt?: Date | null;
 }
 
 const REFUSAL_MESSAGES: Record<LoginLinkErrorCode, string> = {
@@ -125,23 +126,36 @@ export class AuthService {
   }
 
   // The notice goes through the outbox like a login link would, so the work and the answer of a
-  // suspended account match those of an active one. No login token exists for it.
+  // suspended account match those of an active one. No login token exists for it. It is queued once
+  // per suspension: anyone who knows the address can ask, so repeating it would only be a way to
+  // mail a suspended customer (two requests at the same moment can still both pass, which the
+  // per address limit bounds).
   private async queueSuspendedNotice(
     subject: LoginSubject,
     metadata: AuditMetadata,
   ): Promise<void> {
-    await this.outbox.enqueue({
-      type: 'account_suspended',
-      to: subject.email,
-      variables: { name: subject.name },
-      target: { type: 'customer', id: subject.id },
-    });
+    const target = { type: 'customer', id: subject.id } as const;
+    const alreadyTold =
+      subject.suspendedAt != null &&
+      (await this.outbox.hasQueuedSince('account_suspended', target, subject.suspendedAt));
+    if (!alreadyTold) {
+      await this.outbox.enqueue({
+        type: 'account_suspended',
+        to: subject.email,
+        variables: { name: subject.name },
+        target,
+      });
+    }
     await this.audit.record({
       action: 'auth.login_link_requested',
       outcome: 'failure',
       actor: { type: 'anonymous' },
-      target: { type: 'customer', id: subject.id },
-      metadata: { ...metadata, reason: 'suspended' },
+      target,
+      metadata: {
+        ...metadata,
+        reason: 'suspended',
+        ...(alreadyTold ? { noticeSkipped: true } : {}),
+      },
     });
   }
 
@@ -159,10 +173,15 @@ export class AuthService {
       // customer is locked first, so a suspension or deletion committing meanwhile either waits for
       // this session (and then revokes it) or has committed before the status is read.
       if (await this.isSuspended(kind, consumed.subjectId)) {
-        return { refused: 'LOGIN_ACCOUNT_SUSPENDED' as const };
+        return {
+          refused: 'LOGIN_ACCOUNT_SUSPENDED' as const,
+          subjectId: consumed.subjectId,
+        };
       }
       const user = await this.userFor({ kind, id: consumed.subjectId });
-      if (!user) return { refused: 'LOGIN_LINK_INVALID' as const };
+      if (!user) {
+        return { refused: 'LOGIN_LINK_INVALID' as const, subjectId: consumed.subjectId };
+      }
       const session = await this.sessions.open({ kind, id: user.id });
       await this.audit.record({
         action: 'auth.login_succeeded',
@@ -175,12 +194,16 @@ export class AuthService {
 
     if (outcome && !('refused' in outcome)) return outcome;
 
-    const reason =
-      outcome?.refused ?? refusalReason(await this.repository.findLoginToken(tokenHash), kind);
+    const stored = outcome ? undefined : await this.repository.findLoginToken(tokenHash);
+    const reason = outcome?.refused ?? refusalReason(stored, kind);
+    // Aimed at the account the link was made for, when it is known, so "my link does not work"
+    // shows up in that customer's history. A token of the other kind or an unknown one names nobody.
+    const subjectId = outcome?.subjectId ?? (stored?.kind === kind ? stored.subjectId : undefined);
     await this.audit.record({
       action: 'auth.login_failed',
       outcome: 'failure',
       actor: { type: 'anonymous' },
+      ...(subjectId ? { target: { type: kind, id: subjectId } } : {}),
       metadata: { ...this.originMetadata(kind, origin), reason },
     });
     throw new UnauthorizedError(REFUSAL_MESSAGES[reason], { code: reason });

@@ -9,7 +9,7 @@ import {
 import { AccountDeletionService, AccountEditService } from '../../account';
 import type { AuditActor } from '../../audit';
 import { SessionService } from '../../auth';
-import { CustomersService, type CustomerRecord } from '../../customers';
+import { CustomerLifecycleService, CustomersService, type CustomerRecord } from '../../customers';
 import { TransactionRunner } from '../../../infrastructure/database';
 import { NotFoundError, requireUuid } from '../../../infrastructure/errors';
 import { CustomerOrdersService } from '../../orders';
@@ -19,6 +19,7 @@ import { CustomerOrdersService } from '../../orders';
 export class AdminCustomersService {
   constructor(
     private readonly customers: CustomersService,
+    private readonly lifecycle: CustomerLifecycleService,
     private readonly customerOrders: CustomerOrdersService,
     private readonly edits: AccountEditService,
     private readonly deletion: AccountDeletionService,
@@ -57,7 +58,7 @@ export class AdminCustomersService {
   async suspend(id: string, reason: string, actor: AuditActor): Promise<AdminCustomer> {
     requireUuid(id, 'Customer not found.');
     const customer = await this.transactions.run(async () => {
-      const suspended = await this.customers.suspend(id, reason, actor);
+      const suspended = await this.lifecycle.suspend(id, reason, actor);
       await this.sessions.revokeAll({ kind: 'customer', id });
       return suspended;
     });
@@ -66,7 +67,7 @@ export class AdminCustomersService {
 
   async unsuspend(id: string, actor: AuditActor): Promise<AdminCustomer> {
     requireUuid(id, 'Customer not found.');
-    const customer = await this.transactions.run(() => this.customers.unsuspend(id, actor));
+    const customer = await this.transactions.run(() => this.lifecycle.unsuspend(id, actor));
     return toAdminCustomer(customer, await this.hasPendingOrder(id));
   }
 

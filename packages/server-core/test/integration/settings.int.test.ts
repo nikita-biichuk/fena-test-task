@@ -53,8 +53,9 @@ describe('settings', () => {
       vatRates: { GB: 20, IE: 23 },
       maxQuantityPerLine: 99,
       emailFailureRate: 0,
+      supportEmail: 'support@fena-test-task.example',
     });
-    expect(SETTING_KEYS).toHaveLength(5);
+    expect(SETTING_KEYS).toHaveLength(6);
     expect(await settings.get('vatRates')).toEqual(SETTING_DEFAULTS.vatRates);
   });
 

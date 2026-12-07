@@ -15,6 +15,7 @@ import { OrdersAdminService } from './listing/orders-admin.service';
 import { OrderReorderService } from './reorder/order-reorder.service';
 import { OrderTimelineService } from './timeline/order-timeline.service';
 import { CheckoutController, OrdersController } from './orders.controller';
+import { OrderPlacementService } from './placement/order-placement.service';
 import { OrderPricingService } from './placement/order-pricing.service';
 import { OrderListingRepository } from './listing/order-listing.repository';
 import { OrdersRepository } from './orders.repository';
@@ -37,6 +38,7 @@ import { ShopperService } from './placement/shopper.service';
   providers: [
     OrdersRepository,
     OrderListingRepository,
+    OrderPlacementService,
     OrderPricingService,
     ShopperService,
     OrdersService,

@@ -4,6 +4,8 @@ import { WorkerConfig } from '../../../infrastructure/config';
 
 interface OutgoingEmail {
   to: string;
+  /** A reply goes to support, not to the no reply sender. */
+  replyTo: string;
   subject: string;
   html: string;
   text: string;
@@ -32,6 +34,7 @@ export class MailTransport implements OnModuleDestroy {
     await this.transporter.sendMail({
       from: this.config.smtp.from,
       to: email.to,
+      replyTo: email.replyTo,
       subject: email.subject,
       html: email.html,
       text: email.text,

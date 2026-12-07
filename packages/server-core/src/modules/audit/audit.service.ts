@@ -13,6 +13,7 @@ import {
 } from '@fena-test-task/shared';
 import { RequestContext } from '../../infrastructure/logging';
 import { AuditRepository } from './audit.repository';
+import { redactPersonalChanges } from './redaction';
 import type { AuditLogRow } from './audit.schema';
 
 export interface AuditActor {
@@ -74,6 +75,23 @@ export class AuditService {
   async list(query: AdminAuditListQuery): Promise<ListPage<AuditRecord>> {
     const { items, nextCursor, prevCursor } = await this.repository.list(query);
     return { items: items.map(toRecord), nextCursor, prevCursor };
+  }
+
+  /**
+   * For an account deletion, inside its transaction: blanks the name, email and suspension reason
+   * that earlier audit rows about the customer still hold. Nothing else in the log can change (a
+   * trigger allows only this).
+   */
+  async redactPersonalData(customerId: string): Promise<number> {
+    await this.repository.allowRedaction();
+    let redacted = 0;
+    for (const row of await this.repository.findPersonalRowsOf(customerId)) {
+      const metadata = redactPersonalChanges(row.metadata);
+      if (!metadata) continue;
+      await this.repository.redact(row.id, metadata);
+      redacted += 1;
+    }
+    return redacted;
   }
 
   /** Oldest first, so the newest comes last. */

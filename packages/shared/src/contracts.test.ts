@@ -21,6 +21,7 @@ import {
   rejectRefundRequestSchema,
   replaceTemplateVariables,
   requestRefundBodySchema,
+  publicConfigSchema,
   settingSchemas,
   simulateRefundRequestSchema,
   validateEmailTemplate,
@@ -51,7 +52,24 @@ describe('settings contract', () => {
       vatRates: { GB: 20, IE: 23 },
       maxQuantityPerLine: 99,
       emailFailureRate: 0,
+      supportEmail: 'support@fena-test-task.example',
     });
+  });
+
+  it('accepts a support address only as a plain email, trimmed', () => {
+    const parse = (value: string) => settingSchemas.supportEmail.safeParse(value);
+    expect(parse('  help@shop.example ')).toMatchObject({
+      success: true,
+      data: 'help@shop.example',
+    });
+    for (const bad of ['', 'support', 'a b@shop.example', 'a@shop.example\r\nBcc: b@x.example']) {
+      expect(parse(bad).success).toBe(false);
+    }
+    expect(parse(`${'a'.repeat(250)}@x.example`).success).toBe(false);
+  });
+
+  it('names the support address and the time to pay as the only public settings', () => {
+    expect(Object.keys(publicConfigSchema.shape)).toEqual(['supportEmail', 'orderExpiryMinutes']);
   });
 });
 

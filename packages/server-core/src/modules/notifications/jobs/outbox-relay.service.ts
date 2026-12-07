@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { JobsOptions } from 'bullmq';
-import { QUEUE_NAMES } from '@fena-test-task/shared';
+import { QUEUE_NAMES, type EmailType } from '@fena-test-task/shared';
 import { QueuesService } from '../../../infrastructure/queue';
 import { OutboxRepository } from '../outbox/outbox.repository';
-import { EMAIL_JOB_OPTIONS, type EmailJobData } from './email-job';
+import { EMAIL_JOB_OPTIONS, jobOptionsFor, type EmailJobData } from './email-job';
 
 const OUTBOX_STUCK_AFTER_MS = 5 * 60_000;
 
@@ -43,7 +43,7 @@ export class OutboxRelayService {
             outboxId: row.id,
             ...(row.requestId ? { requestId: row.requestId } : {}),
           } satisfies EmailJobData,
-          opts: { ...this.jobOptions, jobId: row.id },
+          opts: { ...jobOptionsFor(row.type as EmailType, this.jobOptions), jobId: row.id },
         })),
       );
     } catch (error) {

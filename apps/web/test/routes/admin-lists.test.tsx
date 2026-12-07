@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
+import { browserTimeZone } from '@/shared/lib/time';
 import { chooseOption, pickDate, todayIso } from '../helpers/controls';
 import type {
   AdminAuditEntry,
@@ -16,6 +17,7 @@ import type {
   AdminProductListResponse,
   AdminTransactionListResponse,
 } from '@fena-test-task/shared';
+import { auditRow, couponRow, customerRow, orderRow, productRow } from '../helpers/admin-rows';
 import {
   ADMIN,
   mockApi,
@@ -34,18 +36,6 @@ const lastQuery = (requests: RecordedRequest[], prefix: string): Record<string, 
   return Object.fromEntries(new URLSearchParams(found?.path.split('?')[1] ?? ''));
 };
 
-const orderRow = (overrides: Partial<AdminOrderListItem> = {}): AdminOrderListItem => ({
-  id: '3f2a9c1b-aaaa-4bbb-8ccc-111122223333',
-  customerId: 'c1',
-  customerEmail: 'grace@example.com',
-  status: 'paid',
-  currency: 'GBP',
-  totalMinor: 30960,
-  itemCount: 2,
-  createdAt: at,
-  paidAt: at,
-  ...overrides,
-});
 const orderPage = (
   items: AdminOrderListItem[],
   extra: Partial<AdminOrderListResponse> = {},
@@ -76,7 +66,9 @@ describe('admin orders list', () => {
     const router = renderAt('/admin/orders');
 
     const table = await screen.findByRole('table', { name: 'Orders' });
-    expect(within(table).getAllByText('grace@example.com', { selector: 'span' })).toHaveLength(2);
+    expect(
+      within(table).getAllByRole('link', { name: 'Open customer grace@example.com' }),
+    ).toHaveLength(2);
     expect(within(table).getByText('£309.60')).toBeInTheDocument();
     expect(within(table).getByText('€50.00')).toBeInTheDocument();
     expect(within(table).getByText('Expired')).toBeInTheDocument();
@@ -91,6 +83,17 @@ describe('admin orders list', () => {
         '/admin/orders/3f2a9c1b-aaaa-4bbb-8ccc-111122223333',
       ),
     );
+  });
+
+  it('offers the completed status, which asks for paid and refunded orders together', async () => {
+    const requests = mockApi({
+      user: ADMIN,
+      routes: { 'GET /admin/orders?*': ok({ items: [], nextCursor: null, prevCursor: null }) },
+    });
+    renderAt('/admin/orders');
+    await screen.findByText('No orders yet');
+    await chooseOption('Status', 'Completed (paid or refunded)');
+    await waitFor(() => expect(lastQuery(requests, '/admin/orders').status).toBe('completed'));
   });
 
   it('sends the filters, search, sort and cursor to the server and keeps them in the URL', async () => {
@@ -139,6 +142,8 @@ describe('admin orders list', () => {
         currency: 'EUR',
         from: '2026-12-01',
         to: '2026-12-04',
+        // The days are the ones of the admin's own zone, the one every time on screen is shown in.
+        tz: browserTimeZone(),
         search: 'grace@',
       }),
     );
@@ -486,22 +491,6 @@ describe('admin transactions', () => {
   });
 });
 
-const customerRow = (overrides: Partial<AdminCustomer> = {}): AdminCustomer => ({
-  id: 'c1',
-  name: 'Grace Thompson',
-  email: 'grace@example.com',
-  status: 'active',
-  suspensionReason: null,
-  suspendedAt: null,
-  deliveryCountry: 'GB',
-  orderCurrency: 'GBP',
-  completedOrdersCount: 3,
-  abandonedOrdersCount: 1,
-  hasPendingOrder: false,
-  createdAt: at,
-  updatedAt: at,
-  ...overrides,
-});
 const customerPage = (items: AdminCustomer[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminCustomerListResponse);
 
@@ -626,19 +615,6 @@ describe('admin customers', () => {
   });
 });
 
-const productRow = (overrides: Partial<AdminProduct> = {}): AdminProduct => ({
-  id: 'pr1',
-  name: 'Oak Coffee Table',
-  shortDescription: 'Solid oak.',
-  category: 'furniture',
-  icon: null,
-  priceList: { gbpMinor: 21000, eurMinor: 24000 },
-  inStock: 25,
-  allowSellingWhenOutOfStock: false,
-  heldByPendingOrders: 3,
-  updatedAt: at,
-  ...overrides,
-});
 const productPage = (items: AdminProduct[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminProductListResponse);
 
@@ -782,19 +758,6 @@ describe('admin products', () => {
   });
 });
 
-const couponRow = (overrides: Partial<AdminCoupon> = {}): AdminCoupon => ({
-  id: 'cp1',
-  code: 'WELCOME10',
-  discountPercentage: 10,
-  category: null,
-  expiresAt: null,
-  expired: false,
-  maxRedemptions: 5,
-  assignedCount: 2,
-  redemptions: { reserved: 1, consumed: 2, released: 0 },
-  createdAt: at,
-  ...overrides,
-});
 const couponPage = (items: AdminCoupon[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminCouponListResponse);
 
@@ -819,8 +782,8 @@ describe('admin coupons list and create', () => {
     const table = await screen.findByRole('table', { name: 'Coupons' });
     expect(within(table).getByText('Active')).toBeInTheDocument();
     expect(within(table).getByText('Expired')).toBeInTheDocument();
-    expect(within(table).getByText('3 of 5')).toBeInTheDocument();
-    expect(within(table).getByText('3 (no limit)')).toBeInTheDocument();
+    expect(within(table).getByText(/of 5/)).toHaveTextContent('3 of 5');
+    expect(within(table).getByText(/\(no limit\)/)).toHaveTextContent('3 (no limit)');
     expect(within(table).getByRole('link', { name: 'Open coupon WELCOME10' })).toHaveAttribute(
       'href',
       '/admin/coupons/cp1',
@@ -904,18 +867,6 @@ describe('admin coupons list and create', () => {
   });
 });
 
-const auditRow = (overrides: Partial<AdminAuditEntry> = {}): AdminAuditEntry => ({
-  id: 1,
-  occurredAt: at,
-  category: 'system',
-  action: 'system.setting_updated',
-  outcome: 'success',
-  actor: { type: 'admin', id: 'a1', label: 'Seed Admin (seed-admin@example.com)' },
-  target: { type: 'setting', id: 'refundWindowDays' },
-  requestId: 'req-12345678',
-  metadata: { changes: { refundWindowDays: { from: 30, to: 14 } }, ip: '127.0.0.1' },
-  ...overrides,
-});
 const auditPage = (items: AdminAuditEntry[]): FakeResponse =>
   ok({ items, nextCursor: null, prevCursor: null } satisfies AdminAuditListResponse);
 

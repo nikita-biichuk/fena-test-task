@@ -1,3 +1,4 @@
+import { SupportLink } from '@/entities/support';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { DeleteAccountDialog } from './delete-account-dialog';
 
@@ -9,7 +10,7 @@ export function DangerZone({ email }: { email: string }) {
         <CardTitle className="text-lg text-destructive">Danger zone</CardTitle>
         <CardDescription>
           Deleting your account removes your name and email. You cannot delete it while an order
-          waits for payment or a refund is still open.
+          waits for payment or a refund is still open. <SupportLink lead="Questions about it?" />
         </CardDescription>
       </CardHeader>
       <CardContent>

@@ -329,13 +329,24 @@ describe('auth: magic links, sessions and guards', () => {
       expect(await count('select count(*) n from sessions')).toBe(sessionsBefore);
 
       const failure = await query(
-        `select outcome, metadata from audit_logs where action = 'auth.login_failed' order by id desc limit 1`,
+        `select outcome, metadata, target_type, target_id from audit_logs where action = 'auth.login_failed' order by id desc limit 1`,
       );
       expect(failure[0]).toMatchObject({
         outcome: 'failure',
         metadata: { reason: 'LOGIN_LINK_USED' },
+        // The failure is filed under the customer the link was made for.
+        target_type: 'customer',
+        target_id: customer.id,
       });
       expect(JSON.stringify(failure)).not.toContain(token);
+    });
+
+    it('files an unknown link under nobody', async () => {
+      await openSession('customer', 'x'.repeat(43)).expect(401);
+      const failure = await query(
+        `select target_type, target_id from audit_logs where action = 'auth.login_failed' order by id desc limit 1`,
+      );
+      expect(failure[0]).toMatchObject({ target_type: null, target_id: null });
     });
 
     it('lets exactly one of two simultaneous requests win', async () => {
@@ -458,6 +469,39 @@ describe('auth: magic links, sessions and guards', () => {
         [sha256(sessionId)],
       );
       expect(row.exact).toBe(true);
+    });
+
+    it('gives an admin session 12 hours, slides it, and never past 24 hours from the login', async () => {
+      const { cookie } = await logIn('admin', adminEmail);
+      const sessionId = cookie.slice(SESSION_COOKIE_NAME.length + 1);
+      const [fresh] = await query(
+        `select (expires_at = created_at + interval '12 hours') as exact from sessions where session_hash = $1`,
+        [sha256(sessionId)],
+      );
+      expect(fresh.exact).toBe(true);
+
+      // Used again 20 hours after the login: 12 hours more would pass the 24 hour end.
+      await database.pool.query(
+        `update sessions set created_at = now() - interval '20 hours',
+                             last_used_at = now() - interval '2 minutes',
+                             expires_at = now() + interval '1 hour' where session_hash = $1`,
+        [sha256(sessionId)],
+      );
+      const response = await http().get('/api/probe/admin-only').set('Cookie', cookie).expect(200);
+      expect(response.headers['set-cookie']?.[0]).toContain('Max-Age=43200');
+      const [slid] = await query(
+        `select (expires_at = created_at + interval '24 hours') as capped from sessions where session_hash = $1`,
+        [sha256(sessionId)],
+      );
+      expect(slid.capped).toBe(true);
+
+      // The hard end holds even for a session that kept being used.
+      await database.pool.query(
+        `update sessions set created_at = now() - interval '25 hours',
+                             expires_at = now() - interval '1 hour' where session_hash = $1`,
+        [sha256(sessionId)],
+      );
+      await http().get('/api/probe/admin-only').set('Cookie', cookie).expect(401);
     });
 
     it('does not accept a session whose 7 days are over', async () => {

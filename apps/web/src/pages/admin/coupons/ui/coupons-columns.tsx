@@ -1,7 +1,9 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { Link } from 'react-router';
 import type { AdminCoupon, ProductCategory } from '@fena-test-task/shared';
-import { PRODUCT_CATEGORY_LABELS, adminCouponPath } from '@/shared/config';
+import { CouponLink } from '@/entities/coupon';
+import { PRODUCT_CATEGORY_LABELS, adminLinks } from '@/shared/config';
+import { pluralize } from '@/shared/lib/format';
+import { CountLink } from '@/shared/ui/text-link';
 import { DateTime } from '@/shared/ui/date-time';
 import { CouponStatusBadge } from './coupon-status-badge';
 
@@ -11,15 +13,7 @@ export const COUPON_COLUMNS = [
   column.accessor('code', {
     header: 'Code',
     enableSorting: true,
-    cell: (info) => (
-      <Link
-        to={adminCouponPath(info.row.original.id)}
-        className="font-mono font-medium underline-offset-4 hover:underline focus-visible:underline"
-        aria-label={`Open coupon ${info.getValue()}`}
-      >
-        {info.getValue()}
-      </Link>
-    ),
+    cell: (info) => <CouponLink couponId={info.row.original.id} code={info.getValue()} />,
   }),
   column.accessor('discountPercentage', {
     header: 'Discount',
@@ -57,7 +51,11 @@ export const COUPON_COLUMNS = [
       const used = redemptions.consumed + redemptions.reserved;
       return (
         <span className="tabular-nums">
-          {used}
+          <CountLink
+            count={used}
+            to={adminLinks.orders({ couponId: info.row.original.id })}
+            label={`${pluralize(used, 'order')} that used or hold coupon ${info.row.original.code}`}
+          />
           {maxRedemptions === null ? ' (no limit)' : ` of ${maxRedemptions}`}
         </span>
       );

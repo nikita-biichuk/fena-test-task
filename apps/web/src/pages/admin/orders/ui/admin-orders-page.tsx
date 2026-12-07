@@ -6,6 +6,8 @@ import {
   AdminListView,
   AdminPageHeader,
   DateRangeFilter,
+  FilterChips,
+  idChip,
   ListFilters,
   SearchField,
   SelectFilter,
@@ -42,10 +44,13 @@ export function AdminOrdersPage() {
           anyLabel="Any status"
           value={values.status}
           onChange={(value) => setFilter('status', value)}
-          options={ORDER_PAYMENT_STATUSES.map((status) => ({
-            value: status,
-            label: ORDER_STATUS_LABELS[status],
-          }))}
+          options={[
+            ...ORDER_PAYMENT_STATUSES.map((status) => ({
+              value: status,
+              label: ORDER_STATUS_LABELS[status],
+            })),
+            { value: 'completed', label: 'Completed (paid or refunded)' },
+          ]}
         />
         <CurrencyFilter
           value={values.currency}
@@ -59,6 +64,13 @@ export function AdminOrdersPage() {
           setFilter={setFilter}
         />
       </ListFilters>
+      <FilterChips
+        chips={[
+          idChip('customer', 'customerId', list),
+          idChip('coupon', 'couponId', list),
+          idChip('product', 'productId', list),
+        ]}
+      />
 
       <AdminListView
         query={orders}
@@ -68,6 +80,7 @@ export function AdminOrdersPage() {
         emptyHint="Orders show up here as soon as a customer places one."
         filtered={list.hasFilters}
         paging={list}
+        idFilters={['customerId', 'couponId', 'productId']}
       >
         {(items) => (
           <DataTable

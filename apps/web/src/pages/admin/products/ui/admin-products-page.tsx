@@ -4,6 +4,8 @@ import { PRODUCT_CATEGORIES } from '@fena-test-task/shared';
 import {
   AdminListView,
   AdminPageHeader,
+  FilterChips,
+  idChip,
   ListFilters,
   SearchField,
   SelectFilter,
@@ -57,6 +59,7 @@ export function AdminProductsPage() {
           options={[{ value: 'out', label: 'Out of stock' }]}
         />
       </ListFilters>
+      <FilterChips chips={[idChip('product', 'id', list)]} />
 
       <AdminListView
         query={products}
@@ -66,6 +69,7 @@ export function AdminProductsPage() {
         emptyHint="Add the first product with New product."
         filtered={list.hasFilters}
         paging={list}
+        idFilters={['id']}
       >
         {(items) => (
           <DataTable

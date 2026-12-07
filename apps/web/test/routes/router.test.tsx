@@ -2,7 +2,16 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NETWORK_ERROR_MESSAGE } from '@/shared/api';
 import { overviewOf, profileRoute } from '../helpers/account-fixtures';
-import { ADMIN, CUSTOMER, EMPTY_DASHBOARD, mockApi, ok, problem, renderAt } from '../helpers/api';
+import {
+  ADMIN,
+  CUSTOMER,
+  EMPTY_DASHBOARD,
+  expectSupportLink,
+  mockApi,
+  ok,
+  problem,
+  renderAt,
+} from '../helpers/api';
 
 const heading = (level: number, name: RegExp | string) =>
   screen.findByRole('heading', { level, name });
@@ -326,14 +335,15 @@ describe('opening the link', () => {
         'POST /auth/customer/session': problem(
           401,
           'LOGIN_ACCOUNT_SUSPENDED',
-          'This account is suspended. Contact support.',
+          'This account is suspended.',
         ),
       },
     });
     renderAt(`/login/verify#token=${TOKEN}`);
     fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
     expect(await heading(2, 'This account is suspended')).toBeInTheDocument();
-    expect(screen.getByText('This account is suspended. Contact support.')).toBeInTheDocument();
+    expect(screen.getByText('This account is suspended.')).toBeInTheDocument();
+    await expectSupportLink();
     expect(screen.queryByRole('link', { name: 'Request a new link' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
@@ -353,6 +363,28 @@ describe('opening the link', () => {
       'href',
       '/login?next=%2Faccount%2Finfo',
     );
+  });
+
+  it('reads a token cut short (a 400 on the token field) as an invalid link, not a server fault', async () => {
+    mockApi({
+      routes: {
+        'POST /auth/customer/session': {
+          status: 400,
+          body: {
+            type: 'urn:fena-test-task:problem:validation_failed',
+            title: 'Error',
+            status: 400,
+            detail: 'Invalid request.',
+            code: 'VALIDATION_FAILED',
+            errors: [{ path: 'token', message: 'Too small' }],
+          },
+        },
+      },
+    });
+    renderAt(`/login/verify#token=${TOKEN}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
+    expect(await heading(2, 'This link is not valid')).toBeInTheDocument();
+    expect(screen.queryByText(/Something went wrong on our side/)).toBeNull();
   });
 
   it('shows an error with a way out when the link has no token', async () => {

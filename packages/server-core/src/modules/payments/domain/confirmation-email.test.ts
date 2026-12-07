@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EMAIL_TEMPLATE_DEFINITIONS, type Order } from '@fena-test-task/shared';
 import { confirmationEmailVariables } from './confirmation-email';
 
+const ORIGIN = 'https://shop.example.com';
+
 const order: Order = {
   id: '3f2a9c1b-aaaa-4bbb-8ccc-111122223333',
   status: 'paid',
@@ -50,7 +52,7 @@ const order: Order = {
 
 describe('confirmationEmailVariables', () => {
   it('carries lines, quantities, discount, VAT, total and currency from the stored snapshots', () => {
-    const variables = confirmationEmailVariables(order, 'Ada Buyer');
+    const variables = confirmationEmailVariables(order, 'Ada Buyer', ORIGIN);
     expect(variables).toMatchObject({
       name: 'Ada Buyer',
       orderId: '3F2A9C1B',
@@ -58,7 +60,10 @@ describe('confirmationEmailVariables', () => {
       subtotal: '£210.05',
       discount: '£20.00 (coupon WELCOME10)',
       vat: '£38.01',
+      vatRatePercent: '20',
+      deliveryCountry: 'United Kingdom',
       total: '£228.06',
+      orderUrl: 'https://shop.example.com/orders/3f2a9c1b-aaaa-4bbb-8ccc-111122223333',
     });
     expect(variables['lines']).toBe(
       '2 x Oak Coffee Table: £216.00 incl. VAT\n1 x Desk Lamp: £12.06 incl. VAT',
@@ -67,12 +72,16 @@ describe('confirmationEmailVariables', () => {
 
   it('shows a plain zero discount when there is no coupon', () => {
     expect(
-      confirmationEmailVariables({ ...order, coupon: null, discountMinor: 0 }, 'Ada')['discount'],
+      confirmationEmailVariables({ ...order, coupon: null, discountMinor: 0 }, 'Ada', ORIGIN)[
+        'discount'
+      ],
     ).toBe('£0.00');
   });
 
   it('fits the variables the order_confirmation template declares', () => {
     const declared = EMAIL_TEMPLATE_DEFINITIONS.order_confirmation.variables.map((v) => v.name);
-    expect(Object.keys(confirmationEmailVariables(order, 'Ada')).sort()).toEqual(declared.sort());
+    expect(Object.keys(confirmationEmailVariables(order, 'Ada', ORIGIN)).sort()).toEqual(
+      declared.sort(),
+    );
   });
 });

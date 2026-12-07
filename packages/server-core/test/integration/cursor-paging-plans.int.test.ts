@@ -16,6 +16,11 @@ import {
 const dialect = new PgDialect();
 const ROWS = 40_000;
 const LIMIT = 20;
+// Fixed IDs the link filters look for: one row in 400 carries each, so the filter's index is the cheaper plan.
+const FILTER_CUSTOMER = '00000000-0000-4000-8000-0000000000a1';
+const FILTER_COUPON = '00000000-0000-4000-8000-0000000000c1';
+const FILTER_PRODUCT = '00000000-0000-4000-8000-0000000000b1';
+const FILTER_ORDER = '00000000-0000-4000-8000-0000000000d1';
 
 interface PlanNode {
   'Node Type': string;
@@ -50,13 +55,41 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
       id: 'gen_random_uuid()',
       access_token_hash: `md5(random()::text) || md5(random()::text)`,
       created_at: `now() - n * interval '1 second'`,
-      payment_status: `case when n % 5 = 0 then 'expired' else 'pending' end`,
+      // A few completed orders, like the other filter targets: the partial index is then the cheaper plan.
+      payment_status: `case when n % 5 = 0 then 'expired' when n % 400 = 1 then 'paid' when n % 400 = 2 then 'refunded' else 'pending' end`,
+      paid_at: `case when n % 400 in (1, 2) then now() end`,
+      customer_id: `case when n % 400 = 0 then '${FILTER_CUSTOMER}'::uuid else gen_random_uuid() end`,
+      coupon_id: `case when n % 400 = 1 then '${FILTER_COUPON}'::uuid end`,
     };
     await shop.query(
       `insert into orders (${columns.map((c) => c.column_name).join(', ')})
        select ${columns.map((c) => overrides[c.column_name] ?? `o.${c.column_name}`).join(', ')}
          from orders o cross join generate_series(1, ${ROWS}) n where o.id = $1`,
       [placed.order.id],
+    );
+    await shop.query(
+      `insert into order_lines (order_id, position, product_id, product_name, unit_price_minor, quantity,
+                                subtotal_minor, discount_minor, net_minor, vat_minor, total_minor)
+       select id, 0, case when row_number() over () % 400 = 2 then '${FILTER_PRODUCT}'::uuid else gen_random_uuid() end,
+              'Plan product', 0, 1, 0, 0, 0, 0, 0
+         from orders where id <> $1`,
+      [placed.order.id],
+    );
+    await shop.query(
+      `insert into payment_attempts (order_id, customer_id, amount_minor, currency, outcome, failure_reason, provider, created_at)
+       select case when n % 400 = 0 then '${FILTER_ORDER}'::uuid else gen_random_uuid() end,
+              case when n % 400 = 1 then '${FILTER_CUSTOMER}'::uuid else gen_random_uuid() end,
+              100, 'GBP', 'failed', 'card_declined', 'mock', now() - n * interval '1 second'
+         from generate_series(1, ${ROWS}) n`,
+    );
+    await shop.query(
+      `insert into refunds (order_id, customer_id, amount_minor, currency, status, rejection_reason, decided_at, created_at)
+       select case when n % 400 = 0 then '${FILTER_ORDER}'::uuid else gen_random_uuid() end,
+              case when n % 400 = 1 then '${FILTER_CUSTOMER}'::uuid else gen_random_uuid() end,
+              100, 'GBP', case when n % 400 = 0 then 'rejected' else 'requested' end,
+              case when n % 400 = 0 then 'No' end, case when n % 400 = 0 then now() end,
+              now() - n * interval '1 second'
+         from generate_series(1, ${ROWS}) n`,
     );
     await shop.query(
       `insert into audit_logs (occurred_at, category, action, outcome, actor_type)
@@ -89,6 +122,9 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     );
     await shop.query('analyze customers');
     await shop.query('analyze orders');
+    await shop.query('analyze order_lines');
+    await shop.query('analyze payment_attempts');
+    await shop.query('analyze refunds');
     await shop.query('analyze audit_logs');
     await shop.query('analyze email_outbox');
     await shop.query('analyze products');
@@ -193,6 +229,21 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     }
   };
 
+  /** A few matching rows may be read by a bitmap scan and sorted, which is fine: what matters is that the filter's own index finds them and nothing reads a table in full. */
+  const expectFilterIndex = (plans: Record<string, string[]>, what: string, indexName: string) => {
+    for (const [page, nodes] of Object.entries(plans)) {
+      const label = `${what}, ${page} page: ${nodes.join(' > ')}`;
+      expect(
+        nodes.some((node) => node.includes(` ${indexName} `) && node.includes('[Index Cond]')),
+        `${label} (expected ${indexName})`,
+      ).toBe(true);
+      expect(
+        nodes.some((node) => node.startsWith('Seq Scan')),
+        label,
+      ).toBe(false);
+    }
+  };
+
   it('uses an index for the first page and a later page of the admin orders list, in both directions and with a status filter', async () => {
     for (const dir of ['desc', 'asc'] as const) {
       for (const status of [undefined, 'expired'] as const) {
@@ -206,6 +257,35 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
         expectIndexed(plans, `orders ${dir} ${status ?? 'all'}`);
         if (status) expectLastPageCond(plans, `orders ${dir} ${status}`);
       }
+    }
+  });
+
+  it('serves the completed status (paid or refunded) of the orders list by its own partial index on every page, in both directions', async () => {
+    for (const dir of ['desc', 'asc'] as const) {
+      const plans = await explainWalk({
+        request: {
+          scope: 'plans.orders.completed',
+          sort: 'createdAt',
+          dir,
+          filters: { status: 'completed' },
+        },
+        sort: { expression: sql`created_at`, type: 'timestamptz' },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'orders',
+        filter: sql`payment_status in ('paid', 'refunded')`,
+      });
+      for (const [page, nodes] of Object.entries(plans)) {
+        const label = `completed orders ${dir}, ${page} page: ${nodes.join(' > ')}`;
+        expect(
+          nodes.some((node) => node.includes(' orders_completed_created_idx')),
+          label,
+        ).toBe(true);
+        expect(
+          nodes.some((node) => node.startsWith('Seq Scan') || node.startsWith('Sort')),
+          label,
+        ).toBe(false);
+      }
+      expectIndexCond(plans, `completed orders ${dir}`);
     }
   });
 
@@ -265,6 +345,60 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
       });
       expectIndexed(productList, `products ${dir}`);
       expectIndexCond(productList, `products ${dir}`);
+    }
+  });
+
+  it('finds the rows of an ID filter through its index on every page, never by a full table scan', async () => {
+    const created = { expression: sql`created_at`, type: 'timestamptz' } as const;
+    const id = { expression: sql`id`, type: 'uuid' } as const;
+    for (const dir of ['desc', 'asc'] as const) {
+      const cases = [
+        ['orders', 'customerId', FILTER_CUSTOMER, 'customer_id', 'orders_customer_created_idx'],
+        ['orders', 'couponId', FILTER_COUPON, 'coupon_id', 'orders_coupon_created_idx'],
+        [
+          'payment_attempts',
+          'customerId',
+          FILTER_CUSTOMER,
+          'customer_id',
+          'payment_attempts_customer_idx',
+        ],
+        ['payment_attempts', 'orderId', FILTER_ORDER, 'order_id', 'payment_attempts_order_idx'],
+        ['refunds', 'customerId', FILTER_CUSTOMER, 'customer_id', 'refunds_customer_created_idx'],
+        ['refunds', 'orderId', FILTER_ORDER, 'order_id', 'refunds_order_created_idx'],
+      ] as const;
+      for (const [table, name, value, column, indexName] of cases) {
+        const plans = await explainWalk({
+          request: {
+            scope: `plans.${table}.${name}`,
+            sort: 'createdAt',
+            dir,
+            filters: { [name]: value },
+          },
+          sort: created,
+          id,
+          table,
+          filter: sql`${sql.identifier(column)} = ${value}`,
+        });
+        expectFilterIndex(plans, `${table} by ${name} ${dir}`, indexName);
+      }
+    }
+  });
+
+  it('reads the lines of a product through their index and never scans the orders table in full', async () => {
+    for (const dir of ['desc', 'asc'] as const) {
+      const plans = await explainWalk({
+        request: {
+          scope: 'plans.orders.product',
+          sort: 'createdAt',
+          dir,
+          filters: { productId: FILTER_PRODUCT },
+        },
+        sort: { expression: sql`created_at`, type: 'timestamptz' },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'orders',
+        filter: sql`id in (select order_id from order_lines where product_id = ${FILTER_PRODUCT})`,
+      });
+      expectFilterIndex(plans, `orders by product ${dir}`, 'order_lines_product_order_idx');
     }
   });
 });

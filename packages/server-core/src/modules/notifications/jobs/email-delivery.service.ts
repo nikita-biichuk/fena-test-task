@@ -40,7 +40,8 @@ export class EmailDeliveryService {
       this.logger.log(`Outbox row ${outboxId} is not queued, nothing to send`);
       return 'skipped';
     }
-    const row = started.renderedAt ? started : await this.render(started);
+    const { emailFailureRate, supportEmail } = await this.settings.getAll();
+    const row = started.renderedAt ? started : await this.render(started, supportEmail);
     if (!row) {
       this.logger.log(`Outbox row ${outboxId} ended while it was rendered, nothing to send`);
       return 'skipped';
@@ -48,13 +49,15 @@ export class EmailDeliveryService {
 
     // Simulated failures (the `emailFailureRate` setting) happen before SMTP, so retries and the
     // dead letter queue can be exercised.
-    const failureRate = await this.settings.get('emailFailureRate');
-    if (failureRate > 0 && Math.random() < failureRate) {
+    if (emailFailureRate > 0 && Math.random() < emailFailureRate) {
       throw new Error('Simulated email failure (emailFailureRate setting)');
     }
 
+    // The footer keeps the address of the first attempt (the rendering is stored); the Reply-To is
+    // the current one, so a reply always reaches the inbox the admin set last.
     await this.transport.send({
       to: row.toEmail,
+      replyTo: supportEmail,
       subject: row.subject as string,
       html: row.bodyHtml as string,
       text: row.bodyText as string,
@@ -77,12 +80,20 @@ export class EmailDeliveryService {
     return 'sent';
   }
 
-  /** Records a failed attempt; after the last one the row is `failed` and dead lettered. */
-  async recordFailure(outboxId: string, error: Error, isLastAttempt: boolean): Promise<void> {
+  /**
+   * Records a failed attempt; after the last one the row is `failed` and dead lettered. Before it,
+   * `retryInMs` is the wait until the next attempt, which the relay's stuck timer must not count.
+   */
+  async recordFailure(
+    outboxId: string,
+    error: Error,
+    isLastAttempt: boolean,
+    retryInMs = 0,
+  ): Promise<void> {
     // SMTP replies name the rejected recipient: scrub before the text is stored, audited or logged.
     const message = scrubEmails(error.message).slice(0, MAX_ERROR_LENGTH);
     if (!isLastAttempt) {
-      await this.outbox.recordError(outboxId, message);
+      await this.outbox.recordError(outboxId, message, retryInMs);
       return;
     }
     const failed = await this.transactions.run(async () => {
@@ -119,9 +130,9 @@ export class EmailDeliveryService {
     );
   }
 
-  private async render(row: OutboxRow): Promise<OutboxRow | null> {
+  private async render(row: OutboxRow, supportEmail: string): Promise<OutboxRow | null> {
     const template = await this.templates.get(row.type as EmailType);
-    const rendered = renderEmail(template, row.variables);
+    const rendered = renderEmail(template, row.variables, supportEmail);
     // The first attempt to store wins. A concurrent attempt re-reads what was stored.
     const stored = await this.outbox.storeRendering(row.id, row.toEmail, rendered);
     if (stored) return stored;

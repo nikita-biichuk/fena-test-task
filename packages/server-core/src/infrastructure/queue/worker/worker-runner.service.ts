@@ -99,6 +99,9 @@ export class WorkerRunner implements OnApplicationBootstrap, OnModuleDestroy {
       {
         connection: redisConnectionOptions(this.config.redisUrl),
         concurrency: meta.options.concurrency ?? 1,
+        ...(meta.options.backoffStrategy
+          ? { settings: { backoffStrategy: meta.options.backoffStrategy } }
+          : {}),
       },
     );
     worker.on('error', (error) => this.logger.warn(`Worker ${meta.queue} error: ${error.message}`));

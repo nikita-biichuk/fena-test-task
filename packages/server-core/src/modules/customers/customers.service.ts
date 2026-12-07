@@ -1,26 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import {
-  DELETED_CUSTOMER_NAME,
-  deletedCustomerEmail,
   normalizeEmail,
-  type AdminCustomerErrorCode,
   type AdminCustomerListQuery,
   type Country,
   type Currency,
   type Customer,
   type ListPage,
-  type UpdateCustomerRequest,
 } from '@fena-test-task/shared';
-import { AuditService, changesBetween, type AuditActor } from '../audit';
-import {
-  DatabaseService,
-  isUniqueViolation,
-  TransactionRunner,
-} from '../../infrastructure/database';
-import { ConflictError, NotFoundError } from '../../infrastructure/errors';
-import { CustomerDeletedError } from './customers.errors';
+import { DatabaseService } from '../../infrastructure/database';
+import { NotFoundError } from '../../infrastructure/errors';
+import { toCustomer, toRecord, type CustomerRecord } from './customer-records';
 import { CustomersRepository } from './customers.repository';
-import type { CustomerRow } from './customers.schema';
 
 interface CustomerInput {
   name: string;
@@ -29,20 +19,12 @@ interface CustomerInput {
   orderCurrency: Currency;
 }
 
-export interface CustomerRecord extends Customer {
-  createdAt: Date;
-  updatedAt: Date;
-  suspendedAt: Date | null;
-  suspensionReason: string | null;
-}
-
+/** Finds customers and takes the locks other modules need; a state change is `CustomerLifecycleService`. */
 @Injectable()
 export class CustomersService {
   constructor(
     private readonly repository: CustomersRepository,
     private readonly database: DatabaseService,
-    private readonly transactions: TransactionRunner,
-    private readonly audit: AuditService,
   ) {}
 
   async findByEmail(email: string): Promise<Customer | null> {
@@ -105,136 +87,10 @@ export class CustomersService {
    * Locks the customer like `lockForOrder` and answers it, or null when it is gone. A login that
    * opens a session holds this lock, which an admin's suspension or a deletion waits for.
    */
-  async lockForLogin(id: string): Promise<Customer | null> {
+  async lockForLogin(id: string): Promise<CustomerRecord | null> {
     this.assertInTransaction();
     const row = await this.repository.lockForOrder(id);
-    return row ? toCustomer(row) : null;
-  }
-
-  /** Call under `lockForEdit` after the cross module rules passed. The actor is the admin or the customer. */
-  async applyEdit(
-    id: string,
-    patch: UpdateCustomerRequest,
-    actor: AuditActor,
-  ): Promise<CustomerRecord> {
-    this.assertInTransaction();
-    const current = this.requireNotDeleted(await this.requireHeld(id));
-
-    const next = {
-      name: patch.name ?? current.name,
-      email: patch.email !== undefined ? normalizeEmail(patch.email) : current.email,
-      deliveryCountry: patch.deliveryCountry ?? current.deliveryCountry,
-      orderCurrency: patch.orderCurrency ?? current.orderCurrency,
-    };
-    const changes = changesBetween(current, next, [
-      'name',
-      'email',
-      'deliveryCountry',
-      'orderCurrency',
-    ]);
-    if (Object.keys(changes).length === 0) return toRecord(current);
-
-    let updated;
-    try {
-      updated = await this.repository.updateFields(id, next);
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new ConflictError('Another customer already has this email.', {
-          code: 'CUSTOMER_EMAIL_TAKEN' satisfies AdminCustomerErrorCode,
-        });
-      }
-      throw error;
-    }
-    if (!updated) throw new NotFoundError('Customer not found.');
-    await this.audit.record({
-      action: 'customer.updated',
-      actor,
-      target: { type: 'customer', id },
-      metadata: { changes },
-    });
-    return toRecord(updated);
-  }
-
-  /** Ends nothing by itself: the caller revokes the sessions in the same transaction. */
-  async suspend(id: string, reason: string, actor: AuditActor): Promise<CustomerRecord> {
-    this.assertInTransaction();
-    const current = this.requireNotDeleted(await this.requireLocked(id));
-    const row = await this.repository.markSuspended(id, reason);
-    if (!row) {
-      throw new ConflictError('This account is already suspended.', {
-        code: 'CUSTOMER_ALREADY_SUSPENDED' satisfies AdminCustomerErrorCode,
-      });
-    }
-    await this.recordStatusChange('customer.suspended', current, row, actor);
-    return toRecord(row);
-  }
-
-  async unsuspend(id: string, actor: AuditActor): Promise<CustomerRecord> {
-    this.assertInTransaction();
-    const current = this.requireNotDeleted(await this.requireLocked(id));
-    const row = await this.repository.markActive(id);
-    if (!row) {
-      throw new ConflictError('This account is not suspended.', {
-        code: 'CUSTOMER_NOT_SUSPENDED' satisfies AdminCustomerErrorCode,
-      });
-    }
-    await this.recordStatusChange('customer.unsuspended', current, row, actor);
-    return toRecord(row);
-  }
-
-  /**
-   * Call under `lockForEdit`. Replaces the name and email by anonymous values. The audit row holds
-   * only the status change: the old values are personal data, and earlier audit rows are append only.
-   */
-  async markDeleted(id: string, actor: AuditActor): Promise<CustomerRecord> {
-    this.assertInTransaction();
-    const current = this.requireNotDeleted(await this.requireHeld(id));
-    const row = await this.repository.markDeleted(id, {
-      name: DELETED_CUSTOMER_NAME,
-      email: deletedCustomerEmail(id),
-    });
-    if (!row) throw new CustomerDeletedError();
-    await this.audit.record({
-      action: 'customer.deleted',
-      actor,
-      target: { type: 'customer', id },
-      metadata: { changes: { status: { from: current.status, to: 'deleted' } } },
-    });
-    return toRecord(row);
-  }
-
-  private async recordStatusChange(
-    action: 'customer.suspended' | 'customer.unsuspended',
-    before: CustomerRow,
-    after: CustomerRow,
-    actor: AuditActor,
-  ): Promise<void> {
-    await this.audit.record({
-      action,
-      actor,
-      target: { type: 'customer', id: after.id },
-      metadata: {
-        changes: changesBetween(before, after, ['status', 'suspensionReason']),
-      },
-    });
-  }
-
-  private async requireLocked(id: string): Promise<CustomerRow> {
-    const row = await this.repository.lockForUpdate(id);
-    if (!row) throw new NotFoundError('Customer not found.');
-    return row;
-  }
-
-  // The caller holds `lockForEdit`, so a plain read is the locked row.
-  private async requireHeld(id: string): Promise<CustomerRow> {
-    const row = await this.repository.findById(id);
-    if (!row) throw new NotFoundError('Customer not found.');
-    return row;
-  }
-
-  private requireNotDeleted(row: CustomerRow): CustomerRow {
-    if (row.status === 'deleted') throw new CustomerDeletedError();
-    return row;
+    return row ? toRecord(row) : null;
   }
 
   private assertInTransaction(): void {
@@ -250,27 +106,4 @@ export class CustomersService {
     });
     return toCustomer(row);
   }
-}
-
-function toRecord(row: CustomerRow): CustomerRecord {
-  return {
-    ...toCustomer(row),
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    suspendedAt: row.suspendedAt,
-    suspensionReason: row.suspensionReason,
-  };
-}
-
-function toCustomer(row: CustomerRow): Customer {
-  return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    status: row.status,
-    deliveryCountry: row.deliveryCountry as Country,
-    orderCurrency: row.orderCurrency as Currency,
-    completedOrdersCount: row.completedOrdersCount,
-    abandonedOrdersCount: row.abandonedOrdersCount,
-  };
 }

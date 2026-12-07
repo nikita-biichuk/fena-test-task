@@ -1,4 +1,5 @@
 import type { AdminCouponRedemption } from '@fena-test-task/shared';
+import { CustomerLink } from '@/entities/customer';
 import { OrderLink } from '@/entities/order';
 import { formatDateTime } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
@@ -26,7 +27,14 @@ export function RedemptionsTable({ items }: { items: AdminCouponRedemption[] }) 
         {items.map((redemption) => (
           <TableRow key={redemption.id}>
             <TableCell className="break-all">
-              {redemption.customer?.email ?? 'Unknown customer'}
+              {redemption.customer ? (
+                <CustomerLink
+                  customerId={redemption.customer.id}
+                  text={redemption.customer.email}
+                />
+              ) : (
+                'Unknown customer'
+              )}
             </TableCell>
             <TableCell>
               <OrderLink orderId={redemption.orderId} />

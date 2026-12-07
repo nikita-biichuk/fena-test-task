@@ -1,11 +1,19 @@
 import type { AdminOrderDetail } from '@fena-test-task/shared';
 import { formatMoney } from '@fena-test-task/shared';
 import { PAYMENT_FAILURE_LABELS, PaymentOutcomeBadge } from '@/entities/payment';
+import { adminLinks } from '@/shared/config';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { TextLink } from '@/shared/ui/text-link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 
-export function PaymentsCard({ payments }: { payments: AdminOrderDetail['payments'] }) {
+export function PaymentsCard({
+  payments,
+  orderId,
+}: {
+  payments: AdminOrderDetail['payments'];
+  orderId: string;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -53,6 +61,11 @@ export function PaymentsCard({ payments }: { payments: AdminOrderDetail['payment
             </TableBody>
           </Table>
         )}
+        {payments.length > 0 ? (
+          <TextLink to={adminLinks.transactions({ orderId })} className="mt-3 inline-block text-sm">
+            All payments of this order
+          </TextLink>
+        ) : null}
       </CardContent>
     </Card>
   );

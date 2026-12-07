@@ -143,6 +143,54 @@ describe('transactions across modules and the audit log', () => {
     expect(await count('audit_logs')).toBeGreaterThan(0);
   });
 
+  it("allows only the redaction of a customer's name, email and reason, and only when asked for", async () => {
+    const target = { type: 'customer', id: 'c-redact' } as const;
+    const metadata = {
+      changes: { name: { from: 'Ada', to: 'Ada B' }, status: { from: 'a', to: 'b' } },
+    };
+    await audit.record({ action: 'customer.updated', actor: { type: 'system' }, target, metadata });
+    const run = async (statement: string) => {
+      const client = await database.pool.connect();
+      try {
+        await client.query('begin');
+        await client.query("select set_config('app.audit_redaction', 'on', true)");
+        await client.query(statement);
+        await client.query('commit');
+      } catch (error) {
+        await client.query('rollback');
+        throw error;
+      } finally {
+        client.release();
+      }
+    };
+    const where = "where target_type = 'customer' and target_id = 'c-redact'";
+
+    // Without the setting the redaction is refused like any update.
+    await expect(
+      database.pool.query(`update audit_logs set redacted_at = now() ${where}`),
+    ).rejects.toThrow(/append only/);
+    // With it, anything but the three personal fields is still refused.
+    await expect(
+      run(`update audit_logs set outcome = 'failure', redacted_at = now() ${where}`),
+    ).rejects.toThrow(/append only/);
+    await expect(
+      run(
+        `update audit_logs set metadata = jsonb_set(metadata, '{changes,status,to}', '"x"'), redacted_at = now() ${where}`,
+      ),
+    ).rejects.toThrow(/append only/);
+    await expect(run(`delete from audit_logs ${where}`)).rejects.toThrow(/append only/);
+    await expect(run('truncate audit_logs')).rejects.toThrow(/append only/);
+    // The personal field, with the stamp, goes through, once.
+    await run(
+      `update audit_logs set metadata = jsonb_set(metadata, '{changes,name,to}', '"-"'), redacted_at = now() ${where}`,
+    );
+    await expect(
+      run(
+        `update audit_logs set metadata = jsonb_set(metadata, '{changes,name,to}', '"+"'), redacted_at = now() ${where}`,
+      ),
+    ).rejects.toThrow(/append only/);
+  });
+
   it('lists the audit rows of a target, newest last', async () => {
     const target = { type: 'order', id: 'order-1' } as const;
     await audit.record({ action: 'customer.updated', actor: { type: 'admin', id: 'a1' }, target });

@@ -66,9 +66,13 @@ export class EmailTemplatesService {
     );
   }
 
-  /** Used by previews. */
-  render(template: EmailTemplateInput, variables: Record<string, string>): RenderedEmail {
-    return renderEmail(template, variables);
+  /** Used by the admin preview; the delivery job calls the same `renderEmail`, so the preview is the sent email. */
+  render(
+    template: EmailTemplateInput,
+    variables: Record<string, string>,
+    supportEmail: string,
+  ): RenderedEmail {
+    return renderEmail(template, variables, supportEmail);
   }
 
   private async save(

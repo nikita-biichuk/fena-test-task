@@ -10,7 +10,7 @@ import {
 } from '@fena-test-task/shared';
 import { SESSION_COOKIE_NAME } from '../../src/modules/auth';
 import { CatalogService, type ProductInput } from '../../src/modules/catalog';
-import { CustomersService } from '../../src/modules/customers';
+import { CustomerLifecycleService, CustomersService } from '../../src/modules/customers';
 import { DatabaseService } from '../../src/infrastructure/database';
 
 type Customer = Awaited<ReturnType<CustomersService['upsertByEmail']>>;
@@ -29,6 +29,7 @@ export interface CartItem {
 export function createShopHarness(api: NestExpressApplication) {
   const database = api.get(DatabaseService);
   const customers = api.get(CustomersService);
+  const lifecycle = api.get(CustomerLifecycleService);
   const catalog = api.get(CatalogService);
   let ipCounter = 0;
 
@@ -164,6 +165,7 @@ export function createShopHarness(api: NestExpressApplication) {
     payWithToken,
     database,
     customers,
+    lifecycle,
     catalog,
   };
 }

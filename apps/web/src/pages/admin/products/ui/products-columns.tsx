@@ -1,9 +1,10 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { formatMoney, type AdminProduct, type ProductCategory } from '@fena-test-task/shared';
 import { ProductIcon } from '@/entities/product';
-import { PRODUCT_CATEGORY_LABELS } from '@/shared/config';
+import { PRODUCT_CATEGORY_LABELS, adminLinks } from '@/shared/config';
 import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
+import { MoreLinksMenu } from '@/shared/ui/more-links-menu';
 import { EditProductDialog } from './edit-product-dialog';
 
 const column = createColumnHelper<AdminProduct>();
@@ -82,6 +83,19 @@ export const PRODUCT_COLUMNS = [
   column.display({
     id: 'actions',
     header: 'Action',
-    cell: (info) => <EditProductDialog product={info.row.original} />,
+    cell: (info) => (
+      <div className="flex flex-wrap gap-2">
+        <EditProductDialog product={info.row.original} />
+        <MoreLinksMenu
+          label={`More actions for ${info.row.original.name}`}
+          items={[
+            {
+              label: 'View orders',
+              to: adminLinks.orders({ productId: info.row.original.id }),
+            },
+          ]}
+        />
+      </div>
+    ),
   }),
 ];

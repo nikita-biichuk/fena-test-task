@@ -27,6 +27,7 @@ interface AdminOrderSummary {
 interface AdminOrderView {
   order: Order;
   customerId: string;
+  couponId: string | null;
   paidAt: Date | null;
 }
 
@@ -65,6 +66,7 @@ export class OrdersAdminService {
     return {
       order: toOrder(found.order, lines, found.serverTime),
       customerId: found.order.customerId,
+      couponId: found.order.couponId,
       paidAt: found.order.paidAt,
     };
   }

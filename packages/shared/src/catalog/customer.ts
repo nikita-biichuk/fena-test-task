@@ -26,11 +26,11 @@ export function isDeletedCustomerEmail(email: string): boolean {
 /** What replaces free text that may name a person once their account is deleted. */
 export const DELETED_ACCOUNT_TEXT_REMOVED = '[removed after the account was deleted]';
 
-/** The neutral text of 403 `ACCOUNT_SUSPENDED` (quote, order and pay), with no reason in it. */
-export const ACCOUNT_SUSPENDED_MESSAGE = "This account can't place orders. Contact support.";
+/** The neutral text of 403 `ACCOUNT_SUSPENDED` (quote, order and pay), with no reason and no address in it; the web adds the support link. */
+export const ACCOUNT_SUSPENDED_MESSAGE = "This account can't place orders.";
 
 /** What the login verify page says when the link belongs to a suspended account. */
-export const LOGIN_SUSPENDED_MESSAGE = 'This account is suspended. Contact support.';
+export const LOGIN_SUSPENDED_MESSAGE = 'This account is suspended.';
 
 /** Stable error codes of the account rules that the admin screens and the customer's own account share. */
 export const CUSTOMER_STATE_ERROR_CODES = [
@@ -41,8 +41,11 @@ export const CUSTOMER_STATE_ERROR_CODES = [
   'CUSTOMER_NOT_SUSPENDED',
 ] as const;
 
+/** The longest email address any contract or form accepts (the RFC 5321 path limit). */
+export const EMAIL_MAX_LENGTH = 254;
+
 /** An email typed by a person, trimmed and length checked; the edit fields add the format check. */
-export const customerEmailText = z.string().trim().min(3).max(254);
+export const customerEmailText = z.string().trim().min(3).max(EMAIL_MAX_LENGTH);
 
 /** The longest customer name an edit accepts. */
 export const CUSTOMER_NAME_MAX_LENGTH = 120;

@@ -92,30 +92,32 @@ test('Account journey: log in with a magic link, see orders and payments, reques
     await accountNav.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
     await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('readonly', '');
-    await expect(page.getByText('Contact support to change your email.')).toBeVisible();
+    await expect(page.getByText('Your email cannot be changed here.')).toBeVisible();
+    // Every contact support text is a mailto link naming the address, also the footer of the page.
+    await expect(
+      page
+        .getByRole('contentinfo')
+        .getByRole('link', { name: 'Email support@fena-test-task.example' }),
+    ).toHaveAttribute('href', 'mailto:support@fena-test-task.example');
 
-    const currency = page.getByRole('group', { name: 'Currency' });
-    await currency.getByRole('button', { name: 'Euros (EUR)' }).click();
+    const shopIn = page.getByRole('button', { name: /^Shop in: .*\. Change currency$/ });
+    await shopIn.click();
+    await page.getByRole('menuitemradio', { name: 'Euros (€ EUR)' }).click();
     const confirm = page.getByRole('alertdialog', { name: 'Shop in euros?' });
     await expect(confirm).toContainText('Your next orders will be in euros');
     await confirm.getByRole('button', { name: 'Switch to euros' }).click();
     await expect(toasts.getByText('Your next orders will be in euros')).toBeVisible();
-    await expect(currency.getByRole('button', { name: 'Euros (EUR)' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(shopIn).toHaveAccessibleName(/, EUR\. Change currency$/);
     await beat(page);
 
     // The seed customer is shared with the other journeys, so put the currency back.
-    await currency.getByRole('button', { name: 'Pounds (GBP)' }).click();
+    await shopIn.click();
+    await page.getByRole('menuitemradio', { name: 'Pounds (£ GBP)' }).click();
     await page
       .getByRole('alertdialog', { name: 'Shop in pounds?' })
       .getByRole('button', { name: 'Switch to pounds' })
       .click();
-    await expect(currency.getByRole('button', { name: 'Pounds (GBP)' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(shopIn).toHaveAccessibleName(/, GBP\. Change currency$/);
   });
 
   await test.step('Settings: change the name, save, and put it back', async () => {

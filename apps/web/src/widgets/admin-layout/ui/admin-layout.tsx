@@ -70,7 +70,9 @@ const adminGroups: { heading: string; links: AdminLink[] }[] = [
 export function AdminLayout() {
   return (
     <div data-layout="admin" className="flex min-h-svh flex-col bg-background md:flex-row">
-      <aside className="flex flex-col border-b bg-sidebar text-sidebar-foreground md:w-60 md:shrink-0 md:border-r md:border-b-0">
+      {/* On a wide screen the sidebar stays put while the page scrolls, and scrolls on its own only
+          when the window is too short for its links. */}
+      <aside className="flex flex-col border-b bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-svh md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:flex-col md:items-start md:gap-3">
           <span className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
             <BrandMark icon={ShieldCheckIcon} tone="primary" size="small" />
@@ -82,7 +84,7 @@ export function AdminLayout() {
         </div>
         <nav
           aria-label="Admin"
-          className="relative flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:gap-4 md:overflow-visible md:pb-0"
+          className="relative flex gap-1 overflow-x-auto px-3 pb-3 md:min-h-0 md:flex-1 md:flex-col md:gap-4 md:overflow-x-hidden md:overflow-y-auto md:pb-3"
         >
           {adminGroups.map((group) => (
             <div key={group.heading} className="flex gap-1 md:flex-col">

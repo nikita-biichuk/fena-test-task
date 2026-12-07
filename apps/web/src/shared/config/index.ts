@@ -1,3 +1,4 @@
+export { adminLinks } from './admin-links';
 export { apiUrl, queuesBoardUrl } from './env';
 export { adminCouponPath, adminOrderPath, isAdminPath, orderPath, routePaths } from './routes';
 export {

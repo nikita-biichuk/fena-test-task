@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { RefreshCwIcon, WifiOffIcon } from 'lucide-react';
 import { isRateLimited, rateLimitedMessage } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { StatePanel } from '@/shared/ui/state-panel';
 
 interface LoadErrorAlertProps {
-  text: string;
+  text: ReactNode;
   onRetry: () => unknown;
   /** A 429 says "too many requests" instead of `text`. */
   error?: unknown;

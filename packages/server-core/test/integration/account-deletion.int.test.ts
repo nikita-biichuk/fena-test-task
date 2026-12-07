@@ -237,6 +237,47 @@ describe('account deletion is anonymisation', () => {
       expect(JSON.stringify(rows[0])).not.toContain('Ada Buyer');
     });
 
+    it('blanks the name, email and suspension reason that earlier audit rows kept, and nothing else', async () => {
+      const customer = await shop.newCustomer();
+      await admin('patch', `/api/admin/customers/${customer.id}`)
+        .send({ name: 'Grace Hopper', email: `grace-${randomUUID()}@example.com` })
+        .expect(200);
+      await admin('post', `/api/admin/customers/${customer.id}/suspend`)
+        .send({ reason: 'Chargeback pending' })
+        .expect(200);
+      await admin('post', `/api/admin/customers/${customer.id}/unsuspend`).send({}).expect(200);
+      const before = await shop.query(
+        `select id, action, outcome, occurred_at, metadata from audit_logs
+          where target_type = 'customer' and target_id = $1 order by id`,
+        [customer.id],
+      );
+      expect(JSON.stringify(before)).toContain('Grace Hopper');
+      expect(JSON.stringify(before)).toContain('Chargeback pending');
+
+      await admin('delete', `/api/admin/customers/${customer.id}`).expect(200);
+
+      const after = await shop.query(
+        `select id, action, outcome, occurred_at, metadata, redacted_at from audit_logs
+          where target_type = 'customer' and target_id = $1 order by id`,
+        [customer.id],
+      );
+      expect(JSON.stringify(after)).not.toContain('Grace Hopper');
+      expect(JSON.stringify(after)).not.toContain('Chargeback pending');
+      expect(JSON.stringify(after)).not.toContain(customer.email);
+      const updated = after.find((row) => row.action === 'customer.updated');
+      expect(updated?.metadata.changes.name).toEqual({
+        from: DELETED_ACCOUNT_TEXT_REMOVED,
+        to: DELETED_ACCOUNT_TEXT_REMOVED,
+      });
+      expect(updated?.redacted_at).not.toBeNull();
+      // The rows, their order, action, outcome and time are all still there.
+      const kept = (rows: typeof before) =>
+        rows.map(({ id, action, outcome, occurred_at }) => ({ id, action, outcome, occurred_at }));
+      expect(kept(after).slice(0, before.length)).toEqual(kept(before));
+      // A row with nothing personal in it is not touched.
+      expect(after.find((row) => row.action === 'customer.deleted')?.redacted_at).toBeNull();
+    });
+
     it('answers a login request for the old email like an unknown email', async () => {
       const customer = await shop.newCustomer();
       const cookie = await shop.sessionCookie('customer', customer.id);
@@ -553,7 +594,7 @@ describe('account deletion is anonymisation', () => {
       const customer = await shop.newCustomer();
       const product = await shop.newProduct({ inStock: 5 });
       const held = await holdCustomer(customer.id, async () => {
-        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await shop.lifecycle.markDeleted(customer.id, { type: 'admin', id: adminId });
       });
 
       const placing = await place(customer, product.id);
@@ -613,7 +654,7 @@ describe('account deletion is anonymisation', () => {
         await shop.customers.lockForEdit(customer.id);
         locked();
         await hold;
-        await shop.customers.markDeleted(customer.id, { type: 'admin', id: adminId });
+        await shop.lifecycle.markDeleted(customer.id, { type: 'admin', id: adminId });
       });
       await lockTaken;
 

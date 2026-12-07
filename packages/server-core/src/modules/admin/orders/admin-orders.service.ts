@@ -39,7 +39,7 @@ export class AdminOrdersService {
 
   /** 404 when there is none. */
   async detail(orderId: string): Promise<AdminOrderDetail> {
-    const { order, customerId, paidAt } = await this.orders.find(orderId);
+    const { order, customerId, couponId, paidAt } = await this.orders.find(orderId);
     const [customer, attempts, refund, timeline] = await Promise.all([
       this.customers.findById(customerId),
       this.payments.listForOrder(order.id),
@@ -50,6 +50,7 @@ export class AdminOrdersService {
     return {
       order,
       customer: person,
+      couponId,
       paidAt: paidAt?.toISOString() ?? null,
       payments: attempts.map((attempt) => toAttempt(attempt, person)),
       refund,

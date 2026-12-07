@@ -1,7 +1,9 @@
 import { ClockIcon } from 'lucide-react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { type AdminCustomer } from '@fena-test-task/shared';
-import { COUNTRY_LABELS } from '@/shared/config';
+import { COUNTRY_LABELS, adminLinks } from '@/shared/config';
+import { pluralize } from '@/shared/lib/format';
+import { CountLink } from '@/shared/ui/text-link';
 import { DateTime } from '@/shared/ui/date-time';
 import { Badge } from '@/shared/ui/badge';
 import { CustomerActions } from './customer-actions';
@@ -35,14 +37,26 @@ export const CUSTOMER_COLUMNS = [
     ),
   }),
   column.accessor('completedOrdersCount', {
-    header: 'Paid orders',
+    header: 'Completed orders',
     enableSorting: true,
-    cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+    cell: (info) => (
+      <CountLink
+        count={info.getValue()}
+        to={adminLinks.orders({ customerId: info.row.original.id, status: 'completed' })}
+        label={`${pluralize(info.getValue(), 'completed order')} of ${info.row.original.name}`}
+      />
+    ),
   }),
   column.accessor('abandonedOrdersCount', {
     header: 'Expired orders',
     enableSorting: true,
-    cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+    cell: (info) => (
+      <CountLink
+        count={info.getValue()}
+        to={adminLinks.orders({ customerId: info.row.original.id, status: 'expired' })}
+        label={`${pluralize(info.getValue(), 'abandoned order')} of ${info.row.original.name}`}
+      />
+    ),
   }),
   column.accessor('hasPendingOrder', {
     header: 'Pending order',

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The HTTP process: bootstraps NestJS with `ApiModule` from `@fena-test-task/server-core`. Stateless and meant to run as several instances. Holds bootstrap code only; every controller and service lives in `packages/server-core`. Needs Postgres and Redis (see root `AGENTS.md` for `pnpm infra:up`); its env is `apps/api/.env.example` (copy to `.env` beside it with `pnpm setup:env`); an invalid or missing env var makes it exit with code 1 and a message naming the variable.
+The HTTP process: bootstraps NestJS with `ApiModule` from `@fena-test-task/server-core`. Stateless and meant to run as several instances. Holds bootstrap code only; every controller and service lives in `packages/server-core`. Needs Postgres and Redis (see root `AGENTS.md` for `pnpm infra:up`); its env is `apps/api/.env.example` (copy to `.env` beside it with `pnpm setup:env`); an invalid or missing env var makes it exit with code 1 and a message naming the variable, and so does a database that lacks a migration of `packages/server-core/drizzle` (the message names them; the build copies that folder into `dist`). `GET /api/health/ready` also reports `migrations`, and `GET /api/health/worker` says whether a worker heartbeat is fresh (see `packages/server-core/AGENTS.md`).
 
 ## Commands
 

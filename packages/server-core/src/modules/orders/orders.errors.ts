@@ -59,10 +59,29 @@ export class OrderExpiredError extends ConflictError {
   }
 }
 
-export class OrderNotExpiredError extends ConflictError {
+export class OrderStillPendingError extends ConflictError {
   constructor() {
-    super('Only an expired order can be reordered.', {
-      code: 'ORDER_NOT_EXPIRED' satisfies OrderErrorCode,
+    super(
+      'An order that is still waiting for payment cannot be reordered. Pay it, or wait for it to expire.',
+      {
+        code: 'ORDER_STILL_PENDING' satisfies OrderErrorCode,
+      },
+    );
+  }
+}
+
+export class OrderNotPendingError extends ConflictError {
+  constructor(status: string) {
+    super(`Only an order waiting for payment can be expired. This one is ${status}.`, {
+      code: 'ORDER_NOT_PENDING' satisfies OrderErrorCode,
+    });
+  }
+}
+
+export class OrderNotPaidError extends ConflictError {
+  constructor(status: string) {
+    super(`Only a paid or refunded order has a confirmation to send. This one is ${status}.`, {
+      code: 'ORDER_NOT_PAID' satisfies OrderErrorCode,
     });
   }
 }

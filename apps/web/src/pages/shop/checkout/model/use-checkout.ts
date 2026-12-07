@@ -159,9 +159,6 @@ function usePlaceOrderAction({
     isSuccess: place.isSuccess,
     isPending: place.isPending,
     changedNotice,
-    error:
-      place.isError && !isApiError(place.error, 'QUOTE_CHANGED')
-        ? checkoutErrorMessage(place.error)
-        : null,
+    error: place.isError && !isApiError(place.error, 'QUOTE_CHANGED') ? place.error : null,
   };
 }

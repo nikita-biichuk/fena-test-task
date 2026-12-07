@@ -1,6 +1,6 @@
 import { MailIcon, PackageIcon, ReceiptTextIcon, Undo2Icon, type LucideIcon } from 'lucide-react';
 import type { SettingApplies, SettingKey } from '@fena-test-task/shared';
-import type { SettingField } from '../model/settings-form';
+import type { NumericSettingField, SettingField } from '../model/settings-form';
 
 /** The label of each setting's field. */
 export const FIELD_LABELS: Record<SettingField, string> = {
@@ -10,10 +10,11 @@ export const FIELD_LABELS: Record<SettingField, string> = {
   refundWindowDays: 'Days after payment',
   maxQuantityPerLine: 'Units per line',
   emailFailureRate: 'Failure rate',
+  supportEmail: 'Support email address',
 };
 
 /** The unit or range shown beside each setting's field. */
-export const FIELD_UNITS: Record<SettingField, string> = {
+export const FIELD_UNITS: Record<NumericSettingField, string> = {
   orderExpiryMinutes: 'minutes',
   'vatRates.GB': '%',
   'vatRates.IE': '%',
@@ -26,7 +27,7 @@ export const FIELD_UNITS: Record<SettingField, string> = {
 export const APPLIES_NOTES: Record<SettingApplies, string> = {
   frozen:
     'Applies to new orders only. An order keeps the value it was placed with, so a receipt and a refund always match what was charged.',
-  live: 'Read every time it is needed, so a change takes effect within seconds on every server, with no restart.',
+  live: 'Read every time it is needed, so a change takes effect within seconds on every server, with no restart. A page already open in a browser can take up to a minute to show it.',
 };
 
 /** One tab of the settings page: what it holds and how it is shown. */
@@ -65,8 +66,8 @@ export const SETTING_TABS = [
     id: 'email',
     label: 'Email',
     icon: MailIcon,
-    note: 'A test switch for the email sending, not a shop rule.',
-    keys: ['emailFailureRate'],
+    note: 'Where people are told to write for help, and a test switch for the email sending.',
+    keys: ['supportEmail', 'emailFailureRate'],
   },
 ] as const satisfies readonly SettingTab[];
 
