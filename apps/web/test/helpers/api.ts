@@ -69,7 +69,12 @@ export function mockApi(
   const state = { user: options.user ?? null };
   const routes: Record<string, Handler> = {
     'GET /auth/me': () => ({ body: { user: state.user } }),
-    'GET /config': () => ({ body: { supportEmail: SUPPORT_EMAIL } }),
+    'GET /config': () => ({
+      body: {
+        supportEmail: SUPPORT_EMAIL,
+        orderExpiryMinutes: SETTING_DEFAULTS.orderExpiryMinutes,
+      },
+    }),
     'DELETE /auth/session': () => {
       state.user = null;
       return { status: 204 };

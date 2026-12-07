@@ -149,7 +149,10 @@ export const adminSettingsResponseSchema = z.object({
 export type AdminSettingsResponse = z.infer<typeof adminSettingsResponseSchema>;
 
 /** The settings the storefront may read without logging in; never add one that is not meant for everyone. */
-export const publicConfigSchema = z.object({ supportEmail: settingSchemas.supportEmail });
+export const publicConfigSchema = z.object({
+  supportEmail: settingSchemas.supportEmail,
+  orderExpiryMinutes: settingSchemas.orderExpiryMinutes,
+});
 
 /** Type of the public configuration answer (`GET /config`). */
 export type PublicConfig = z.infer<typeof publicConfigSchema>;

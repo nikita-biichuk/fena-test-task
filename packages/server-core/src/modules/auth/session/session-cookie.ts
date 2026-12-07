@@ -1,6 +1,6 @@
-import { SESSION_COOKIE_NAME } from '@fena-test-task/shared';
+import { SESSION_COOKIE_NAME, type AuthKind } from '@fena-test-task/shared';
 import { AppConfig } from '../../../infrastructure/config';
-import { SESSION_MAX_AGE_SECONDS } from '../domain/secrets';
+import { sessionLifetime } from '../domain/secrets';
 
 export { SESSION_COOKIE_NAME };
 
@@ -42,10 +42,11 @@ export function setSessionCookie(
   response: CookieResponse,
   config: AppConfig,
   sessionId: string,
+  kind: AuthKind,
 ): void {
   response.cookie(SESSION_COOKIE_NAME, sessionId, {
     ...cookieOptions(config),
-    maxAge: SESSION_MAX_AGE_SECONDS * 1000,
+    maxAge: sessionLifetime(kind).slidingSeconds * 1000,
   });
 }
 

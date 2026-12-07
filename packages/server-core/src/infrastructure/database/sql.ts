@@ -6,16 +6,24 @@ export function inList(column: AnyColumn, values: readonly string[]): SQL {
   return sql`${column} in (${sql.join(literals, sql`, `)})`;
 }
 
-/** Turns UTC days into a half open range, so `2026-12-04` ends before 5 December. */
+/**
+ * Turns calendar days of one time zone into a half open range, so `2026-12-04` ends before the
+ * midnight that starts 5 December there. The day is added in the date domain and only then placed
+ * in the zone, so a 23 or 25 hour day around a clock change is still one day. The bounds are
+ * constants for the statement, so the column's index stays usable.
+ */
 export function dayRange(
   column: AnyColumn,
   from: string | undefined,
   to: string | undefined,
+  timeZone: string,
 ): SQL[] {
   const conditions: SQL[] = [];
-  if (from) conditions.push(sql`${column} >= (${from}::date)::timestamp at time zone 'UTC'`);
+  if (from) {
+    conditions.push(sql`${column} >= (${from}::date)::timestamp at time zone ${timeZone}::text`);
+  }
   if (to) {
-    conditions.push(sql`${column} < ((${to}::date + 1)::timestamp at time zone 'UTC')`);
+    conditions.push(sql`${column} < ((${to}::date + 1)::timestamp at time zone ${timeZone}::text)`);
   }
   return conditions;
 }

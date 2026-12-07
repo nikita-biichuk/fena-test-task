@@ -7,6 +7,7 @@ import {
   auditMetadataSchema,
 } from '../audit/audit';
 import { idFilter } from '../common/ids';
+import { timeZoneSchema } from '../common/time-zone';
 import { CURRENCIES } from '../common/market';
 import { EMAIL_TYPES } from '../email/email';
 import { orderSchema, ORDER_PAYMENT_STATUSES } from '../orders/order';
@@ -20,7 +21,7 @@ export const adminPersonSchema = z.object({ id: z.string(), name: z.string(), em
 /** Type of the person an admin screen shows for a customer. */
 export type AdminPerson = z.infer<typeof adminPersonSchema>;
 
-/** A calendar day such as `2026-12-04`. Days are read in UTC. */
+/** A calendar day such as `2026-12-04`, read as a whole day in the request's `tz`. */
 const day = z.iso.date();
 
 /** A search box value: trimmed, and an empty one means no search. */
@@ -89,6 +90,7 @@ export const adminOrderListQuerySchema = z.object({
   currency: z.enum(CURRENCIES).optional(),
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema,
   search: searchText,
   customerId: idFilter,
   couponId: idFilter,
@@ -176,6 +178,21 @@ export const adminOrderDetailSchema = z.object({
 /** Type of the admin order detail. */
 export type AdminOrderDetail = z.infer<typeof adminOrderDetailSchema>;
 
+/** What an admin can do to one order from its page. */
+export const ADMIN_ORDER_ACTIONS = ['expire', 'resend_confirmation', 'open_refund'] as const;
+
+/** One admin order action. */
+export type AdminOrderAction = (typeof ADMIN_ORDER_ACTIONS)[number];
+
+/** The answer of an admin order action: which action ran on which order (the page reads the order again). */
+export const adminOrderActionResponseSchema = z.object({
+  action: z.enum(ADMIN_ORDER_ACTIONS),
+  orderId: z.string(),
+});
+
+/** Type of the answer of an admin order action. */
+export type AdminOrderActionResponse = z.infer<typeof adminOrderActionResponseSchema>;
+
 /** The columns the transactions list can sort by. */
 export const ADMIN_TRANSACTION_SORTS = ['createdAt', 'amountMinor', 'outcome'] as const;
 
@@ -188,6 +205,7 @@ export const adminTransactionListQuerySchema = z.object({
   currency: z.enum(CURRENCIES).optional(),
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema,
   search: searchText,
   customerId: idFilter,
   orderId: idFilter,
@@ -263,6 +281,7 @@ export const adminAuditListQuerySchema = z.object({
   targetId: z.string().trim().min(1).max(80).optional(),
   from: day.optional(),
   to: day.optional(),
+  tz: timeZoneSchema,
   ...pagingQueryShape,
 });
 

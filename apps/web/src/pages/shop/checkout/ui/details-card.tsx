@@ -1,10 +1,11 @@
 import { UserRoundCheckIcon } from 'lucide-react';
-import { NavLink } from 'react-router';
 import type { Country, Currency } from '@fena-test-task/shared';
+import { loginUrl } from '@/entities/session';
 import { COUNTRY_LABELS, CURRENCY_LABELS, routePaths } from '@/shared/config';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { TextLink } from '@/shared/ui/text-link';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import type { Identity } from '../model/identity';
 import { EmailStep } from './email-step';
@@ -70,13 +71,7 @@ export function DetailsCard({
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
               Enter the email of your account to see your price. Already have a login link?{' '}
-              <NavLink
-                to={`${routePaths.login}?next=${encodeURIComponent(routePaths.checkout)}`}
-                className="underline underline-offset-4 hover:text-foreground"
-              >
-                Log in instead
-              </NavLink>
-              .
+              <TextLink to={loginUrl('customer', routePaths.checkout)}>Log in instead</TextLink>.
             </p>
             <EmailStep initialEmail={initialEmail} onFound={onFound} />
           </div>

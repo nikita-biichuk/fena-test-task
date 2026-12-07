@@ -8,5 +8,7 @@ export { PaymentProviderModule } from './provider/payment-provider.module';
 export type { RefundResult } from './provider/payment-provider';
 /** What an admin reads from payments: the transactions list and the attempts of one order. */
 export { PaymentsAdminService } from './payments-admin.service';
+/** Queues the confirmation of a paid order again. */
+export { ConfirmationResendService } from './confirmation-resend.service';
 /** One payment attempt as an admin sees it. */
 export type { PaymentAttemptRecord } from './payments-admin.service';

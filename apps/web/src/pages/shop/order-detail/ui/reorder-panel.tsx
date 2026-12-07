@@ -10,10 +10,12 @@ import { useReorder } from '../api/reorder-mutation';
 interface ReorderPanelProps {
   orderId: string;
   token: string | undefined;
+  /** An expired order is reordered; one that was paid is bought again. */
+  again?: boolean;
 }
 
 /** Refills the cart with what can still be bought. */
-export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
+export function ReorderPanel({ orderId, token, again = false }: ReorderPanelProps) {
   const reorder = useReorder(orderId, token);
   const cart = useCart();
   const navigate = useNavigate();
@@ -32,7 +34,7 @@ export function ReorderPanel({ orderId, token }: ReorderPanelProps) {
     <div className="flex flex-col gap-3">
       <Button type="button" className="w-fit" disabled={reorder.isPending} onClick={start}>
         {reorder.isPending ? <Spinner /> : <RotateCcwIcon aria-hidden="true" />}
-        Reorder these items
+        {again ? 'Buy these items again' : 'Reorder these items'}
       </Button>
       <p className="text-sm text-muted-foreground">
         We refill your cart with the same items and open checkout, where you see today&apos;s price

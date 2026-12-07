@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, count, eq, getTableColumns, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { AdminEmailListQuery, ListPage } from '@fena-test-task/shared';
 import {
   DatabaseService,
@@ -37,6 +37,22 @@ export class OutboxRepository {
       .where(eq(emailOutbox.id, id))
       .for('update');
     return row;
+  }
+
+  async existsSince(type: string, target: { type: string; id: string }, since: Date) {
+    const [row] = await this.database.db
+      .select({ id: emailOutbox.id })
+      .from(emailOutbox)
+      .where(
+        and(
+          eq(emailOutbox.type, type),
+          eq(emailOutbox.targetType, target.type),
+          eq(emailOutbox.targetId, target.id),
+          gte(emailOutbox.createdAt, since),
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
   }
 
   async countByStatus(status: string): Promise<number> {

@@ -62,6 +62,15 @@ export class OutboxService {
     return this.anonymisation.anonymise(owner, anonymous);
   }
 
+  /** Whether an email of this type about this target was queued at or after `since`. */
+  hasQueuedSince(
+    type: EmailType,
+    target: { type: AuditTargetType; id: string },
+    since: Date,
+  ): Promise<boolean> {
+    return this.repository.existsSince(type, target, since);
+  }
+
   countFailed(): Promise<number> {
     return this.repository.countByStatus('failed');
   }

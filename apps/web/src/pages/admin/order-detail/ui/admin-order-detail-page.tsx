@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
 import { adminOrderDetailQueries } from '../api/admin-order-detail-queries';
 import { AdminTimeline } from './admin-timeline';
+import { OrderActionsCard } from './order-actions-card';
 import { OrderFactsCard } from './order-facts-card';
 import { PaymentsCard } from './payments-card';
 import { RefundCard } from './refund-card';
@@ -107,6 +108,7 @@ function OrderDetail({ detail, back }: { detail: AdminOrderDetail; back: React.R
 
         <div className="flex min-w-0 flex-col gap-6">
           <OrderFactsCard detail={detail} />
+          <OrderActionsCard detail={detail} />
           <RefundCard refund={refund} orderPaid={order.status === 'paid'} />
         </div>
       </div>

@@ -12,6 +12,9 @@ const FIRST_DEFAULT_BODY =
 /** The body of the first upgrade (0005): amounts followed by a separate `{{currency}}`. */
 const SECOND_DEFAULT_BODY =
   'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}} {{currency}}\n- Discount: {{discount}} {{currency}}\n- VAT: {{vat}} {{currency}}\n\nTotal paid: **{{total}} {{currency}}**\n';
+/** The body migration 0009 gave: the currency sign inside each amount. */
+const THIRD_DEFAULT_BODY =
+  'Hello {{name}},\n\nThank you for your order **{{orderId}}**. Your payment was received.\n\n{{lines}}\n\n- Subtotal: {{subtotal}}\n- Discount: {{discount}}\n- VAT: {{vat}}\n\nTotal paid: **{{total}}**\n';
 /** The `account_suspended` default of migration 0012, before it named the support address. */
 const SUSPENDED_FIRST_BODY =
   'Hello {{name}},\n\nSomeone asked for a login link for your Fena Test Task account, but the account is suspended, so we did not send one.\n\nPlease contact support if you think this is a mistake.\n';
@@ -77,8 +80,8 @@ describe('the confirmation template upgrades', () => {
     it('gives a template that still holds the previous default the current default', async () => {
       await setTemplate(SECOND_DEFAULT_BODY);
       await migrate();
-      expect(await bodyNow()).toBe(newDefault);
-      expect(newDefault).not.toContain('{{currency}}');
+      expect(await bodyNow()).toBe(THIRD_DEFAULT_BODY);
+      expect(THIRD_DEFAULT_BODY).not.toContain('{{currency}}');
     });
 
     it('leaves a template with an edited body as it is', async () => {
@@ -95,6 +98,31 @@ describe('the confirmation template upgrades', () => {
     });
 
     it('leaves a template that already has the current default as it is, and a second run changes nothing', async () => {
+      await setTemplate(THIRD_DEFAULT_BODY);
+      await migrate();
+      await migrate();
+      expect(await bodyNow()).toBe(THIRD_DEFAULT_BODY);
+    });
+  });
+
+  describe('0018: the order link, VAT rate and country', () => {
+    const migrate = () => run('0018_confirmation_email_order_link.sql');
+
+    it('gives a template that still holds the previous default the current default', async () => {
+      await setTemplate(THIRD_DEFAULT_BODY);
+      await migrate();
+      expect(await bodyNow()).toBe(newDefault);
+      expect(newDefault).toContain('{{orderUrl}}');
+    });
+
+    it('leaves an edited body or subject as it is, and a second run changes nothing', async () => {
+      const edited = `${THIRD_DEFAULT_BODY}Thanks again.\n`;
+      await setTemplate(edited);
+      await migrate();
+      expect(await bodyNow()).toBe(edited);
+      await setTemplate(THIRD_DEFAULT_BODY, 'Thanks for your order {{orderId}}');
+      await migrate();
+      expect(await bodyNow()).toBe(THIRD_DEFAULT_BODY);
       await setTemplate(newDefault);
       await migrate();
       await migrate();

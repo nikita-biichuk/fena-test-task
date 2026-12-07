@@ -27,7 +27,7 @@ describe('the support address in the footer', () => {
   it('shows the address an admin set, not a fixed one', async () => {
     mockApi({
       routes: {
-        'GET /config': ok({ supportEmail: 'help@elsewhere.example' }),
+        'GET /config': ok({ supportEmail: 'help@elsewhere.example', orderExpiryMinutes: 10 }),
         'GET /products?*': ok(EMPTY_SHOP),
       },
     });

@@ -526,13 +526,16 @@ describe('order lifecycle: expiry job, sweeper, timeline, reorder', () => {
       expect(plan.changes).toHaveLength(1);
     });
 
-    it('refuses an order that is not expired, a stranger, a wrong token and a visitor', async () => {
+    it('plans a purchase again for a paid order and refuses one still waiting for payment', async () => {
       const { customer, placed, id } = await placeScenario();
       const owner = { Cookie: await shop.sessionCookie('customer', customer.id) };
-      expect(problem(await reorderAs(id, owner).expect(409)).code).toBe('ORDER_NOT_EXPIRED');
+      expect(problem(await reorderAs(id, owner).expect(409)).code).toBe('ORDER_STILL_PENDING');
       await shop.payWithToken(placed).expect(200);
-      expect(problem(await reorderAs(id, owner).expect(409)).code).toBe('ORDER_NOT_EXPIRED');
+      const plan = reorderResponseSchema.parse((await reorderAs(id, owner).expect(200)).body);
+      expect(plan.items.length).toBeGreaterThan(0);
+    });
 
+    it('refuses a stranger, a wrong token and a visitor', async () => {
       const expired = await placeScenario();
       await makeDue(expired.id);
       await lifecycle.expire(expired.id, 'job');

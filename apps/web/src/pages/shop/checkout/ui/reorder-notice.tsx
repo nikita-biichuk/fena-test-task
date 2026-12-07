@@ -11,7 +11,7 @@ export function ReorderNotice({ reorder }: ReorderNoticeProps) {
   return (
     <Alert role="status">
       <RotateCcwIcon aria-hidden="true" />
-      <AlertTitle>We refilled your cart from your expired order</AlertTitle>
+      <AlertTitle>We refilled your cart from your earlier order</AlertTitle>
       <AlertDescription className="flex flex-col gap-2">
         <p>
           Prices are worked out again below, so they can differ from last time. Check them before

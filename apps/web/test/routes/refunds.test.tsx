@@ -238,6 +238,11 @@ describe('requesting a refund on the order page', () => {
     expect(await screen.findByText(/Refunds are requested from your account/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Request a refund' })).not.toBeInTheDocument();
     expect(requests.some((request) => request.path.endsWith('/refund'))).toBe(false);
+    // The login brings the customer back to this order, not to the account overview.
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Log in' })).toHaveAttribute(
+      'href',
+      `/login?next=${encodeURIComponent(`/orders/${ORDER_ID}`)}`,
+    );
   });
 });
 

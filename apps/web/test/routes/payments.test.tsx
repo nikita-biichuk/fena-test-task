@@ -356,7 +356,7 @@ describe('reorder', () => {
 
     expect(JSON.parse(localStorage.getItem('fena-test-task.cart.v1') ?? '[]')).toEqual(plan.items);
     expect(
-      await screen.findByText('We refilled your cart from your expired order'),
+      await screen.findByText('We refilled your cart from your earlier order'),
     ).toBeInTheDocument();
     expect(
       screen.getByText('Last One Floor Lamp was left out because it is out of stock.'),
@@ -417,6 +417,41 @@ describe('reorder', () => {
     expect(await screen.findByText(/None of the items from this order/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/orders/${ORDER_ID}`);
     expect(localStorage.getItem('fena-test-task.cart.v1')).toBeNull();
+  });
+
+  it.each(['paid', 'refunded'] as const)(
+    'offers "Buy these items again" on a %s order, and nothing on one waiting for payment',
+    async (status) => {
+      mockApi({
+        user: CUSTOMER,
+        routes: {
+          [`GET /orders/${ORDER_ID}`]: ok(orderOf({ status })),
+          [`GET /orders/${ORDER_ID}/timeline`]: timeline({ at, kind: 'paid', label: 'Order paid' }),
+          [`GET /orders/${ORDER_ID}/refund`]: ok({ refund: null }),
+          [`POST /orders/${ORDER_ID}/reorder`]: ok(plan),
+        },
+      });
+      const router = renderAt(`/orders/${ORDER_ID}`);
+      fireEvent.click(await screen.findByRole('button', { name: 'Buy these items again' }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
+    },
+  );
+
+  it('does not offer a reorder while the order still waits for payment', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: {
+        [`GET /orders/${ORDER_ID}`]: ok(orderOf({ status: 'pending' })),
+        [`GET /orders/${ORDER_ID}/timeline`]: timeline({
+          at,
+          kind: 'created',
+          label: 'Order placed',
+        }),
+      },
+    });
+    renderAt(`/orders/${ORDER_ID}`);
+    await screen.findByRole('timer');
+    expect(screen.queryByRole('button', { name: /Reorder|Buy these items again/ })).toBeNull();
   });
 });
 

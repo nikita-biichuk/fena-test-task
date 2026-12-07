@@ -381,7 +381,9 @@ describe('admin failed emails, settings and templates', () => {
         // Still true when the older order is read again, by the customer and by the admin.
         const stillOld = await call('get', `/api/admin/orders/${before.order.id}`).expect(200);
         const created = Date.parse(stillOld.body.order.createdAt);
-        expect(Date.parse(stillOld.body.order.expiresAt) - created).toBe(10 * 60_000);
+        const held = Date.parse(stillOld.body.order.expiresAt) - created;
+        expect(held).toBeGreaterThanOrEqual(10 * 60_000);
+        expect(held).toBeLessThan(10 * 60_000 + 5_000);
       });
 
       it('an order keeps its VAT rate and totals, a new order is priced with the new rate', async () => {

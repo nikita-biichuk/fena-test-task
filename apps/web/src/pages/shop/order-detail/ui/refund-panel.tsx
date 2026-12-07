@@ -1,16 +1,16 @@
 import { useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Undo2Icon } from 'lucide-react';
-import { NavLink } from 'react-router';
 import { formatMoney } from '@fena-test-task/shared';
 import { orderKeys, type Order } from '@/entities/order';
 import { refundQueries } from '@/entities/refund';
-import { useSessionUser } from '@/entities/session';
+import { loginUrl, useSessionUser } from '@/entities/session';
 import { isApiError } from '@/shared/api';
-import { routePaths } from '@/shared/config';
+import { orderPath } from '@/shared/config';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
+import { TextLink } from '@/shared/ui/text-link';
 import { Separator } from '@/shared/ui/separator';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
@@ -55,13 +55,8 @@ export function RefundPanel({ order }: RefundPanelProps) {
       <Section>
         <p className="text-sm text-muted-foreground">
           Need a refund? Refunds are requested from your account.{' '}
-          <NavLink
-            to={routePaths.login}
-            className="rounded-sm underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
-          >
-            Log in
-          </NavLink>{' '}
-          with the email of this order.
+          <TextLink to={loginUrl('customer', orderPath(order.id))}>Log in</TextLink> with the email
+          of this order.
         </p>
       </Section>
     ) : null;

@@ -12,6 +12,7 @@ export * from './catalog/product-icon';
 export * from './email/email';
 export * from './auth/auth';
 export * from './common/ids';
+export * from './common/time-zone';
 export * from './common/money';
 export * from './catalog/catalog';
 export * from './orders/order';

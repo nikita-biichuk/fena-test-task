@@ -7,7 +7,7 @@ export const supportKeys = {
 };
 
 export const supportQueries = {
-  /** The public settings; only the support address is in it today. */
+  /** The public settings: the support address and the minutes an order can wait for payment. */
   contact: () =>
     queryOptions({
       queryKey: supportKeys.all,

@@ -649,7 +649,8 @@ describe('catalog and ordering', () => {
         `select extract(epoch from (expires_at - created_at)) / 60 as minutes from orders where id = $1`,
         [order.id],
       );
-      expect(Number(minutes)).toBe(15);
+      // A few milliseconds more than 15: the ten minutes start when the order row is written.
+      expect(Number(minutes)).toBeCloseTo(15, 1);
       // Stock is reserved by decrementing inStock.
       expect(await stockOf(sofa.id)).toBe(4);
       expect(await stockOf(bag.id)).toBe(17);

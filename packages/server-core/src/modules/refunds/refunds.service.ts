@@ -20,18 +20,15 @@ import { OutboxService } from '../notifications';
 import { OrderLifecycleService } from '../orders';
 import { SettingsService } from '../settings';
 import type { CurrencyTotal } from './domain/net-by-currency';
-import { refundRequestRefusal } from './domain/refund-request';
 import { RefundJobScheduler } from './processing/refund-job.scheduler';
-import {
-  RefundInvalidTransitionError,
-  RefundNotFoundError,
-  RefundRefusedError,
-} from './refunds.errors';
+import { RefundOpeningService } from './refund-opening.service';
+import { RefundInvalidTransitionError, RefundNotFoundError } from './refunds.errors';
 import { toAdminRefund, toCustomerRefund } from './refunds.mapper';
 import { RefundsRepository } from './refunds.repository';
 import type { RefundRow } from './refunds.schema';
 
 const REFUND_REQUEST_ENDPOINT = 'orders.refund';
+const ADMIN_REFUND_REQUEST_ENDPOINT = 'admin.orders.refund';
 
 interface RefundRequestContext {
   idempotencyKey: string;
@@ -51,6 +48,7 @@ export class RefundsService {
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
     private readonly scheduler: RefundJobScheduler,
+    private readonly opening: RefundOpeningService,
   ) {}
 
   /** Requests a refund: locks the order, checks paid, no open refund and window (409 if not). */
@@ -70,37 +68,42 @@ export class RefundsService {
         body: {},
       },
       async () => {
-        const order = await this.lifecycle.lockForRefund(target.id);
-        // A deletion holds this order row until it commits, so after the wait the status read here
-        // is final; no lock is taken on the customer, so the order of locks is unchanged.
-        if ((await this.customers.findById(order.customerId))?.status === 'deleted') {
-          throw new NotFoundError('Order not found.');
-        }
-        const refusal = refundRequestRefusal({
-          orderStatus: order.status,
-          hasActiveRefund: (await this.repository.findActiveByOrder(order.id)) !== undefined,
-          paidAt: order.paidAt,
-          now: order.now,
+        const refund = await this.opening.open(
+          target.id,
           windowDays,
-        });
-        if (refusal) throw new RefundRefusedError(refusal);
+          undefined,
+          originMetadata(context.origin),
+        );
+        return { status: 201, body: { refund: toCustomerRefund(refund) } };
+      },
+    );
+  }
 
-        const refund = await this.repository.insert({
-          orderId: order.id,
-          customerId: order.customerId,
-          amountMinor: order.totalMinor,
-          currency: order.currency,
-        });
-        await this.audit.record({
-          action: 'refund.requested',
-          actor: { type: 'customer', id: order.customerId },
-          target: { type: 'order', id: order.id },
-          metadata: {
-            refundId: refund.id,
-            amountMinor: refund.amountMinor,
-            currency: refund.currency,
-            ...originMetadata(context.origin),
-          },
+  /**
+   * An admin opens the refund for a customer who asked by phone: the same checks and the same row
+   * as the customer's own request, audited with the admin as the actor and the status change from
+   * nothing to `requested`. Needs its own `Idempotency-Key`, scoped per order.
+   */
+  async requestForCustomer(
+    orderId: string,
+    actor: AuditActor,
+    context: RefundRequestContext,
+  ): Promise<IdempotentResult<RefundResponse>> {
+    this.adminIdOf(actor);
+    requireUuid(orderId, () => new NotFoundError('Order not found.'));
+    const windowDays = await this.settings.get('refundWindowDays');
+    return this.idempotency.execute<RefundResponse>(
+      {
+        endpoint: ADMIN_REFUND_REQUEST_ENDPOINT,
+        resourceId: orderId,
+        key: context.idempotencyKey,
+        body: {},
+      },
+      async () => {
+        const refund = await this.opening.open(orderId, windowDays, actor, {
+          onBehalfOfCustomer: true,
+          changes: { status: { from: null, to: 'requested' } },
+          ...originMetadata(context.origin),
         });
         return { status: 201, body: { refund: toCustomerRefund(refund) } };
       },

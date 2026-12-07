@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Order, OrderPaymentStatus } from '@fena-test-task/shared';
+import type { AuditMetadata, Order, OrderPaymentStatus } from '@fena-test-task/shared';
 import { AuditService, type AuditActor } from '../../audit';
 import type { Principal } from '../../auth';
 import { CatalogService } from '../../catalog';
@@ -10,9 +10,15 @@ import { ConflictError, NotFoundError } from '../../../infrastructure/errors';
 import { EXPIRY_SWEEPER_BATCH_SIZE } from '../domain/expiry';
 import type { OrderViewer } from '../access/order-access';
 import { OrderAccessService } from '../access/order-access.service';
-import { OrderAlreadyPaidError, OrderExpiredError } from '../orders.errors';
+import {
+  OrderAlreadyPaidError,
+  OrderExpiredError,
+  OrderNotPaidError,
+  OrderNotPendingError,
+} from '../orders.errors';
 import { toOrder } from '../orders.mapper';
 import { OrdersRepository } from '../orders.repository';
+import type { OrderRow } from '../orders.schema';
 
 export interface PayableOrder {
   id: string;
@@ -48,7 +54,14 @@ type ExpiryResult = 'expired' | 'skipped' | { status: 'not_due'; remainingMs: nu
 
 type PaymentLock = { kind: 'payable'; order: PayableOrder } | { kind: 'expired' };
 
-type ExpiryTrigger = 'job' | 'sweeper' | 'payment';
+type ExpiryTrigger = 'job' | 'sweeper' | 'payment' | 'admin';
+
+/** A paid or refunded order, locked: the address its confirmation goes to is the snapshot on the row. */
+interface ConfirmableOrder {
+  id: string;
+  customerId: string;
+  email: string;
+}
 
 interface SweepResult {
   found: number;
@@ -181,6 +194,40 @@ export class OrderLifecycleService {
     });
   }
 
+  /**
+   * An admin closes a pending order now, for example at the customer's request: the order row is
+   * locked first (a payment in flight finishes first, then this is refused), then stock, the
+   * redemption and the customer counter follow in the usual lock order.
+   */
+  async expireByAdmin(orderId: string, actor: AuditActor): Promise<void> {
+    await this.transactions.run(async () => {
+      const before = await this.repository.lockById(orderId);
+      if (!before) throw new NotFoundError('Order not found.');
+      const row = await this.repository.markExpiredNow(orderId);
+      if (!row) throw new OrderNotPendingError(before.paymentStatus);
+      await this.finishExpiry(row, actor, {
+        trigger: 'admin',
+        changes: { status: { from: before.paymentStatus, to: row.paymentStatus } },
+      });
+    });
+  }
+
+  /**
+   * Locks a paid or refunded order for a new confirmation. The deletion of its customer waits for
+   * this lock (and this waits for it), so the address read here is never one about to be erased.
+   */
+  async lockForConfirmation(orderId: string): Promise<ConfirmableOrder> {
+    if (!this.database.inTransaction) {
+      throw new Error('An order can only be locked for a confirmation inside a transaction.');
+    }
+    const order = await this.repository.lockById(orderId);
+    if (!order) throw new NotFoundError('Order not found.');
+    if (order.paymentStatus !== 'paid' && order.paymentStatus !== 'refunded') {
+      throw new OrderNotPaidError(order.paymentStatus);
+    }
+    return { id: order.id, customerId: order.customerId, email: order.customerEmail };
+  }
+
   /** One failing order never stops the rest. */
   async expireOverdue(limit = EXPIRY_SWEEPER_BATCH_SIZE): Promise<SweepResult> {
     const ids = await this.repository.findOverdueIds(limit);
@@ -206,15 +253,23 @@ export class OrderLifecycleService {
   private async applyExpiry(orderId: string, trigger: ExpiryTrigger): Promise<boolean> {
     const row = await this.repository.markExpired(orderId);
     if (!row) return false;
-    await this.releaseOrderStock(orderId);
-    await this.coupons.releaseForOrder(orderId);
+    await this.finishExpiry(row, { type: 'system' }, { trigger });
+    return true;
+  }
+
+  private async finishExpiry(
+    row: OrderRow,
+    actor: AuditActor,
+    metadata: AuditMetadata,
+  ): Promise<void> {
+    await this.releaseOrderStock(row.id);
+    await this.coupons.releaseForOrder(row.id);
     await this.customers.recordAbandonedOrder(row.customerId);
     await this.audit.record({
       action: 'order.expired',
-      actor: { type: 'system' },
-      target: { type: 'order', id: orderId },
-      metadata: { trigger },
+      actor,
+      target: { type: 'order', id: row.id },
+      metadata,
     });
-    return true;
   }
 }

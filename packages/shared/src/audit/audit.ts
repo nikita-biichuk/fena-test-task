@@ -55,6 +55,7 @@ export const AUDIT_ACTION_CATEGORY = {
   'order.paid': 'order',
   'order.expired': 'order',
   'order.refunded': 'order',
+  'order.confirmation_resent': 'order',
   'payment.attempt_succeeded': 'payment',
   'payment.attempt_failed': 'payment',
   'refund.requested': 'refund',

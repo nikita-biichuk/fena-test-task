@@ -116,15 +116,21 @@ describe('the support email setting', () => {
   });
 
   describe('the public read', () => {
-    it('answers a visitor with the address and nothing else', async () => {
+    it('answers a visitor with the address and the pay window, and nothing else', async () => {
       const response = await shop.http().get('/api/config').expect(200);
-      expect(response.body).toEqual({ supportEmail: SETTING_DEFAULTS.supportEmail });
+      expect(response.body).toEqual({
+        supportEmail: SETTING_DEFAULTS.supportEmail,
+        orderExpiryMinutes: SETTING_DEFAULTS.orderExpiryMinutes,
+      });
       expect(response.headers['cache-control']).toBe('no-cache');
     });
 
     it('shows a change made by an admin at once', async () => {
       await setSupport('help@shop.example').expect(200);
-      expect(await publicConfig()).toEqual({ supportEmail: 'help@shop.example' });
+      expect(await publicConfig()).toEqual({
+        supportEmail: 'help@shop.example',
+        orderExpiryMinutes: SETTING_DEFAULTS.orderExpiryMinutes,
+      });
     });
   });
 

@@ -105,10 +105,10 @@ export class CustomersService {
    * Locks the customer like `lockForOrder` and answers it, or null when it is gone. A login that
    * opens a session holds this lock, which an admin's suspension or a deletion waits for.
    */
-  async lockForLogin(id: string): Promise<Customer | null> {
+  async lockForLogin(id: string): Promise<CustomerRecord | null> {
     this.assertInTransaction();
     const row = await this.repository.lockForOrder(id);
-    return row ? toCustomer(row) : null;
+    return row ? toRecord(row) : null;
   }
 
   /** Call under `lockForEdit` after the cross module rules passed. The actor is the admin or the customer. */
@@ -184,7 +184,7 @@ export class CustomersService {
 
   /**
    * Call under `lockForEdit`. Replaces the name and email by anonymous values. The audit row holds
-   * only the status change: the old values are personal data, and earlier audit rows are append only.
+   * only the status change: the old values are personal data (the deletion blanks the earlier rows).
    */
   async markDeleted(id: string, actor: AuditActor): Promise<CustomerRecord> {
     this.assertInTransaction();

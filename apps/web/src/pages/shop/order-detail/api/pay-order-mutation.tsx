@@ -12,12 +12,19 @@ import { useIdempotencyKey } from '@/shared/lib/use-idempotency-key';
 import { toast } from '@/shared/ui/sonner';
 import { payErrorMessage } from '../model/messages';
 
+// One id for every pay toast, so a later attempt replaces a failure instead of sitting next to the
+// "Payment received" the page shows.
+const PAY_TOAST_ID = 'pay-order';
+
 /** Pays under an Idempotency-Key kept while the answer is unknown, so a retry never pays twice. */
 export function usePayOrder(orderId: string, token: string | undefined) {
   const queryClient = useQueryClient();
   const idempotency = useIdempotencyKey();
 
   return useMutation({
+    onMutate: () => {
+      toast.dismiss(PAY_TOAST_ID);
+    },
     mutationFn: (simulate: PayOrderRequest['simulate']) => {
       return apiRequest(`/orders/${orderId}/pay`, {
         method: 'POST',
@@ -36,6 +43,7 @@ export function usePayOrder(orderId: string, token: string | undefined) {
         toast.error(
           `Payment failed${result.reason ? `: ${PAYMENT_FAILURE_LABELS[result.reason]}` : ''}`,
           {
+            id: PAY_TOAST_ID,
             description:
               'Your order is still open and nothing was charged. Try again before the time runs out.',
           },
@@ -44,6 +52,7 @@ export function usePayOrder(orderId: string, token: string | undefined) {
     },
     onError: (error) =>
       toast.error(payErrorMessage(error), {
+        id: PAY_TOAST_ID,
         ...(isApiError(error, 'ACCOUNT_SUSPENDED') ? { description: <SupportLink /> } : {}),
       }),
     onSettled: (_data, error) => {

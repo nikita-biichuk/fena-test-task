@@ -74,7 +74,7 @@ export class PaymentsRepository {
     const where = and(
       query.outcome ? eq(paymentAttempts.outcome, query.outcome) : undefined,
       query.currency ? eq(paymentAttempts.currency, query.currency) : undefined,
-      ...dayRange(paymentAttempts.createdAt, query.from, query.to),
+      ...dayRange(paymentAttempts.createdAt, query.from, query.to, query.tz),
       query.search
         ? sql`${paymentAttempts.orderId}::text ilike ${startsWithPattern(query.search)}`
         : undefined,

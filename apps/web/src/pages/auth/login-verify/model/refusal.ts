@@ -3,7 +3,7 @@ import {
   LOGIN_SUSPENDED_MESSAGE,
   type LoginLinkErrorCode,
 } from '@fena-test-task/shared';
-import { isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
+import { hasFieldErrors, isApiError, isRateLimited, rateLimitedMessage } from '@/shared/api';
 
 export interface Refusal {
   title: string;
@@ -45,6 +45,9 @@ export function refusalFor(error: unknown): Refusal {
   if (isApiError(error)) {
     const known = LINK_REFUSALS[error.code as LoginLinkErrorCode];
     if (known) return known;
+    // A token cut short by a mail client fails the schema before the server looks it up; it is the
+    // same refusal as an unknown link, not a fault on our side.
+    if (hasFieldErrors(error, ['token'])) return LINK_REFUSALS.LOGIN_LINK_INVALID;
     if (isRateLimited(error)) {
       return {
         title: 'Too many requests',

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '@/shared/api';
+import { browserTimeZone } from '@/shared/lib/time';
 import { chooseOption, pickDate, todayIso } from '../helpers/controls';
 import type {
   AdminAuditEntry,
@@ -141,6 +142,8 @@ describe('admin orders list', () => {
         currency: 'EUR',
         from: '2026-12-01',
         to: '2026-12-04',
+        // The days are the ones of the admin's own zone, the one every time on screen is shown in.
+        tz: browserTimeZone(),
         search: 'grace@',
       }),
     );

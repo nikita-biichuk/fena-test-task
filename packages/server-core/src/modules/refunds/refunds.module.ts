@@ -9,6 +9,7 @@ import { SettingsModule } from '../settings';
 import { CustomerRefundsService } from './account/customer-refunds.service';
 import { RefundsCoreModule } from './processing/refunds-core.module';
 import { CustomerRefundsController, OrderRefundController } from './refunds.controller';
+import { RefundOpeningService } from './refund-opening.service';
 import { RefundsService } from './refunds.service';
 
 /** The admin's queue is in `admin/refunds`. */
@@ -24,7 +25,7 @@ import { RefundsService } from './refunds.service';
     SettingsModule,
   ],
   controllers: [OrderRefundController, CustomerRefundsController],
-  providers: [RefundsService, CustomerRefundsService],
+  providers: [RefundsService, RefundOpeningService, CustomerRefundsService],
   exports: [RefundsService, CustomerRefundsService],
 })
 export class RefundsModule {}

@@ -7,6 +7,7 @@ import { NotificationsModule } from '../notifications';
 import { OrderLifecycleModule } from '../orders';
 import { SecurityModule } from '../../infrastructure/security';
 import { PayOrderController, PaymentsController } from './payments.controller';
+import { ConfirmationResendService } from './confirmation-resend.service';
 import { PaymentsAdminService } from './payments-admin.service';
 import { PaymentsRepository } from './payments.repository';
 import { PaymentsService } from './payments.service';
@@ -24,7 +25,7 @@ import { PaymentProviderModule } from './provider/payment-provider.module';
     SecurityModule,
   ],
   controllers: [PayOrderController, PaymentsController],
-  providers: [PaymentsRepository, PaymentsService, PaymentsAdminService],
-  exports: [PaymentsAdminService],
+  providers: [PaymentsRepository, PaymentsService, PaymentsAdminService, ConfirmationResendService],
+  exports: [PaymentsAdminService, ConfirmationResendService],
 })
 export class PaymentsModule {}

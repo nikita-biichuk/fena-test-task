@@ -127,6 +127,20 @@
       "when": 1796598574884,
       "tag": "0017_account_suspended_support_email",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796602283170,
+      "tag": "0018_confirmation_email_order_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796602480826,
+      "tag": "0019_audit_redaction",
+      "breakpoints": true
     }
   ]
 }

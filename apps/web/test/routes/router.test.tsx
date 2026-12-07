@@ -365,6 +365,28 @@ describe('opening the link', () => {
     );
   });
 
+  it('reads a token cut short (a 400 on the token field) as an invalid link, not a server fault', async () => {
+    mockApi({
+      routes: {
+        'POST /auth/customer/session': {
+          status: 400,
+          body: {
+            type: 'urn:fena-test-task:problem:validation_failed',
+            title: 'Error',
+            status: 400,
+            detail: 'Invalid request.',
+            code: 'VALIDATION_FAILED',
+            errors: [{ path: 'token', message: 'Too small' }],
+          },
+        },
+      },
+    });
+    renderAt(`/login/verify#token=${TOKEN}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to/ }));
+    expect(await heading(2, 'This link is not valid')).toBeInTheDocument();
+    expect(screen.queryByText(/Something went wrong on our side/)).toBeNull();
+  });
+
   it('shows an error with a way out when the link has no token', async () => {
     const requests = mockApi();
     renderAt('/login/verify');

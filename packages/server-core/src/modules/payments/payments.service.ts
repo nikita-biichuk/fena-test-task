@@ -17,6 +17,7 @@ import {
   greetingNameOf,
   orderingRefusal,
 } from '../customers';
+import { ApiConfig } from '../../infrastructure/config';
 import { TransactionRunner } from '../../infrastructure/database';
 import { NotFoundError } from '../../infrastructure/errors';
 import { IdempotencyService, type IdempotentResult } from '../../infrastructure/idempotency';
@@ -59,6 +60,7 @@ export class PaymentsService {
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
     private readonly transactions: TransactionRunner,
+    private readonly config: ApiConfig,
   ) {}
 
   /** Pays an order: access check, idempotency claim, per order rate limit, pay transaction. */
@@ -176,7 +178,11 @@ export class PaymentsService {
     await this.outbox.enqueue({
       type: 'order_confirmation',
       to: paid.order.email,
-      variables: confirmationEmailVariables(paid.order, greetingNameOf(customer)),
+      variables: confirmationEmailVariables(
+        paid.order,
+        greetingNameOf(customer),
+        this.config.webOrigins[0] as string,
+      ),
       target: { type: 'order', id: order.id },
     });
     return { outcome: 'succeeded', reason: null, order: paid.order };

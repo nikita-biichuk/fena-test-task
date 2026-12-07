@@ -57,7 +57,7 @@ test(
       await test.step('Reorder: checkout is prefilled with the same items', async () => {
         await page.getByRole('button', { name: 'Reorder these items' }).click();
         await expect(page).toHaveURL(/\/checkout$/);
-        await expect(page.getByText('We refilled your cart from your expired order')).toBeVisible();
+        await expect(page.getByText('We refilled your cart from your earlier order')).toBeVisible();
         await expect(page.getByLabel('Email address')).toHaveValue(SEED.customerGb);
         await page.getByRole('button', { name: 'Continue' }).click();
         await expect(page.getByText('Reusable Shopping Bag')).toBeVisible();

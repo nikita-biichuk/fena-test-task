@@ -126,7 +126,7 @@ export class OrderListingRepository {
           ? eq(orders.paymentStatus, query.status)
           : undefined,
       query.currency ? eq(orders.currency, query.currency) : undefined,
-      ...dayRange(orders.createdAt, query.from, query.to),
+      ...dayRange(orders.createdAt, query.from, query.to, query.tz),
       query.search ? searchMatch(query.search) : undefined,
       query.customerId ? eq(orders.customerId, query.customerId) : undefined,
       query.couponId ? eq(orders.couponId, query.couponId) : undefined,

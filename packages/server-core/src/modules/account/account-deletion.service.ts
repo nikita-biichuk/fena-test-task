@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DELETED_CUSTOMER_NAME, normalizeEmail } from '@fena-test-task/shared';
-import type { AuditActor } from '../audit';
+import { AuditService, type AuditActor } from '../audit';
 import { SessionService } from '../auth';
 import { CouponsService } from '../coupons';
 import { CustomersService, type CustomerRecord } from '../customers';
@@ -27,6 +27,7 @@ interface DeletionOptions {
 @Injectable()
 export class AccountDeletionService {
   constructor(
+    private readonly audit: AuditService,
     private readonly customers: CustomersService,
     private readonly orders: CustomerOrdersService,
     private readonly refunds: CustomerRefundsService,
@@ -66,6 +67,9 @@ export class AccountDeletionService {
         { customerId, orderIds, emails: [current.email] },
         { email: deleted.email, name: DELETED_CUSTOMER_NAME },
       );
+      // The one exception to the append only log: the old name, email and suspension reason that
+      // earlier rows still hold go, the rows and everything else in them stay.
+      await this.audit.redactPersonalData(customerId);
       await this.refunds.removeReasonsOf(customerId);
       await this.coupons.removeAssignmentsOf(customerId);
       // The stored answers of a placed or paid order hold the old email for up to a day.

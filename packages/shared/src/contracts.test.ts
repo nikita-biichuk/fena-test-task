@@ -68,8 +68,8 @@ describe('settings contract', () => {
     expect(parse(`${'a'.repeat(250)}@x.example`).success).toBe(false);
   });
 
-  it('names the support address as the only public setting', () => {
-    expect(Object.keys(publicConfigSchema.shape)).toEqual(['supportEmail']);
+  it('names the support address and the time to pay as the only public settings', () => {
+    expect(Object.keys(publicConfigSchema.shape)).toEqual(['supportEmail', 'orderExpiryMinutes']);
   });
 });
 

@@ -297,6 +297,15 @@ describe('checkout', () => {
     expect(requests.some((r) => r.path === '/orders/quote')).toBe(false);
   });
 
+  it('tells the shopper the real time to pay, from the public configuration', async () => {
+    putInCart({ productId: TABLE, quantity: 2 });
+    mockApi({ routes: guestRoutes() });
+    renderAt('/checkout');
+    expect(
+      await screen.findByText(/You have 10 minutes to pay after placing the order/),
+    ).toBeInTheDocument();
+  });
+
   it('says plainly when no account has this email', async () => {
     putInCart({ productId: TABLE, quantity: 2 });
     mockApi({
@@ -803,7 +812,7 @@ describe('the order page', () => {
     ).toBeInTheDocument();
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Log in' })).toHaveAttribute(
       'href',
-      '/login',
+      `/login?next=${encodeURIComponent(`/orders/${ORDER_ID}`)}`,
     );
   });
 

@@ -8,7 +8,10 @@ import {
 } from '@fena-test-task/shared';
 import { inList } from '../../infrastructure/database';
 
-/** A database trigger rejects UPDATE, DELETE and TRUNCATE. */
+/**
+ * A database trigger rejects UPDATE, DELETE and TRUNCATE, with one exception: a deletion may blank the
+ * personal values of a customer's rows (see `AuditService.redactPersonalData`).
+ */
 export const auditLogs = pgTable(
   'audit_logs',
   {
@@ -25,6 +28,8 @@ export const auditLogs = pgTable(
     targetId: text('target_id'),
     requestId: text('request_id'),
     metadata: jsonb('metadata').$type<AuditMetadata>().notNull().default({}),
+    // Set once, by the redaction of a deleted customer's name, email and suspension reason.
+    redactedAt: timestamp('redacted_at', { withTimezone: true }),
   },
   (t) => [
     // The admin audit list is ordered by (occurred_at, id) in either direction (keyset paging), so

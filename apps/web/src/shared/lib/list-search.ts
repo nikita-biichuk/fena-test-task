@@ -1,4 +1,5 @@
 import { LIST_DEFAULT_LIMIT } from '@fena-test-task/shared';
+import { browserTimeZone } from './time';
 
 export type ListSearch = Record<string, string | number | undefined>;
 
@@ -13,6 +14,14 @@ function listSearchString(query: ListSearch): string {
 export function listPath(path: string, query: ListSearch): string {
   const search = listSearchString(query);
   return search ? `${path}?${search}` : path;
+}
+
+/**
+ * A list query that carries day filters also names the browser's time zone, so the server reads
+ * `from` and `to` as the days the admin sees on screen. Not part of the URL, only of the request.
+ */
+export function withTimeZone(query: ListSearch): ListSearch {
+  return query['from'] || query['to'] ? { ...query, tz: browserTimeZone() } : query;
 }
 
 /** Which page of a list to read. */

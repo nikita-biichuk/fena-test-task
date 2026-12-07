@@ -8,7 +8,7 @@ import { SettingsService } from '../../settings';
 import { planReorder } from '../domain/reorder';
 import type { OrderViewer } from '../access/order-access';
 import { OrderAccessService } from '../access/order-access.service';
-import { OrderNotExpiredError } from '../orders.errors';
+import { OrderStillPendingError } from '../orders.errors';
 import { OrdersRepository } from '../orders.repository';
 
 /** Works out the cart the browser refills. */
@@ -25,7 +25,8 @@ export class OrderReorderService {
 
   async reorder(orderId: string, viewer: OrderViewer): Promise<ReorderResponse> {
     const { order } = await this.access.findViewable(orderId, viewer);
-    if (order.paymentStatus !== 'expired') throw new OrderNotExpiredError();
+    // Any finished order can be bought again; a pending one still has its own items held.
+    if (order.paymentStatus === 'pending') throw new OrderStillPendingError();
 
     const customer = await this.customers.findById(order.customerId);
     if (!customer) throw new NotFoundError('Order not found.');

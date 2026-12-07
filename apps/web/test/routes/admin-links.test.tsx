@@ -8,6 +8,7 @@ import type {
   DashboardResponse,
 } from '@fena-test-task/shared';
 import { TOO_MANY_REQUESTS_MESSAGE } from '@/shared/api';
+import { localDay } from '@/shared/lib/time';
 import { ADMIN, EMPTY_DASHBOARD, mockApi, ok, problem, renderAt } from '../helpers/api';
 import { auditRow, couponRow, customerRow, orderRow, productRow } from '../helpers/admin-rows';
 import { emailPage, failedEmail } from '../helpers/fixtures';
@@ -553,7 +554,7 @@ describe('links on the dashboard', () => {
   it('links each count to the list with its status and the dashboard range, and a zero is text', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboard) } });
     renderAt('/admin');
-    const from = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+    const from = localDay(Date.now() - 7 * 86_400_000);
     const rates = await screen.findByRole('region', { name: 'Orders and rates' });
     expect(
       within(rates).getByRole('link', {
@@ -571,7 +572,7 @@ describe('links on the dashboard', () => {
   it('links the conversion count, which includes refunded orders, to the completed orders', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboard) } });
     renderAt('/admin');
-    const from = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+    const from = localDay(Date.now() - 7 * 86_400_000);
     const rates = await screen.findByRole('region', { name: 'Orders and rates' });
     expect(
       within(rates).getByRole('link', { name: '5 completed orders in the last 7 days' }),

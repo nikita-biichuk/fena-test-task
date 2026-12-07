@@ -6,6 +6,8 @@ export { NotificationsJobsModule } from './jobs/notifications-jobs.module';
 export { OutboxService } from './outbox/outbox.service';
 /** Deletes old sent outbox rows in small batches. */
 export { OutboxMaintenanceService } from './outbox/outbox-maintenance.service';
+/** 409 `EMAIL_RECIPIENT_DELETED`: the address belongs to a deleted account. */
+export { EmailRecipientDeletedError } from './outbox/outbox.errors';
 /** An outbox row as services see it. */
 export type { OutboxEntry } from './outbox/outbox.service';
 /** Reads, edits and resets email templates. */

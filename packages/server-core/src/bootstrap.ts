@@ -23,7 +23,8 @@ export function configureApi(app: NestExpressApplication): void {
   // Behind a load balancer `req.ip` is the balancer unless its hops are trusted.
   app.set('trust proxy', config.trustProxy);
   app.setGlobalPrefix('api');
-  app.use(helmet());
+  // HSTS on a plain http dev server is ignored by browsers and only misleads a reader of the headers.
+  app.use(helmet({ hsts: config.nodeEnv !== 'development' }));
   // The web app calls the api from its own origin with the session cookie; Retry-After must be
   // exposed or the browser hides it from the 429 handling.
   app.enableCors({
