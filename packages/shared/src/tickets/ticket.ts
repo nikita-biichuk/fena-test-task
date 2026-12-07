@@ -15,12 +15,6 @@ export const TICKET_SUBJECT_MAX_LENGTH = 120;
 /** Longest ticket message. */
 export const TICKET_MESSAGE_MAX_LENGTH = 2000;
 
-/** Tickets one client (the session, else the IP) may send in `TICKET_CREATE_WINDOW_MINUTES`. */
-export const TICKET_CREATE_LIMIT = 5;
-
-/** The window of `TICKET_CREATE_LIMIT`, in minutes. */
-export const TICKET_CREATE_WINDOW_MINUTES = 60;
-
 /** A short readable ticket number: `T-` and the first 8 characters of its ID, like an order reference. */
 export function ticketReference(ticketId: string): string {
   return `T-${orderReference(ticketId)}`;

@@ -1,10 +1,10 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { Link } from 'react-router';
 import { adminTicketPath } from '@/shared/config';
 import { OrderLink } from '@/entities/order';
 import { TicketSender, TicketStatusBadge, type AdminTicketSummary } from '@/entities/ticket';
 import { formatAge, formatDateTime } from '@/shared/lib/time';
 import { DataTable } from '@/shared/ui/data-table';
+import { TextLink } from '@/shared/ui/text-link';
 
 const column = createColumnHelper<AdminTicketSummary>();
 
@@ -13,13 +13,13 @@ export const TICKET_COLUMNS = [
   column.accessor('reference', {
     header: 'Ticket',
     cell: (info) => (
-      <Link
+      <TextLink
         to={adminTicketPath(info.row.original.id)}
-        aria-label={`Open ticket ${info.getValue()}`}
-        className="rounded-sm py-1.5 font-mono text-sm font-medium text-primary-indicator underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring"
+        label={`Open ticket ${info.getValue()}`}
+        className="font-mono text-sm"
       >
         {info.getValue()}
-      </Link>
+      </TextLink>
     ),
   }),
   column.accessor('subject', {

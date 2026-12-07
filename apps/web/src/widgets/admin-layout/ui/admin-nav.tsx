@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
 import { ticketQueries } from '@/entities/ticket';
 import { queuesBoardUrl, routePaths } from '@/shared/config';
+import { pluralize } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 
@@ -82,9 +83,7 @@ function OpenCount({ count }: { count: number }) {
       >
         {count}
       </span>
-      <span className="sr-only">
-        , {count} open {count === 1 ? 'ticket' : 'tickets'}
-      </span>
+      <span className="sr-only">, {pluralize(count, 'open ticket')}</span>
     </>
   );
 }

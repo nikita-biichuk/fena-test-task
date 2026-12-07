@@ -1,4 +1,4 @@
-import { TICKET_CREATE_LIMIT, TICKET_CREATE_WINDOW_MINUTES } from '@fena-test-task/shared';
+import { TICKET_CREATE_LIMIT, TICKET_CREATE_WINDOW_MINUTES } from './domain/ticket-limits';
 
 /** Injection token of the ticket creation limit; tests override it. */
 export const TICKET_RATE_LIMITS = Symbol('TICKET_RATE_LIMITS');

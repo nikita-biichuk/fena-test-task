@@ -13,16 +13,15 @@ import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field';
 import { Input } from '@/shared/ui/input';
 import { OptionSelect } from '@/shared/ui/option-select';
-import { Textarea } from '@/shared/ui/textarea';
 import { useCreateTicket } from '../api/create-ticket-mutation';
 import { ticketErrorMessage, ticketFieldErrors } from '../model/ticket-error';
 import {
-  charactersLeft,
   ticketRequestBody,
   validateTicketForm,
   type TicketFormErrors,
   type TicketFormValues,
 } from '../model/ticket-form';
+import { CountedField } from './counted-field';
 
 interface ContactSupportFormProps {
   /** The logged in customer's email, shown and not editable; null for a guest. */
@@ -34,17 +33,6 @@ interface ContactSupportFormProps {
   /** An order to start with, such as the one on the page behind the form. */
   initialOrderId: string;
   onSent: (reference: string) => void;
-}
-
-function CharacterCount({ id, length, max }: { id: string; length: number; max: number }) {
-  const left = charactersLeft(length, max);
-  return (
-    <FieldDescription id={id} aria-live="polite">
-      {left === null
-        ? `At most ${max} characters.`
-        : `${left} ${left === 1 ? 'character' : 'characters'} left.`}
-    </FieldDescription>
-  );
 }
 
 function orderOption(order: OrderSummary) {
@@ -71,7 +59,8 @@ export function ContactSupportForm({
   });
   const [clientErrors, setClientErrors] = useState<TicketFormErrors>({});
   const create = useCreateTicket();
-  const errors: TicketFormErrors = { ...ticketFieldErrors(create.error), ...clientErrors };
+  const serverErrors = ticketFieldErrors(create.error);
+  const errors: TicketFormErrors = { ...serverErrors, ...clientErrors };
   const set = (field: keyof TicketFormValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
     setClientErrors((current) => ({ ...current, [field]: undefined }));
@@ -90,10 +79,7 @@ export function ContactSupportForm({
     });
   }
 
-  const showMessageError =
-    create.isError && Object.keys(ticketFieldErrors(create.error)).length === 0;
-  const describedBy = (field: string, error?: string) =>
-    error ? `${field}-count ${field}-error` : `${field}-count`;
+  const showMessageError = create.isError && Object.keys(serverErrors).length === 0;
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -137,49 +123,24 @@ export function ContactSupportForm({
           </Field>
         )}
 
-        <Field data-invalid={errors.subject ? true : undefined}>
-          <FieldLabel htmlFor="support-subject">Subject</FieldLabel>
-          <Input
-            id="support-subject"
-            required
-            maxLength={TICKET_SUBJECT_MAX_LENGTH}
-            value={values.subject}
-            onChange={(event) => set('subject', event.target.value)}
-            aria-invalid={errors.subject ? true : undefined}
-            aria-describedby={describedBy('support-subject', errors.subject)}
-          />
-          <CharacterCount
-            id="support-subject-count"
-            length={values.subject.length}
-            max={TICKET_SUBJECT_MAX_LENGTH}
-          />
-          {errors.subject ? (
-            <FieldError id="support-subject-error">{errors.subject}</FieldError>
-          ) : null}
-        </Field>
+        <CountedField
+          id="support-subject"
+          label="Subject"
+          value={values.subject}
+          max={TICKET_SUBJECT_MAX_LENGTH}
+          error={errors.subject}
+          onChange={(value) => set('subject', value)}
+        />
 
-        <Field data-invalid={errors.message ? true : undefined}>
-          <FieldLabel htmlFor="support-message">Message</FieldLabel>
-          <Textarea
-            id="support-message"
-            required
-            rows={5}
-            maxLength={TICKET_MESSAGE_MAX_LENGTH}
-            value={values.message}
-            onChange={(event) => set('message', event.target.value)}
-            aria-invalid={errors.message ? true : undefined}
-            aria-describedby={describedBy('support-message', errors.message)}
-            className="max-h-60"
-          />
-          <CharacterCount
-            id="support-message-count"
-            length={values.message.length}
-            max={TICKET_MESSAGE_MAX_LENGTH}
-          />
-          {errors.message ? (
-            <FieldError id="support-message-error">{errors.message}</FieldError>
-          ) : null}
-        </Field>
+        <CountedField
+          multiline
+          id="support-message"
+          label="Message"
+          value={values.message}
+          max={TICKET_MESSAGE_MAX_LENGTH}
+          error={errors.message}
+          onChange={(value) => set('message', value)}
+        />
 
         {!guest && orders.length > 0 ? (
           <Field>
