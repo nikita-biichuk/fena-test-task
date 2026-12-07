@@ -1,0 +1,5 @@
+- **D-1**: Tinted variants reuse the toast tokens (`*-soft` and `*-soft-foreground`): their ink is already checked on the tint in both themes, so no new colour values were needed.
+- **D-2**: A faint border of the status colour (30 to 40%) frames the tint, so the button keeps an edge on white and on the dark card; hover deepens the border and the fill a step.
+- **D-3**: Each tinted button carries an icon (ban, trash, check, cross, user check, and the existing timer and circle icons), so colour is not the only cue.
+- **D-4**: Simulate refund success and failure take green and red: they pick the provider outcome, and the colour reads as that outcome.
+- **D-5**: Reset to default, Retry, Resend and the admin "Request a refund" stay neutral outline: they undo or repeat, and the engineer asked to leave other buttons as they are.

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BanIcon } from 'lucide-react';
 import { SUSPENSION_REASON_MAX_LENGTH, type AdminCustomer } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
@@ -22,7 +23,13 @@ export function SuspendCustomerDialog({ customer }: { customer: AdminCustomer })
       open={dialog.open}
       onOpenChange={dialog.change}
       trigger={
-        <Button type="button" variant="outline" size="sm" aria-label={`Suspend ${customer.name}`}>
+        <Button
+          type="button"
+          variant="warning-soft"
+          size="sm"
+          aria-label={`Suspend ${customer.name}`}
+        >
+          <BanIcon aria-hidden="true" />
           Suspend
         </Button>
       }

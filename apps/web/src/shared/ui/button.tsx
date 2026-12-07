@@ -18,6 +18,14 @@ const buttonVariants = cva(
           'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
         destructive:
           'bg-destructive text-destructive-foreground shadow-sm hover:brightness-90 focus-visible:border-destructive',
+        // Tinted actions: the status colour tells a risky or approving action from a plain one
+        // at a glance, without a second solid button on the screen.
+        'destructive-soft':
+          'border-destructive/30 bg-destructive-soft text-destructive-soft-foreground hover:border-destructive/60 hover:brightness-95 dark:hover:brightness-125 aria-expanded:border-destructive/60',
+        'warning-soft':
+          'border-warning/40 bg-warning-soft text-warning-soft-foreground hover:border-warning/70 hover:brightness-95 dark:hover:brightness-125 aria-expanded:border-warning/70',
+        'success-soft':
+          'border-success/30 bg-success-soft text-success-soft-foreground hover:border-success/60 hover:brightness-95 dark:hover:brightness-125 aria-expanded:border-success/60',
         link: 'text-primary-indicator underline-offset-4 hover:underline',
       },
       size: {

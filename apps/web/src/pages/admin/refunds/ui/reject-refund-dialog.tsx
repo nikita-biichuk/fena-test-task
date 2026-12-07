@@ -1,3 +1,4 @@
+import { XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { REFUND_REASON_MAX_LENGTH } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
@@ -28,10 +29,11 @@ export function RejectRefundDialog({ refundId, label }: RejectRefundDialogProps)
       trigger={
         <Button
           type="button"
-          variant="outline"
+          variant="destructive-soft"
           size="sm"
           aria-label={`Reject the refund for ${label}`}
         >
+          <XIcon aria-hidden="true" />
           Reject
         </Button>
       }

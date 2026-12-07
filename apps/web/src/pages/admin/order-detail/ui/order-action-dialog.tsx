@@ -27,11 +27,9 @@ export function OrderActionDialog({ orderId, action, icon: Icon }: OrderActionDi
       trigger={
         <Button
           type="button"
-          variant="outline"
+          variant={copy.destructive ? 'destructive-soft' : 'outline'}
           size="sm"
-          className={
-            copy.destructive ? 'w-full justify-start text-destructive' : 'w-full justify-start'
-          }
+          className="w-full justify-start"
         >
           <Icon aria-hidden="true" />
           {copy.button}
