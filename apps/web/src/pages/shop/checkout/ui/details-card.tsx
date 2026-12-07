@@ -70,8 +70,8 @@ export function DetailsCard({
         ) : (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-              Enter the email of your account to see your price. Already have a login link?{' '}
-              <TextLink to={loginUrl('customer', routePaths.checkout)}>Log in instead</TextLink>.
+              Enter the email of your account to see your price. Already have an account?{' '}
+              <TextLink to={loginUrl('customer', routePaths.checkout)}>Log in</TextLink>.
             </p>
             <EmailStep initialEmail={initialEmail} onFound={onFound} />
           </div>
