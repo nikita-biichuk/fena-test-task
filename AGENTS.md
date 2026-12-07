@@ -44,7 +44,7 @@ Every change passes `format:check`, `lint`, `typecheck`, `test` and `build` (CI 
 
 ## Specs
 
-Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spec.md`. Every spec also reads `docs/initial-decisions.md`.
+Stored in `ai-tasks/_root/`, one folder per task: `ai-tasks/_root/NNNN-title/spec.md`.
 
 ## Rules
 

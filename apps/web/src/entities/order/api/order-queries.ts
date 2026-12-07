@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { ORDER_TOKEN_HEADER, type QuoteRequest } from '@fena-test-task/shared';
 import { apiRequest } from '@/shared/api';
 import { listPath, pageSearch, type PageRequest } from '@/shared/lib/list-search';
@@ -91,5 +91,22 @@ export const orderQueries = {
           parse: (data) => orderListResponseSchema.parse(data),
         }),
       placeholderData: keepPreviousData,
+    }),
+
+  /**
+   * The customer's orders newest first, a page at a time by cursor, for a picker that loads more as
+   * the list is scrolled. A search matches the order number or a product name on the server, over
+   * every order and not only the pages loaded so far.
+   */
+  choices: (search: string) =>
+    infiniteQueryOptions({
+      queryKey: orderKeys.choices(search),
+      queryFn: ({ pageParam, signal }) =>
+        apiRequest(listPath('/orders', { cursor: pageParam, search }), {
+          signal,
+          parse: (data) => orderListResponseSchema.parse(data),
+        }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last) => last.nextCursor ?? undefined,
     }),
 };

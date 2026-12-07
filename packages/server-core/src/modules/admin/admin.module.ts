@@ -12,6 +12,7 @@ import { OrderLifecycleModule, OrdersModule } from '../orders';
 import { PaymentsModule } from '../payments';
 import { RefundsModule } from '../refunds';
 import { SettingsModule } from '../settings';
+import { TicketsModule } from '../tickets';
 import { AdminAuditController } from './audit/admin-audit.controller';
 import { AdminAuditService } from './audit/admin-audit.service';
 import { AdminCouponsController } from './coupons/admin-coupons.controller';
@@ -38,6 +39,7 @@ import { AdminTemplatesService } from './settings/admin-templates.service';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardService } from './dashboard/dashboard.service';
 import { AdminRefundsController } from './refunds/admin-refunds.controller';
+import { AdminTicketsController } from './tickets/admin-tickets.controller';
 import { QueuesBoardController } from './queues/queues-board.controller';
 import { QueuesBoard } from './queues/queues-board';
 
@@ -58,6 +60,7 @@ import { QueuesBoard } from './queues/queues-board';
     PaymentsModule,
     RefundsModule,
     SettingsModule,
+    TicketsModule,
   ],
   controllers: [
     DashboardController,
@@ -71,6 +74,7 @@ import { QueuesBoard } from './queues/queues-board';
     AdminProductsController,
     AdminCouponsController,
     AdminRefundsController,
+    AdminTicketsController,
     AdminAuditController,
     QueuesBoardController,
   ],

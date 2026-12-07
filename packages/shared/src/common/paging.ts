@@ -12,6 +12,17 @@ export const CURSOR_MAX_LENGTH = 1024;
 /** The `cursor` value that asks for the last page of a list, in the sort, direction and filters of the same request. */
 export const LAST_PAGE_CURSOR = 'last';
 
+/** Longest search text a list takes. */
+export const SEARCH_MAX_LENGTH = 100;
+
+/** A search box value: trimmed, and an empty one means no search. */
+export const searchText = z
+  .string()
+  .trim()
+  .max(SEARCH_MAX_LENGTH)
+  .transform((value) => (value === '' ? undefined : value))
+  .optional();
+
 /** Which way a list is sorted. */
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 

@@ -7,6 +7,7 @@ import { CustomerLifecycleService, CustomersService, type CustomerRecord } from 
 import { OutboxService } from '../notifications';
 import { CustomerOrdersService } from '../orders';
 import { CustomerRefundsService } from '../refunds';
+import { TicketAnonymisationService } from '../tickets';
 import { TransactionRunner } from '../../infrastructure/database';
 import { IdempotencyService } from '../../infrastructure/idempotency';
 import {
@@ -36,6 +37,7 @@ export class AccountDeletionService {
     private readonly outbox: OutboxService,
     private readonly sessions: SessionService,
     private readonly idempotency: IdempotencyService,
+    private readonly tickets: TicketAnonymisationService,
     private readonly transactions: TransactionRunner,
   ) {}
 
@@ -73,6 +75,8 @@ export class AccountDeletionService {
       await this.audit.redactPersonalData(customerId);
       await this.refunds.removeReasonsOf(customerId);
       await this.coupons.removeAssignmentsOf(customerId);
+      // Locked after the customer row; a ticket never blocks the deletion.
+      await this.tickets.anonymiseFor(customerId, current.email, actor);
       // The stored answers of a placed or paid order hold the old email for up to a day.
       await this.idempotency.discardCompleted([customerId, ...orderIds]);
       await this.sessions.revokeAll({ kind: 'customer', id: customerId });

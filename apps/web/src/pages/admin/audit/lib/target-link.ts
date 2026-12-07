@@ -1,5 +1,5 @@
 import type { AdminAuditEntry } from '@fena-test-task/shared';
-import { adminCouponPath, adminLinks, adminOrderPath } from '@/shared/config';
+import { adminCouponPath, adminLinks, adminOrderPath, adminTicketPath } from '@/shared/config';
 
 type Target = NonNullable<AdminAuditEntry['target']>;
 
@@ -14,6 +14,8 @@ export function auditTargetPath(target: Target): string | null {
       return adminLinks.customer(target.id);
     case 'product':
       return adminLinks.product(target.id);
+    case 'ticket':
+      return adminTicketPath(target.id);
     // A refund has no page of its own, and the queue cannot be narrowed to one refund by its ID.
     case 'refund':
       return adminLinks.refunds({ status: 'all' });

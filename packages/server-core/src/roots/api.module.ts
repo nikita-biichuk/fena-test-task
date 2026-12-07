@@ -21,6 +21,7 @@ import { RedisModule } from '../infrastructure/redis';
 import { RefundsModule } from '../modules/refunds';
 import { SecurityModule } from '../infrastructure/security';
 import { SettingsHttpModule, SettingsModule } from '../modules/settings';
+import { TicketsModule } from '../modules/tickets';
 
 /** Loads HTTP modules only, never a `jobs/` submodule. */
 @Module({
@@ -47,6 +48,7 @@ import { SettingsHttpModule, SettingsModule } from '../modules/settings';
     OrdersModule,
     PaymentsModule,
     RefundsModule,
+    TicketsModule,
     AccountModule,
     AdminModule,
   ],

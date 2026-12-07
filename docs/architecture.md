@@ -12,7 +12,7 @@ flowchart TB
     end
 
     subgraph apiLayer ["API × N (NestJS, stateless)"]
-        api["catalog · orders · coupons · payments · refunds<br/>customers · account · auth · admin<br/>notifications · settings · audit"]
+        api["catalog · orders · coupons · payments · refunds<br/>customers · account · auth · admin · tickets<br/>notifications · settings · audit"]
     end
 
     subgraph workerLayer ["Worker × N (NestJS, no HTTP)"]
@@ -68,6 +68,7 @@ flowchart TB
 - **Email.** The worker picks up outbox rows and sends them with retries. A failure never touches the payment.
 - **Expiry.** A delayed job per order, plus a sweeper every minute in case a job is lost. It needs no browser. Pay and expiry both update only a `pending` order, so exactly one wins.
 - **Refund.** The customer requests it, an admin approves it, and the worker processes it. On success the order becomes `refunded` and an email is sent.
+- **Support ticket.** The `tickets` module takes a message from anyone: a guest gives an email, a logged in customer's comes from the session and may link one of their orders. One transaction saves the ticket and, within a cap of 3 an hour per address, queues a confirmation that carries only the ticket number (never the sender's words). The request needs an `Idempotency-Key` and is limited to 5 an hour per client. There is no reply in the app: an admin opens the ticket (nav badge and dashboard show the open count), answers from their own mail client with a `mailto:` link, and closes it. Deleting an account anonymises its tickets, and the hourly sweeper anonymises tickets closed for 90 days.
 
 ```mermaid
 stateDiagram-v2
@@ -97,3 +98,4 @@ stateDiagram-v2
 - A real email provider with bounce handling.
 - Metrics, tracing and alerts (failed emails, queue backlog, worker down).
 - Container images, with the platform calling the existing health checks (`/api/health/live`, `/ready`, `/worker`), and SSO or 2FA for admins.
+- Support tickets are one way today. Two way replies stored in the app, attachments, assignment to an admin and response time targets (SLAs) are the next step.

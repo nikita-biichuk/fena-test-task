@@ -16,7 +16,7 @@ import { createZodDto } from 'nestjs-zod';
 import {
   IDEMPOTENCY_KEY_HEADER,
   ORDER_TOKEN_HEADER,
-  customerListQuerySchema,
+  customerOrderListQuerySchema,
   customerLookupRequestSchema,
   placeOrderRequestSchema,
   quoteRequestSchema,
@@ -46,7 +46,7 @@ import { OrderTimelineService } from './timeline/order-timeline.service';
 import { OrdersService } from './orders.service';
 import { ShopperService } from './placement/shopper.service';
 
-class CustomerListQueryDto extends createZodDto(customerListQuerySchema) {}
+class CustomerOrderListQueryDto extends createZodDto(customerOrderListQuerySchema) {}
 class CustomerLookupDto extends createZodDto(customerLookupRequestSchema) {}
 class QuoteRequestDto extends createZodDto(quoteRequestSchema) {}
 class PlaceOrderDto extends createZodDto(placeOrderRequestSchema) {}
@@ -115,7 +115,7 @@ export class OrdersController {
   @Header('Cache-Control', 'no-store')
   list(
     @CurrentPrincipal() principal: Principal,
-    @Query() query: CustomerListQueryDto,
+    @Query() query: CustomerOrderListQueryDto,
   ): Promise<OrderListResponse> {
     return this.orders.listMine(principal, query);
   }

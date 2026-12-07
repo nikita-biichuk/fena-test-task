@@ -211,7 +211,14 @@ describe('admin dashboard', () => {
 
 describe('admin layout', () => {
   it('links every admin page, and Bull Board as a plain link in a new tab', async () => {
-    mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboardOf()) } });
+    // The open ticket count is still loading, so the link texts are the bare labels.
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/dashboard?range=7d': ok(dashboardOf()),
+        'GET /admin/tickets/counts': { pending: true },
+      },
+    });
     renderAt('/admin');
     const nav = await screen.findByRole('navigation', { name: 'Admin' });
     const hrefs = within(nav)
@@ -228,6 +235,7 @@ describe('admin layout', () => {
       ['Customers', '/admin/customers'],
       ['Products', '/admin/products'],
       ['Coupons', '/admin/coupons'],
+      ['Tickets', '/admin/tickets'],
       ['Failed emails', '/admin/emails'],
       ['Audit log', '/admin/audit'],
       ['Settings', '/admin/settings'],

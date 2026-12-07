@@ -9,6 +9,7 @@ import { AccountLinks } from './account-links';
 import { AccountMenu } from './account-menu';
 import { CartLink } from './cart-link';
 import { CurrencySwitch } from './currency-switch';
+import { ContactSupport } from './contact-support';
 import { HEADER_LINK_CLASS } from './header-link';
 import { RegionPicker } from './region-picker';
 
@@ -44,11 +45,13 @@ export function StorefrontLayout() {
         <Outlet />
       </main>
       <footer className="border-t bg-card">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted-foreground">
+        {/* The extra bottom space keeps the footer text above the floating Contact support button when scrolled to the end. */}
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 pt-6 pb-20 text-sm text-muted-foreground">
           <p>Fena Test Task. Prices include VAT.</p>
           <NeedHelp />
         </div>
       </footer>
+      <ContactSupport />
     </div>
   );
 }

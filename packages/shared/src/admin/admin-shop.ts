@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { adminPersonSchema, searchText } from './admin';
+import { searchText } from '../common/paging';
+import { adminPersonSchema } from './admin';
 import { idFilter } from '../common/ids';
 import { COUNTRIES, CURRENCIES } from '../common/market';
 import {

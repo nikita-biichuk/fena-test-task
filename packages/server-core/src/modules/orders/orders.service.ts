@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  type CustomerListQuery,
+  type CustomerOrderListQuery,
   type Order,
   type OrderListResponse,
   type PlaceOrderRequest,
@@ -132,7 +132,7 @@ export class OrdersService {
     return toOrder(order, await this.repository.findLines(order.id), serverTime);
   }
 
-  async listMine(principal: Principal, query: CustomerListQuery): Promise<OrderListResponse> {
+  async listMine(principal: Principal, query: CustomerOrderListQuery): Promise<OrderListResponse> {
     const { items, nextCursor, prevCursor } = await this.listing.listForCustomer(
       principal.id,
       query,

@@ -120,6 +120,14 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
               now() - n * interval '1 second'
          from generate_series(1, ${ROWS}) n`,
     );
+    await shop.query(
+      `insert into support_tickets (email, subject, message, status, closed_at, created_at)
+       select 'plan-' || n || '@cp.test', 'Plan ticket', 'x',
+              case when n % 5 = 0 then 'open' else 'closed' end,
+              case when n % 5 <> 0 then now() end, now() - n * interval '1 second'
+         from generate_series(1, ${ROWS}) n`,
+    );
+    await shop.query('analyze support_tickets');
     await shop.query('analyze customers');
     await shop.query('analyze orders');
     await shop.query('analyze order_lines');
@@ -308,6 +316,20 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     }
   });
 
+  it('uses an index for the first page and a later page of the admin tickets list, for the open tickets and for all', async () => {
+    for (const status of ['all', 'open'] as const) {
+      const plans = await explainWalk({
+        request: { scope: 'plans.tickets', sort: 'createdAt', dir: 'desc', filters: { status } },
+        sort: { expression: sql`created_at`, type: 'timestamptz' },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'support_tickets',
+        filter: status === 'all' ? undefined : sql`status = ${status}`,
+      });
+      expectIndexed(plans, `tickets ${status}`);
+      if (status !== 'all') expectLastPageCond(plans, `tickets ${status}`);
+    }
+  });
+
   it('uses an index for the first page and a later page of the audit log, in both directions and with a category filter', async () => {
     for (const dir of ['desc', 'asc'] as const) {
       for (const category of [undefined, 'order'] as const) {
@@ -380,6 +402,30 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
           filter: sql`${sql.identifier(column)} = ${value}`,
         });
         expectFilterIndex(plans, `${table} by ${name} ${dir}`, indexName);
+      }
+    }
+  });
+
+  it("searches one customer's orders by number or product name on the customer's own index, never by a full table scan", async () => {
+    for (const search of ['Plan prod', 'an PRODUCT']) {
+      const plans = await explainWalk({
+        request: {
+          scope: 'plans.orders.mine.search',
+          sort: 'createdAt',
+          dir: 'desc',
+          filters: { customerId: FILTER_CUSTOMER, search },
+        },
+        sort: { expression: sql`created_at`, type: 'timestamptz' },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'orders',
+        filter: sql`customer_id = ${FILTER_CUSTOMER} and (id::text ilike ${`${search}%`} or exists (select 1 from order_lines where order_lines.order_id = orders.id and order_lines.product_name ilike ${`%${search}%`}))`,
+      });
+      expectFilterIndex(plans, `my orders, search ${search}`, 'orders_customer_created_idx');
+      for (const [page, nodes] of Object.entries(plans)) {
+        expect(
+          nodes.some((node) => node.startsWith('Seq Scan')),
+          `my orders, search ${search}, ${page} page: ${nodes.join(' > ')}`,
+        ).toBe(false);
       }
     }
   });

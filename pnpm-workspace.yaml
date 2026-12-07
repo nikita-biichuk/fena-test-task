@@ -21,6 +21,7 @@ catalog:
   '@types/sanitize-html': 2.16.2
   '@types/supertest': 7.2.1
   bullmq: 6.7.12
+  cmdk: 1.1.1
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   eslint: 10.16.0

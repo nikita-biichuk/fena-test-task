@@ -3,10 +3,12 @@ import { IdempotencyService } from '../../infrastructure/idempotency';
 import { scrubEmails } from '../../infrastructure/logging';
 import { AuthMaintenanceService } from '../auth';
 import { OutboxMaintenanceService } from '../notifications';
+import { TicketAnonymisationService } from '../tickets';
 import {
   LOGIN_TOKEN_RETENTION_DAYS,
   PURGE_BATCH_SIZE,
   PURGE_MAX_BATCHES,
+  CLOSED_TICKET_RETENTION_DAYS,
   SENT_EMAIL_RETENTION_DAYS,
   SESSION_RETENTION_DAYS,
 } from './domain/retention';
@@ -17,6 +19,7 @@ export interface MaintenanceCounts {
   loginTokens: number;
   sentEmails: number;
   idempotencyKeys: number;
+  closedTickets: number;
 }
 
 const LIMITS = { batchSize: PURGE_BATCH_SIZE, maxBatches: PURGE_MAX_BATCHES };
@@ -30,6 +33,7 @@ export class MaintenanceService {
     private readonly auth: AuthMaintenanceService,
     private readonly outbox: OutboxMaintenanceService,
     private readonly idempotency: IdempotencyService,
+    private readonly tickets: TicketAnonymisationService,
   ) {}
 
   /** A failing purge never stops the others; the first failure is thrown once they have all run. */
@@ -39,6 +43,7 @@ export class MaintenanceService {
       loginTokens: 0,
       sentEmails: 0,
       idempotencyKeys: 0,
+      closedTickets: 0,
     };
     const failures: { name: string; error: unknown }[] = [];
     for (const { key, name, purge } of this.purges()) {
@@ -82,6 +87,12 @@ export class MaintenanceService {
         key: 'idempotencyKeys',
         name: 'idempotency keys',
         purge: () => this.idempotency.purgeExpired(LIMITS),
+      },
+      {
+        key: 'closedTickets',
+        name: 'closed tickets (anonymised)',
+        purge: () =>
+          this.tickets.anonymiseClosed({ ...LIMITS, olderThanDays: CLOSED_TICKET_RETENTION_DAYS }),
       },
     ];
   }

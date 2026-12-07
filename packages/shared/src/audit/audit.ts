@@ -10,6 +10,7 @@ export const AUDIT_CATEGORIES = [
   'notification',
   'customer',
   'product',
+  'ticket',
   'system',
 ] as const;
 
@@ -40,6 +41,7 @@ export const AUDIT_TARGET_TYPES = [
   'email',
   'email_template',
   'setting',
+  'ticket',
 ] as const;
 
 /** One audit target type. */
@@ -80,6 +82,9 @@ export const AUDIT_ACTION_CATEGORY = {
   'coupon.created': 'coupon',
   'coupon.expired': 'coupon',
   'coupon.assigned': 'coupon',
+  'ticket.closed': 'ticket',
+  'ticket.reopened': 'ticket',
+  'ticket.anonymised': 'ticket',
 } as const satisfies Record<string, AuditCategory>;
 
 /** A typed audit action such as `notification.email_sent`. */

@@ -1407,6 +1407,81 @@ describe('catalog and ordering', () => {
       }
     });
 
+    it('searches "My orders" by order number or product name, only among the customer\'s own', async () => {
+      const mine = await newCustomer();
+      const other = await newCustomer();
+      const lamp = await newProduct({ name: `Zeta lamp ${randomUUID()}`, inStock: 50 });
+      const desk = await newProduct({ name: `Zeta desk ${randomUUID()}`, inStock: 50 });
+      const first = await placed(mine, [{ productId: lamp.id, quantity: 1 }]);
+      const second = await placed(mine, [{ productId: desk.id, quantity: 1 }]);
+      const third = await placed(mine, [{ productId: lamp.id, quantity: 2 }]);
+      const theirs = await placed(other, [{ productId: lamp.id, quantity: 1 }]);
+      const cookie = await sessionCookie('customer', mine.id);
+      const ids = async (search: string, extra = '') =>
+        (
+          await http()
+            .get(`/api/orders?search=${encodeURIComponent(search)}${extra}`)
+            .set('Cookie', cookie)
+            .expect(200)
+        ).body.items.map((o: { id: string }) => o.id);
+
+      expect(await ids(lamp.name.slice(0, 12))).toEqual([third.order.id, first.order.id]);
+      expect(await ids('zeta DESK')).toEqual([second.order.id]);
+      expect(await ids(second.order.id.slice(0, 8).toUpperCase())).toEqual([second.order.id]);
+      expect(await ids(first.order.id.slice(0, 5))).toContain(first.order.id);
+      expect(await ids(theirs.order.id.slice(0, 8))).toEqual([]);
+      expect(await ids('no such thing')).toEqual([]);
+      // A search that is only spaces, or an empty one, is no search; wildcards are plain text.
+      expect(await ids('   ')).toHaveLength(3);
+      expect(await ids('%')).toEqual([]);
+    });
+
+    it('pages a search by cursor and refuses a cursor made for another search with 400 INVALID_CURSOR', async () => {
+      const mine = await newCustomer();
+      const product = await newProduct({ name: `Pager lamp ${randomUUID()}`, inStock: 50 });
+      const other = await newProduct({ name: `Pager desk ${randomUUID()}`, inStock: 50 });
+      const ids: string[] = [];
+      for (let n = 0; n < 5; n += 1) {
+        ids.push((await placed(mine, [{ productId: product.id, quantity: 1 }])).order.id);
+      }
+      await placed(mine, [{ productId: other.id, quantity: 1 }]);
+      const cookie = await sessionCookie('customer', mine.id);
+      const search = encodeURIComponent('Pager lamp');
+
+      const page = await http()
+        .get(`/api/orders?search=${search}&limit=2`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(page.body.items.map((o: { id: string }) => o.id)).toEqual([ids[4], ids[3]]);
+      const next = await http()
+        .get(`/api/orders?search=${search}&limit=2&cursor=${page.body.nextCursor}`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(next.body.items.map((o: { id: string }) => o.id)).toEqual([ids[2], ids[1]]);
+
+      const foreign = [
+        `search=${encodeURIComponent('Pager desk')}`,
+        'search=',
+        `search=${search}x`,
+      ];
+      for (const variant of foreign) {
+        const refused = await http()
+          .get(`/api/orders?${variant}&limit=2&cursor=${page.body.nextCursor}`)
+          .set('Cookie', cookie)
+          .expect(400);
+        expect(problem(refused).code).toBe('INVALID_CURSOR');
+      }
+      const unfiltered = await http()
+        .get(`/api/orders?limit=2&cursor=${page.body.nextCursor}`)
+        .set('Cookie', cookie)
+        .expect(400);
+      expect(problem(unfiltered).code).toBe('INVALID_CURSOR');
+      await http()
+        .get(`/api/orders?search=${'x'.repeat(101)}`)
+        .set('Cookie', cookie)
+        .expect(400);
+    });
+
     it('lists "My orders" newest first with status, only the customer\'s own', async () => {
       const mine = await newCustomer();
       const other = await newCustomer();

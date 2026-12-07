@@ -75,6 +75,7 @@ export function mockApi(
         orderExpiryMinutes: SETTING_DEFAULTS.orderExpiryMinutes,
       },
     }),
+    'GET /admin/tickets/counts': { body: { open: 0 } },
     'DELETE /auth/session': () => {
       state.user = null;
       return { status: 204 };

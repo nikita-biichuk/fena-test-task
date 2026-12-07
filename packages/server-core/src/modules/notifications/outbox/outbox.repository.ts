@@ -43,6 +43,21 @@ export class OutboxRepository {
     return row;
   }
 
+  /** Rows of one type queued to one address in the last `minutes`, on the database clock. */
+  async countQueuedTo(type: string, toEmail: string, minutes: number): Promise<number> {
+    const [row] = await this.database.db
+      .select({ total: count() })
+      .from(emailOutbox)
+      .where(
+        and(
+          eq(emailOutbox.type, type),
+          eq(emailOutbox.toEmail, toEmail),
+          sql`${emailOutbox.createdAt} >= now() - make_interval(mins => ${minutes})`,
+        ),
+      );
+    return row?.total ?? 0;
+  }
+
   async existsSince(type: string, target: { type: string; id: string }, since: Date) {
     const [row] = await this.database.db
       .select({ id: emailOutbox.id })

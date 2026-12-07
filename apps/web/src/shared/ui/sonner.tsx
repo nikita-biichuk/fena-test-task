@@ -6,7 +6,7 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from 'lucide-react';
-import { Toaster as Sonner, toast as sonnerToast, type ToasterProps } from 'sonner';
+import { Toaster as Sonner, toast as sonnerToast, useSonner, type ToasterProps } from 'sonner';
 import { useTheme } from '@/shared/lib/use-theme';
 
 // Each rich color is a theme token pair, so a toast follows the palette in both themes and the
@@ -68,3 +68,6 @@ export const toast = {
   error,
   dismiss: sonnerToast.dismiss,
 };
+
+/** The toasts on screen now, for something that must stay clear of them (the floating support button). */
+export const useToasts = useSonner;

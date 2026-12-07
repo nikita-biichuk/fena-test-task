@@ -53,7 +53,10 @@ describe('when the address cannot be loaded', () => {
       timeout: 4000,
     });
     expect(footer).not.toHaveTextContent('Need help?');
-    expect(screen.queryByText(/contact support/i)).toBeNull();
+    // The floating button is named "Contact support"; no text outside it may say it without an address.
+    expect(
+      screen.queryAllByText(/contact support/i).filter((node) => !node.closest('button')),
+    ).toEqual([]);
     expect(screen.queryByRole('link', { name: /^Email / })).toBeNull();
     expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
   });

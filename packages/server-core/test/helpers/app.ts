@@ -6,6 +6,7 @@ import { API_APP_OPTIONS, configureApi, configureWorker } from '../../src/bootst
 import { ApiModule } from '../../src/roots/api.module';
 import { WorkerModule } from '../../src/roots/worker.module';
 import { GENERAL_RATE_LIMITS, type GeneralRateLimits } from '../../src/infrastructure/security';
+import { TICKET_RATE_LIMITS, type TicketRateLimits } from '../../src/modules/tickets';
 
 type Customize = (builder: TestingModuleBuilder) => void;
 
@@ -20,6 +21,9 @@ export const TEST_GENERAL_RATE_LIMITS: GeneralRateLimits = {
   windowMs: 60_000,
 };
 
+/** The ticket creation limit of the test apps, lifted for the same reason; the ticket tests pass their own. */
+export const TEST_TICKET_RATE_LIMITS: TicketRateLimits = { limit: 1_000_000, windowMs: 60_000 };
+
 /** Builds the real API app, set up exactly like `apps/api` does, and starts it. The general rate limit is lifted unless `customize` overrides it. */
 export async function createApiTestApp(
   options: { extra?: ModuleMetadata; customize?: Customize } = {},
@@ -30,6 +34,7 @@ export async function createApiTestApp(
     providers: options.extra?.providers ?? [],
   });
   builder.overrideProvider(GENERAL_RATE_LIMITS).useValue(TEST_GENERAL_RATE_LIMITS);
+  builder.overrideProvider(TICKET_RATE_LIMITS).useValue(TEST_TICKET_RATE_LIMITS);
   options.customize?.(builder);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ ...API_APP_OPTIONS });
