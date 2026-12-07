@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
 import { PRODUCT_ICONS, findProductIcon } from '../config/product-icons';
 
 interface ProductIconPickerProps {
@@ -85,29 +86,34 @@ export function ProductIconPicker({ id, value, onChange, disabled }: ProductIcon
           {keys.length === 0 ? `No icon matches \u201c${query.trim()}\u201d.` : ''}
         </p>
         {keys.length > 0 ? (
-          <ToggleGroup
-            type="single"
-            aria-label="Icons"
-            value={current ? (value ?? '') : ''}
-            onValueChange={(key) => (key ? pick(key) : change(false))}
-            spacing={1}
-            className="grid w-full grid-cols-6"
-          >
-            {keys.map((key) => {
-              const { icon: Icon, label } = PRODUCT_ICONS[key];
-              return (
-                <ToggleGroupItem
-                  key={key}
-                  value={key}
-                  aria-label={label}
-                  title={label}
-                  className="h-10 w-full data-[state=on]:bg-primary-indicator data-[state=on]:text-primary-indicator-foreground data-[state=on]:hover:bg-primary-indicator data-[state=on]:hover:text-primary-indicator-foreground"
-                >
-                  <Icon aria-hidden="true" />
-                </ToggleGroupItem>
-              );
-            })}
-          </ToggleGroup>
+          <TooltipProvider delayDuration={300}>
+            <ToggleGroup
+              type="single"
+              aria-label="Icons"
+              value={current ? (value ?? '') : ''}
+              onValueChange={(key) => (key ? pick(key) : change(false))}
+              spacing={1}
+              className="grid w-full grid-cols-6"
+            >
+              {keys.map((key) => {
+                const { icon: Icon, label } = PRODUCT_ICONS[key];
+                return (
+                  <Tooltip key={key}>
+                    <TooltipTrigger asChild>
+                      <ToggleGroupItem
+                        value={key}
+                        aria-label={label}
+                        className="h-10 w-full data-[state=on]:bg-primary-indicator data-[state=on]:text-primary-indicator-foreground data-[state=on]:hover:bg-primary-indicator data-[state=on]:hover:text-primary-indicator-foreground"
+                      >
+                        <Icon aria-hidden="true" />
+                      </ToggleGroupItem>
+                    </TooltipTrigger>
+                    <TooltipContent>{label}</TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </ToggleGroup>
+          </TooltipProvider>
         ) : null}
         <Button type="button" variant="ghost" size="sm" onClick={() => pick(null)}>
           Use the category icon

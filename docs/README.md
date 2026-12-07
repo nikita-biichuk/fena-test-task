@@ -1,33 +1,9 @@
-# fena-test-task docs
+# Docs
 
-fena-test-task is a full stack shop built for the Fena engineering assessment: a storefront with cart, checkout and simulated payments, a customer account area, and an admin area for orders and refunds. It is built to production standards: several API instances, a separate worker for background jobs, and Postgres as the source of truth.
-
-## How it is built
-
-A pnpm monorepo with a modular monolith backend:
-
-- `apps/api`: the HTTP process (NestJS).
-- `apps/worker`: background jobs (NestJS, no HTTP).
-- `apps/web`: the React app (storefront, account, admin).
-- `packages/server-core`: every backend module, shared by api and worker.
-- `packages/shared`: zod contracts and helpers used by both sides.
-
-## How to run it
-
-You need Node 24 (see `.nvmrc`) and pnpm 10. Then:
-
-```bash
-pnpm install
-pnpm bootstrap   # .env files from the .env.example beside each app, then Postgres, Redis, Mailpit, migrate, seed
-pnpm dev
-```
-
-The API runs on port 8888 and the web app on port 3000. The root [README](../README.md) lists every command (and why it is `pnpm bootstrap`, not `pnpm setup`). Each app has its own `.env.example`; there is no root `.env`.
-
-## Pages
-
-- [initial-decisions.md](initial-decisions.md): the agreed stack, layout, business rules and the plan of specs.
-
-## For AI tools
-
-Conventions for agents live in `AGENTS.md` files (root and one per workspace). AI task files (specs, scope, reviews) live in `ai-tasks/`.
+- [getting-started.md](getting-started.md): run it and try it
+- [architecture.md](architecture.md): diagram, components, production readiness
+- [data-model.md](data-model.md): tables
+- [decisions.md](decisions.md): decisions, assumptions, limitations
+- [testing.md](testing.md): test approach
+- [ai-workflow.md](ai-workflow.md): how AI was used
+- [initial-decisions.md](initial-decisions.md): the original planning notes

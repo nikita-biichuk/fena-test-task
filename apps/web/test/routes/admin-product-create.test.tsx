@@ -172,6 +172,18 @@ describe('admin create product and icon picker', () => {
     expect(within(dialog).getByRole('button', { name: 'Icon: Sofa' })).toBeInTheDocument();
   });
 
+  it('names an icon in a tooltip on hover and on keyboard focus', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/products?*': emptyPage } });
+    renderAt('/admin/products');
+    const dialog = await openCreateDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Icon: category icon' }));
+    fireEvent.pointerMove(await screen.findByRole('radio', { name: 'Sofa' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Sofa');
+    fireEvent.pointerLeave(screen.getByRole('radio', { name: 'Sofa' }));
+    screen.getByRole('radio', { name: 'Armchair' }).focus();
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Armchair'));
+  });
+
   it('can be used from the keyboard: arrows move between icons and Enter picks one', async () => {
     mockApi({ user: ADMIN, routes: { 'GET /admin/products?*': emptyPage } });
     renderAt('/admin/products');
