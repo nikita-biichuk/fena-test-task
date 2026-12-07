@@ -392,6 +392,10 @@ describe('the admin refunds queue', () => {
     expect(await screen.findByRole('button', { name: 'Simulate refund success' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Simulate refund failure' })).toBeEnabled();
     expect(requests.filter((request) => request.path.endsWith('/approve'))).toHaveLength(1);
+    // An approved refund is on its way: a soft blue badge, not the neutral grey.
+    expect(document.querySelector('[data-slot="badge"][data-variant="info"]')).toHaveTextContent(
+      'Approved',
+    );
   });
 
   it('needs a reason to reject, and sends it', async () => {

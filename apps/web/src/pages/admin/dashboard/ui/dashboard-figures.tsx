@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { MailWarningIcon } from 'lucide-react';
+import { MailCheckIcon, MailWarningIcon, TrendingUpIcon, Undo2Icon } from 'lucide-react';
 import type { DashboardRange, DashboardResponse } from '@fena-test-task/shared';
 import { adminLinks, routePaths } from '@/shared/config';
 import { pluralize } from '@/shared/lib/format';
@@ -20,6 +20,8 @@ export function DashboardFigures({
     <section aria-label="Orders and rates" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       <OrdersByStatus data={data} range={range} />
       <RateCard
+        icon={TrendingUpIcon}
+        tone="success"
         title="Conversion"
         rate={conversion.rate}
         detail={
@@ -35,6 +37,8 @@ export function DashboardFigures({
         help="Orders paid divided by orders paid plus expired, among orders created in this window."
       />
       <RateCard
+        icon={Undo2Icon}
+        tone="warning"
         title="Refund rate"
         rate={refundRate.rate}
         detail={
@@ -50,7 +54,8 @@ export function DashboardFigures({
         help="Orders refunded divided by orders paid, among orders paid in this window."
       />
       <AttentionCard
-        icon={MailWarningIcon}
+        icon={failedEmails === 0 ? MailCheckIcon : MailWarningIcon}
+        tone={failedEmails === 0 ? 'success' : 'destructive'}
         title="Failed emails"
         value={
           <CountLink

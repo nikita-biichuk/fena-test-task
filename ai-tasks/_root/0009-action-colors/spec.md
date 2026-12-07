@@ -17,7 +17,8 @@ You can tell actions apart at a glance: the main action is solid navy, Suspend i
 - **AC-2**: Suspend is `warning-soft`; Delete customer, Delete account, Reject refund, Expire coupon, Expire order now and Simulate refund failure are `destructive-soft`; Approve refund, Unsuspend and Simulate refund success are `success-soft`. Each of them has an icon, so colour is never the only cue. (`test` + `verify`)
 - **AC-3**: on the admin customers list a row shows Edit and More neutral, Suspend yellow and Delete red, and a suspended account shows Unsuspend green. A web test asserts each variant. (`test`)
 - **AC-4**: every other button keeps its variant; the one primary per screen rule and `primary-actions.test.tsx` still hold; no second hue is added and `secondary` stays neutral. (`test`)
-- **AC-5**: works in light and dark, no literal colours (lint), and every web and e2e test passes. (`script` + `test`)
+- **AC-5**: information is coloured by meaning too, with the same soft status colours and no new hue: every stat card (admin dashboard, account Overview) leads with a tinted icon tile in its tone, order status labels on the dashboard carry a dot in their badge colour, coupon usage figures carry a dot, revenue shows paid in green and refunded in red, and in progress badges (refund approved and processing) and informational ones (product Allowed, template Edited) use a soft blue `info` badge. Skeletons keep the tile's place. (`test` + `verify`)
+- **AC-6**: works in light and dark, no literal colours (lint), and every web and e2e test passes. (`script` + `test`)
 
 ## Constraints
 

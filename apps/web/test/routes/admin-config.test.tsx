@@ -121,6 +121,41 @@ describe('admin dashboard', () => {
     ).toEqual(['/admin/dashboard?range=all']);
   });
 
+  it('colours each figure by what it means: status dots, card tiles and paid versus refunded', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/dashboard?range=7d': ok(dashboardOf()) } });
+    renderAt('/admin');
+    const rates = await screen.findByRole('region', { name: 'Orders and rates' });
+    const dotTones = within(rates)
+      .getAllByRole('term')
+      .map((term) => term.querySelector('[data-tone]')?.getAttribute('data-tone'));
+    expect(dotTones).toEqual(['warning', 'success', 'destructive', 'neutral']);
+    const tileOf = (title: string) =>
+      within(rates)
+        .getByText(title)
+        .closest('[data-slot="card"]')
+        ?.querySelector('[data-tone]')
+        ?.getAttribute('data-tone');
+    expect(tileOf('Conversion')).toBe('success');
+    expect(tileOf('Refund rate')).toBe('warning');
+    expect(tileOf('Failed emails')).toBe('destructive');
+    const section = (await screen.findByRole('heading', { name: 'Revenue by currency' })).closest(
+      'section',
+    ) as HTMLElement;
+    expect(within(section).getByText('£150.00')).toHaveClass('text-success');
+    expect(within(section).getByText('−£120.00')).toHaveClass('text-destructive');
+  });
+
+  it('shows the failed emails tile in green when every email went out', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: { 'GET /admin/dashboard?range=7d': ok(dashboardOf({ failedEmails: 0 })) },
+    });
+    renderAt('/admin');
+    const rates = await screen.findByRole('region', { name: 'Orders and rates' });
+    const card = within(rates).getByText('Failed emails').closest('[data-slot="card"]');
+    expect(card?.querySelector('[data-tone]')).toHaveAttribute('data-tone', 'success');
+  });
+
   it('shows a dash instead of a rate with nothing to divide by, and an empty revenue message', async () => {
     mockApi({
       user: ADMIN,

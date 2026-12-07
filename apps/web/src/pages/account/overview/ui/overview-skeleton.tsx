@@ -15,7 +15,8 @@ export function OverviewSkeleton() {
       <div className="grid gap-4 sm:grid-cols-3">
         {[0, 1, 2].map((index) => (
           <Card key={index}>
-            <CardHeader>
+            <CardHeader className="flex items-center gap-3">
+              <Skeleton className="size-9 shrink-0 rounded-lg" />
               <Skeleton className="h-4 w-24" />
             </CardHeader>
             <CardContent className="flex flex-col gap-2">

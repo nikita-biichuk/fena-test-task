@@ -9,6 +9,7 @@ export function ShortcutsSection() {
     <section aria-label="Shortcuts" className="grid gap-4 md:grid-cols-2">
       <AttentionCard
         icon={UndoIcon}
+        tone="warning"
         title="Refund requests"
         value="Queue"
         hint="Approve or reject requests, then simulate the provider's answer."
@@ -20,6 +21,7 @@ export function ShortcutsSection() {
       />
       <AttentionCard
         icon={ActivityIcon}
+        tone="info"
         title="Queues"
         value="Bull Board"
         hint="See the email, expiry and refund queues, and their failed jobs."

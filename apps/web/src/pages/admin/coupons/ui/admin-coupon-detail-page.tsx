@@ -7,6 +7,7 @@ import { adminLinks, routePaths } from '@/shared/config';
 import { pluralize } from '@/shared/lib/format';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { StatusDot, type StatusTone } from '@/shared/ui/status-tone';
 import { CountLink } from '@/shared/ui/text-link';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { AssignCouponForm } from './assign-coupon-form';
@@ -94,17 +95,19 @@ function CouponUsageCard({ coupon }: { coupon: AdminCoupon }) {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
           <Stat
             label="Used"
+            tone="success"
             value={coupon.redemptions.consumed}
             to={adminLinks.orders({ couponId: coupon.id })}
             linkLabel={`${pluralize(coupon.redemptions.consumed, 'order')} that used coupon ${coupon.code}`}
           />
           <Stat
             label="Held by pending orders"
+            tone="warning"
             value={coupon.redemptions.reserved}
             to={adminLinks.orders({ couponId: coupon.id, status: 'pending' })}
             linkLabel={`${pluralize(coupon.redemptions.reserved, 'pending order')} holding coupon ${coupon.code}`}
           />
-          <Stat label="Given back" value={coupon.redemptions.released} />
+          <Stat label="Given back" tone="neutral" value={coupon.redemptions.released} />
           <div className="col-span-2 flex flex-col sm:col-span-3">
             <dt className="text-muted-foreground">Limit</dt>
             <dd>
@@ -160,16 +163,20 @@ function CouponHoldersCard({
 
 interface StatProps {
   label: string;
+  tone: StatusTone;
   value: number;
   /** Where the number leads, with the name that says so; a figure with no link is plain text. */
   to?: string;
   linkLabel?: string;
 }
 
-function Stat({ label, value, to, linkLabel }: StatProps) {
+function Stat({ label, tone, value, to, linkLabel }: StatProps) {
   return (
     <div className="flex flex-col">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="flex items-center gap-1.5 text-muted-foreground">
+        <StatusDot tone={tone} />
+        {label}
+      </dt>
       <dd className="text-2xl font-semibold tabular-nums">
         {to && linkLabel ? <CountLink count={value} to={to} label={linkLabel} /> : value}
       </dd>

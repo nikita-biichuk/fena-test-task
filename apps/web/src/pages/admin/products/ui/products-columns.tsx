@@ -70,7 +70,7 @@ export const PRODUCT_COLUMNS = [
     header: 'Sell when out of stock',
     cell: (info) =>
       info.getValue() ? (
-        <Badge variant="secondary">Allowed</Badge>
+        <Badge variant="info">Allowed</Badge>
       ) : (
         <span className="text-muted-foreground">No</span>
       ),

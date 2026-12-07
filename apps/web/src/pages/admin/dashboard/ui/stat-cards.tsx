@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { ShoppingBagIcon, type LucideIcon } from 'lucide-react';
 import {
   ORDER_PAYMENT_STATUSES,
   type DashboardRange,
   type DashboardResponse,
 } from '@fena-test-task/shared';
-import { ORDER_STATUS_LABELS } from '@/entities/order';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES } from '@/entities/order';
 import { adminLinks } from '@/shared/config';
 import { formatRate, pluralize } from '@/shared/lib/format';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { IconTile, StatusDot, type StatusTone } from '@/shared/ui/status-tone';
 import { CountLink } from '@/shared/ui/text-link';
 import { RANGE_PHRASES, windowStartDay } from '../model/ranges';
 
@@ -22,17 +23,23 @@ export function OrdersByStatus({
   const from = windowStartDay(range);
   return (
     <Card className="md:col-span-2 xl:col-span-1">
-      <CardHeader>
-        <CardDescription>Orders by status</CardDescription>
-        <CardTitle className="text-sm font-normal text-muted-foreground">
-          Orders created in this window
-        </CardTitle>
+      <CardHeader className="flex items-start gap-3">
+        <IconTile icon={ShoppingBagIcon} tone="info" />
+        <div className="flex flex-col gap-1">
+          <CardDescription>Orders by status</CardDescription>
+          <CardTitle className="text-sm font-normal text-muted-foreground">
+            Orders created in this window
+          </CardTitle>
+        </div>
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
           {ORDER_PAYMENT_STATUSES.map((status) => (
             <div key={status} className="flex flex-col">
-              <dt className="text-sm text-muted-foreground">{ORDER_STATUS_LABELS[status]}</dt>
+              <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <StatusDot tone={ORDER_STATUS_TONES[status]} />
+                {ORDER_STATUS_LABELS[status]}
+              </dt>
               <dd className="text-2xl font-semibold tabular-nums">
                 <CountLink
                   count={data.ordersByStatus[status]}
@@ -49,18 +56,23 @@ export function OrdersByStatus({
 }
 
 interface RateCardProps {
+  icon: LucideIcon;
+  tone: StatusTone;
   title: string;
   rate: number | null;
   detail: ReactNode;
   help: string;
 }
 
-export function RateCard({ title, rate, detail, help }: RateCardProps) {
+export function RateCard({ icon, tone, title, rate, detail, help }: RateCardProps) {
   return (
     <Card>
-      <CardHeader>
-        <CardDescription>{title}</CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{formatRate(rate)}</CardTitle>
+      <CardHeader className="flex items-start gap-3">
+        <IconTile icon={icon} tone={tone} />
+        <div className="flex flex-col gap-1">
+          <CardDescription>{title}</CardDescription>
+          <CardTitle className="text-3xl tabular-nums">{formatRate(rate)}</CardTitle>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-1 text-sm">
         <p>{rate === null ? 'Nothing to compare yet.' : detail}</p>
@@ -72,6 +84,7 @@ export function RateCard({ title, rate, detail, help }: RateCardProps) {
 
 interface AttentionCardProps {
   icon: LucideIcon;
+  tone: StatusTone;
   title: string;
   value: ReactNode;
   hint: string;
@@ -80,7 +93,8 @@ interface AttentionCardProps {
 }
 
 export function AttentionCard({
-  icon: Icon,
+  icon,
+  tone,
   title,
   value,
   hint,
@@ -89,12 +103,12 @@ export function AttentionCard({
 }: AttentionCardProps) {
   return (
     <Card>
-      <CardHeader>
-        <CardDescription className="flex items-center gap-1.5">
-          <Icon className="size-4" aria-hidden="true" />
-          {title}
-        </CardDescription>
-        <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
+      <CardHeader className="flex items-start gap-3">
+        <IconTile icon={icon} tone={tone} />
+        <div className="flex flex-col gap-1">
+          <CardDescription>{title}</CardDescription>
+          <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3 text-sm">
         <p className="text-muted-foreground">{hint}</p>
