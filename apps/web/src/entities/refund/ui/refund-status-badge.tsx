@@ -16,9 +16,9 @@ type Variant = NonNullable<ComponentProps<typeof Badge>['variant']>;
 
 const CUSTOMER_LOOK: Record<CustomerRefundStatus, { icon: LucideIcon; variant: Variant }> = {
   requested: { icon: ClockIcon, variant: 'warning' },
-  approved: { icon: ThumbsUpIcon, variant: 'secondary' },
+  approved: { icon: ThumbsUpIcon, variant: 'info' },
   rejected: { icon: BanIcon, variant: 'destructive' },
-  processing: { icon: Loader2Icon, variant: 'secondary' },
+  processing: { icon: Loader2Icon, variant: 'info' },
   refunded: { icon: CheckCircle2Icon, variant: 'success' },
 };
 

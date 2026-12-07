@@ -12,6 +12,8 @@ const badgeVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground [a]:hover:bg-accent',
         success: 'bg-success text-success-foreground',
         warning: 'bg-warning text-warning-foreground',
+        // An in progress or informational state: a soft navy tint, quieter than the status fills.
+        info: 'bg-info-soft text-info-soft-foreground',
         destructive: 'bg-destructive text-destructive-foreground [a]:hover:brightness-95',
         outline: 'border-border text-foreground [a]:hover:bg-muted',
         ghost: 'hover:bg-muted hover:text-foreground',

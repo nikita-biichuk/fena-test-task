@@ -1,4 +1,4 @@
-import { CheckCircle2Icon, CircleXIcon } from 'lucide-react';
+import { CheckCircle2Icon, CheckIcon, CircleXIcon } from 'lucide-react';
 import { orderReference } from '@fena-test-task/shared';
 import type { AdminRefund } from '@/entities/refund';
 import { Button } from '@/shared/ui/button';
@@ -18,13 +18,13 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="success-soft"
             size="sm"
             aria-label={`Approve the refund for order ${orderReference(refund.orderId)}`}
             disabled={approve.isPending}
             onClick={() => approve.mutate()}
           >
-            {approve.isPending ? <Spinner /> : null}
+            {approve.isPending ? <Spinner /> : <CheckIcon aria-hidden="true" />}
             Approve
           </Button>
           <RejectRefundDialog
@@ -42,7 +42,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
         >
           <Button
             type="button"
-            variant="outline"
+            variant="success-soft"
             size="sm"
             disabled={simulate.isPending}
             onClick={() => simulate.mutate('success')}
@@ -57,7 +57,7 @@ export function RefundActions({ refund }: { refund: AdminRefund }) {
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="destructive-soft"
             disabled={simulate.isPending}
             onClick={() => simulate.mutate('failure')}
           >

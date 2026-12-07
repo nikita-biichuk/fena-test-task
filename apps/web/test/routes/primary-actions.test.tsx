@@ -81,11 +81,11 @@ describe('one primary action on a screen', () => {
     expect(primaryButtons()).toEqual([]);
   });
 
-  it('the coupon page has Assign coupon, and Expire coupon is outlined, not a second solid button', async () => {
+  it('the coupon page has Assign coupon, and Expire coupon is red tinted, not a second solid button', async () => {
     mockApi({ user: ADMIN, routes: couponPageRoutes });
     renderAt('/admin/coupons/cp1');
     const expire = await screen.findByRole('button', { name: 'Expire coupon' });
-    expect(expire).toHaveAttribute('data-variant', 'outline');
+    expect(expire).toHaveAttribute('data-variant', 'destructive-soft');
     expect(primaryButtons()).toEqual(['Assign coupon']);
   });
 

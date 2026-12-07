@@ -123,7 +123,7 @@ describe('Settings', () => {
     expect(await screen.findByText(/We could not reach the server/)).toBeInTheDocument();
   });
 
-  it('has one main button, and the danger zone is outlined', async () => {
+  it('has one main button, and the danger zone is a red tinted button', async () => {
     await openSettings();
     const solid = [...document.querySelectorAll('[data-variant="default"]')].map((button) =>
       button.textContent?.trim(),
@@ -131,7 +131,7 @@ describe('Settings', () => {
     expect(solid).toEqual(['Save changes']);
     expect(screen.getByRole('button', { name: 'Delete account' })).toHaveAttribute(
       'data-variant',
-      'outline',
+      'destructive-soft',
     );
   });
 });

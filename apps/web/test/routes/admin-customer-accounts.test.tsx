@@ -110,6 +110,33 @@ describe('admin customers: status, suspension and deletion', () => {
     expect(screen.getByText('Fraud review')).toBeInTheDocument();
   });
 
+  it('tells the row actions apart: Edit and More stay neutral, Suspend is yellow and Delete red', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/customers?*': page([customerRow()]) } });
+    renderAt('/admin/customers');
+    const variantOf = async (name: string) =>
+      (await screen.findByRole('button', { name })).getAttribute('data-variant');
+    expect(await variantOf('Edit Grace Thompson')).toBe('outline');
+    expect(await variantOf('More actions for Grace Thompson')).toBe('outline');
+    expect(await variantOf('Suspend Grace Thompson')).toBe('warning-soft');
+    expect(await variantOf('Delete Grace Thompson')).toBe('destructive-soft');
+  });
+
+  it('shows Unsuspend in green on a suspended account', async () => {
+    mockApi({
+      user: ADMIN,
+      routes: {
+        'GET /admin/customers?*': page([
+          customerRow({ status: 'suspended', suspensionReason: 'Fraud review', suspendedAt: at }),
+        ]),
+      },
+    });
+    renderAt('/admin/customers');
+    expect(await screen.findByRole('button', { name: 'Unsuspend Grace Thompson' })).toHaveAttribute(
+      'data-variant',
+      'success-soft',
+    );
+  });
+
   it('lifts a suspension after a confirm that is not destructive', async () => {
     let customers = [
       customerRow({ status: 'suspended', suspensionReason: 'Fraud review', suspendedAt: at }),

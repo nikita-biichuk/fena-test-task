@@ -1,3 +1,4 @@
+import { Trash2Icon } from 'lucide-react';
 import { type AdminCustomer } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
@@ -18,11 +19,11 @@ export function DeleteCustomerDialog({ customer }: { customer: AdminCustomer }) 
       trigger={
         <Button
           type="button"
-          variant="outline"
+          variant="destructive-soft"
           size="sm"
-          className="text-destructive"
           aria-label={`Delete ${customer.name}`}
         >
+          <Trash2Icon aria-hidden="true" />
           Delete
         </Button>
       }

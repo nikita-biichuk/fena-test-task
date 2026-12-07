@@ -25,7 +25,7 @@ export function WordingCard({ template, draft, bodyRef }: WordingCardProps) {
         <CardTitle role="heading" aria-level={2} className="flex flex-wrap items-center gap-2">
           Wording
           {template.isCustomized ? (
-            <Badge variant="secondary">Edited</Badge>
+            <Badge variant="info">Edited</Badge>
           ) : (
             <Badge variant="outline">Default</Badge>
           )}

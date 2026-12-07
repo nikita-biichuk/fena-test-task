@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Trash2Icon } from 'lucide-react';
 import { normalizeEmail } from '@fena-test-task/shared';
 import { pendingOrderIdOf } from '@/entities/account';
 import { routePaths } from '@/shared/config';
@@ -28,7 +29,8 @@ export function DeleteAccountDialog({ email }: { email: string }) {
       open={dialog.open}
       onOpenChange={dialog.change}
       trigger={
-        <Button type="button" variant="outline" className="text-destructive">
+        <Button type="button" variant="destructive-soft">
+          <Trash2Icon aria-hidden="true" />
           Delete account
         </Button>
       }

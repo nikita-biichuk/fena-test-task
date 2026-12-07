@@ -1,6 +1,7 @@
 export { orderKeys } from './api/order-keys';
 export { orderQueries } from './api/order-queries';
-export { ORDER_STATUS_LABELS } from './config/labels';
+/** The colour of each order status, matching its badge. */
+export { ORDER_STATUS_LABELS, ORDER_STATUS_TONES } from './config/labels';
 export { readReorderHandoff, reorderHandoffState } from './lib/reorder-handoff';
 export {
   COUPON_ERROR_CODES,

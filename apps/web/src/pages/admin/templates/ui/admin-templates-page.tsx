@@ -39,7 +39,7 @@ export function AdminTemplatesPage() {
                   >
                     {EMAIL_TYPE_LABELS[value]}
                     {template?.isCustomized ? (
-                      <Badge variant="secondary" className="ml-1">
+                      <Badge variant="info" className="ml-1">
                         Edited
                       </Badge>
                     ) : null}

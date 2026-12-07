@@ -62,7 +62,7 @@ export const CUSTOMER_COLUMNS = [
     header: 'Pending order',
     cell: (info) =>
       info.getValue() ? (
-        <Badge variant="secondary">
+        <Badge variant="warning">
           <ClockIcon aria-hidden="true" />
           Pending
         </Badge>
@@ -73,7 +73,7 @@ export const CUSTOMER_COLUMNS = [
   column.accessor('createdAt', {
     header: 'Joined',
     enableSorting: true,
-    cell: (info) => <DateTime value={info.getValue()} />,
+    cell: (info) => <DateTime value={info.getValue()} className="whitespace-normal" />,
   }),
   column.display({
     id: 'actions',

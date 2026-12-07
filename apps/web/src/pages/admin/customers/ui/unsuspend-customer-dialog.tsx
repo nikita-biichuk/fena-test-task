@@ -1,3 +1,4 @@
+import { UserRoundCheckIcon } from 'lucide-react';
 import { type AdminCustomer } from '@fena-test-task/shared';
 import { useMutationDialog } from '@/shared/lib/use-mutation-dialog';
 import { Button } from '@/shared/ui/button';
@@ -16,7 +17,13 @@ export function UnsuspendCustomerDialog({ customer }: { customer: AdminCustomer 
       open={dialog.open}
       onOpenChange={dialog.change}
       trigger={
-        <Button type="button" variant="outline" size="sm" aria-label={`Unsuspend ${customer.name}`}>
+        <Button
+          type="button"
+          variant="success-soft"
+          size="sm"
+          aria-label={`Unsuspend ${customer.name}`}
+        >
+          <UserRoundCheckIcon aria-hidden="true" />
           Unsuspend
         </Button>
       }

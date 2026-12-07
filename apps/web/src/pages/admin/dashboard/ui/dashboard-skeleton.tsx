@@ -2,14 +2,23 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
+/** The icon tile beside the card's label and figure, as every dashboard card has. */
+function TileHeader({ label, value }: { label: string; value: string }) {
+  return (
+    <CardHeader className="flex items-start gap-3">
+      <Skeleton className="size-9 shrink-0 rounded-lg" />
+      <div className="flex w-full flex-col gap-1.5">
+        <Skeleton className={`h-5 ${label}`} />
+        <Skeleton className={value} />
+      </div>
+    </CardHeader>
+  );
+}
+
 function OrdersByStatusSkeleton() {
   return (
     <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-1/3" />
-      </CardHeader>
+      <TileHeader label="w-28" value="h-5 w-full" />
       <CardContent className="grid grid-cols-2 gap-x-4 gap-y-4">
         {[0, 1, 2, 3].map((index) => (
           <div key={index} className="flex flex-col gap-1.5">
@@ -25,11 +34,8 @@ function OrdersByStatusSkeleton() {
 function RateCardSkeleton() {
   return (
     <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-20" />
-      </CardHeader>
+      <TileHeader label="w-20" value="h-9 w-24" />
       <CardContent className="flex flex-col gap-2">
-        <Skeleton className="h-9 w-24" />
         <Skeleton className="h-5 w-40 max-w-full" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-full" />
@@ -42,11 +48,8 @@ function RateCardSkeleton() {
 function FailedEmailsSkeleton() {
   return (
     <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-28" />
-      </CardHeader>
+      <TileHeader label="w-28" value="h-8 w-10" />
       <CardContent className="flex flex-col gap-2">
-        <Skeleton className="h-9 w-10" />
         <Skeleton className="h-5 w-full" />
         <Skeleton className="h-5 w-2/3" />
         <Skeleton className="h-4 w-36" />
@@ -59,10 +62,7 @@ function FailedEmailsSkeleton() {
 function CurrencyCardSkeleton() {
   return (
     <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-32" />
-        <Skeleton className="h-9 w-32" />
-      </CardHeader>
+      <TileHeader label="w-32" value="h-9 w-32" />
       <CardContent className="flex flex-col gap-1">
         {[0, 1].map((index) => (
           <div key={index} className="flex justify-between gap-3">
@@ -78,10 +78,7 @@ function CurrencyCardSkeleton() {
 function ShortcutSkeleton() {
   return (
     <Card>
-      <CardHeader>
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-8 w-28" />
-      </CardHeader>
+      <TileHeader label="w-28" value="h-8 w-28" />
       <CardContent className="flex flex-col gap-3">
         <Skeleton className="h-5 w-full max-w-md" />
         <Skeleton className="h-8 w-40 rounded-lg" />

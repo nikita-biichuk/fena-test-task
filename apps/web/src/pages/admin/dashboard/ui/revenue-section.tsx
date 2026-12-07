@@ -1,5 +1,7 @@
+import { BanknoteIcon } from 'lucide-react';
 import { formatMoney, type DashboardRange, type DashboardResponse } from '@fena-test-task/shared';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { IconTile } from '@/shared/ui/status-tone';
 import { RANGE_PHRASES } from '../model/ranges';
 
 interface RevenueSectionProps {
@@ -27,21 +29,26 @@ export function RevenueSection({ revenue, range }: RevenueSectionProps) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {revenue.map((row) => (
             <Card key={row.currency}>
-              <CardHeader>
-                <CardDescription>{row.currency} net revenue</CardDescription>
-                <CardTitle className="text-3xl tabular-nums">
-                  {formatMoney(row.netMinor, row.currency)}
-                </CardTitle>
+              <CardHeader className="flex items-start gap-3">
+                <IconTile icon={BanknoteIcon} tone="info" />
+                <div className="flex flex-col gap-1">
+                  <CardDescription>{row.currency} net revenue</CardDescription>
+                  <CardTitle className="text-3xl tabular-nums">
+                    {formatMoney(row.netMinor, row.currency)}
+                  </CardTitle>
+                </div>
               </CardHeader>
               <CardContent className="text-sm text-muted-foreground">
                 <dl className="flex flex-col gap-1">
                   <div className="flex justify-between gap-3">
                     <dt>Paid</dt>
-                    <dd className="tabular-nums">{formatMoney(row.paidMinor, row.currency)}</dd>
+                    <dd className="font-medium text-success tabular-nums">
+                      {formatMoney(row.paidMinor, row.currency)}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt>Refunded</dt>
-                    <dd className="tabular-nums">
+                    <dd className="font-medium text-destructive tabular-nums">
                       −{formatMoney(row.refundedMinor, row.currency)}
                     </dd>
                   </div>
