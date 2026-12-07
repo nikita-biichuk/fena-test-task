@@ -8,10 +8,10 @@ It is built with NestJS (an API and a background worker), React, PostgreSQL, and
 
 ## Docs
 
+- [Overview](docs/overview.md): what the app does, the stack, key decisions, assumptions and limitations
 - [Getting started](docs/getting-started.md): how to set up, run and try the app
 - [Architecture](docs/architecture.md): components, how they connect, production readiness
 - [Data model](docs/data-model.md): every table, its fields and relations
-- [Decisions](docs/decisions.md): key decisions, assumptions, known limitations
 - [Testing](docs/testing.md): test approach and the most important scenarios
 - [How I used AI](docs/ai-workflow.md): my AI-assisted development workflow
 
