@@ -96,4 +96,4 @@ stateDiagram-v2
 - Managed Postgres and Redis, connection pooling, migrations as a deploy step.
 - A real email provider with bounce handling.
 - Metrics, tracing and alerts (failed emails, queue backlog, worker down).
-- Container images, health probes (already exposed) and SSO or 2FA for admins.
+- Container images, with the platform calling the existing health checks (`/api/health/live`, `/ready`, `/worker`), and SSO or 2FA for admins.

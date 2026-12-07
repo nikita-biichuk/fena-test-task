@@ -2,6 +2,8 @@
 
 I believe current AI models are very strong and much better than humans at writing code. So the AI writes most of the code, and I own the requirements, the decisions and the final review.
 
+I trust the model with the implementation, but I give it clear acceptance criteria. A spec says what must be true when the work is done and what limits it must respect. It does not say how to build it: no list of files to touch, no line by line changes. The model picks the design and the files, and the acceptance criteria tell both of us when the work is finished.
+
 I work with my own set of reusable AI workflows (skills), one for each step:
 
 ```mermaid
@@ -13,9 +15,9 @@ flowchart LR
     E --> F[Next spec]
 ```
 
-1. **Requirements.** I describe the feature, and the AI writes a spec: the outcome, acceptance criteria, constraints and non-goals. It does not say which files to touch, so the implementation stays free.
+1. **Requirements.** I describe the feature, and the AI writes a spec: the outcome, acceptance criteria, constraints and non-goals. Each acceptance criterion is something you can check, and says how it gets checked (a test, a script or a manual check).
 2. **Spec review.** For complex specs, an independent model reviews the spec and I fix what it finds. Then I review it myself.
-3. **Build loop.** The AI builds the spec, then automatic checks run (lint, types, tests, build). After that, independent code reviews and fix rounds run, each by a model that did not write the code.
+3. **Build loop.** The AI builds the spec, then automatic checks run (lint, types, tests, build). After that, code reviews and fix rounds run. The model that wrote the code never approves it. An independent one reviews it, and I make the final call.
 4. **My testing.** I run the app, read the code, and list the fixes and nits I want.
 5. When everything is done, I merge and move to the next spec.
 
