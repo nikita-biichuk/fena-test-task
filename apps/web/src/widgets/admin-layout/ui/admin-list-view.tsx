@@ -10,7 +10,12 @@ import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Button } from '@/shared/ui/button';
 import { PagedRows } from '@/shared/ui/paged-rows';
 import { StaleCursorNotice } from '@/shared/ui/stale-cursor-notice';
-import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
+import {
+  LoadingRegion,
+  PagerSkeleton,
+  TableSkeleton,
+  type SkeletonColumn,
+} from '@/shared/ui/skeleton-shapes';
 
 interface AdminListViewProps<Item> {
   query: UseQueryResult<ListPage<Item>>;
@@ -20,6 +25,10 @@ interface AdminListViewProps<Item> {
   emptyHint: string;
   filtered: boolean;
   paging: PagingParams;
+  /** The columns of the table the rows go into: the loading state prints their titles. */
+  columns: readonly SkeletonColumn[];
+  /** The table turns into cards below `sm`, and so does its loading state. */
+  stackOnPhone?: boolean;
   /** The list's ID filters; a link edited by hand can leave one that is not a UUID. */
   idFilters?: readonly string[];
   children: (items: Item[]) => ReactNode;
@@ -58,6 +67,8 @@ export function AdminListView<Item>({
   emptyHint,
   filtered,
   paging,
+  columns,
+  stackOnPhone = false,
   idFilters = [],
   children,
 }: AdminListViewProps<Item>) {
@@ -66,8 +77,9 @@ export function AdminListView<Item>({
 
   if (query.isPending) {
     return (
-      <LoadingRegion label={`Loading ${noun}`}>
-        <TableSkeleton />
+      <LoadingRegion label={`Loading ${noun}`} className="flex flex-col gap-4">
+        <TableSkeleton columns={columns} rows={paging.limit} stackOnPhone={stackOnPhone} />
+        <PagerSkeleton />
       </LoadingRegion>
     );
   }

@@ -17,7 +17,7 @@ import { AccountLayout } from '@/widgets/account-layout';
 import { StorefrontLayout } from '@/widgets/storefront-layout';
 import { requireSession } from './require-session';
 import { AreaErrorBoundary, RootErrorBoundary } from './route-error';
-import { RouteFallback } from './route-fallback';
+import { AdminRouteFallback, StorefrontRouteFallback } from './route-fallback';
 
 // The admin is staff only: loading it on demand keeps it out of the shop's first download.
 const admin = {
@@ -57,7 +57,8 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
         { path: routePaths.adminLoginVerify, element: <LoginVerifyPage kind="admin" /> },
         {
           element: <StorefrontLayout />,
-          HydrateFallback: RouteFallback,
+          // Only the account pages hold it (their loader checks the session); the shop has no loader.
+          HydrateFallback: StorefrontRouteFallback,
           children: [
             {
               // Below the layout, so the header stays when a page breaks.
@@ -101,7 +102,7 @@ function createRoutes(queryClient: QueryClient): RouteObject[] {
           path: routePaths.admin,
           loader: requireSession(queryClient, 'admin'),
           lazy: admin.layout,
-          HydrateFallback: RouteFallback,
+          HydrateFallback: AdminRouteFallback,
           children: [
             {
               ErrorBoundary: AreaErrorBoundary,

@@ -41,7 +41,6 @@ export function MyRefundsPage() {
       paging={paging}
       noun="requests"
       loadingLabel="Loading your refunds"
-      skeletonCount={2}
       errorText="We could not load your refund requests."
       empty={{
         icon: Undo2Icon,

@@ -69,6 +69,7 @@ export function AdminProductsPage() {
         emptyHint="Add the first product with New product."
         filtered={list.hasFilters}
         paging={list}
+        columns={PRODUCT_COLUMNS}
         idFilters={['id']}
       >
         {(items) => (

@@ -22,5 +22,6 @@ export { OrderLink } from './ui/order-link';
 export { OrderRow } from './ui/order-row';
 export { OrderStatusBadge } from './ui/order-status-badge';
 export { PriceBreakdown } from './ui/price-breakdown';
-export { PriceBreakdownSkeleton } from './ui/price-breakdown-skeleton';
+export { PriceBreakdownRowsSkeleton, PriceBreakdownSkeleton } from './ui/price-breakdown-skeleton';
+export { OrderTimelineSkeleton, PriceLinesSkeleton } from './ui/order-skeletons';
 export { PriceLines } from './ui/price-lines';

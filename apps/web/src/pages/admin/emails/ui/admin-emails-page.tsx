@@ -59,6 +59,7 @@ export function AdminEmailsPage() {
         emptyHint="Every email was delivered, or is still waiting its turn. Failures appear here."
         filtered={list.hasFilters}
         paging={list}
+        columns={columns}
       >
         {(items) => (
           <DataTable

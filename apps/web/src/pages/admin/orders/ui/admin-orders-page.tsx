@@ -80,6 +80,7 @@ export function AdminOrdersPage() {
         emptyHint="Orders show up here as soon as a customer places one."
         filtered={list.hasFilters}
         paging={list}
+        columns={ORDER_COLUMNS}
         idFilters={['customerId', 'couponId', 'productId']}
       >
         {(items) => (

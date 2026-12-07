@@ -54,6 +54,7 @@ export function AdminCouponsPage() {
         emptyHint="Create the first coupon with New coupon."
         filtered={list.hasFilters}
         paging={list}
+        columns={COUPON_COLUMNS}
       >
         {(items) => (
           <DataTable

@@ -10,10 +10,10 @@ function RowSkeleton({ labelWidth, valueWidth }: { labelWidth: string; valueWidt
   );
 }
 
-/** The rows of `PriceBreakdown` while the quote is worked out: subtotal, net, VAT, then the total. */
-export function PriceBreakdownSkeleton() {
+/** The rows of `PriceBreakdown` without a region of their own, for a page skeleton that already has one. */
+export function PriceBreakdownRowsSkeleton() {
   return (
-    <LoadingRegion label="Working out your prices" className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <RowSkeleton labelWidth="w-20" valueWidth="w-16" />
       <RowSkeleton labelWidth="w-12" valueWidth="w-16" />
       <RowSkeleton labelWidth="w-24" valueWidth="w-14" />
@@ -21,6 +21,15 @@ export function PriceBreakdownSkeleton() {
         <Skeleton className="h-5 w-14" />
         <Skeleton className="h-6 w-20" />
       </div>
+    </div>
+  );
+}
+
+/** The rows of `PriceBreakdown` while the quote is worked out: subtotal, net, VAT, then the total. */
+export function PriceBreakdownSkeleton() {
+  return (
+    <LoadingRegion label="Working out your prices">
+      <PriceBreakdownRowsSkeleton />
     </LoadingRegion>
   );
 }

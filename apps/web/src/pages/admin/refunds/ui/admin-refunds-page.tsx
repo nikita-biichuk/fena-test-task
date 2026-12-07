@@ -18,7 +18,7 @@ import {
   isRefundView,
   serverFilterOf,
 } from '../model/views';
-import { RefundsTable } from './refunds-table';
+import { REFUND_COLUMNS, RefundsTable } from './refunds-table';
 
 /** `/admin/refunds`: open refunds, oldest first; the filters and cursor are in the URL. */
 export function AdminRefundsPage() {
@@ -69,6 +69,8 @@ export function AdminRefundsPage() {
         emptyHint="There are no open refund requests. New ones appear here."
         filtered={view !== 'open' || list.hasFilters}
         paging={list}
+        columns={REFUND_COLUMNS}
+        stackOnPhone
         idFilters={['customerId', 'orderId']}
       >
         {(items) => <RefundsTable refunds={items} />}

@@ -92,6 +92,61 @@ describe('while data loads', () => {
   );
 });
 
+describe('the skeleton of a list', () => {
+  function region() {
+    const busy = document.querySelector('[aria-busy="true"]');
+    if (!busy) throw new Error('no loading region');
+    return busy as HTMLElement;
+  }
+
+  it.each([10, 50])(
+    'an admin table shows its real column titles and %i rows, then a pager',
+    async (limit) => {
+      mockApi({ user: ADMIN, routes: { 'GET /admin/orders*': { pending: true } } });
+      renderAt(`/admin/orders?limit=${limit}`);
+      await waitFor(() => expect(region()).toBeInTheDocument());
+      const titles = [...region().querySelectorAll('thead th')].map((th) => th.textContent);
+      expect(titles).toEqual([
+        'Order',
+        'Customer email',
+        'Status',
+        'Currency',
+        'Total',
+        'Items',
+        'Created',
+      ]);
+      expect(region().querySelectorAll('tbody tr')).toHaveLength(limit);
+      expect(region().textContent).not.toContain('Showing');
+      expect(region().querySelectorAll('.\\@container')).toHaveLength(1);
+    },
+  );
+
+  it('the refunds queue also stacks its rows into cards for a phone', async () => {
+    mockApi({ user: ADMIN, routes: { 'GET /admin/refunds*': { pending: true } } });
+    renderAt('/admin/refunds?limit=10');
+    await waitFor(() => expect(region()).toBeInTheDocument());
+    expect(region().querySelectorAll('.sm\\:hidden > div')).toHaveLength(10);
+  });
+
+  it('an account list shows as many rows as its page size, then a pager', async () => {
+    mockApi({
+      user: CUSTOMER,
+      routes: { 'GET /orders*': { pending: true }, 'GET /refunds*': { pending: true } },
+    });
+    renderAt('/account/orders?limit=10');
+    await waitFor(() => expect(region()).toBeInTheDocument());
+    expect(region().querySelectorAll('[data-slot="list-row-skeleton"]')).toHaveLength(10);
+    expect(region().querySelectorAll('.\\@container')).toHaveLength(1);
+  });
+
+  it('the overview shows as many latest orders as it can hold', async () => {
+    mockApi({ user: CUSTOMER, routes: { 'GET /account/overview': { pending: true } } });
+    renderAt('/account');
+    await waitFor(() => expect(region()).toBeInTheDocument());
+    expect(region().querySelectorAll('[data-slot="list-row-skeleton"]')).toHaveLength(5);
+  });
+});
+
 describe('while a price summary is worked out', () => {
   it.each(QUOTE_SCREENS)('$noun ($path) shows a skeleton', async (screenOf) => {
     putInCart({ productId: TABLE, quantity: 2 });

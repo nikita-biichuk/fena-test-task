@@ -5,8 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { PagedRows } from '@/shared/ui/paged-rows';
 import { StaleCursorNotice } from '@/shared/ui/stale-cursor-notice';
-import { LoadingRegion, TableSkeleton } from '@/shared/ui/skeleton-shapes';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
+import { RedemptionsSkeleton } from './coupon-skeleton';
 import { RedemptionsTable } from './redemptions-table';
 
 /** Paged by cursor, with the cursor and page size kept in the URL like every list. */
@@ -26,8 +27,8 @@ export function CouponRedemptions({ couponId }: { couponId: string }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {query.isPending ? (
-          <LoadingRegion label="Loading the redemptions">
-            <TableSkeleton columns={4} rows={3} />
+          <LoadingRegion label="Loading the redemptions" className="flex flex-col gap-4">
+            <RedemptionsSkeleton rows={paging.limit} />
           </LoadingRegion>
         ) : null}
         {invalidCursor ? (

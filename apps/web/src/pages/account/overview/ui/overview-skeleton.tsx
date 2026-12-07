@@ -1,9 +1,10 @@
+import { OVERVIEW_LATEST_ORDERS } from '@fena-test-task/shared';
 import { ListRowSkeleton } from '@/widgets/account-list';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
-/** The Overview while it loads: the greeting, three figures and a few order rows. */
+/** The Overview while it loads: the greeting, three figures and the latest orders. */
 export function OverviewSkeleton() {
   return (
     <LoadingRegion label="Loading your overview" className="flex flex-col gap-6">
@@ -25,8 +26,11 @@ export function OverviewSkeleton() {
         ))}
       </div>
       <div className="flex flex-col gap-3">
-        <Skeleton className="h-6 w-36" />
-        {[0, 1, 2].map((index) => (
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-7 w-36" />
+          <Skeleton className="h-7 w-32 rounded-lg" />
+        </div>
+        {Array.from({ length: OVERVIEW_LATEST_ORDERS }, (_, index) => (
           <ListRowSkeleton key={index} />
         ))}
       </div>

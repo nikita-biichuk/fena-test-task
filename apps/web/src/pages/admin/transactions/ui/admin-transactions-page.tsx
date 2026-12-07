@@ -76,6 +76,7 @@ export function AdminTransactionsPage() {
         emptyHint="Attempts appear here when a customer pays an order."
         filtered={list.hasFilters}
         paging={list}
+        columns={TRANSACTION_COLUMNS}
         idFilters={['customerId', 'orderId']}
       >
         {(items) => (

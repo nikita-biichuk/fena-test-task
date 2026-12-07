@@ -2,8 +2,8 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { TemplatePreviewResponse } from '@fena-test-task/shared';
 import { ErrorAlert } from '@/shared/ui/error-alert';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
+import { PreviewBodySkeleton } from './templates-skeleton';
 
 export function PreviewCard({ preview }: { preview: UseQueryResult<TemplatePreviewResponse> }) {
   return (
@@ -41,8 +41,7 @@ export function PreviewCard({ preview }: { preview: UseQueryResult<TemplatePrevi
           <ErrorAlert>The preview could not be made. Keep editing, it tries again.</ErrorAlert>
         ) : (
           <LoadingRegion label="Preparing the preview" className="flex flex-col gap-3">
-            <Skeleton className="h-5 w-2/3" />
-            <Skeleton className="h-[30rem] w-full rounded-lg" />
+            <PreviewBodySkeleton />
           </LoadingRegion>
         )}
       </CardContent>

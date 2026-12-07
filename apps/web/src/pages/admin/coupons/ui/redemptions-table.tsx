@@ -11,16 +11,22 @@ const REDEMPTION_LABELS = {
   released: 'Given back',
 } as const;
 
+/** The column titles of the redemptions table; the loading state prints them too. */
+export const REDEMPTION_COLUMNS = ['Customer', 'Order', 'Status', 'Time'].map((header) => ({
+  header,
+}));
+
 /** One page of the redemptions of a coupon. */
 export function RedemptionsTable({ items }: { items: AdminCouponRedemption[] }) {
   return (
     <Table aria-label="Redemptions" style={{ minWidth: '32rem' }}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead scope="col">Customer</TableHead>
-          <TableHead scope="col">Order</TableHead>
-          <TableHead scope="col">Status</TableHead>
-          <TableHead scope="col">Time</TableHead>
+          {REDEMPTION_COLUMNS.map(({ header }) => (
+            <TableHead key={header} scope="col">
+              {header}
+            </TableHead>
+          ))}
         </TableRow>
       </TableHeader>
       <TableBody>

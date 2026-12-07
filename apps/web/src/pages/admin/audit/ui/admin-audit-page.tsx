@@ -113,6 +113,7 @@ export function AdminAuditPage() {
         emptyHint="Rows appear as people use the shop and the admin."
         filtered={list.hasFilters}
         paging={list}
+        columns={AUDIT_COLUMNS}
       >
         {(items) => (
           <DataTable
