@@ -21,6 +21,8 @@ flowchart LR
 4. **My testing.** I run the app, read the code, and list the fixes and nits I want.
 5. When everything is done, I merge and move to the next spec.
 
+I don't wait for one spec to finish before starting the next. While the AI builds one spec, I write and review the next one. Specs that don't depend on each other run in parallel, each on its own branch. Specs that do depend on each other run in order, because each builds on the previous one.
+
 The specs, review reports and decision logs are in `ai-tasks/_root/`.
 
 ## Examples
