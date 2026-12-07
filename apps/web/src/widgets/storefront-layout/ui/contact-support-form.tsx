@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { orderReference, formatMoney } from '@fena-test-task/shared';
-import { TICKET_MESSAGE_MAX_LENGTH, TICKET_SUBJECT_MAX_LENGTH } from '@fena-test-task/shared';
+import {
+  TICKET_MESSAGE_MAX_LENGTH,
+  TICKET_SUBJECT_MAX_LENGTH,
+  formatMoney,
+  orderReference,
+} from '@fena-test-task/shared';
 import type { OrderSummary } from '@/entities/order';
 import { formatDateTime } from '@/shared/lib/time';
 import { DialogFooter } from '@/shared/ui/dialog';
@@ -25,6 +29,8 @@ interface ContactSupportFormProps {
   accountEmail: string | null;
   /** The customer's orders, newest first; empty for a guest or while they load. */
   orders: readonly OrderSummary[];
+  /** True while a customer's orders load; Send waits, so the page's order is not dropped unseen. */
+  ordersLoading: boolean;
   /** An order to start with, such as the one on the page behind the form. */
   initialOrderId: string;
   onSent: (reference: string) => void;
@@ -52,6 +58,7 @@ function orderOption(order: OrderSummary) {
 export function ContactSupportForm({
   accountEmail,
   orders,
+  ordersLoading,
   initialOrderId,
   onSent,
 }: ContactSupportFormProps) {
@@ -188,7 +195,7 @@ export function ContactSupportForm({
         ) : null}
       </FieldGroup>
       <DialogFooter>
-        <DialogSubmit pending={create.isPending}>
+        <DialogSubmit pending={create.isPending} disabled={ordersLoading}>
           {create.isPending ? 'Sending' : 'Send message'}
         </DialogSubmit>
       </DialogFooter>

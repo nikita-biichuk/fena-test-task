@@ -226,6 +226,34 @@ describe('support tickets', () => {
       expect(await ticketsOf(customer.email)).toHaveLength(0);
     });
 
+    it('saves nothing for a customer whose deletion commits while the send waits on their row', async () => {
+      const customer = await shop.newCustomer();
+      const cookie = await shop.sessionCookie('customer', customer.id);
+      const deletion = await shop.database.pool.connect();
+      try {
+        await deletion.query('begin');
+        await deletion.query('select id from customers where id = $1 for update', [customer.id]);
+        let finished = false;
+        const pending = send({ subject: 'Late', message: 'Too late' }, { cookie }).then(
+          (response) => {
+            finished = true;
+            return response;
+          },
+        );
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        expect(finished).toBe(false);
+        await deletion.query(`update customers set status = 'deleted' where id = $1`, [
+          customer.id,
+        ]);
+        await deletion.query('commit');
+        expect((await pending).status).toBe(401);
+      } finally {
+        deletion.release();
+      }
+      expect(await ticketsOf(customer.email)).toHaveLength(0);
+      expect(await confirmations(customer.email)).toHaveLength(0);
+    });
+
     it('scopes the key to the customer: another customer with the same key gets their own ticket', async () => {
       const first = await shop.newCustomer();
       const second = await shop.newCustomer();

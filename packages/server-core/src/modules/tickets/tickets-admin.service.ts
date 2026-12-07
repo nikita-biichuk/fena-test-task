@@ -13,6 +13,7 @@ import { closeRefusal, reopenRefusal } from './domain/ticket-state';
 import {
   TicketAlreadyClosedError,
   TicketAnonymisedError,
+  TicketChangedError,
   TicketNotClosedError,
   TicketNotFoundError,
 } from './tickets.errors';
@@ -117,5 +118,6 @@ function refusalError(
 ): DomainError {
   if (refusal === 'TICKET_ALREADY_CLOSED') return new TicketAlreadyClosedError();
   if (refusal === 'TICKET_ANONYMISED') return new TicketAnonymisedError();
-  return new TicketNotClosedError();
+  if (refusal === 'TICKET_NOT_CLOSED') return new TicketNotClosedError();
+  return new TicketChangedError();
 }

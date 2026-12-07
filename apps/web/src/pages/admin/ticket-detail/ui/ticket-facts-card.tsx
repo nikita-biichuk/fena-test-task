@@ -25,7 +25,7 @@ export function TicketFactsCard({ ticket }: { ticket: AdminTicket }) {
           <dt className="text-muted-foreground">Email</dt>
           <dd className="min-w-0 break-all">
             {ticket.email}
-            {ticket.customer ? null : (
+            {ticket.customer || ticket.anonymised ? null : (
               <span className="block text-xs text-muted-foreground">email not verified</span>
             )}
           </dd>

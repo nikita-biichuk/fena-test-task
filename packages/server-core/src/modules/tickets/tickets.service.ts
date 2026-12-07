@@ -34,9 +34,7 @@ interface CreateContext {
 interface Sender {
   email: string;
   customerId: string | null;
-  /** Scopes the idempotency key. */
   scope: string;
-  /** Counts the creation limit. */
   client: string;
 }
 
@@ -65,15 +63,18 @@ export class TicketsService {
     return this.idempotency.execute<CreateTicketResponse>(
       { endpoint: CREATE_ENDPOINT, resourceId: sender.scope, key: context.idempotencyKey, body },
       async () => {
+        const email = await this.lockSender(sender);
+        if (body.orderId && principal?.kind === 'customer') {
+          await this.orders.assertOwnedBy(body.orderId, principal);
+        }
         await this.limiter.consume(
           [{ name: 'ticket-create', subject: sender.client, ...this.limits }],
           LIMIT_MESSAGE,
         );
-        if (body.orderId && principal) await this.orders.assertOwnedBy(body.orderId, principal);
         // The same address cannot slip past the confirmation cap with two requests at once.
-        await this.repository.lockAddress(sender.email);
+        await this.repository.lockAddress(email);
         const ticket = await this.repository.insert({
-          email: sender.email,
+          email,
           customerId: sender.customerId,
           orderId: body.orderId ?? null,
           subject: body.subject,
@@ -83,6 +84,15 @@ export class TicketsService {
         return { status: 201, body: { reference: ticketReference(ticket.id) } };
       },
     );
+  }
+
+  // A deletion anonymises the tickets it can see, so a ticket written after it would keep the real
+  // address. Sharing the customer lock makes a deletion wait for this one, or this one see it.
+  private async lockSender(sender: Sender): Promise<string> {
+    if (!sender.customerId) return sender.email;
+    const customer = await this.customers.lockForLogin(sender.customerId);
+    if (!customer || customer.status === 'deleted') throw new UnauthorizedError();
+    return customer.email;
   }
 
   // The confirmation never carries the sender's text, so the form cannot send chosen words to

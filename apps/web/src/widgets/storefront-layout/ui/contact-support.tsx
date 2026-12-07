@@ -18,7 +18,7 @@ import { useToastLift } from '../lib/use-toast-lift';
 import { ContactSupportForm } from './contact-support-form';
 import { ContactSupportSent } from './contact-support-sent';
 
-/** Orders offered in the list, newest first; a customer with more can still write without one. */
+/** Orders offered in the list, newest first; for an older one the customer names it in the message. */
 const ORDER_CHOICES = 50;
 
 /**
@@ -71,6 +71,7 @@ export function ContactSupport() {
           <ContactSupportForm
             accountEmail={customer?.email ?? null}
             orders={orders.data?.items ?? []}
+            ordersLoading={orders.isLoading}
             initialOrderId={pageOrderId}
             onSent={setReference}
           />

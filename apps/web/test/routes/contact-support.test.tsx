@@ -279,6 +279,7 @@ describe('sending logged in', () => {
     const dialog = await openForm();
     type(within(dialog).getByLabelText('Subject'), 'Hello');
     type(within(dialog).getByLabelText('Message'), 'There');
+    await within(dialog).findByLabelText('Order (optional)');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send message' }));
     expect(await within(dialog).findByText(/could not find that order/i)).toBeInTheDocument();
   });

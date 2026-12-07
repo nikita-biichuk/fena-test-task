@@ -21,6 +21,13 @@ export class TicketNotClosedError extends ConflictError {
   }
 }
 
+/** Another admin changed the ticket between a refused update and the re-read. */
+export class TicketChangedError extends ConflictError {
+  constructor() {
+    super('This ticket was just changed by someone else. Reload it and try again.');
+  }
+}
+
 /** Its text and address are gone, so there is nothing left to reopen. */
 export class TicketAnonymisedError extends ConflictError {
   constructor() {
