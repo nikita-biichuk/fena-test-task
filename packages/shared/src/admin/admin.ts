@@ -12,7 +12,7 @@ import { CURRENCIES } from '../common/market';
 import { EMAIL_TYPES } from '../email/email';
 import { orderSchema, ORDER_PAYMENT_STATUSES } from '../orders/order';
 import { PAYMENT_FAILURE_REASONS, PAYMENT_OUTCOMES } from '../payments/payment';
-import { listPageSchema, pagingQueryShape } from '../common/paging';
+import { listPageSchema, pagingQueryShape, searchText } from '../common/paging';
 import { adminRefundSchema } from '../refunds/refund';
 
 /** Who an admin screen shows for a customer: the ID, the name and the email. */
@@ -23,14 +23,6 @@ export type AdminPerson = z.infer<typeof adminPersonSchema>;
 
 /** A calendar day such as `2026-12-04`, read as a whole day in the request's `tz`. */
 const day = z.iso.date();
-
-/** A search box value: trimmed, and an empty one means no search. */
-export const searchText = z
-  .string()
-  .trim()
-  .max(100)
-  .transform((value) => (value === '' ? undefined : value))
-  .optional();
 
 /** The windows the dashboard can look at: the last 7 days, the last 30 days, or all time. */
 export const DASHBOARD_RANGES = ['7d', '30d', 'all'] as const;

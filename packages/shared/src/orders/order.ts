@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EMAIL_MAX_LENGTH } from '../catalog/customer';
 import { COUNTRIES, CURRENCIES } from '../common/market';
-import { cursorQueryShape, listPageSchema } from '../common/paging';
+import { cursorQueryShape, listPageSchema, searchText } from '../common/paging';
 import { PRODUCT_CATEGORIES } from '../catalog/product';
 import { storedProductIconSchema } from '../catalog/product-icon';
 
@@ -210,6 +210,12 @@ export const customerListQuerySchema = z.object(cursorQueryShape);
 
 /** Type of the customer's own list query. */
 export type CustomerListQuery = z.infer<typeof customerListQuerySchema>;
+
+/** The customer's own orders list: the cursor members and an optional search over the order number and the product names. */
+export const customerOrderListQuerySchema = z.object({ ...cursorQueryShape, search: searchText });
+
+/** Type of the customer's own orders list query. */
+export type CustomerOrderListQuery = z.infer<typeof customerOrderListQuerySchema>;
 
 /** Answer of the "My orders" list, newest first. */
 export const orderListResponseSchema = listPageSchema(orderSummarySchema);

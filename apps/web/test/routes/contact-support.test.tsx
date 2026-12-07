@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CreateTicketResponse, OrderListResponse } from '@fena-test-task/shared';
 import { CUSTOMER, mockApi, ok, problem, renderAt } from '../helpers/api';
@@ -192,12 +192,12 @@ describe('sending logged in', () => {
     user: CUSTOMER,
     routes: {
       'GET /products?*': SHOP,
-      'GET /orders?*': ok(orderList()),
+      'GET /orders': ok(orderList()),
       'POST /tickets': { status: 201, body: created() },
     },
   };
 
-  it('shows the account email read only, lists the orders newest first and sends the picked one without an email', async () => {
+  it('shows the account email read only, offers the orders newest first and sends the picked one without an email', async () => {
     const requests = mockApi(account);
     renderAt('/');
     const dialog = await openForm();
@@ -207,14 +207,18 @@ describe('sending logged in', () => {
 
     type(within(dialog).getByLabelText('Subject'), 'My order');
     type(within(dialog).getByLabelText('Message'), 'Please look.');
-    fireEvent.click(await within(dialog).findByLabelText('Order (optional)'));
-    const options = await screen.findAllByRole('option');
+    const picker = within(dialog).getByLabelText('Order (optional)');
+    expect(picker).toHaveTextContent('No order');
+    fireEvent.click(picker);
+    await screen.findByText(/Order 3F2A9C1B/);
+    const options = screen.getAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([
       'No order',
       expect.stringContaining('Order 3F2A9C1B'),
       expect.stringContaining('Order 9D8E7F6A'),
     ]);
     fireEvent.click(options[2] as HTMLElement);
+    expect(picker).toHaveTextContent('Order 9D8E7F6A');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send message' }));
     await within(dialog).findByRole('status');
 
@@ -225,11 +229,20 @@ describe('sending logged in', () => {
     });
   });
 
-  it('starts with the order of the page behind the form', async () => {
+  it('reads no orders until the picker opens', async () => {
+    const requests = mockApi(account);
+    renderAt('/');
+    const dialog = await openForm();
+    await within(dialog).findByLabelText('Order (optional)');
+    expect(requests.some((request) => request.path.startsWith('/orders'))).toBe(false);
+  });
+
+  it('starts with the order of the page behind the form, shown by its number even when the list does not hold it', async () => {
     const requests = mockApi({
       ...account,
       routes: {
         ...account.routes,
+        'GET /orders': ok({ items: [orderList().items[1]], nextCursor: null, prevCursor: null }),
         [`GET /orders/${NEWER}`]: ok({
           id: NEWER,
           status: 'paid',
@@ -256,15 +269,13 @@ describe('sending logged in', () => {
     const dialog = await openForm();
     type(within(dialog).getByLabelText('Subject'), 'This order');
     type(within(dialog).getByLabelText('Message'), 'Please look.');
-    await within(dialog).findByLabelText('Order (optional)');
-    await waitFor(() =>
-      expect(within(dialog).getByLabelText('Order (optional)')).toHaveTextContent('Order 3F2A9C1B'),
-    );
+    expect(within(dialog).getByLabelText('Order (optional)')).toHaveTextContent('Order 3F2A9C1B');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send message' }));
     await within(dialog).findByRole('status');
     expect(requests.find((request) => request.path === '/tickets')?.body).toMatchObject({
       orderId: NEWER,
     });
+    expect(requests.some((request) => request.path === '/orders')).toBe(false);
   });
 
   it('says the order was not found on a 404 and sends nothing else', async () => {
@@ -279,7 +290,6 @@ describe('sending logged in', () => {
     const dialog = await openForm();
     type(within(dialog).getByLabelText('Subject'), 'Hello');
     type(within(dialog).getByLabelText('Message'), 'There');
-    await within(dialog).findByLabelText('Order (optional)');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send message' }));
     expect(await within(dialog).findByText(/could not find that order/i)).toBeInTheDocument();
   });

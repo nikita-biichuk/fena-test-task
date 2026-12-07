@@ -3,7 +3,7 @@ import { and, eq, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import {
   isUuid,
   type AdminOrderListQuery,
-  type CustomerListQuery,
+  type CustomerOrderListQuery,
   type ListPage,
 } from '@fena-test-task/shared';
 import {
@@ -38,6 +38,13 @@ function searchMatch(search: string): SQL | undefined {
     sql`${orders.id}::text ilike ${startsWithPattern(search)}`,
     sql`${orders.customerEmail} ilike ${containsPattern(search)}`,
   );
+}
+
+// One customer's orders are few, so the customer index finds them and this only filters them. The
+// order number is the start of the ID; a product name is read from the lines, by the order's own
+// index on `order_lines`.
+function ownOrderSearch(search: string): SQL {
+  return sql`(${orders.id}::text ilike ${startsWithPattern(search)} or exists (select 1 from ${orderLines} where ${orderLines.orderId} = ${orders.id} and ${orderLines.productName} ilike ${containsPattern(search)}))`;
 }
 
 function withLineOf(productId: string): SQL {
@@ -85,14 +92,14 @@ export class OrderListingRepository {
 
   listForCustomer(
     customerId: string,
-    query: CustomerListQuery,
+    query: CustomerOrderListQuery,
   ): Promise<ListPage<OrderSummaryRow>> {
     return keysetPage({
       request: {
         scope: 'orders.mine',
         sort: 'createdAt',
         dir: 'desc',
-        filters: { customerId },
+        filters: { customerId, search: query.search },
         cursor: query.cursor,
         limit: query.limit,
       },
@@ -111,7 +118,13 @@ export class OrderListingRepository {
             ...keys,
           })
           .from(orders)
-          .where(and(eq(orders.customerId, customerId), keyset))
+          .where(
+            and(
+              eq(orders.customerId, customerId),
+              query.search ? ownOrderSearch(query.search) : undefined,
+              keyset,
+            ),
+          )
           .orderBy(...orderBy)
           .limit(limit),
     });

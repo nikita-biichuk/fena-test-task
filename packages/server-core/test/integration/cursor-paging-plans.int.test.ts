@@ -406,6 +406,30 @@ describe('the indexes behind cursor paging (EXPLAIN)', () => {
     }
   });
 
+  it("searches one customer's orders by number or product name on the customer's own index, never by a full table scan", async () => {
+    for (const search of ['Plan prod', 'an PRODUCT']) {
+      const plans = await explainWalk({
+        request: {
+          scope: 'plans.orders.mine.search',
+          sort: 'createdAt',
+          dir: 'desc',
+          filters: { customerId: FILTER_CUSTOMER, search },
+        },
+        sort: { expression: sql`created_at`, type: 'timestamptz' },
+        id: { expression: sql`id`, type: 'uuid' },
+        table: 'orders',
+        filter: sql`customer_id = ${FILTER_CUSTOMER} and (id::text ilike ${`${search}%`} or exists (select 1 from order_lines where order_lines.order_id = orders.id and order_lines.product_name ilike ${`%${search}%`}))`,
+      });
+      expectFilterIndex(plans, `my orders, search ${search}`, 'orders_customer_created_idx');
+      for (const [page, nodes] of Object.entries(plans)) {
+        expect(
+          nodes.some((node) => node.startsWith('Seq Scan')),
+          `my orders, search ${search}, ${page} page: ${nodes.join(' > ')}`,
+        ).toBe(false);
+      }
+    }
+  });
+
   it('reads the lines of a product through their index and never scans the orders table in full', async () => {
     for (const dir of ['desc', 'asc'] as const) {
       const plans = await explainWalk({
