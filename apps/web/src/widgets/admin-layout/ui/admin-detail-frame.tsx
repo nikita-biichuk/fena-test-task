@@ -4,7 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { isApiError } from '@/shared/api';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
-import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
+import { LoadingRegion, MetaLineSkeleton } from '@/shared/ui/skeleton-shapes';
 import { StatePanel } from '@/shared/ui/state-panel';
 import { Button } from '@/shared/ui/button';
 import { AdminPageHeader } from './admin-page-header';
@@ -13,6 +13,8 @@ interface AdminDetailFrameProps<D> {
   query: UseQueryResult<D>;
   /** Singular and capitalised, such as "Order". It names the header while loading. */
   title: string;
+  /** The h1 while loading when the URL already tells more than the noun, such as "Order F6CF7885". */
+  heading?: string;
   back: { to: string; label: string };
   skeleton: ReactNode;
   missingText: string;
@@ -24,6 +26,7 @@ interface AdminDetailFrameProps<D> {
 export function AdminDetailFrame<D>({
   query,
   title,
+  heading,
   back,
   skeleton,
   missingText,
@@ -42,8 +45,10 @@ export function AdminDetailFrame<D>({
   if (query.isPending) {
     return (
       <div className="flex flex-col gap-6">
-        <AdminPageHeader title={title} actions={backButton} />
+        <AdminPageHeader title={heading ?? title} actions={backButton} />
         <LoadingRegion label={`Loading the ${title.toLowerCase()}`} className="flex flex-col gap-6">
+          {/* Pulled up under the h1 like the description it stands for, which the header has no gap above. */}
+          <MetaLineSkeleton className="-mt-5" />
           {skeleton}
         </LoadingRegion>
       </div>

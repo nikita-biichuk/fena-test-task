@@ -7,11 +7,11 @@ import { adminLinks, routePaths } from '@/shared/config';
 import { pluralize } from '@/shared/lib/format';
 import { formatDateTime } from '@/shared/lib/time';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { CardSkeleton } from '@/shared/ui/skeleton-shapes';
 import { CountLink } from '@/shared/ui/text-link';
 import { adminCouponQueries } from '../api/admin-coupons-queries';
 import { AssignCouponForm } from './assign-coupon-form';
 import { CouponRedemptions } from './coupon-redemptions';
+import { CouponSkeleton } from './coupon-skeleton';
 import { CouponStatusBadge } from './coupon-status-badge';
 import { ExpireCouponDialog } from './expire-coupon-dialog';
 
@@ -25,15 +25,7 @@ export function AdminCouponDetailPage() {
       query={query}
       title="Coupon"
       back={{ to: routePaths.adminCoupons, label: 'All coupons' }}
-      skeleton={
-        <>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <CardSkeleton lines={4} />
-            <CardSkeleton fields={1} />
-          </div>
-          <CardSkeleton lines={3} />
-        </>
-      }
+      skeleton={<CouponSkeleton />}
       missingText="No coupon has this ID."
       errorText="We could not load this coupon."
     >

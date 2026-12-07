@@ -24,7 +24,6 @@ export function MyPaymentsPage() {
       paging={paging}
       noun="payment attempts"
       loadingLabel="Loading your payments"
-      skeletonCount={3}
       errorText="We could not load your payments."
       empty={{
         icon: CreditCardIcon,

@@ -29,7 +29,6 @@ export function MyOrdersPage() {
       paging={paging}
       noun="orders"
       loadingLabel="Loading your orders"
-      skeletonCount={3}
       errorText="We could not load your orders."
       empty={{
         icon: PackageIcon,

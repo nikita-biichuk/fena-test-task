@@ -8,7 +8,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { LoadErrorAlert } from '@/shared/ui/load-error-alert';
 import { PagedRows } from '@/shared/ui/paged-rows';
 import { StaleCursorNotice } from '@/shared/ui/stale-cursor-notice';
-import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
+import { LoadingRegion, PagerSkeleton } from '@/shared/ui/skeleton-shapes';
 import { ListRowSkeleton } from './list-row-skeleton';
 
 interface AccountListFrameProps<Item> {
@@ -19,7 +19,6 @@ interface AccountListFrameProps<Item> {
   paging: PagingParams;
   noun: string;
   loadingLabel: string;
-  skeletonCount: number;
   errorText: string;
   empty: { icon: LucideIcon; title: string; hint: string; action: ReactNode };
   listLabel?: string;
@@ -35,7 +34,6 @@ export function AccountListFrame<Item>({
   paging,
   noun,
   loadingLabel,
-  skeletonCount,
   errorText,
   empty: { icon: emptyIcon, title, hint, action },
   listLabel,
@@ -53,10 +51,13 @@ export function AccountListFrame<Item>({
       </header>
 
       {query.isPending ? (
-        <LoadingRegion label={loadingLabel} className="flex flex-col gap-3">
-          {Array.from({ length: skeletonCount }, (_, index) => (
-            <ListRowSkeleton key={index} />
-          ))}
+        <LoadingRegion label={loadingLabel} className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: paging.limit }, (_, index) => (
+              <ListRowSkeleton key={index} />
+            ))}
+          </div>
+          <PagerSkeleton />
         </LoadingRegion>
       ) : null}
 

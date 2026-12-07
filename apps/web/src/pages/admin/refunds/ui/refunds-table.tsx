@@ -20,7 +20,8 @@ function statusDetail(refund: AdminRefund): string | null {
   return null;
 }
 
-const columns = [
+/** The refunds queue columns; the loading state prints their titles. */
+export const REFUND_COLUMNS = [
   column.accessor('orderId', {
     header: 'Order',
     cell: (info) => <OrderLink orderId={info.getValue()} />,
@@ -85,7 +86,7 @@ export function RefundsTable({ refunds }: { refunds: readonly AdminRefund[] }) {
   return (
     <DataTable
       label="Refund requests"
-      columns={columns}
+      columns={REFUND_COLUMNS}
       data={refunds}
       minWidth="56rem"
       stackOnPhone

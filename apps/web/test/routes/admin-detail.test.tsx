@@ -16,9 +16,7 @@ describe('admin order detail', () => {
     mockApi({ user: ADMIN, routes: { [`GET /admin/orders/${ORDER_ID}`]: ok(detailOf()) } });
     renderAt(`/admin/orders/${ORDER_ID}`);
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Order 3F2A9C1B' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Items and totals' })).toBeInTheDocument();
     // Lines and totals, as stored.
     expect(screen.getByText('Oak Coffee Table')).toBeInTheDocument();
     expect(screen.getByText(/2 × £120\.00 excl\. VAT/)).toBeInTheDocument();
@@ -326,7 +324,7 @@ describe('admin order detail links', () => {
       routes: { [`GET /admin/orders/${ORDER_ID}`]: ok(detailOf(overrides)) },
     });
     const router = renderAt(`/admin/orders/${ORDER_ID}`);
-    await screen.findByRole('heading', { level: 1, name: 'Order 3F2A9C1B' });
+    await screen.findByRole('heading', { name: 'Items and totals' });
     return router;
   };
 

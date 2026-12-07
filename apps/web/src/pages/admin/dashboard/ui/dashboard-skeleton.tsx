@@ -1,33 +1,120 @@
-import { CardSkeleton, LoadingRegion } from '@/shared/ui/skeleton-shapes';
-import { Card, CardContent } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { LoadingRegion } from '@/shared/ui/skeleton-shapes';
 
-/** The four figures, the revenue panel and the shortcuts, in the places they appear. */
+function OrdersByStatusSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-1/3" />
+      </CardHeader>
+      <CardContent className="grid grid-cols-2 gap-x-4 gap-y-4">
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className="flex flex-col gap-1.5">
+            <Skeleton className="h-5 w-16" />
+            <Skeleton className="h-8 w-10" />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RateCardSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-5 w-20" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <Skeleton className="h-9 w-24" />
+        <Skeleton className="h-5 w-40 max-w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-1/2" />
+      </CardContent>
+    </Card>
+  );
+}
+
+function FailedEmailsSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-5 w-28" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <Skeleton className="h-9 w-10" />
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="h-8 w-36 rounded-lg" />
+      </CardContent>
+    </Card>
+  );
+}
+
+function CurrencyCardSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-5 w-32" />
+        <Skeleton className="h-9 w-32" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-1">
+        {[0, 1].map((index) => (
+          <div key={index} className="flex justify-between gap-3">
+            <Skeleton className="h-5 w-12" />
+            <Skeleton className="h-5 w-20" />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ShortcutSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-8 w-28" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <Skeleton className="h-5 w-full max-w-md" />
+        <Skeleton className="h-8 w-40 rounded-lg" />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The figures, the revenue by currency and the two shortcuts, in the grids the real page uses. */
 export function DashboardSkeleton() {
   return (
     <LoadingRegion label="Loading the dashboard" className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((index) => (
-          <Card key={index}>
-            <CardContent className="flex flex-col gap-3">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-9 w-32" />
-              <Skeleton className="h-3.5 w-20" />
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <OrdersByStatusSkeleton />
+        <RateCardSkeleton />
+        <RateCardSkeleton />
+        <FailedEmailsSkeleton />
       </div>
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <Skeleton className="h-5 w-40" />
-          <div className="flex h-40 items-end gap-2">
-            {[40, 65, 50, 80, 60, 90, 70].map((height, index) => (
-              <Skeleton key={index} className="flex-1" style={{ height: `${height}%` }} />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-      <CardSkeleton lines={2} />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <Skeleton className="h-7 w-52" />
+          <Skeleton className="h-5 w-full max-w-prose" />
+          <Skeleton className="h-5 w-1/3" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <CurrencyCardSkeleton />
+          <CurrencyCardSkeleton />
+        </div>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <ShortcutSkeleton />
+        <ShortcutSkeleton />
+      </div>
     </LoadingRegion>
   );
 }
