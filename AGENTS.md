@@ -91,6 +91,7 @@ Area skills are listed in each workspace's `AGENTS.md`. MCP servers: GitHub (rec
 
 ## Context files
 
+- [ai-tasks/docs/README.md](ai-tasks/docs/README.md): how the app works, one folder per module (flows, invariants, key files); read the folder for the area you change, and update it in the same change when behaviour changes
 - [apps/api/AGENTS.md](apps/api/AGENTS.md): HTTP bootstrap shell
 - [apps/worker/AGENTS.md](apps/worker/AGENTS.md): worker bootstrap shell, no HTTP port
 - [apps/web/AGENTS.md](apps/web/AGENTS.md): React SPA, FSD segments and data fetching rules
