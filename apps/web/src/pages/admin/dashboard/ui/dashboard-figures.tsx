@@ -42,7 +42,7 @@ export function DashboardFigures({
             <CountLink
               count={refundRate.refunded}
               to={adminLinks.refunds({ status: 'refunded' })}
-              label={`${pluralize(refundRate.refunded, 'completed refund')}, open the refunds queue`}
+              label={`${pluralize(refundRate.refunded, 'completed refund')}, list them in the refunds queue`}
             />{' '}
             refunded of {refundRate.paid} paid
           </>

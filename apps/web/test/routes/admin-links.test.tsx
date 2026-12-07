@@ -90,7 +90,8 @@ describe('active ID filters as chips', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove customer filter' }));
     await waitFor(() => expect(router.state.location.search).toBe(''));
     await router.navigate(-1);
-    expect(await screen.findByText(/^Customer: Grace Thompson/)).toBeVisible();
+    // The router state moves before the screen does, so wait on what the person sees.
+    await waitFor(() => expect(screen.getByText(/^Customer: Grace Thompson/)).toBeVisible());
     expect(router.state.location.search).toBe('?customerId=c1');
   });
 
@@ -584,7 +585,9 @@ describe('links on the dashboard', () => {
     renderAt('/admin');
     const rates = await screen.findByRole('region', { name: 'Orders and rates' });
     expect(
-      within(rates).getByRole('link', { name: '2 completed refunds, open the refunds queue' }),
+      within(rates).getByRole('link', {
+        name: '2 completed refunds, list them in the refunds queue',
+      }),
     ).toHaveAttribute('href', '/admin/refunds?status=refunded');
     expect(
       within(rates).getByRole('link', { name: '3 failed emails, open the list' }),

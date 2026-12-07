@@ -55,7 +55,7 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
   });
 
   await test.step('Open the refunds queue and approve the request', async () => {
-    await page.getByRole('link', { name: 'Open the refunds queue' }).click();
+    await page.getByRole('link', { name: 'Open the refunds queue', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Refunds' })).toBeVisible();
     await expect(row).toContainText(SEED.customerGb);
     await expect(row).toContainText(total);
@@ -161,6 +161,9 @@ test('Admin journey: dashboard, refund approval, orders, audit log and theme', a
       .getByRole('table', { name: 'Customers' })
       .getByRole('row')
       .filter({ hasText: SEED.customerGb });
+    // The search reloads the list, which would close a menu opened on the rows it replaces.
+    await expect(page).toHaveURL(/search=/);
+    await expect(page.getByRole('table', { name: 'Customers' }).getByRole('row')).toHaveCount(2);
     await customerRow.getByRole('button', { name: /^More actions for/ }).click();
     await page.getByRole('menuitem', { name: 'View refunds' }).click();
     await expect(chips).toContainText(SEED.customerGb);
