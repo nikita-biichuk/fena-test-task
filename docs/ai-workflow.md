@@ -2,7 +2,7 @@
 
 I believe current AI models are very strong and much better than humans at writing code. So the AI writes most of the code, and I own the requirements, the decisions and the final review.
 
-I trust the model with the implementation, but I give it clear acceptance criteria. A spec says what must be true when the work is done and what limits it must respect. It does not say how to build it: no list of files to touch, no line by line changes. The model picks the design and the files, and the acceptance criteria tell both of us when the work is finished.
+I use spec-driven development: every feature starts as a written spec, and the code is built from it. I trust the model with the implementation, but I give it clear acceptance criteria. A spec says what must be true when the work is done and what limits it must respect. It does not say how to build it: no list of files to touch, no line by line changes. The model picks the design and the files, and the acceptance criteria tell both of us when the work is finished.
 
 I work with my own set of reusable AI workflows (skills), one for each step:
 
@@ -27,8 +27,36 @@ The specs, review reports and decision logs are in `ai-tasks/_root/`.
 
 ## Examples
 
-- **Spec, constraints only.** "When a payment and the expiry run at the same moment, exactly one wins." How to achieve it was left to the AI (`0005-payments-and-lifecycle/spec.md`).
-- **The review caught real bugs.** An idempotency key could be reused with a different request body after a timeout, and an expiry job that fired early was silently dropped. Both were fixed with tests.
-- **My call.** A review found that a payment was still accepted just after the deadline. The fix reversed an earlier decision, so it was left to me. I accepted it.
-- **My nits.** After seeing the first UI, I changed the main colour to navy and asked for the currency to be shown next to the amounts in emails.
-- **Final check.** Before submission, a different model reviewed the whole app against the brief. It found, among other things, that these docs were missing.
+Excerpts from my sessions, lightly edited for typos and length.
+
+**Designing the audit log**
+
+> **Me:** Why do we need both `target_id` and `order_id`? And maybe put the fields that are not common into the metadata, for example IP and user agent, which only exist for auth.
+>
+> **AI:** You're right on both counts. The rule: a field is a column only if you filter or index on it. Everything else goes in `metadata`. [...] If an event relates to an order, the target is the order. Then the order timeline is one indexed query.
+
+The table kept one generic target, and `metadata` got a typed shape per action in `packages/shared`.
+
+**Suspended accounts at login**
+
+> **Me:** If a suspended user types their email and we say right away that the account is blocked, an attacker can find out which accounts exist. So we should still answer "we sent you a link", and only say the account is suspended after the link is opened.
+>
+> **AI:** Your idea is right. The login page must answer exactly the same for every email. One small change: for a suspended account, send an email saying "your account is suspended" instead of a login link. The response stays identical, and no login token is ever created for a blocked account.
+
+**Refunds that can be demoed**
+
+> **Me:** I think the admin should approve a refund, and then have demo buttons like for payments: the refund fails or succeeds.
+>
+> **AI:** Agreed. The customer requests, the admin approves, then picks Simulate refund success or failure. The worker processes the job, so refunds still show background processing, but the outcome is chosen on purpose.
+
+**Some nits after trying the app**
+
+> **Me:** For the order field, use the Combobox from shadcn, so it is searchable and loads more orders as you scroll.
+>
+> **Me:** Make the email messages more beautiful, matching the app theme.
+>
+> **Me:** For destructive actions we should show a confirm dialog.
+>
+> **Me:** When an admin page has a lot of content, the sidebar scrolls with it. It should stay fixed and only the content should scroll.
+
+Each nit was added to the current spec as an acceptance criterion, built, and reviewed like any other change.
