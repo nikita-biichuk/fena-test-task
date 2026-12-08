@@ -26,7 +26,11 @@ Once paid, the confirmation email goes out and the order can be reordered or ref
 
 ![Paid order](docs/screenshots/order-paid.png)
 
-The customer's account after a magic link login:
+Login is a magic link only, no password:
+
+![Login](docs/screenshots/login.png)
+
+The customer's account after logging in:
 
 ![My orders](docs/screenshots/account-orders.png)
 
