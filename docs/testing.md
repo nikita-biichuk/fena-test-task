@@ -18,7 +18,6 @@ Tests run against real Postgres, Redis and Mailpit (Testcontainers), not mocks. 
 - An order expires on its own, with no browser open, and the sweeper catches lost jobs.
 - When email fails, the order stays paid and the email retries until it is sent.
 - A customer cannot see or refund another customer's order.
-- A support ticket sent twice with one key is saved once, a guest cannot replay another's key, and the confirmation email never repeats the sender's text and stops after 3 an hour per address.
-- Deleting an account, or 90 days after a ticket is closed, removes the ticket's email and text.
+- A support ticket sent twice with one key is saved once, and its confirmation never repeats the sender's text.
 
 Run `pnpm test` and `pnpm e2e`. CI runs both.

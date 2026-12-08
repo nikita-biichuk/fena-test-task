@@ -68,7 +68,7 @@ flowchart TB
 - **Email.** The worker picks up outbox rows and sends them with retries. A failure never touches the payment.
 - **Expiry.** A delayed job per order, plus a sweeper every minute in case a job is lost. It needs no browser. Pay and expiry both update only a `pending` order, so exactly one wins.
 - **Refund.** The customer requests it, an admin approves it, and the worker processes it. On success the order becomes `refunded` and an email is sent.
-- **Support ticket.** The `tickets` module takes a message from anyone: a guest gives an email, a logged in customer's comes from the session and may link one of their orders. One transaction saves the ticket and, within a cap of 3 an hour per address, queues a confirmation that carries only the ticket number (never the sender's words). The request needs an `Idempotency-Key` and is limited to 5 an hour per client. There is no reply in the app: an admin opens the ticket (nav badge and dashboard show the open count), answers from their own mail client with a `mailto:` link, and closes it. Deleting an account anonymises its tickets, and the hourly sweeper anonymises tickets closed for 90 days.
+- **Support ticket.** Anyone can send a message with the Contact support button. It is saved with a confirmation email in one transaction, and an admin answers by email and closes it.
 
 ```mermaid
 stateDiagram-v2
@@ -78,6 +78,11 @@ stateDiagram-v2
     pending --> expired
     paid --> refunded
 ```
+
+## Code structure
+
+- **Backend, modular monolith** (`packages/server-core`): one folder per business module (`orders`, `payments`, `refunds`, ...) with its rules in a pure, unit tested `domain/`, beside `infrastructure/` for plumbing. Modules call each other only through their public `index.ts`, never each other's tables, and lint enforces it.
+- **Frontend, Feature-Sliced Design** (`apps/web`): layers `app`, `pages`, `widgets`, `features`, `entities`, `shared`, each importing only from the layers below. Steiger, the FSD linter, checks it in CI.
 
 ## Local vs production
 
@@ -98,4 +103,4 @@ stateDiagram-v2
 - A real email provider with bounce handling.
 - Metrics, tracing and alerts (failed emails, queue backlog, worker down).
 - Container images, with the platform calling the existing health checks (`/api/health/live`, `/ready`, `/worker`), and SSO or 2FA for admins.
-- Support tickets are one way today. Two way replies stored in the app, attachments, assignment to an admin and response time targets (SLAs) are the next step.
+- Two way support replies in the app.
