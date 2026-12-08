@@ -6,6 +6,48 @@ An e-commerce Orders module built for the Fena full-stack assessment. Customers 
 
 It is built with NestJS (an API and a background worker), React, PostgreSQL, and Redis with BullMQ.
 
+## Screenshots
+
+### Shop
+
+The storefront, prices in the shopper's currency with VAT included:
+
+![Storefront](docs/screenshots/storefront.png)
+
+Checkout with the `WELCOME10` coupon and the price breakdown (discount before VAT):
+
+![Checkout](docs/screenshots/checkout.png)
+
+A placed order waits for payment with a 10 minute countdown, and the payment is simulated:
+
+![Order awaiting payment](docs/screenshots/order-awaiting-payment.png)
+
+Once paid, the confirmation email goes out and the order can be reordered or refunded from the account:
+
+![Paid order](docs/screenshots/order-paid.png)
+
+The customer's account after a magic link login:
+
+![My orders](docs/screenshots/account-orders.png)
+
+### Admin panel
+
+The dashboard:
+
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
+
+The refunds queue, where a request is approved or rejected:
+
+![Refunds queue](docs/screenshots/admin-refunds.png)
+
+Every order, searchable and filterable, paged by cursor:
+
+![Admin orders](docs/screenshots/admin-orders.png)
+
+The audit log, in the dark theme:
+
+![Audit log, dark theme](docs/screenshots/admin-audit-dark.png)
+
 ## Docs
 
 - [Getting started](docs/getting-started.md): how to set up, run and try the app
